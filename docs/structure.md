@@ -165,5 +165,6 @@ Conventions: a create answers 201 with the entity, a delete 204, an update the e
 
 - `deploy.sh`: backup, rebuild, health wait, rollback; deploys the `production` branch.
 - `Dockerfile`, `docker-compose.yml`, `.env.example`.
+- `docker-compose.npm.yml`: overlay that joins the app to Nginx Proxy Manager's Docker network (alias `fomka-app`), enabled with `COMPOSE_FILE` in `.env`.
 - `docs/behaviour.md`: the data model, the stock calculation, each page's behaviour, the known weak spots.
 - `docs/plan-*.md`: step plans (`plan-step` skill).

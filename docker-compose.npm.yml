@@ -1,0 +1,19 @@
+# Optional overlay for production behind Nginx Proxy Manager running in Docker.
+# Enable it in .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.npm.yml
+#   APP_BIND=127.0.0.1
+#   HTTPS_ONLY=true
+# The app joins NPM's Docker network (NPM_NETWORK, default npm_default), so NPM forwards to
+# fomka-app:3000 and the host port is only reachable from the server itself.
+services:
+  app:
+    networks:
+      default:
+      npm:
+        aliases:
+          - fomka-app
+
+networks:
+  npm:
+    external: true
+    name: ${NPM_NETWORK:-npm_default}
