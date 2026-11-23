@@ -173,6 +173,7 @@ change needs. Line counts are approximate and flag the files worth reading in pa
 
 - `deploy.sh`: backup, rebuild, health wait, rollback; deploys the `production` branch.
 - `Dockerfile`, `docker-compose.yml`, `.env.example`.
+- `docker-compose.npm.yml`: overlay that joins the app to Nginx Proxy Manager's Docker network (alias `fomka-app`), enabled with `COMPOSE_FILE` in `.env`.
 - `docs/plan-*.md`: step plans (`plan-step` skill).
 
 ## Data model
