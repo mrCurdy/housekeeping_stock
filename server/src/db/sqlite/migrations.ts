@@ -148,4 +148,10 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       UPDATE room_units SET group_id = 'units';
     `,
   },
+  {
+    // The QR code opened a today-only `counter` session; it now opens a housekeeper one
+    id: 9,
+    name: 'qr counter becomes housekeeper',
+    sql: `UPDATE sessions SET role = 'housekeeper' WHERE role = 'counter';`,
+  },
 ];

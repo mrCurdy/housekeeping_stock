@@ -65,19 +65,19 @@ describe('AuthContext', () => {
     );
   });
 
-  it('exchanges ?key= for a counter session and removes it from the URL', async () => {
+  it('exchanges ?key= for a housekeeper session and removes it from the URL', async () => {
     window.history.replaceState(null, '', '/counter?key=abc&x=1');
     let role: string | null = null;
     const fetch = mockApi((method, path, body) => {
       if (method === 'POST' && path === '/auth/link') {
         if ((body as { token: string }).token !== 'abc') return unauthorized;
-        role = 'counter';
+        role = 'housekeeper';
         return { status: 200, body: { role } };
       }
       if (path === '/auth/me') return role ? { status: 200, body: { role } } : unauthorized;
     });
     app();
-    expect(await screen.findByText('Role: counter')).toBeInTheDocument();
+    expect(await screen.findByText('Role: housekeeper')).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith('/api/auth/link', expect.anything());
     expect(window.location.pathname + window.location.search).toBe('/counter?x=1');
   });

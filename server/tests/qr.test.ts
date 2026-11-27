@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addDays, formatDate, todayLocal } from '@app/shared';
 import { setup, HOUSEKEEPER_PIN, type TestEnv } from './helpers';
 
-describe('QR counter access', () => {
+describe('QR housekeeper access', () => {
   let env: TestEnv;
 
   beforeEach(async () => {
@@ -16,7 +16,7 @@ describe('QR counter access', () => {
   const link = async (token: string) => {
     const agent = env.agent();
     const res = await agent.post('/api/auth/link').send({ token }).expect(200);
-    expect(res.body).toEqual({ role: 'counter' });
+    expect(res.body).toEqual({ role: 'housekeeper' });
     return agent;
   };
 
@@ -30,10 +30,10 @@ describe('QR counter access', () => {
     expect(status).not.toHaveProperty('token');
   });
 
-  it('linking with the token gives a counter session', async () => {
+  it('linking with the token gives a housekeeper session', async () => {
     const { token } = (await env.api().post('/api/auth/qr').expect(201)).body;
-    const counter = await link(token);
-    expect((await counter.get('/api/auth/me').expect(200)).body).toEqual({ role: 'counter' });
+    const hk = await link(token);
+    expect((await hk.get('/api/auth/me').expect(200)).body).toEqual({ role: 'housekeeper' });
     const cookie = String(
       (await env.request().post('/api/auth/link').send({ token })).headers['set-cookie'],
     );
@@ -47,7 +47,7 @@ describe('QR counter access', () => {
     await env.request().post('/api/auth/link').send({}).expect(400);
   });
 
-  it("a counter reads the data and counts today's rooms, nothing else", async () => {
+  it('a QR session does what the housekeeper may: count any day and clean, nothing else', async () => {
     const item = (await env.api().post('/api/items').send({ name: 'Towel' }).expect(201)).body;
     const group = (await env.api().post('/api/groups').send({ name: 'Double' }).expect(201)).body;
     const room = (await env.api().post('/api/locations').send({ name: 'F1' }).expect(201)).body;
@@ -55,53 +55,53 @@ describe('QR counter access', () => {
       await env.api().post('/api/tasks').send({ name: 'Beds', from: '2026-01-01' }).expect(201)
     ).body;
     const roomCard = (await env.api().post('/api/rooms').send({ number: '101' }).expect(201)).body;
-    const unit = (await env.api().post('/api/room-units').send({ name: 'Bed' }).expect(201)).body;
     const { token } = (await env.api().post('/api/auth/qr').expect(201)).body;
     const c = await link(token);
     const today = formatDate(todayLocal());
     const yesterday = formatDate(addDays(todayLocal(), -1));
-    const tomorrow = formatDate(addDays(todayLocal(), 1));
 
     await c.get('/api/data').expect(200);
-    const day = (
-      await c.put(`/api/counts/${today}/${room.id}/${item.id}`).send({ value: 3 }).expect(200)
-    ).body;
-    expect(day).toEqual({ [room.id]: { [item.id]: 3 } });
+    await c.put(`/api/counts/${today}/${room.id}/${item.id}`).send({ value: 3 }).expect(200);
+    await c.put(`/api/counts/${yesterday}/${room.id}/${item.id}`).send({ value: 1 }).expect(200);
+    await c.post(`/api/rooms/${roomCard.id}/cleanings`).send({ date: today, by: 'A' }).expect(201);
 
     const forbidden = [
-      () => c.put(`/api/counts/${yesterday}/${room.id}/${item.id}`).send({ value: 1 }),
-      () => c.put(`/api/counts/${tomorrow}/${room.id}/${item.id}`).send({ value: 1 }),
       () => c.patch(`/api/records/${item.id}/${today}`).send({ i: 5 }),
       () => c.put(`/api/departures/${group.id}/${today}`).send({ d: 2 }),
       () => c.put(`/api/checks/${today}/${task.id}`).send({ done: true }),
-      () => c.put(`/api/notes/${today}`).send({ text: 'hi' }),
       () => c.post('/api/items').send({ name: 'Soap' }),
-      () => c.post('/api/locations').send({ name: 'F2' }),
-      () => c.post('/api/tasks').send({ name: 'Bins', from: today }),
       () => c.post('/api/restore').send({}),
       () => c.put('/api/auth/pins').send({ role: 'housekeeper', pin: '5555' }),
-      () => c.get('/api/auth/qr'),
       () => c.post('/api/auth/qr'),
-      () => c.delete('/api/auth/qr'),
-      () => c.post('/api/rooms').send({ number: '102' }),
       () => c.patch(`/api/rooms/${roomCard.id}`).send({ note: 'x' }),
-      () => c.delete(`/api/rooms/${roomCard.id}`),
-      () => c.put(`/api/rooms/${roomCard.id}/units/${unit.id}`).send({ status: 'ok', by: 'A' }),
-      () => c.post(`/api/rooms/${roomCard.id}/cleanings`).send({ date: today, by: 'A' }),
-      ...['room-units', 'room-types', 'room-statuses'].flatMap((list) => [
-        () => c.post(`/api/${list}`).send({ name: 'X', color: 'blue' }),
-        () => c.patch(`/api/${list}/ok`).send({ name: 'X' }),
-        () => c.delete(`/api/${list}/ok`),
-        () => c.put(`/api/${list}/order`).send({ ids: [] }),
-      ]),
     ];
     for (const [n, send] of forbidden.entries()) {
       const res = await send();
       expect(res.status, `request #${n}`).toBe(403);
       expect(res.body.error.code).toBe('FORBIDDEN');
     }
-    const data = (await env.api().get('/api/data').expect(200)).body;
-    expect(data.counts).toEqual({ [today]: { [room.id]: { [item.id]: 3 } } });
+  });
+
+  it("follows the admin's changes to the housekeeper permissions", async () => {
+    const { token } = (await env.api().post('/api/auth/qr').expect(201)).body;
+    const c = await link(token);
+    const today = formatDate(todayLocal());
+    await c.put(`/api/notes/${today}`).send({ text: 'hi' }).expect(403);
+    await env
+      .api()
+      .patch('/api/settings')
+      .send({ rolePermissions: { housekeeper: ['checklist'], reception: ['checklist'] } })
+      .expect(200);
+    await c.put(`/api/notes/${today}`).send({ text: 'hi' }).expect(200);
+  });
+
+  it('changing the housekeeper PIN keeps the QR sessions', async () => {
+    const { token } = (await env.api().post('/api/auth/qr').expect(201)).body;
+    const c = await link(token);
+    const w = await env.login(HOUSEKEEPER_PIN);
+    await env.api().put('/api/auth/pins').send({ role: 'housekeeper', pin: '5555' }).expect(204);
+    await w.get('/api/data').expect(401);
+    await c.get('/api/data').expect(200);
   });
 
   it('only the admin manages QR codes', async () => {

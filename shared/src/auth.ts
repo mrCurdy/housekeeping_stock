@@ -2,9 +2,9 @@ import { z } from 'zod';
 
 /**
  * `housekeeper` cleans and counts rooms, `reception` keeps the checklist (both log in with a PIN).
- * `counter` is a session opened from the admin's QR code: it may only count rooms today.
+ * The admin's QR code opens a `housekeeper` session too, without a PIN.
  */
-export const ROLES = ['admin', 'housekeeper', 'reception', 'counter'] as const;
+export const ROLES = ['admin', 'housekeeper', 'reception'] as const;
 export type Role = (typeof ROLES)[number];
 
 /** The roles that log in with a PIN (one PIN each). */
@@ -62,10 +62,7 @@ const sameList = (a: readonly string[], b: readonly string[]) =>
 export const isDefaultRolePermissions = (perms: RolePermissions): boolean =>
   STAFF_ROLES.every((r) => sameList(perms[r], DEFAULT_ROLE_PERMISSIONS[r]));
 
-const FIXED: Record<'admin' | 'counter', readonly Permission[]> = {
-  admin: PERMISSIONS,
-  counter: ['count'], // and only for today: see `todayOnly`
-};
+const FIXED: Record<'admin', readonly Permission[]> = { admin: PERMISSIONS };
 
 /** The settings `can` reads (the stored `AppSettings` fit). */
 export interface PermissionSettings {
@@ -75,7 +72,7 @@ export interface PermissionSettings {
 const isStaff = (role: Role): role is StaffRole =>
   (STAFF_ROLES as readonly string[]).includes(role);
 
-/** What `role` may do: the admin and the QR counter are fixed, the staff roles come from the settings (else the defaults). */
+/** What `role` may do: the admin is fixed, the staff roles come from the settings (else the defaults). */
 export function permissionsFor(
   role: Role,
   settings?: PermissionSettings | null,
@@ -96,9 +93,6 @@ export const can = (
   perm: Permission,
   settings?: PermissionSettings | null,
 ): boolean => !!role && permissionsFor(role, settings).includes(perm);
-
-/** Roles that may only change today's data (the counts route checks it; the UI locks the date). */
-export const todayOnly = (role: Role | null | undefined): boolean => role === 'counter';
 
 export const pinSchema = z.string().regex(/^[0-9]{4}$/, 'Use 4 digits');
 

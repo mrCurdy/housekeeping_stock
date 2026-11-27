@@ -1,4 +1,4 @@
-import { todayOnly, type Permission } from '@app/shared';
+import type { Permission } from '@app/shared';
 import {
   Boxes,
   Broom,
@@ -66,12 +66,9 @@ export function HomeRedirect() {
 
 export function AppShell() {
   const { t } = useI18n();
-  const { role, can, ready, logout } = useAuth();
+  const { can, ready, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { pathname } = useLocation();
-  // Counter mode (QR session): only the Counter, with no menu or toolbar
-  const counterOnly = todayOnly(role);
-  if (counterOnly && !pathname.startsWith('/counter')) return <Navigate to="/counter" replace />;
   // A page this role can't use → its home page (once the role permissions have loaded)
   const page = NAV.find((n) => pathname === n.to || pathname.startsWith(`${n.to}/`));
   const blocked = ready && !!page?.perm && !can(page.perm);
@@ -104,12 +101,10 @@ export function AppShell() {
   return (
     <div className="flex h-full overflow-x-clip">
       {/* Desktop sidebar */}
-      {!counterOnly && (
-        <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-surface md:flex">
-          <Brand home={home} />
-          {sidebar}
-        </aside>
-      )}
+      <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-surface md:flex">
+        <Brand home={home} />
+        {sidebar}
+      </aside>
 
       {/* Mobile drawer */}
       {mobileOpen && (
@@ -137,18 +132,16 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4">
-          {!counterOnly && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              aria-label={t.nav.openMenu}
-              onClick={() => setMobileOpen(true)}
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
-          )}
-          <span className={cn('font-semibold', !counterOnly && 'md:hidden')}>{t.appName}</span>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            aria-label={t.nav.openMenu}
+            onClick={() => setMobileOpen(true)}
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+          <span className="font-semibold md:hidden">{t.appName}</span>
           <div className="flex-1" />
           <LanguageSwitcher />
           <PaletteToggle />

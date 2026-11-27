@@ -166,12 +166,12 @@ export interface AuthRepo {
   /** Stored PIN hashes by role (a role without a PIN is missing). */
   pinHashes(): Promise<Partial<Record<PinRole, string>>>;
   setPinHash(role: PinRole, hash: string): Promise<void>;
-  /** `linkId`: the QR link a counter session was opened from (revoking it ends the session). */
+  /** `linkId`: the QR link a session was opened from (revoking it ends the session). */
   createSession(tokenHash: string, role: Role, linkId?: string): Promise<void>;
   /** The role of a session, or null when it doesn't exist (any more). */
   sessionRole(tokenHash: string): Promise<Role | null>;
   deleteSession(tokenHash: string): Promise<void>;
-  /** Logs out every session of a role, except `keep` (a token hash). */
+  /** Logs out every PIN session of a role (QR sessions stay), except `keep` (a token hash). */
   deleteSessions(role: Role, keep?: string): Promise<void>;
   /** The QR link (there is at most one), or null. */
   qrLink(): Promise<{ id: string; createdAt: string } | null>;
