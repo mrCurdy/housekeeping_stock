@@ -368,6 +368,14 @@ export const en = {
     back: 'Back',
     /** A tile's accessible name: the room and its cleaning in words (`cleaningText`) */
     tile: (number: string, state: string) => `Room ${number}: ${state}`,
+    notes: {
+      title: 'Notes',
+      placeholder: 'Anything to remember next time? (optional)',
+      by: (date: string, by: string) => `${date} · ${by}`,
+      edit: 'Edit note',
+      remove: 'Delete note',
+      removeTitle: 'Delete this note?',
+    },
   },
 
   settings: {

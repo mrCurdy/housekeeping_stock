@@ -13,6 +13,7 @@ import type {
   RecordPatchInput,
   Role,
   Room,
+  RoomNote,
   RoomCreateInput,
   RoomPatchInput,
   RoomStatus,
@@ -122,12 +123,22 @@ export interface RoomRepo {
   create(input: RoomCreateInput): Promise<Room | null | 'duplicate'>;
   /** Only the given fields change; `type: ''` and `note: ''` clear them. null: unknown room or type. */
   update(id: string, patch: RoomPatchInput): Promise<Room | null | 'duplicate'>;
-  /** Deletes the card with its unit statuses and cleanings. */
+  /** Deletes the card with its unit statuses, cleanings and notes. */
   delete(id: string): Promise<boolean>;
   /** Sets a unit's current status (now as `at`). null: unknown room, unit or status. */
   setUnitStatus(roomId: string, unitId: string, input: UnitStatusInput): Promise<UnitStatus | null>;
-  /** Records a general cleaning; returns the room's cleanings, newest first. null: unknown room. */
-  addCleaning(roomId: string, input: CleaningInput): Promise<Cleaning[] | null>;
+  /**
+   * Records a general cleaning, and its note (if any) dated that day. Returns the room's cleanings
+   * and notes, newest first. null: unknown room.
+   */
+  addCleaning(
+    roomId: string,
+    input: CleaningInput,
+  ): Promise<{ cleanings: Cleaning[]; notes: RoomNote[] } | null>;
+  /** Changes a note's text; returns the note. null: unknown note. */
+  editNote(id: string, text: string): Promise<RoomNote | null>;
+  /** false: unknown note. */
+  deleteNote(id: string): Promise<boolean>;
 }
 
 /** A master list (room units, room types): create / rename / delete / reorder. */

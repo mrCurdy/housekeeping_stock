@@ -293,5 +293,24 @@ export function seedData(today: string): StockData {
     data.cleanings[`r-${number}`] = list;
   });
 
+  // Notes left with cleanings (on the cleanings' days), newest first: shown in the cleaning dialog.
+  const NOTES: string[][] = [
+    ['Stain on the carpet by the window', 'Curtain hook missing'],
+    ['Shower drain slow'],
+    ['Guest left a charger in the drawer', 'Fridge noisy'],
+  ];
+  ['101', '204', '305'].forEach((number, i) => {
+    const roomId = `r-${number}`;
+    const cleanings = data.cleanings[roomId] ?? [];
+    const texts = NOTES[i]!;
+    const notes = cleanings.slice(0, texts.length).map((c, j) => ({
+      id: `n-${number}-${j}`,
+      date: c.date,
+      by: c.by,
+      text: texts[j]!,
+    }));
+    if (notes.length) data.roomNotes[roomId] = notes;
+  });
+
   return data;
 }

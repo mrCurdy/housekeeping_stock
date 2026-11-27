@@ -44,6 +44,7 @@ import {
   type StockData,
   type Task,
   type Cleaning,
+  type RoomNote,
   type UnitStatus,
   type TaskGroup,
   type TaskPatchInput,
@@ -125,9 +126,13 @@ export interface StockMutations {
   setUnitStatus(roomId: string, unitId: string, input: UnitStatusInput): void;
   /**
    * Records a general cleaning on `date` (default: the real local today, not the selected day).
-   * An earlier day goes behind later cleanings, so it never replaces the latest one.
+   * An earlier day goes behind later cleanings, so it never replaces the latest one. A `note`
+   * (blank = none) is saved with it, dated that day.
    */
-  markCleaned(roomId: string, by: string, date?: string): void;
+  markCleaned(roomId: string, by: string, date?: string, note?: string): void;
+  /** The admin's edit of a room note (blank text deletes it). */
+  editRoomNote(roomId: string, id: string, text: string): void;
+  removeRoomNote(roomId: string, id: string): void;
   /**
    * The rooms' master setup: units (in groups), types and statuses (each list but the units
    * reorders by `from` → `to`).
@@ -398,9 +403,15 @@ function settingsMutations({ edit, send }: Deps) {
   };
 }
 
-/** Room cards: their number/type/note, unit statuses and general cleanings. */
+/** Puts `entry` into a newest-first list: before the first one on its day or earlier. */
+function insertNewest<T extends { date: string }>(list: T[], entry: T) {
+  const at = list.findIndex((c) => c.date <= entry.date);
+  list.splice(at < 0 ? list.length : at, 0, entry);
+}
+
+/** Room cards: their number/type/note, unit statuses, general cleanings and their notes. */
 function roomMutations({ edit, send }: Deps) {
-  return {
+  const mutations = {
     addRoom: async (input: RoomCreateInput) => {
       const room = await send(() => api.post<Room>('/rooms', input));
       if (room) edit('rooms', (d) => void d.rooms.push(room));
@@ -420,7 +431,7 @@ function roomMutations({ edit, send }: Deps) {
       void send(() => api.patch(`/rooms/${id}`, patch));
     },
     removeRoom: (id: string) => {
-      edit(['rooms', 'unitStatus', 'cleanings'], (d) => removeRoomIn(d, id));
+      edit(['rooms', 'unitStatus', 'cleanings', 'roomNotes'], (d) => removeRoomIn(d, id));
       void send(() => api.delete(`/rooms/${id}`));
     },
     setUnitStatus: (roomId: string, unitId: string, { status, by, note }: UnitStatusInput) => {
@@ -442,21 +453,52 @@ function roomMutations({ edit, send }: Deps) {
         edit('unitStatus', (d) => void ((d.unitStatus[roomId] ??= {})[unitId] = saved));
       });
     },
-    markCleaned: (roomId: string, by: string, date = formatDate(new Date())) => {
+    markCleaned: (roomId: string, by: string, date = formatDate(new Date()), note = '') => {
       const cleaning = { date, by: by.trim() };
-      edit('cleanings', (d) => {
+      const text = note.trim();
+      edit(['cleanings', 'roomNotes'], (d) => {
         // Newest first, as the server keeps them (a same-day one goes first)
-        const list = (d.cleanings[roomId] ??= []);
-        const at = list.findIndex((c) => c.date <= date);
-        list.splice(at < 0 ? list.length : at, 0, cleaning);
+        insertNewest((d.cleanings[roomId] ??= []), cleaning);
+        // A temporary id until the server's answer replaces the list
+        if (text)
+          insertNewest((d.roomNotes[roomId] ??= []), {
+            id: `new-${Date.now()}`,
+            ...cleaning,
+            text,
+          });
       });
       void send(async () => {
-        // The server answers with the room's whole list (others may have cleaned meanwhile)
-        const list = await api.post<Cleaning[]>(`/rooms/${roomId}/cleanings`, cleaning);
-        edit('cleanings', (d) => void (d.cleanings[roomId] = list));
+        // The server answers with the room's whole lists (others may have cleaned meanwhile)
+        const saved = await api.post<{ cleanings: Cleaning[]; notes: RoomNote[] }>(
+          `/rooms/${roomId}/cleanings`,
+          { ...cleaning, ...(text && { note: text }) },
+        );
+        edit(['cleanings', 'roomNotes'], (d) => {
+          d.cleanings[roomId] = saved.cleanings;
+          if (saved.notes.length) d.roomNotes[roomId] = saved.notes;
+          else delete d.roomNotes[roomId];
+        });
       });
     },
+    editRoomNote: (roomId: string, id: string, text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return mutations.removeRoomNote(roomId, id);
+      edit('roomNotes', (d) => {
+        const note = d.roomNotes[roomId]?.find((n) => n.id === id);
+        if (note) note.text = trimmed;
+      });
+      void send(() => api.patch(`/room-notes/${id}`, { text: trimmed }));
+    },
+    removeRoomNote: (roomId: string, id: string) => {
+      edit('roomNotes', (d) => {
+        const list = (d.roomNotes[roomId] ?? []).filter((n) => n.id !== id);
+        if (list.length) d.roomNotes[roomId] = list;
+        else delete d.roomNotes[roomId];
+      });
+      void send(() => api.delete(`/room-notes/${id}`));
+    },
   };
+  return mutations;
 }
 
 /** The rooms' master setup (Settings): units, room types and statuses. */

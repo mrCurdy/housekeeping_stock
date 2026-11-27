@@ -98,6 +98,13 @@ const sample = (): StockData => ({
       { date: day(-9), by: 'Anna' },
     ],
   },
+  roomNotes: {
+    'r-b': [
+      { id: 'n-2', date: day(-1), by: 'Mari', text: 'Mirror cracked' },
+      { id: 'n-1', date: day(-1), by: 'Anna', text: 'Stain on the carpet' },
+      { id: 'n-0', date: day(-400), by: 'Anna', text: 'Kept forever' },
+    ],
+  },
 });
 
 describe('SQLite driver', () => {
@@ -195,6 +202,7 @@ describe('SQLite driver', () => {
       roomStatuses: _s,
       unitStatus: _us,
       cleanings: _c,
+      roomNotes: _n,
       ...old
     } = sample();
     await db.replace(backupSchema.parse({ ...old, settings: { saluteText: 'Hurraa!' } }));
@@ -203,6 +211,7 @@ describe('SQLite driver', () => {
     expect(snap.roomUnits).toEqual([]);
     expect(snap.unitStatus).toEqual({});
     expect(snap.cleanings).toEqual({});
+    expect(snap.roomNotes).toEqual({});
     expect(snap.settings).toEqual({ saluteText: 'Hurraa!' });
     expect(snap.items).toEqual(sample().items);
   });
@@ -261,13 +270,26 @@ describe('SQLite driver', () => {
       ).toBeNull();
       expect(await db.rooms.setUnitStatus(room.id, 'nope', { status: 'ok', by: 'A' })).toBeNull();
       expect(await db.rooms.setUnitStatus('nope', unit.id, { status: 'ok', by: 'A' })).toBeNull();
-      expect(await db.rooms.addCleaning(room.id, { date: day(-3), by: 'Anna' })).toEqual([
-        { date: day(-3), by: 'Anna' },
-      ]);
-      expect(await db.rooms.addCleaning(room.id, { date: today, by: 'Mari' })).toEqual([
-        { date: today, by: 'Mari' },
-        { date: day(-3), by: 'Anna' },
-      ]);
+      expect(await db.rooms.addCleaning(room.id, { date: day(-3), by: 'Anna' })).toEqual({
+        cleanings: [{ date: day(-3), by: 'Anna' }],
+        notes: [],
+      });
+      const saved = await db.rooms.addCleaning(room.id, { date: today, by: 'Mari', note: 'Lamp' });
+      expect(saved).toEqual({
+        cleanings: [
+          { date: today, by: 'Mari' },
+          { date: day(-3), by: 'Anna' },
+        ],
+        notes: [{ id: expect.any(String), date: today, by: 'Mari', text: 'Lamp' }],
+      });
+      const noteId = saved!.notes[0]!.id;
+      expect(await db.rooms.editNote(noteId, 'Lamp fixed')).toEqual({
+        id: noteId,
+        date: today,
+        by: 'Mari',
+        text: 'Lamp fixed',
+      });
+      expect(await db.rooms.editNote('nope', 'x')).toBeNull();
       expect(await db.rooms.addCleaning('nope', { date: today, by: 'Mari' })).toBeNull();
 
       expect(await db.rooms.delete(room.id)).toBe(true);
@@ -276,6 +298,7 @@ describe('SQLite driver', () => {
       expect(snap.rooms.map((r) => r.number)).toEqual(['102']);
       expect(snap.unitStatus).toEqual({});
       expect(snap.cleanings).toEqual({});
+      expect(snap.roomNotes).toEqual({});
     });
 
     it('removing a unit, status or type applies to every card', async () => {

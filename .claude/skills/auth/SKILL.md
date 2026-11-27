@@ -7,17 +7,17 @@ description: Fomka's PIN login and roles (admin, housekeeper, reception; the QR 
 
 ## The matrix (`shared/src/auth.ts`, the only source; the ticks below are the defaults)
 
-| permission  | what                                                                                                                                                                               | admin | housekeeper | reception |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------- | --------- |
-| `setup`     | items, groups, rooms (add/rename/delete, items-per-departure), room master setup (units, statuses, types, thresholds), room cards (add, note, number, type, delete, unit statuses) | ✓     |             |           |
-| `tasks`     | checklist task editing (add/edit/reorder/remove)                                                                                                                                   | ✓     |             |           |
-| `restore`   | `POST /restore`                                                                                                                                                                    | ✓     |             |           |
-| `pins`      | `PUT /auth/pins`                                                                                                                                                                   | ✓     |             |           |
-| `qr`        | `GET/POST/DELETE /auth/qr`                                                                                                                                                         | ✓     |             |           |
-| `daily`     | departures, records (consumption, income, manual stock)                                                                                                                            | ✓     |             |           |
-| `checklist` | ticks, notes                                                                                                                                                                       | ✓     |             | ✓         |
-| `count`     | room counts                                                                                                                                                                        | ✓     | ✓           |           |
-| `cleaning`  | register general cleanings (`POST /rooms/:id/cleanings`)                                                                                                                           | ✓     | ✓           |           |
+| permission  | what                                                                                                                                                                                                          | admin | housekeeper | reception |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------- | --------- |
+| `setup`     | items, groups, rooms (add/rename/delete, items-per-departure), room master setup (units, statuses, types, thresholds), room cards (add, note, number, type, delete, unit statuses), room notes (edit, delete) | ✓     |             |           |
+| `tasks`     | checklist task editing (add/edit/reorder/remove)                                                                                                                                                              | ✓     |             |           |
+| `restore`   | `POST /restore`                                                                                                                                                                                               | ✓     |             |           |
+| `pins`      | `PUT /auth/pins`                                                                                                                                                                                              | ✓     |             |           |
+| `qr`        | `GET/POST/DELETE /auth/qr`                                                                                                                                                                                    | ✓     |             |           |
+| `daily`     | departures, records (consumption, income, manual stock)                                                                                                                                                       | ✓     |             |           |
+| `checklist` | ticks, notes                                                                                                                                                                                                  | ✓     |             | ✓         |
+| `count`     | room counts                                                                                                                                                                                                   | ✓     | ✓           |           |
+| `cleaning`  | register general cleanings with a note (`POST /rooms/:id/cleanings`)                                                                                                                                          | ✓     | ✓           |           |
 
 **Editable staff permissions:** the admin can change the housekeeper/reception columns for the four
 `STAFF_PERMISSIONS` (`daily`, `checklist`, `count`, `cleaning`) in Settings → Roles (`RolesCard`).

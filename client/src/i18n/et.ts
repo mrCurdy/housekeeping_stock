@@ -359,6 +359,14 @@ export const et: Messages = {
     markCleaned: 'Märgi koristatuks',
     back: 'Tagasi',
     tile: (number, state) => `Tuba ${number}: ${state}`,
+    notes: {
+      title: 'Märkmed',
+      placeholder: 'Midagi, mida järgmine kord meeles pidada? (valikuline)',
+      by: (date, by) => `${date} · ${by}`,
+      edit: 'Muuda märget',
+      remove: 'Kustuta märge',
+      removeTitle: 'Kas kustutada see märge?',
+    },
   },
 
   settings: {

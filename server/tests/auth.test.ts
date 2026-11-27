@@ -93,6 +93,8 @@ describe('PIN auth', () => {
     // admin-only, for both
     const adminOnly = (w: Agent) => [
       () => w.post('/api/items').send({ name: 'Soap' }),
+      () => w.patch('/api/room-notes/any').send({ text: 'x' }),
+      () => w.delete('/api/room-notes/any'),
       () => w.patch(`/api/items/${item.id}`).send({ name: 'Soap' }),
       () => w.delete(`/api/items/${item.id}`),
       () => w.post('/api/groups').send({ name: 'Single' }),

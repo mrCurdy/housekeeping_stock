@@ -6,6 +6,7 @@ import {
   idOrderSchema,
   roomCreateSchema,
   roomNameSchema,
+  roomNotePatchSchema,
   roomPatchSchema,
   roomStatusCreateSchema,
   roomStatusPatchSchema,
@@ -19,6 +20,7 @@ import {
   type Room,
   type RoomCreateInput,
   type RoomNameInput,
+  type RoomNotePatchInput,
   type RoomPatchInput,
   type RoomStatusCreateInput,
   type RoomStatusPatchInput,
@@ -74,8 +76,8 @@ function orderedRoutes<T>(
 }
 
 /**
- * Room cards and their master setup (`setup`: admin); general cleanings (`cleaning`: admin and
- * housekeeper). Mounted at '/',
+ * Room cards, their master setup and editing/deleting room notes (`setup`: admin); general
+ * cleanings with an optional note (`cleaning`: admin and housekeeper). Mounted at '/',
  * so every route carries its own guard.
  */
 export function roomsRouter({ db }: AppContext) {
@@ -105,8 +107,17 @@ export function roomsRouter({ db }: AppContext) {
     if (input.date > formatDate(todayLocal())) {
       throw HttpError.badRequest('A cleaning cannot be in the future');
     }
-    const list = await db.rooms.addCleaning(param(req, 'id'), input);
-    res.status(201).json(found(list, 'Room'));
+    const saved = await db.rooms.addCleaning(param(req, 'id'), input);
+    res.status(201).json(found(saved, 'Room'));
+  });
+  // A note is added only with a cleaning; editing and deleting one is the admin's
+  r.patch('/room-notes/:id', setup, validateBody(roomNotePatchSchema), async (req, res) => {
+    const { text } = req.body as RoomNotePatchInput;
+    res.json(found(await db.rooms.editNote(param(req, 'id'), text), 'Note'));
+  });
+  r.delete('/room-notes/:id', setup, async (req, res) => {
+    found(await db.rooms.deleteNote(param(req, 'id')), 'Note');
+    res.status(204).end();
   });
 
   // ---- Master setup ----

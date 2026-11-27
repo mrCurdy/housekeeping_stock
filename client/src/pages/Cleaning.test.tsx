@@ -145,7 +145,14 @@ describe('cleaning page', () => {
       method === 'POST' && path === '/rooms/r102/cleanings'
         ? {
             status: 201,
-            body: [body, { date: daysAgo(30), by: 'Mari' }, { date: daysAgo(40), by: 'Bob' }],
+            body: {
+              cleanings: [
+                body,
+                { date: daysAgo(30), by: 'Mari' },
+                { date: daysAgo(40), by: 'Bob' },
+              ],
+              notes: [],
+            },
           }
         : undefined,
     );
@@ -191,7 +198,7 @@ describe('cleaning page', () => {
   it('Choose date registers a cleaning on the picked day, without the salute; no future days', async () => {
     const fetch = mockApp('admin', hotel(), (method, path, body) =>
       method === 'POST' && path === '/rooms/r102/cleanings'
-        ? { status: 201, body: [body, { date: daysAgo(30), by: 'Mari' }] }
+        ? { status: 201, body: { cleanings: [body, { date: daysAgo(30), by: 'Mari' }], notes: [] } }
         : undefined,
     );
     const user = userEvent.setup();
@@ -236,10 +243,12 @@ describe('cleaning page', () => {
     await loaded();
     await user.click(tile('205'));
     await user.type(screen.getByRole('textbox', { name: 'Your name' }), 'Kati');
+    await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Window stuck');
     await user.click(screen.getByRole('button', { name: 'Choose date' }));
     await user.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('heading', { name: 'Room 205' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Your name' })).toHaveValue('Kati');
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('Window stuck');
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
   });
 
@@ -255,6 +264,129 @@ describe('cleaning page', () => {
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
     expect(tile('205')).toHaveAccessibleName('Room 205: No general cleaning yet');
     expect(document.querySelector('.salute')).toBeNull();
+  });
+
+  it('a note is sent with the cleaning; the notes show below the buttons, newest first', async () => {
+    const old = [
+      { id: 'n2', date: daysAgo(30), by: 'Mari', text: 'Lamp broken' },
+      { id: 'n1', date: daysAgo(40), by: 'Bob', text: 'Stain on the carpet' },
+    ];
+    const fetch = mockApp('housekeeper', hotel({ roomNotes: { r102: old } }), (method, path) =>
+      method === 'POST' && path === '/rooms/r102/cleanings'
+        ? {
+            status: 201,
+            body: {
+              cleanings: [{ date: today, by: 'Kati' }],
+              notes: [{ id: 'n3', date: today, by: 'Kati', text: 'Curtain torn' }, ...old],
+            },
+          }
+        : undefined,
+    );
+    const user = userEvent.setup();
+    await renderApp();
+    await loaded();
+
+    await user.click(tile('102'));
+    const dialog = screen.getByRole('dialog');
+    const notes = within(dialog).getByRole('region', { name: 'Notes' });
+    const confirm = within(dialog).getByRole('button', { name: 'Cleaned today' });
+    // below the buttons
+    expect(confirm.compareDocumentPosition(notes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const items = within(notes).getAllByRole('listitem');
+    expect(items.map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Lamp broken'),
+      expect.stringContaining('Stain on the carpet'),
+    ]);
+    expect(items[0]).toHaveTextContent('Mari');
+    // only the admin edits or deletes
+    expect(within(notes).queryByRole('button', { name: 'Edit note' })).toBeNull();
+
+    await user.type(within(dialog).getByRole('textbox', { name: 'Your name' }), 'Kati');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Note' }), ' Curtain torn ');
+    await user.click(confirm);
+    await waitFor(() =>
+      expect(fetch.mock.calls.some(([url]) => url === '/api/rooms/r102/cleanings')).toBe(true),
+    );
+    const call = fetch.mock.calls.find(([url]) => url === '/api/rooms/r102/cleanings')!;
+    expect(JSON.parse(String(call[1]?.body))).toEqual({
+      date: today,
+      by: 'Kati',
+      note: 'Curtain torn',
+    });
+
+    // the next time the room is opened, the new note is on top
+    await user.click(tile('102'));
+    const next = within(screen.getByRole('dialog')).getByRole('region', { name: 'Notes' });
+    await waitFor(() => expect(within(next).getAllByRole('listitem')).toHaveLength(3));
+    expect(within(next).getAllByRole('listitem')[0]).toHaveTextContent('Curtain torn');
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('');
+  });
+
+  it('Choose date keeps the note and saves it on the picked day', async () => {
+    const fetch = mockApp('admin', hotel(), (method, path, body) =>
+      method === 'POST' && path === '/rooms/r205/cleanings'
+        ? { status: 201, body: { cleanings: [body], notes: [] } }
+        : undefined,
+    );
+    const user = userEvent.setup();
+    await renderApp();
+    await loaded();
+    await user.click(tile('205'));
+    await user.type(screen.getByRole('textbox', { name: 'Your name' }), 'Kati');
+    await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Window stuck');
+    await user.click(screen.getByRole('button', { name: 'Choose date' }));
+    fireEvent.change(screen.getByLabelText('Cleaning date'), { target: { value: daysAgo(2) } });
+    await user.click(screen.getByRole('button', { name: 'Mark cleaned' }));
+    await waitFor(() =>
+      expect(fetch.mock.calls.some(([url]) => url === '/api/rooms/r205/cleanings')).toBe(true),
+    );
+    const call = fetch.mock.calls.find(([url]) => url === '/api/rooms/r205/cleanings')!;
+    expect(JSON.parse(String(call[1]?.body))).toEqual({
+      date: daysAgo(2),
+      by: 'Kati',
+      note: 'Window stuck',
+    });
+  });
+
+  it('the admin edits a note in place and deletes one after a confirm', async () => {
+    const notes = [
+      { id: 'n2', date: daysAgo(30), by: 'Mari', text: 'Lamp broken' },
+      { id: 'n1', date: daysAgo(40), by: 'Bob', text: 'Stain on the carpet' },
+    ];
+    const fetch = mockApp('admin', hotel({ roomNotes: { r102: notes } }), (method, path) =>
+      method === 'PATCH' && path === '/room-notes/n2'
+        ? { status: 200, body: { ...notes[0], text: 'Lamp fixed' } }
+        : method === 'DELETE' && path === '/room-notes/n1'
+          ? { status: 204 }
+          : undefined,
+    );
+    const user = userEvent.setup();
+    await renderApp();
+    await loaded();
+    await user.click(tile('102'));
+    const region = () =>
+      within(screen.getAllByRole('dialog')[0]!).getByRole('region', { name: 'Notes' });
+
+    await user.click(within(region()).getAllByRole('button', { name: 'Edit note' })[0]!);
+    const field = within(region()).getByRole('textbox', { name: 'Edit note' });
+    await user.clear(field);
+    await user.type(field, 'Lamp fixed');
+    await user.click(within(region()).getByRole('button', { name: 'Save' }));
+    expect(within(region()).getByText('Lamp fixed')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        '/api/room-notes/n2',
+        expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ text: 'Lamp fixed' }) }),
+      ),
+    );
+
+    await user.click(within(region()).getAllByRole('button', { name: 'Delete note' })[1]!);
+    await user.click(await screen.findByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(within(region()).getAllByRole('listitem')).toHaveLength(1));
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/room-notes/n1',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
   });
 
   it('no rooms: the admin gets a Settings link', async () => {

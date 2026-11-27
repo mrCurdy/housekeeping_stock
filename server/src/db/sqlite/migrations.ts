@@ -154,4 +154,16 @@ export const migrations: { id: number; name: string; sql: string }[] = [
     name: 'qr counter becomes housekeeper',
     sql: `UPDATE sessions SET role = 'housekeeper' WHERE role = 'counter';`,
   },
+  {
+    // Notes left with a general cleaning; never pruned. Newest first = ROOM_NOTE_ORDER
+    id: 10,
+    name: 'room notes',
+    sql: `
+      CREATE TABLE room_notes (
+        id TEXT PRIMARY KEY, room_id TEXT NOT NULL, date TEXT NOT NULL, by TEXT NOT NULL,
+        text TEXT NOT NULL, at TEXT NOT NULL
+      );
+      CREATE INDEX room_notes_room ON room_notes (room_id, date);
+    `,
+  },
 ];

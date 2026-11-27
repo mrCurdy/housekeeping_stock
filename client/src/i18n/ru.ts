@@ -375,6 +375,14 @@ export const ru: Messages = {
     markCleaned: 'Отметить уборку',
     back: 'Назад',
     tile: (number, state) => `Номер ${number}: ${state}`,
+    notes: {
+      title: 'Заметки',
+      placeholder: 'Что запомнить на следующий раз? (необязательно)',
+      by: (date, by) => `${date} · ${by}`,
+      edit: 'Изменить заметку',
+      remove: 'Удалить заметку',
+      removeTitle: 'Удалить эту заметку?',
+    },
   },
 
   settings: {
