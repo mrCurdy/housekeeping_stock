@@ -128,6 +128,8 @@ export interface StockData {
   unitStatus: Record<string, Record<string, UnitStatus>>;
   /** { [roomId]: general cleanings, newest first }. Pruned after HISTORY_DAYS except each room's latest. */
   cleanings: Record<string, Cleaning[]>;
+  /** { [roomId]: notes left with a general cleaning, newest first }. Kept forever. */
+  roomNotes: Record<string, RoomNote[]>;
 }
 
 export interface Room {
@@ -217,6 +219,14 @@ export interface Cleaning {
   by: string;
 }
 
+/** A note left with a general cleaning ("stain on the carpet"): its day, who wrote it, the text. */
+export interface RoomNote {
+  id: string;
+  date: string;
+  by: string;
+  text: string;
+}
+
 /** Days since the last general cleaning: green up to `green`, yellow up to `yellow`, red above. */
 export interface CleanThresholds {
   green: number;
@@ -279,6 +289,7 @@ export const emptyStockData = (): StockData => ({
   roomStatuses: [],
   unitStatus: {},
   cleanings: {},
+  roomNotes: {},
 });
 
 export type DayChecks = Record<string, string>;

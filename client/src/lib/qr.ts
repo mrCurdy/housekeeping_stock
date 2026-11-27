@@ -1,4 +1,4 @@
-// The counter QR code on the Settings page. Loaded on first use (dynamic import), like lib/excel.ts.
+// The housekeeper QR code on the Settings page. Loaded on first use (dynamic import), like lib/excel.ts.
 import QRCode from 'qrcode';
 import { downloadBlob } from './download';
 

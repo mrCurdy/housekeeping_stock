@@ -18,7 +18,7 @@ import {
 
 type RoomData = Pick<
   StockData,
-  'rooms' | 'roomTypes' | 'roomUnits' | 'roomStatuses' | 'unitStatus' | 'cleanings'
+  'rooms' | 'roomTypes' | 'roomUnits' | 'roomStatuses' | 'unitStatus' | 'cleanings' | 'roomNotes'
 >;
 
 /** The statuses in order: the stored ones, or the defaults while none is stored. Never empty. */
@@ -196,11 +196,12 @@ export function removeTypeIn(data: RoomData, typeId: string): void {
   );
 }
 
-/** Removes a room card with its unit statuses and cleanings. */
+/** Removes a room card with its unit statuses, cleanings and notes. */
 export function removeRoomIn(data: RoomData, roomId: string): void {
   data.rooms = data.rooms.filter((r) => r.id !== roomId);
   delete data.unitStatus[roomId];
   delete data.cleanings[roomId];
+  delete data.roomNotes[roomId];
 }
 
 /**

@@ -13,6 +13,7 @@ import {
   type Cleaning,
   type DayRecord,
   type Room,
+  type RoomNote,
   type RoomStatus,
   type StockCard,
   type StockData,
@@ -205,9 +206,13 @@ export const unitStatusSchema = z.object({
 });
 export type UnitStatusInput = z.infer<typeof unitStatusSchema>;
 
-/** A general cleaning: the local day (`formatDate`) and the cleaner's name. */
-export const cleaningSchema = z.object({ date: dateSchema, by: who });
+/** A general cleaning: the local day (`formatDate`), the cleaner's name and an optional note. */
+export const cleaningSchema = z.object({ date: dateSchema, by: who, note: roomNote.optional() });
 export type CleaningInput = z.infer<typeof cleaningSchema>;
+
+/** The admin's edit of a room note (never blank: an empty note is deleted instead). */
+export const roomNotePatchSchema = z.object({ text: roomNote.pipe(z.string().min(1)) });
+export type RoomNotePatchInput = z.infer<typeof roomNotePatchSchema>;
 
 // ---- Backups ----
 
@@ -323,6 +328,20 @@ export const backupSchema = z
       .record(z.string(), z.array(z.object({ date: dateSchema, by: z.string().catch('') })))
       .catch({})
       .default({}),
+    roomNotes: z
+      .record(
+        z.string(),
+        z.array(
+          z.object({
+            id: z.string().min(1),
+            date: dateSchema,
+            by: z.string().catch(''),
+            text: z.string().catch(''),
+          }),
+        ),
+      )
+      .catch({})
+      .default({}),
   })
   .transform(normalizeStockData);
 
@@ -356,6 +375,7 @@ export function normalizeStockData(raw: {
   roomStatuses?: RoomStatus[];
   unitStatus?: Record<string, Record<string, UnitStatus>>;
   cleanings?: Record<string, Cleaning[]>;
+  roomNotes?: Record<string, RoomNote[]>;
 }): StockData {
   const out = emptyStockData();
   out.items = raw.items.map((i) => ({
@@ -485,6 +505,14 @@ function normalizeRooms(raw: Parameters<typeof normalizeStockData>[0], out: Stoc
     out.cleanings[roomId] = list
       .map(({ date, by }) => ({ date, by }))
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }
+  for (const [roomId, list] of Object.entries(raw.roomNotes ?? {})) {
+    if (!roomIds.has(roomId)) continue;
+    const kept = list
+      .map(({ id, date, by, text }) => ({ id, date, by, text: text.trim() }))
+      .filter((n) => n.text)
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    if (kept.length) out.roomNotes[roomId] = kept;
   }
 }
 

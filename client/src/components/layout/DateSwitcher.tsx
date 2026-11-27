@@ -4,11 +4,10 @@ import { useSelectedDate } from '@/context/DateContext';
 import { formatLongDate } from '@/lib/format';
 import { useI18n } from '@/context/I18nContext';
 
-/** ‹ date › Today: picks the day every page works on. Just the date when it is locked to today. */
+/** ‹ date › Today: picks the day every page works on. */
 export function DateSwitcher() {
   const { t, locale } = useI18n();
-  const { date, today, locked, canPrev, canNext, prevDay, nextDay, goToToday } = useSelectedDate();
-  if (locked) return null; // the page description already shows the date
+  const { date, today, canPrev, canNext, prevDay, nextDay, goToToday } = useSelectedDate();
   return (
     <div className="flex items-center gap-2">
       <Button

@@ -64,7 +64,15 @@ describe('room mutations', () => {
       if (method === 'PUT' && path.startsWith('/rooms/'))
         return { status: 200, body: { ...(body as object), at: '2026-11-13T10:00:00.000Z' } };
       if (method === 'POST' && path.endsWith('/cleanings'))
-        return { status: 201, body: [{ date: '2026-11-13', by: 'Server' }] };
+        return {
+          status: 201,
+          body: {
+            cleanings: [{ date: '2026-11-13', by: 'Server' }],
+            notes: (body as { note?: string }).note
+              ? [{ id: 'n-s', date: '2026-11-13', by: 'Server', text: 'From server' }]
+              : [],
+          },
+        };
       return { status: 204 };
     };
     mockApi(reply);
@@ -160,6 +168,44 @@ describe('room mutations', () => {
       path: '/rooms/r1/cleanings',
       body: { date: '2026-10-01', by: 'Cid' },
     });
+  });
+
+  it('a cleaning with a note adds the note at once, then keeps the server list', async () => {
+    const { state, calls, m, flush } = setup((d) => {
+      withRoom(d);
+      d.roomNotes = { r1: [{ id: 'n1', date: '2026-11-01', by: 'Ann', text: 'Old' }] };
+    });
+    m().markCleaned('r1', 'Cid', '2026-11-05', '  Lamp  ');
+    expect(state.data.roomNotes.r1?.map((n) => n.text)).toEqual(['Lamp', 'Old']);
+    await flush();
+    expect(calls[0]?.body).toEqual({ date: '2026-11-05', by: 'Cid', note: 'Lamp' });
+    expect(state.data.roomNotes.r1).toEqual([
+      { id: 'n-s', date: '2026-11-13', by: 'Server', text: 'From server' },
+    ]);
+  });
+
+  it('the admin edits a note (blank deletes it) and removes one', async () => {
+    const { state, calls, m, flush } = setup((d) => {
+      withRoom(d);
+      d.roomNotes = {
+        r1: [
+          { id: 'n2', date: '2026-11-02', by: 'Ann', text: 'Two' },
+          { id: 'n1', date: '2026-11-01', by: 'Ann', text: 'One' },
+        ],
+      };
+    });
+    m().editRoomNote('r1', 'n2', ' Two! ');
+    expect(state.data.roomNotes.r1?.[0]?.text).toBe('Two!');
+    m().editRoomNote('r1', 'n1', '  ');
+    expect(state.data.roomNotes.r1?.map((n) => n.id)).toEqual(['n2']);
+    m().removeRoomNote('r1', 'n2');
+    expect(state.data.roomNotes).toEqual({});
+    await flush();
+    expect(calls.map((c) => [c.method, c.path, c.body])).toEqual([
+      ['PATCH', '/room-notes/n2', { text: 'Two!' }],
+      ['DELETE', '/room-notes/n1', undefined],
+      ['DELETE', '/room-notes/n2', undefined],
+    ]);
   });
 
   it('master units: add, rename, move, remove (drops their statuses)', async () => {

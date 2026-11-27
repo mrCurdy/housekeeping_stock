@@ -55,6 +55,33 @@ describe('upgrading from the worker role', () => {
     }
   });
 
+  it('an old QR counter session becomes a housekeeper one', async () => {
+    const env = await setup((dir) => {
+      const sql = new Database(join(dir, 'stock.db'));
+      sql.exec(
+        'CREATE TABLE _migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)',
+      );
+      for (const m of migrations.filter((m) => m.id <= 8)) {
+        sql.exec(m.sql);
+        sql.prepare('INSERT INTO _migrations VALUES (?, ?, ?)').run(m.id, m.name, 'then');
+      }
+      sql
+        .prepare('INSERT INTO sessions (token_hash, role, link_id, created_at) VALUES (?, ?, ?, ?)')
+        .run(hashToken('old-counter'), 'counter', 'q1', 'then');
+      sql.close();
+    });
+    try {
+      const me = await env
+        .request()
+        .get('/api/auth/me')
+        .set('Cookie', `${SESSION_COOKIE}=old-counter`)
+        .expect(200);
+      expect(me.body).toEqual({ role: 'housekeeper' });
+    } finally {
+      await env.cleanup();
+    }
+  });
+
   it('a reception PIN from env that is already taken also gets a free one', async () => {
     const hashes = { admin: await hashPin(ADMIN_PIN), worker: await hashPin('5555') };
     const env = await setup((dir) => oldDb(dir, hashes, 't'), { RECEPTION_PIN: '5555' });

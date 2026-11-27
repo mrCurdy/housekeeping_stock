@@ -368,12 +368,20 @@ export const en = {
     back: 'Back',
     /** A tile's accessible name: the room and its cleaning in words (`cleaningText`) */
     tile: (number: string, state: string) => `Room ${number}: ${state}`,
+    notes: {
+      title: 'Notes',
+      placeholder: 'Anything to remember next time? (optional)',
+      by: (date: string, by: string) => `${date} · ${by}`,
+      edit: 'Edit note',
+      remove: 'Delete note',
+      removeTitle: 'Delete this note?',
+    },
   },
 
   settings: {
     title: 'Settings',
     description:
-      'PINs, the QR code for counting, data and backups, the fireworks and the room cards setup. Only the admin sees this page.',
+      'PINs, the housekeeper QR code, data and backups, the fireworks and the room cards setup. Only the admin sees this page.',
     pins: {
       title: 'PINs',
       description: 'Each role logs in with its own 4-digit PIN. All the PINs must be different.',
@@ -497,9 +505,9 @@ export const en = {
       preview: 'Preview',
     },
     qr: {
-      title: 'QR code for counting',
+      title: 'Housekeeper QR code',
       description:
-        'Scanning it opens the inventory count for today without a PIN. It can do nothing else.',
+        'Whoever scans it is logged in as the housekeeper, without a PIN, and can do what the housekeeper may.',
       none: 'There is no QR code yet.',
       activeSince: (date: string) => `A QR code has worked since ${date}.`,
       hiddenHint: 'It is only shown when it is made. To print it again, make a new one.',
@@ -515,7 +523,7 @@ export const en = {
       image: 'QR code',
       print: 'Print',
       download: 'Download PNG',
-      printTitle: 'Scan to count the stock',
+      printTitle: 'Scan to log in as housekeeper',
     },
   },
 
