@@ -27,8 +27,9 @@ function rememberName(name: string) {
  * device) and, with `withNote`, an optional note. Cancel changes nothing. `children` show above the
  * name (the cleaning dialog's latest cleaning and history); `confirmLabel` replaces "Confirm".
  * `extraAction` adds a secondary button left of the confirm one (the cleaning dialog's "Choose
- * date"): it also needs the name and remembers it. With it, Cancel hides on phones (the × closes)
- * so both actions share one row.
+ * date"): it also needs the name and remembers it, and gets the note. With it, Cancel hides on
+ * phones (the × closes) so both actions share one row. `after` shows below the buttons (the
+ * cleaning dialog's note history); `notePlaceholder` replaces the unit-status one.
  */
 export function WhoDialog({
   title,
@@ -36,16 +37,23 @@ export function WhoDialog({
   confirmLabel,
   extraAction,
   withNote = false,
+  notePlaceholder,
+  defaultNote = '',
   children,
+  after,
   onCancel,
   onConfirm,
 }: {
   title: string;
   description?: string;
   confirmLabel?: string;
-  extraAction?: { label: string; onClick: (by: string) => void };
+  extraAction?: { label: string; onClick: (by: string, note: string) => void };
   withNote?: boolean;
+  notePlaceholder?: string;
+  /** The note to start with (the cleaning dialog's, kept across its date picker) */
+  defaultNote?: string;
   children?: ReactNode;
+  after?: ReactNode;
   onCancel: () => void;
   onConfirm: (by: string, note: string) => void;
 }) {
@@ -53,7 +61,7 @@ export function WhoDialog({
   const tx = t.rooms.who;
   const formId = useId();
   const [name, setName] = useState(lastName);
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(defaultNote);
   const by = name.trim();
 
   return (
@@ -63,6 +71,7 @@ export function WhoDialog({
       title={title}
       description={description}
       size="sm"
+      after={after}
       footer={
         <>
           <Button
@@ -79,7 +88,7 @@ export function WhoDialog({
               disabled={!by}
               onClick={() => {
                 rememberName(by);
-                extraAction.onClick(by);
+                extraAction.onClick(by, note.trim());
               }}
             >
               {extraAction.label}
@@ -121,7 +130,7 @@ export function WhoDialog({
             <Textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder={tx.notePlaceholder}
+              placeholder={notePlaceholder ?? tx.notePlaceholder}
               maxLength={ROOM_NOTE_MAX}
               rows={3}
             />

@@ -1,6 +1,6 @@
 # Fomka
 
-A small tool for tracking daily housekeeping stock (linens, amenities, …) in a hotel. Consumption is partly derived from guest departures per room group, and stock can be counted per room on a phone. It is standalone (no integration with a hotel system) and protected by a 4-digit PIN: an **admin** PIN (everything: sets up items, groups, rooms, checklist tasks, PINs, QR code, Restore, and the daily stock figures), a **housekeeper** PIN (general cleanings and room counts) and a **reception** PIN (the checklist). Everyone can look at the Stock page. A QR code made by the admin opens today's room counting without a PIN.
+A small tool for tracking daily housekeeping stock (linens, amenities, …) in a hotel. Consumption is partly derived from guest departures per room group, and stock can be counted per room on a phone. It is standalone (no integration with a hotel system) and protected by a 4-digit PIN: an **admin** PIN (everything: sets up items, groups, rooms, checklist tasks, PINs, QR code, Restore, and the daily stock figures), a **housekeeper** PIN (general cleanings and room counts) and a **reception** PIN (the checklist). The Stock page needs the daily stock permission (by default only the admin); the admin can change what housekeeper and reception may do under **Settings → Roles**. A QR code made by the admin opens today's room counting without a PIN.
 
 | Layer   | Stack                                                                             |
 | ------- | --------------------------------------------------------------------------------- |
@@ -55,7 +55,7 @@ cp .env.example .env   # set ADMIN_PIN, HOUSEKEEPER_PIN, RECEPTION_PIN (first st
 ./deploy.sh            # later updates: just ./deploy.sh again
 ```
 
-`deploy.sh` fast-forwards to `origin/production`, copies the live database to `backups/stock-<time>.db` (newest 10 kept), rebuilds the image, restarts and waits for the health check; if the new version isn't healthy it starts the previous image again. `--no-pull` deploys the checkout as it is. Behind a reverse proxy on the same host, set `APP_BIND=127.0.0.1` and `HTTPS_ONLY=true`.
+`deploy.sh` fast-forwards to `origin/production`, copies the live database to `backups/stock-<time>.db` (newest 10 kept), rebuilds the image, restarts and waits for the health check; if the new version isn't healthy it starts the previous image again. `--no-pull` deploys the checkout as it is. Behind a reverse proxy on the same host, set `APP_BIND=127.0.0.1` and `HTTPS_ONLY=true`. With Nginx Proxy Manager in Docker, also set `COMPOSE_FILE=docker-compose.yml:docker-compose.npm.yml` (joins NPM's network `NPM_NETWORK`, default `npm_default`) and point the NPM proxy host at `fomka-app`, port `3000`: NPM can't reach a port bound to `127.0.0.1` or `172.17.0.1` from its own network.
 
 ## Data and backups
 

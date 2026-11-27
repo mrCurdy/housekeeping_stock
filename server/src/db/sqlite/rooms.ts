@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import {
+  createdName,
   emptyStockData,
   removeStatusIn,
   renameIn,
   type Room,
+  type RoomNote,
   type RoomStatus,
   type RoomType,
   type RoomUnit,
@@ -19,12 +21,12 @@ import type {
   RoomUnitGroupRepo,
   RoomUnitRepo,
 } from '../types';
-import { type Ctx, createRows, namedRepo, type NamedTable } from './rows';
+import { type Ctx, createRows, namedRepo, namesJson, type NamedTable } from './rows';
 
 /** Room cards: number, type, note, the units' current statuses and the general cleanings. */
 export function createRooms(ctx: Ctx): RoomRepo {
   const { get, run, write } = ctx;
-  const { readRoom, hasRow, readRoomStatuses, readCleanings } = createRows(ctx);
+  const { readRoom, hasRow, readRoomStatuses, readCleanings, readRoomNotes } = createRows(ctx);
   const numberTaken = (number: string, except = '') =>
     !!get('SELECT 1 FROM rooms WHERE number = ? AND id != ?', number, except);
   /** '' = no type; an unknown id = invalid. */
@@ -70,6 +72,7 @@ export function createRooms(ctx: Ctx): RoomRepo {
         if (!run('DELETE FROM rooms WHERE id = ?', id).changes) return false;
         run('DELETE FROM unit_status WHERE room_id = ?', id);
         run('DELETE FROM cleanings WHERE room_id = ?', id);
+        run('DELETE FROM room_notes WHERE room_id = ?', id);
         return true;
       });
     },
@@ -97,7 +100,8 @@ export function createRooms(ctx: Ctx): RoomRepo {
         return entry;
       });
     },
-    async addCleaning(roomId, { date, by }) {
+    async addCleaning(roomId, { date, by, note }) {
+      const at = new Date().toISOString();
       return write(() => {
         if (!hasRow('rooms', roomId)) return null;
         run(
@@ -105,10 +109,31 @@ export function createRooms(ctx: Ctx): RoomRepo {
           roomId,
           date,
           by,
-          new Date().toISOString(),
+          at,
         );
-        return readCleanings(roomId);
+        if (note) {
+          run(
+            'INSERT INTO room_notes (id, room_id, date, by, text, at) VALUES (?, ?, ?, ?, ?, ?)',
+            randomUUID(),
+            roomId,
+            date,
+            by,
+            note,
+            at,
+          );
+        }
+        return { cleanings: readCleanings(roomId), notes: readRoomNotes(roomId) };
       });
+    },
+    async editNote(id, text) {
+      return write(() => {
+        if (!run('UPDATE room_notes SET text = ? WHERE id = ?', text, id).changes) return null;
+        const r = get<RoomNote>('SELECT id, date, by, text FROM room_notes WHERE id = ?', id)!;
+        return { id: r.id, date: r.date, by: r.by, text: r.text };
+      });
+    },
+    async deleteNote(id) {
+      return write(() => !!run('DELETE FROM room_notes WHERE id = ?', id).changes);
     },
   };
 }
@@ -153,13 +178,18 @@ export function createRoomUnits(ctx: Ctx): RoomUnitRepo {
   );
   return {
     ...named,
-    async create(name, group) {
+    async create(name, group, lang) {
       return write(() => {
-        const unit: RoomUnit = { id: randomUUID(), name, group: groupFor(group) };
+        const unit: RoomUnit = {
+          id: randomUUID(),
+          ...createdName(name, lang),
+          group: groupFor(group),
+        };
         run(
-          'INSERT INTO room_units (id, name, group_id, pos) VALUES (?, ?, ?, ?)',
+          'INSERT INTO room_units (id, name, names, group_id, pos) VALUES (?, ?, ?, ?, ?)',
           unit.id,
           name,
+          namesJson(unit.names),
           unit.group,
           nextPos('room_units'),
         );
@@ -216,9 +246,9 @@ export function createRoomStatuses(ctx: Ctx): RoomStatusRepo {
   const { run, write } = ctx;
   const { readRoomStatuses, writeRoomStatuses } = createRows(ctx);
   return {
-    async create({ name, color }) {
+    async create({ name, color, lang }) {
       return write(() => {
-        const status: RoomStatus = { id: randomUUID(), name, color };
+        const status: RoomStatus = { id: randomUUID(), ...createdName(name, lang), color };
         writeRoomStatuses([...readRoomStatuses(), status]);
         return status;
       });

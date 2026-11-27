@@ -96,7 +96,7 @@ describe('room cards API', () => {
         .post(`/api/rooms/${room.id}/cleanings`)
         .send({ date: '2026-01-05', by: 'Anna' })
         .expect(201)
-    ).body;
+    ).body.cleanings;
     expect(list.map((c: { date: string }) => c.date)).toEqual(['2026-01-05', '2026-01-01']);
     await env
       .api()
@@ -116,7 +116,7 @@ describe('room cards API', () => {
     const post = (date: string) =>
       env.api().post(`/api/rooms/${room.id}/cleanings`).send({ date, by: 'Mari' });
     await post(day(-1)).expect(201);
-    const list = (await post(day(-10)).expect(201)).body;
+    const list = (await post(day(-10)).expect(201)).body.cleanings;
     expect(list.map((c: { date: string }) => c.date)).toEqual([day(-1), day(-10)]);
     await post(day(0)).expect(201);
     await post(day(1)).expect(400);

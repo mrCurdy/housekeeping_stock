@@ -59,6 +59,7 @@ const sample = (): StockData => {
       { date: '2026-09-01', by: 'Bob' },
     ],
   };
+  d.roomNotes = { r1: [{ id: 'n1', date: '2026-11-10', by: 'Ann', text: 'Stain on the carpet' }] };
   return d;
 };
 
@@ -244,12 +245,13 @@ describe('remove rules', () => {
     expect(d.rooms.every((r) => !('type' in r))).toBe(true);
   });
 
-  it('removeRoomIn drops the room, its statuses and cleanings', () => {
+  it('removeRoomIn drops the room, its statuses, cleanings and notes', () => {
     const d = sample();
     removeRoomIn(d, 'r1');
     expect(d.rooms.map((r) => r.id)).toEqual(['r2']);
     expect(Object.keys(d.unitStatus)).toEqual(['r2']);
     expect(d.cleanings).toEqual({});
+    expect(d.roomNotes).toEqual({});
   });
 });
 
@@ -360,6 +362,15 @@ describe('backups with rooms', () => {
         r2: [],
         gone: [{ date: '2026-01-01', by: 'A' }],
       },
+      roomNotes: {
+        r1: [
+          { id: 'n1', date: '2026-01-01', by: 'A', text: ' old ' },
+          { id: 'n2', date: '2026-02-01', by: 'B', text: 'new' },
+          { id: 'n3', date: '2026-02-01', by: 'B', text: '  ' },
+        ],
+        r2: [],
+        gone: [{ id: 'n4', date: '2026-01-01', by: 'A', text: 'x' }],
+      },
       settings: { cleanGreenDays: 10, cleanYellowDays: 5 },
     });
     expect(d.rooms).toEqual([
@@ -374,7 +385,18 @@ describe('backups with rooms', () => {
         { date: '2026-01-01', by: 'A' },
       ],
     });
+    // Newest first, trimmed, blank ones dropped
+    expect(d.roomNotes).toEqual({
+      r1: [
+        { id: 'n2', date: '2026-02-01', by: 'B', text: 'new' },
+        { id: 'n1', date: '2026-01-01', by: 'A', text: 'old' },
+      ],
+    });
     expect(d.settings).toEqual({});
+  });
+
+  it('reads a backup without room notes', () => {
+    expect(backupSchema.parse(base).roomNotes).toEqual({});
   });
 
   it('keeps valid thresholds', () => {

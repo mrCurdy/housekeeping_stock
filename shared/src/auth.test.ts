@@ -12,7 +12,6 @@ import {
   ROLES,
   rolePermissionsSchema,
   STAFF_PERMISSIONS,
-  todayOnly,
 } from './auth';
 import { backupSchema, normalizeStockData } from './schemas';
 
@@ -38,26 +37,16 @@ describe('can', () => {
     for (const p of PERMISSIONS) expect(can('worker' as never, p)).toBe(false);
   });
 
-  it('a QR counter session may only count', () => {
-    expect(PERMISSIONS.filter((p) => can('counter', p))).toEqual(['count']);
+  it('an old QR counter session may do nothing', () => {
+    for (const p of PERMISSIONS) expect(can('counter' as never, p)).toBe(false);
   });
 
   it('nobody without a role', () => {
     for (const p of PERMISSIONS) expect(can(null, p)).toBe(false);
   });
 
-  it('knows the four roles', () => {
-    expect(ROLES).toEqual(['admin', 'housekeeper', 'reception', 'counter']);
-  });
-});
-
-describe('todayOnly', () => {
-  it('only the QR counter session is limited to today', () => {
-    expect(todayOnly('counter')).toBe(true);
-    expect(todayOnly('admin')).toBe(false);
-    expect(todayOnly('housekeeper')).toBe(false);
-    expect(todayOnly('reception')).toBe(false);
-    expect(todayOnly(null)).toBe(false);
+  it('knows the three roles', () => {
+    expect(ROLES).toEqual(['admin', 'housekeeper', 'reception']);
   });
 });
 
@@ -107,13 +96,13 @@ describe('editable staff permissions', () => {
     expect(can('housekeeper', 'count', settings)).toBe(true);
   });
 
-  it('overrides never touch the admin, the QR counter or admin-only permissions', () => {
+  it('overrides never touch the admin or admin-only permissions', () => {
     const all = { housekeeper: [...STAFF_PERMISSIONS], reception: [] };
     const settings = { rolePermissions: all as never };
     expect(can('admin', 'daily', { rolePermissions: { housekeeper: [], reception: [] } })).toBe(
       true,
     );
-    expect(can('counter', 'cleaning', settings)).toBe(false);
+    expect(can('admin', 'setup', settings)).toBe(true);
     expect(
       can('housekeeper', 'setup', { rolePermissions: { ...all, housekeeper: ['setup'] } as never }),
     ).toBe(false);

@@ -11,6 +11,8 @@ export interface ModalProps {
   description?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
+  /** Shown below the footer (the cleaning dialog's note history) */
+  after?: ReactNode;
   size?: 'sm' | 'md' | 'lg';
 }
 
@@ -26,6 +28,7 @@ export function Modal({
   description,
   children,
   footer,
+  after,
   size = 'md',
 }: ModalProps) {
   const { t } = useI18n();
@@ -63,6 +66,7 @@ export function Modal({
           {footer && (
             <div className="flex justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>
           )}
+          {after && <div className="border-t border-border px-5 py-4">{after}</div>}
         </div>
       )}
     </dialog>

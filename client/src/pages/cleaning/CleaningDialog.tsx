@@ -7,13 +7,15 @@ import { CleaningHistory } from '../rooms/CleaningHistory';
 import { cleaningText } from '../rooms/roomText';
 import { cleaningDays } from '../rooms/roomView';
 import { WhoDialog } from '../rooms/WhoDialog';
+import { RoomNotes } from './RoomNotes';
 
 /**
- * A tapped cleaning tile: the room number and type, its latest general cleaning, the history and
- * "who" (required, remembered per device). "Cleaned today" registers a cleaning for today
- * (`markCleaned`), closes and calls `onCleaned` (the page plays the salute). "Choose date" swaps to
- * a date picker (yesterday preset, no future days): "Mark cleaned" registers it on that day (the
- * salute only when it is today), Back returns. Cancel changes nothing.
+ * A tapped cleaning tile: the room number and type, its latest general cleaning, the history,
+ * "who" (required, remembered per device) and an optional note, saved with the cleaning on its day.
+ * "Cleaned today" registers a cleaning for today (`markCleaned`), closes and calls `onCleaned` (the
+ * page plays the salute). "Choose date" swaps to a date picker (yesterday preset, no future days):
+ * "Mark cleaned" registers it (and the note) on that day (the salute only when it is today), Back
+ * returns. Cancel changes nothing. Below the buttons: the room's earlier notes (`RoomNotes`).
  */
 export function CleaningDialog({
   room,
@@ -29,19 +31,21 @@ export function CleaningDialog({
   const { data, markCleaned } = useStock();
   const { t } = useI18n();
   const formId = useId();
-  /** The name typed before "Choose date": the picker is showing */
-  const [pickBy, setPickBy] = useState<string | null>(null);
+  /** The name and note typed before "Choose date": the picker is showing */
+  const [pick, setPick] = useState<{ by: string; note: string } | null>(null);
+  /** The note typed before "Choose date", shown again after Back */
+  const [draftNote, setDraftNote] = useState('');
   const [date, setDate] = useState(() => formatDate(addDays(parseDateLocal(today), -1)));
   const type = data.roomTypes.find((rt) => rt.id === room.type);
   const { days } = cleaningDays(data, room.id, today);
 
-  const done = (by: string, day: string) => {
-    markCleaned(room.id, by, day);
+  const done = (by: string, day: string, note: string) => {
+    markCleaned(room.id, by, day, note);
     onClose();
     if (day === today) onCleaned();
   };
 
-  if (pickBy !== null) {
+  if (pick !== null) {
     const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today;
     return (
       <Modal
@@ -51,7 +55,7 @@ export function CleaningDialog({
         size="sm"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setPickBy(null)}>
+            <Button variant="ghost" onClick={() => setPick(null)}>
               {t.cleaning.back}
             </Button>
             <Button type="submit" form={formId} disabled={!valid}>
@@ -64,7 +68,7 @@ export function CleaningDialog({
           id={formId}
           onSubmit={(e) => {
             e.preventDefault();
-            if (valid) done(pickBy, date);
+            if (valid) done(pick.by, date, pick.note);
           }}
         >
           <FormField label={t.cleaning.pickDate}>
@@ -86,9 +90,19 @@ export function CleaningDialog({
       title={t.rooms.roomNamed(room.number)}
       description={type?.name}
       confirmLabel={t.cleaning.cleanedToday}
-      extraAction={{ label: t.cleaning.chooseDate, onClick: setPickBy }}
+      extraAction={{
+        label: t.cleaning.chooseDate,
+        onClick: (by, note) => {
+          setDraftNote(note);
+          setPick({ by, note });
+        },
+      }}
+      defaultNote={draftNote}
+      withNote
+      notePlaceholder={t.cleaning.notes.placeholder}
+      after={<RoomNotes roomId={room.id} />}
       onCancel={onClose}
-      onConfirm={(by) => done(by, today)}
+      onConfirm={(by, note) => done(by, today, note)}
     >
       <div className="flex flex-col gap-1">
         <p className="text-sm font-medium text-fg">

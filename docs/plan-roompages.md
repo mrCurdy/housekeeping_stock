@@ -134,6 +134,57 @@ No storage change: rooms, unit statuses and cleanings stay as they are (`shared/
     and no-match texts reuse `rooms.*` / `common.askAdmin`. Manual check with `npm run dev` not done
     (agent run): only the automated tests cover it.
 
+- [x] **5. A newly created name already has the creating language** (skills `ui`, `i18n`)
+  - Request (from the user): creating a room unit group (or any name with per-language versions,
+    see `docs/plan-ui.md` steps 9 and 11) shows it in the admin's "untranslated" colour until it
+    is renamed. A new name should count as entered in the current UI language at once. Only
+    names loaded from an old DB (base name, no `names`) keep the colour until the admin saves
+    them in that language.
+  - Rule: a create stores the base name **and** `names[lang] = name` for the UI language it was
+    created in. The other languages fall back to the base name and stay marked, as today.
+    `normalizeStockData` and `cleanNames` must keep that override (step 11 already keeps one
+    equal to the base name).
+  - Applies to every create with localized names: stock items, room types, room units, room
+    statuses, room unit groups. Each create request sends `lang`, like renames do (server: the
+    create routes accept an optional `lang`, validated by the shared zod schema; without it only
+    the base name is set, so old clients and restores behave as before). The client's optimistic
+    create sets the same override, so the colour never flashes.
+  - Old data, migrations and backups are unchanged: no new migration.
+  - Tests: shared: a create with `lang` has `names[lang]`, so it isn't marked in that language
+    and is marked in the other two; server: each create route stores the `lang` override; client:
+    the admin adds a unit group in et and it shows without the colour in et and with it in en.
+  - Docs: `docs/structure.md` (names rule), the `i18n` and `ui` skills.
+  - Done. `createdName(name, lang?)` in `shared/src/names.ts`; new `itemCreateSchema` (`POST /items`
+    no longer uses `nameSchema`); `roomStatusCreateSchema` got `lang` (so the patch schema is just
+    its `.partial()`); `NamedRepo.create` / `RoomUnitRepo.create` take an optional `lang` (ignored
+    for the non-localized lists). Creates aren't optimistic (they wait for the new id): the client
+    adds `createdName` to the returned row before it is shown. Tests: `shared/src/names.test.ts`,
+    `server/tests/createNames.test.ts`, `UnitGroups.test.tsx` (its mock now keeps a created group).
+
+- [x] **6. Settings: unit groups stand out; statuses and room types drag** (skills `ui`, `i18n`)
+  - Request (from the user): in Settings, the room unit groups (`settings/UnitGroups.tsx`) look the
+    same as the units inside them. Make a group clearly a group: e.g. its name as a small heading
+    (semibold, `text-fg-muted` uppercase or larger), a separator line or a tinted header band
+    (`bg-surface-muted` or similar semantic token), and the units indented under it. Readable on
+    phones and in dark mode; semantic tokens only.
+  - The room statuses and room types lists in Settings (`settings/MasterList.tsx` or wherever they
+    render) still reorder with up/down arrow buttons. Remove the arrows and make them draggable
+    like the other lists (the grip handle and `useDragSort` used by the unit groups and the
+    checklist: mouse, touch and arrow keys on the grip). The order is still saved through the
+    existing reorder mutations/routes (keep their `allow(perm)`); add a route only if one is
+    missing.
+  - Text: drag-handle aria-labels if new ones are needed; remove texts only the arrows used; en/et/ru.
+  - Tests: client: a group renders as a heading distinct from its units (role/heading or a
+    test id); dragging (or keyboard on the grip) reorders statuses and room types and sends the
+    reorder request; no up/down buttons left.
+  - Docs: `docs/structure.md` (Settings), the `ui` skill if a pattern changes.
+  - Done. A group's top row is a header band (`data-group-header`, `bg-surface-2`, bottom border,
+    semibold name); the units have no extra indent or line (removed at the user's request). `MasterList` uses `useDragSort`
+    with a grip (only with 2+ rows); the grip reuses `dragUnit` / `dragUnitNamed` ("Move {name}"),
+    so no new texts; `settings.rooms.moveUp/moveDown` are removed (the checklist's stay). `GRIP` is
+    exported from `UnitGroups.tsx`. No server change: the reorder routes already existed. Tests in
+    `UnitGroups.test.tsx`. Manual check in the browser not done.
+
 ## Token rules for these sessions
 
 - Start from `docs/structure.md`, this plan and the step's skill. Don't explore.

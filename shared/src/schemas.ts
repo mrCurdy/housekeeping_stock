@@ -13,6 +13,7 @@ import {
   type Cleaning,
   type DayRecord,
   type Room,
+  type RoomNote,
   type RoomStatus,
   type StockCard,
   type StockData,
@@ -30,9 +31,16 @@ const qty = z.number().finite().min(0);
 const nullableQty = qty.nullable();
 
 export const nameSchema = z.object({ name });
-/** The UI language a rename is for: only that language's version changes. Missing = the base name. */
+/**
+ * The UI language of a rename (only that language's version changes) or a create (the new name is
+ * also stored as that version). Missing = the base name only.
+ */
 const lang = z.enum(NAME_LANGS).optional();
 export type NameInput = z.infer<typeof nameSchema>;
+
+/** A new stock item; `lang`: the UI language it is created in (also stored as that version). */
+export const itemCreateSchema = z.object({ name, lang });
+export type ItemCreateInput = z.infer<typeof itemCreateSchema>;
 
 export const itemPatchSchema = z.object({
   name: name.optional(),
@@ -155,17 +163,21 @@ export const roomPatchSchema = z.object({
 });
 export type RoomPatchInput = z.infer<typeof roomPatchSchema>;
 
-/** Room types and units: create and rename use `nameSchema`-like bodies with a non-blank name. */
+/**
+ * Room types, units and unit groups: create and rename use `nameSchema`-like bodies with a
+ * non-blank name. `lang`: the UI language (a create also stores that version, `createdName`).
+ */
 export const roomNameSchema = z.object({ name: name.pipe(z.string().min(1)), lang });
 export type RoomNameInput = z.infer<typeof roomNameSchema>;
 
 export const roomStatusCreateSchema = z.object({
   name: name.pipe(z.string().min(1)),
   color: z.enum(ROOM_COLORS),
+  lang,
 });
 export type RoomStatusCreateInput = z.infer<typeof roomStatusCreateSchema>;
 
-export const roomStatusPatchSchema = roomStatusCreateSchema.partial().extend({ lang });
+export const roomStatusPatchSchema = roomStatusCreateSchema.partial();
 export type RoomStatusPatchInput = z.infer<typeof roomStatusPatchSchema>;
 
 /** A new room unit, in `group` (missing or unknown: the first group, see `roomUnits.create`). */
@@ -194,9 +206,13 @@ export const unitStatusSchema = z.object({
 });
 export type UnitStatusInput = z.infer<typeof unitStatusSchema>;
 
-/** A general cleaning: the local day (`formatDate`) and the cleaner's name. */
-export const cleaningSchema = z.object({ date: dateSchema, by: who });
+/** A general cleaning: the local day (`formatDate`), the cleaner's name and an optional note. */
+export const cleaningSchema = z.object({ date: dateSchema, by: who, note: roomNote.optional() });
 export type CleaningInput = z.infer<typeof cleaningSchema>;
+
+/** The admin's edit of a room note (never blank: an empty note is deleted instead). */
+export const roomNotePatchSchema = z.object({ text: roomNote.pipe(z.string().min(1)) });
+export type RoomNotePatchInput = z.infer<typeof roomNotePatchSchema>;
 
 // ---- Backups ----
 
@@ -312,6 +328,20 @@ export const backupSchema = z
       .record(z.string(), z.array(z.object({ date: dateSchema, by: z.string().catch('') })))
       .catch({})
       .default({}),
+    roomNotes: z
+      .record(
+        z.string(),
+        z.array(
+          z.object({
+            id: z.string().min(1),
+            date: dateSchema,
+            by: z.string().catch(''),
+            text: z.string().catch(''),
+          }),
+        ),
+      )
+      .catch({})
+      .default({}),
   })
   .transform(normalizeStockData);
 
@@ -345,6 +375,7 @@ export function normalizeStockData(raw: {
   roomStatuses?: RoomStatus[];
   unitStatus?: Record<string, Record<string, UnitStatus>>;
   cleanings?: Record<string, Cleaning[]>;
+  roomNotes?: Record<string, RoomNote[]>;
 }): StockData {
   const out = emptyStockData();
   out.items = raw.items.map((i) => ({
@@ -474,6 +505,14 @@ function normalizeRooms(raw: Parameters<typeof normalizeStockData>[0], out: Stoc
     out.cleanings[roomId] = list
       .map(({ date, by }) => ({ date, by }))
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }
+  for (const [roomId, list] of Object.entries(raw.roomNotes ?? {})) {
+    if (!roomIds.has(roomId)) continue;
+    const kept = list
+      .map(({ id, date, by, text }) => ({ id, date, by, text: text.trim() }))
+      .filter((n) => n.text)
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+    if (kept.length) out.roomNotes[roomId] = kept;
   }
 }
 

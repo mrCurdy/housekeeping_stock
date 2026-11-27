@@ -51,6 +51,7 @@ export const et: Messages = {
     settings: 'Seaded',
     rooms: 'Tubade olek',
     cleaning: 'Koristus',
+    noPages: 'Sulle pole veel ühtegi lehte avatud.',
   },
 
   theme: {
@@ -358,12 +359,20 @@ export const et: Messages = {
     markCleaned: 'Märgi koristatuks',
     back: 'Tagasi',
     tile: (number, state) => `Tuba ${number}: ${state}`,
+    notes: {
+      title: 'Märkmed',
+      placeholder: 'Midagi, mida järgmine kord meeles pidada? (valikuline)',
+      by: (date, by) => `${date} · ${by}`,
+      edit: 'Muuda märget',
+      remove: 'Kustuta märge',
+      removeTitle: 'Kas kustutada see märge?',
+    },
   },
 
   settings: {
     title: 'Seaded',
     description:
-      'PIN-koodid, inventuuri QR-kood, andmed ja varukoopiad, ilutulestik ja toakaartide seadistus. Seda lehte näeb ainult administraator.',
+      'PIN-koodid, toateenija QR-kood, andmed ja varukoopiad, ilutulestik ja toakaartide seadistus. Seda lehte näeb ainult administraator.',
     pins: {
       title: 'PIN-koodid',
       description:
@@ -459,8 +468,6 @@ export const et: Messages = {
       noRooms: 'Tube veel pole.',
       addRoomDescription: 'Selle kaart ilmub lehele Toad.',
       addRoomNote: 'Märkus',
-      moveUp: (name) => `Liiguta ${name} üles`,
-      moveDown: (name) => `Liiguta ${name} alla`,
       removeNamed: (name) => `Eemalda ${name}`,
       none: 'Siin pole veel midagi.',
       cleaning: 'Suurpuhastus',
@@ -494,8 +501,9 @@ export const et: Messages = {
       preview: 'Eelvaade',
     },
     qr: {
-      title: 'Inventuuri QR-kood',
-      description: 'Skaneerimine avab tänase inventuuri ilma PIN-ita. Muud sellega teha ei saa.',
+      title: 'Toateenija QR-kood',
+      description:
+        'Skaneerija logitakse sisse toateenijana ilma PIN-ita ja saab teha seda, mida toateenija tohib.',
       none: 'QR-koodi veel pole.',
       activeSince: (date) => `QR-kood kehtib alates ${date}.`,
       hiddenHint: 'Koodi näidatakse ainult loomisel. Uuesti printimiseks loo uus.',
@@ -512,7 +520,7 @@ export const et: Messages = {
       image: 'QR-kood',
       print: 'Prindi',
       download: 'Laadi alla PNG',
-      printTitle: 'Skaneeri inventuuri tegemiseks',
+      printTitle: 'Skaneeri, et toateenijana sisse logida',
     },
   },
 

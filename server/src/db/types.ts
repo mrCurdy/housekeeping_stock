@@ -13,6 +13,7 @@ import type {
   RecordPatchInput,
   Role,
   Room,
+  RoomNote,
   RoomCreateInput,
   RoomPatchInput,
   RoomStatus,
@@ -39,7 +40,8 @@ import type {
  */
 
 export interface NamedRepo<T> {
-  create(name: string): Promise<T>;
+  /** `lang`: the UI language it is created in, stored as that version too (localized lists only). */
+  create(name: string, lang?: NameLang): Promise<T>;
   /** `lang`: rename only that language's version (lists with localized names); missing = the base name. */
   rename(id: string, name: string, lang?: NameLang): Promise<T | null>;
   delete(id: string): Promise<boolean>;
@@ -121,12 +123,22 @@ export interface RoomRepo {
   create(input: RoomCreateInput): Promise<Room | null | 'duplicate'>;
   /** Only the given fields change; `type: ''` and `note: ''` clear them. null: unknown room or type. */
   update(id: string, patch: RoomPatchInput): Promise<Room | null | 'duplicate'>;
-  /** Deletes the card with its unit statuses and cleanings. */
+  /** Deletes the card with its unit statuses, cleanings and notes. */
   delete(id: string): Promise<boolean>;
   /** Sets a unit's current status (now as `at`). null: unknown room, unit or status. */
   setUnitStatus(roomId: string, unitId: string, input: UnitStatusInput): Promise<UnitStatus | null>;
-  /** Records a general cleaning; returns the room's cleanings, newest first. null: unknown room. */
-  addCleaning(roomId: string, input: CleaningInput): Promise<Cleaning[] | null>;
+  /**
+   * Records a general cleaning, and its note (if any) dated that day. Returns the room's cleanings
+   * and notes, newest first. null: unknown room.
+   */
+  addCleaning(
+    roomId: string,
+    input: CleaningInput,
+  ): Promise<{ cleanings: Cleaning[]; notes: RoomNote[] } | null>;
+  /** Changes a note's text; returns the note. null: unknown note. */
+  editNote(id: string, text: string): Promise<RoomNote | null>;
+  /** false: unknown note. */
+  deleteNote(id: string): Promise<boolean>;
 }
 
 /** A master list (room units, room types): create / rename / delete / reorder. */
@@ -138,7 +150,7 @@ export interface OrderedRepo<T> extends NamedRepo<T> {
 /** Room units: each is in a group (`RoomUnitGroupRepo`). */
 export interface RoomUnitRepo extends OrderedRepo<RoomUnit> {
   /** In `group`; a missing or unknown one = the first group (created as the default when none). */
-  create(name: string, group?: string): Promise<RoomUnit>;
+  create(name: string, group?: string, lang?: NameLang): Promise<RoomUnit>;
   /**
    * Puts the listed units first, in that order, and `move.id` into group `move.group` (ignored
    * when either is unknown). Returns the whole list.
@@ -165,12 +177,12 @@ export interface AuthRepo {
   /** Stored PIN hashes by role (a role without a PIN is missing). */
   pinHashes(): Promise<Partial<Record<PinRole, string>>>;
   setPinHash(role: PinRole, hash: string): Promise<void>;
-  /** `linkId`: the QR link a counter session was opened from (revoking it ends the session). */
+  /** `linkId`: the QR link a session was opened from (revoking it ends the session). */
   createSession(tokenHash: string, role: Role, linkId?: string): Promise<void>;
   /** The role of a session, or null when it doesn't exist (any more). */
   sessionRole(tokenHash: string): Promise<Role | null>;
   deleteSession(tokenHash: string): Promise<void>;
-  /** Logs out every session of a role, except `keep` (a token hash). */
+  /** Logs out every PIN session of a role (QR sessions stay), except `keep` (a token hash). */
   deleteSessions(role: Role, keep?: string): Promise<void>;
   /** The QR link (there is at most one), or null. */
   qrLink(): Promise<{ id: string; createdAt: string } | null>;

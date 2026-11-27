@@ -17,7 +17,8 @@ import { api, apiErrorMessage } from '@/lib/api';
 type QrStatus = { active: false } | { active: true; createdAt: string };
 
 /**
- * One QR code for all rooms: it opens /counter for today. The server only returns its token when
+ * One QR code that logs the scanning phone in as the housekeeper and opens the housekeeper's home
+ * page (old codes with /counter?key= still work). The server only returns its token when
  * it is made, so the code is shown until this page is left; after that it can only be remade.
  */
 export function QrCard() {
@@ -61,7 +62,7 @@ export function QrCard() {
     }
     await run(async () => {
       const res = await api.post<{ token: string; createdAt: string }>('/auth/qr');
-      const url = `${window.location.origin}/counter?key=${encodeURIComponent(res.token)}`;
+      const url = `${window.location.origin}/?key=${encodeURIComponent(res.token)}`;
       const { qrSvg } = await import('@/lib/qr');
       setLink({ url, svg: await qrSvg(url) });
       setStatus({ active: true, createdAt: res.createdAt });
@@ -126,7 +127,7 @@ export function QrCard() {
                     leftIcon={<Download className="h-4 w-4" />}
                     onClick={() =>
                       import('@/lib/qr')
-                        .then(({ downloadQrPng }) => downloadQrPng(link.url, 'counter-qr.png'))
+                        .then(({ downloadQrPng }) => downloadQrPng(link.url, 'housekeeper-qr.png'))
                         .catch((err: unknown) => toast.error(apiErrorMessage(err, t)))
                     }
                   >

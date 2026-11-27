@@ -43,13 +43,13 @@ export function authRouter({ config, db }: AppContext) {
     res.json({ role });
   });
 
-  /** Opens a counter session from the QR code's token (wrong tokens count towards the limit). */
+  /** Opens a housekeeper session from the QR code's token (wrong tokens count towards the limit). */
   r.post('/link', loginLimit, validateBody(linkSchema), async (req, res) => {
     const linkId = await db.auth.qrLinkId(hashToken((req.body as LinkInput).token));
     if (!linkId) throw HttpError.unauthorized('This QR code is no longer valid');
     if (req.sessionHash) await db.auth.deleteSession(req.sessionHash);
-    await startSession(res, config, db, 'counter', linkId);
-    res.json({ role: 'counter' });
+    await startSession(res, config, db, 'housekeeper', linkId);
+    res.json({ role: 'housekeeper' });
   });
 
   r.get('/me', requireAuth, (req, res) => {
@@ -63,8 +63,8 @@ export function authRouter({ config, db }: AppContext) {
   });
 
   /**
-   * Changes a PIN; it must differ from every other role's. Every device of that role is logged out
-   * (for the admin PIN: the other admins, not this one).
+   * Changes a PIN; it must differ from every other role's. Every device that logged in with it is
+   * logged out (for the admin PIN: the other admins, not this one); QR sessions stay.
    */
   r.put('/pins', allow('pins'), validateBody(pinChangeSchema), async (req, res) => {
     const { role, pin } = req.body as PinChangeInput;
@@ -81,14 +81,14 @@ export function authRouter({ config, db }: AppContext) {
     res.json(link ? { active: true, createdAt: link.createdAt } : { active: false });
   });
 
-  /** Makes a new QR code; the old one and its counter sessions stop working. */
+  /** Makes a new QR code; the old one and its sessions stop working. */
   r.post('/qr', allow('qr'), async (_req, res) => {
     const token = newToken();
     const { createdAt } = await db.auth.setQrLink(randomUUID(), hashToken(token));
     res.status(201).json({ token, createdAt });
   });
 
-  /** Revokes the QR code and logs out its counter sessions. */
+  /** Revokes the QR code and logs out its sessions. */
   r.delete('/qr', allow('qr'), async (_req, res) => {
     await db.auth.deleteQrLink();
     res.status(204).end();

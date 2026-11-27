@@ -4,7 +4,7 @@ import type { Ctx } from './rows';
 
 /** Auth rows are outside the dataset, so they skip write() (no backup, no prune). */
 export function createAuth({ get, all, run, transaction }: Ctx): AuthRepo {
-  /** Deletes every QR link and the counter sessions opened from them. */
+  /** Deletes every QR link and the sessions opened from them. */
   const deleteQrLinks = () => {
     run('DELETE FROM sessions WHERE link_id IS NOT NULL');
     run('DELETE FROM qr_links');
@@ -40,7 +40,11 @@ export function createAuth({ get, all, run, transaction }: Ctx): AuthRepo {
       run('DELETE FROM sessions WHERE token_hash = ?', tokenHash);
     },
     async deleteSessions(role, keep = '') {
-      run('DELETE FROM sessions WHERE role = ? AND token_hash != ?', role, keep);
+      run(
+        'DELETE FROM sessions WHERE role = ? AND token_hash != ? AND link_id IS NULL',
+        role,
+        keep,
+      );
     },
     async qrLink() {
       return (

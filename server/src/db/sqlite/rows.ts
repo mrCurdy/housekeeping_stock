@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
   type AppSettings,
+  createdName,
   cleanRecord,
   type DayChecks,
   emptyStockData,
@@ -12,6 +13,7 @@ import {
   type NameLang,
   renameIn,
   type Room,
+  type RoomNote,
   type RoomStatus,
   roomStatusList,
   type StockCard,
@@ -110,6 +112,15 @@ export const toRoom = (r: RoomRow): Room => ({
 });
 /** A room's cleanings come back newest first: by date, then the one recorded later. */
 export const CLEANING_ORDER = 'ORDER BY date DESC, rowid DESC';
+export interface RoomNoteRow {
+  id: string;
+  room_id: string;
+  date: string;
+  by: string;
+  text: string;
+}
+/** A room's notes, newest first, as its cleanings. */
+export const ROOM_NOTE_ORDER = CLEANING_ORDER;
 
 export const toTask = (r: TaskRow): Task => ({
   id: r.id,
@@ -152,6 +163,7 @@ export const DATA_TABLES = [
   'room_statuses',
   'unit_status',
   'cleanings',
+  'room_notes',
 ] as const;
 export type NamedTable =
   | 'items'
@@ -269,6 +281,12 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
       roomId,
     ).map(({ date, by }) => ({ date, by }));
 
+  const readRoomNotes = (roomId: string): RoomNote[] =>
+    all<RoomNoteRow>(
+      `SELECT id, date, by, text FROM room_notes WHERE room_id = ? ${ROOM_NOTE_ORDER}`,
+      roomId,
+    ).map(({ id, date, by, text }) => ({ id, date, by, text }));
+
   const readTasks = () => all<TaskRow>('SELECT * FROM tasks ORDER BY pos').map(toTask);
   const readTask = (id: string) => {
     const row = get<TaskRow>('SELECT * FROM tasks WHERE id = ?', id);
@@ -371,6 +389,9 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
     for (const r of all<CleaningRow>(`SELECT room_id, date, by FROM cleanings ${CLEANING_ORDER}`)) {
       (data.cleanings[r.room_id] ??= []).push({ date: r.date, by: r.by });
     }
+    for (const r of all<RoomNoteRow>(`SELECT * FROM room_notes ${ROOM_NOTE_ORDER}`)) {
+      (data.roomNotes[r.room_id] ??= []).push({ id: r.id, date: r.date, by: r.by, text: r.text });
+    }
     return data;
   };
 
@@ -459,6 +480,12 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
     for (const [roomId, list] of Object.entries(data.cleanings)) {
       for (const c of [...list].reverse()) clean.run(roomId, c.date, c.by, '');
     }
+    const noteRow = prepare(
+      'INSERT INTO room_notes (id, room_id, date, by, text, at) VALUES (?, ?, ?, ?, ?, ?)',
+    );
+    for (const [roomId, list] of Object.entries(data.roomNotes)) {
+      for (const n of [...list].reverse()) noteRow.run(n.id, roomId, n.date, n.by, n.text, '');
+    }
   };
 
   return {
@@ -475,6 +502,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
     readRoomStatuses,
     writeRoomStatuses,
     readCleanings,
+    readRoomNotes,
     readTasks,
     readTask,
     insertTask,
@@ -513,10 +541,26 @@ export const namedRepo = <
     return next as T;
   };
   return {
-    async create(name) {
+    async create(name, lang) {
       return write(() => {
-        const row = { id: randomUUID(), name };
-        run(`INSERT INTO ${table} (id, name, pos) VALUES (?, ?, ?)`, row.id, name, nextPos(table));
+        if (!LOCALIZED_TABLES.has(table)) {
+          const row = { id: randomUUID(), name };
+          run(
+            `INSERT INTO ${table} (id, name, pos) VALUES (?, ?, ?)`,
+            row.id,
+            name,
+            nextPos(table),
+          );
+          return row as T;
+        }
+        const row = { id: randomUUID(), ...createdName(name, lang) };
+        run(
+          `INSERT INTO ${table} (id, name, names, pos) VALUES (?, ?, ?, ?)`,
+          row.id,
+          name,
+          namesJson(row.names),
+          nextPos(table),
+        );
         return row as T;
       });
     },

@@ -1,39 +1,38 @@
 ---
 name: auth
-description: Fomka's PIN login and roles (admin, housekeeper, reception, counter). Use when adding or changing an API route (it needs a guard), when hiding UI by role, or when changing the role matrix, PINs, sessions or QR access.
+description: Fomka's PIN login and roles (admin, housekeeper, reception; the QR code logs in as housekeeper). Use when adding or changing an API route (it needs a guard), when hiding UI by role, or when changing the role matrix, PINs, sessions or QR access.
 ---
 
 # Auth: roles, guards, hiding UI
 
 ## The matrix (`shared/src/auth.ts`, the only source; the ticks below are the defaults)
 
-| permission  | what                                                                                                                                                                               | admin | housekeeper | reception | counter (QR) |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------- | --------- | ------------ |
-| `setup`     | items, groups, rooms (add/rename/delete, items-per-departure), room master setup (units, statuses, types, thresholds), room cards (add, note, number, type, delete, unit statuses) | ✓     |             |           |              |
-| `tasks`     | checklist task editing (add/edit/reorder/remove)                                                                                                                                   | ✓     |             |           |              |
-| `restore`   | `POST /restore`                                                                                                                                                                    | ✓     |             |           |              |
-| `pins`      | `PUT /auth/pins`                                                                                                                                                                   | ✓     |             |           |              |
-| `qr`        | `GET/POST/DELETE /auth/qr`                                                                                                                                                         | ✓     |             |           |              |
-| `daily`     | departures, records (consumption, income, manual stock)                                                                                                                            | ✓     |             |           |              |
-| `checklist` | ticks, notes                                                                                                                                                                       | ✓     |             | ✓         |              |
-| `count`     | room counts                                                                                                                                                                        | ✓     | ✓           |           | today only   |
-| `cleaning`  | register general cleanings (`POST /rooms/:id/cleanings`)                                                                                                                           | ✓     | ✓           |           |              |
+| permission  | what                                                                                                                                                                                                          | admin | housekeeper | reception |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------- | --------- |
+| `setup`     | items, groups, rooms (add/rename/delete, items-per-departure), room master setup (units, statuses, types, thresholds), room cards (add, note, number, type, delete, unit statuses), room notes (edit, delete) | ✓     |             |           |
+| `tasks`     | checklist task editing (add/edit/reorder/remove)                                                                                                                                                              | ✓     |             |           |
+| `restore`   | `POST /restore`                                                                                                                                                                                               | ✓     |             |           |
+| `pins`      | `PUT /auth/pins`                                                                                                                                                                                              | ✓     |             |           |
+| `qr`        | `GET/POST/DELETE /auth/qr`                                                                                                                                                                                    | ✓     |             |           |
+| `daily`     | departures, records (consumption, income, manual stock)                                                                                                                                                       | ✓     |             |           |
+| `checklist` | ticks, notes                                                                                                                                                                                                  | ✓     |             | ✓         |
+| `count`     | room counts                                                                                                                                                                                                   | ✓     | ✓           |           |
+| `cleaning`  | register general cleanings with a note (`POST /rooms/:id/cleanings`)                                                                                                                                          | ✓     | ✓           |           |
 
 **Editable staff permissions:** the admin can change the housekeeper/reception columns for the four
 `STAFF_PERMISSIONS` (`daily`, `checklist`, `count`, `cleaning`) in Settings → Roles (`RolesCard`).
 They are `settings.rolePermissions` (`rolePermissionsSchema`, stored as JSON in the `settings` table,
 carried by backups; unset or equal to `DEFAULT_ROLE_PERMISSIONS` = not stored). Admin-only permissions
-and the `admin`/`counter` roles are fixed. `can(role, perm, settings?)` / `permissionsFor(role, settings)`
+and the `admin` role are fixed. `can(role, perm, settings?)` / `permissionsFor(role, settings)`
 read it; without settings they give the defaults.
 
 `PIN_ROLES` = admin, housekeeper, reception (one PIN each, all different). The old `worker` role
-became `housekeeper` (migration 6 renamed its PIN and sessions); `can()` gives an unknown role
-nothing.
+became `housekeeper` (migration 6 renamed its PIN and sessions), and the old today-only QR
+`counter` role too (migration 9 renamed its sessions); `can()` gives an unknown role nothing.
 
 Reading (`GET /data`, Excel, Backup) needs only a login. To change the fixed part or the defaults, edit `FIXED` / `DEFAULT_ROLE_PERMISSIONS`
 and `shared/src/auth.test.ts`; never check role names directly elsewhere, always `can(role, perm)`.
-A new kind of action gets a new `Permission`. `todayOnly(role)` (true for `counter`) is the date
-limit on top of the matrix: the counts route answers 403 for another day, and the UI locks the date.
+A new kind of action gets a new `Permission`.
 
 ## Server
 
@@ -58,8 +57,9 @@ limit on top of the matrix: the counts route answers 403 for another day, and th
   free of 0000/1111/2222… and logs it.
 - QR: at most one row in `qr_links` (SHA-256 of the token; the token itself is only returned by
   `POST /auth/qr`). `POST /auth/link { token }` (public, same rate limiter as login) starts a
-  `counter` session with `sessions.link_id` set; regenerating or revoking deletes every session
-  with a `link_id`. Tests: `tests/qr.test.ts` (`env.agent()` = cookie-keeping, no session).
+  `housekeeper` session with `sessions.link_id` set, so it follows the housekeeper permissions;
+  regenerating or revoking deletes every session with a `link_id`, while a housekeeper PIN change
+  deletes only the PIN sessions (`link_id IS NULL`). Tests: `tests/qr.test.ts` (`env.agent()` = cookie-keeping, no session).
 
 ## Client
 
@@ -73,9 +73,9 @@ limit on top of the matrix: the counts route answers 403 for another day, and th
   as plain text (item/group names) or a disabled field (the Stock figures without `daily`) and use
   `t.common.askAdmin` in empty states.
 - Pages per role: a `NAV` entry's `perm` hides it, and `AppShell` redirects a path under a NAV
-  entry the role can't open to its home page (`homePath`: the first entry whose `home ?? perm` it
-  has; `/stock` has `home: 'daily'`, so admin → /stock, housekeeper → /counter, reception →
-  /checklist). The index route is `HomeRedirect`. Pages don't redirect themselves. Test:
+  entry the role can't open to its home page (`homePath`: the first entry whose `perm` it
+  has; `/stock` needs `daily`, so admin → /stock, housekeeper → /counter, reception →
+  /checklist). A role left no page at all sees a "no pages" notice (`NoPages`) instead. The index route is `HomeRedirect`. Pages don't redirect themselves. Test:
   `client/src/Roles.test.tsx`.
   Hidden now: item add/rename/remove (`ItemsCard`), group controls and ⚙ (`DeparturesCard`),
   Manage rooms (`Counter`), task ✎ and "New task" (`TaskList`, `Checklist`), Restore (`pages/settings/DataCard`),
@@ -84,9 +84,6 @@ limit on top of the matrix: the counts route answers 403 for another day, and th
   and the Settings NAV entry (`perm: 'pins'` on a `NAV` item in `AppShell`, which also redirects
   `/settings` without `pins`); `/counter` (`count`), `/checklist` (`checklist`), `/cleaning`
   (`cleaning`) the same way.
-- Counter mode (`todayOnly(role)`): `AppShell` renders no sidebar or menu and redirects
-  every path outside `/counter` there; `DateProvider` sets `locked` (min = max = today) and
-  `DateSwitcher` renders nothing. Test: `client/src/CounterMode.test.tsx` (whole `App`).
 - `pages/Settings.tsx`: one PIN form per `PIN_ROLES` role (`PUT /auth/pins`; a 400 means "another role has this PIN"; texts keyed by role: `settings.pins.label/hint/changed[role]`) and the
   QR card (`GET/POST/DELETE /auth/qr`, drawn by `lib/qr.ts`). Test: `pages/Settings.test.tsx`.
 - Tests: `client/src/test/fetch.ts` `mockApi((method, path, body) => reply)` stubs `fetch`;

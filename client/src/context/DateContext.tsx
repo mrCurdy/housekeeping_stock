@@ -1,13 +1,5 @@
-import {
-  addDays,
-  formatDate,
-  HISTORY_DAYS,
-  parseDateLocal,
-  todayLocal,
-  todayOnly,
-} from '@app/shared';
+import { addDays, formatDate, HISTORY_DAYS, parseDateLocal, todayLocal } from '@app/shared';
 import { createContext, use, useMemo, useState, type ReactNode } from 'react';
-import { useAuth } from './AuthContext';
 
 /** Days you can navigate to, relative to today. The Stock overview shows exactly this range. */
 export const DAYS_BACK = HISTORY_DAYS;
@@ -19,8 +11,6 @@ interface DateState {
   today: string;
   minDate: string;
   maxDate: string;
-  /** Only today can be picked (a QR counter session: `todayOnly(role)`) */
-  locked: boolean;
   canPrev: boolean;
   canNext: boolean;
   /** Selects a day; ignored outside minDate … maxDate */
@@ -32,19 +22,14 @@ interface DateState {
 
 const DateContext = createContext<DateState | null>(null);
 
-/**
- * The selected day, shared by every page (so switching pages keeps it). Roles that may only change
- * today (`todayOnly`) are locked to today.
- */
+/** The selected day, shared by every page (so switching pages keeps it). */
 export function DateProvider({ children }: { children: ReactNode }) {
-  const locked = todayOnly(useAuth().role);
   const [bounds] = useState(() => {
     const t = todayLocal();
     return {
       today: formatDate(t),
-      minDate: formatDate(addDays(t, locked ? 0 : -DAYS_BACK)),
-      maxDate: formatDate(addDays(t, locked ? 0 : DAYS_AHEAD)),
-      locked,
+      minDate: formatDate(addDays(t, -DAYS_BACK)),
+      maxDate: formatDate(addDays(t, DAYS_AHEAD)),
     };
   });
   const [date, setDateState] = useState(bounds.today);
