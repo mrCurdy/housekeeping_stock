@@ -1,6 +1,7 @@
 import { addDays, formatDate, latestCleaning, parseDateLocal, type Room } from '@app/shared';
 import { useId, useState } from 'react';
 import { Button, FormField, Input, Modal } from '@/components/ui';
+import { useToast } from '@/context/ToastContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { CleaningHistory } from '../rooms/CleaningHistory';
@@ -11,7 +12,8 @@ import { RoomNotes } from './RoomNotes';
 
 /**
  * A tapped cleaning tile: the room number and type, its latest general cleaning, the history,
- * "who" (required, remembered per device) and an optional note, saved with the cleaning on its day.
+ * "who" (required, remembered per device) and an optional note, saved with the cleaning on its day,
+ * or on its own with "Add note" (dated today, no cleaning; the dialog stays open).
  * "Cleaned today" registers a cleaning for today (`markCleaned`), closes and calls `onCleaned` (the
  * page plays the salute). "Choose date" swaps to a date picker (yesterday preset, no future days):
  * "Mark cleaned" registers it (and the note) on that day (the salute only when it is today), Back
@@ -28,7 +30,8 @@ export function CleaningDialog({
   onClose: () => void;
   onCleaned: () => void;
 }) {
-  const { data, markCleaned } = useStock();
+  const { data, markCleaned, addRoomNote } = useStock();
+  const toast = useToast();
   const { t } = useI18n();
   const formId = useId();
   /** The name and note typed before "Choose date": the picker is showing */
@@ -95,6 +98,14 @@ export function CleaningDialog({
         onClick: (by, note) => {
           setDraftNote(note);
           setPick({ by, note });
+        },
+      }}
+      noteAction={{
+        label: t.cleaning.notes.add,
+        onClick: (by, note) => {
+          addRoomNote(room.id, by, note);
+          setDraftNote('');
+          toast.success(t.cleaning.notes.added);
         },
       }}
       defaultNote={draftNote}

@@ -130,6 +130,8 @@ export interface StockMutations {
    * (blank = none) is saved with it, dated that day.
    */
   markCleaned(roomId: string, by: string, date?: string, note?: string): void;
+  /** A note on its own, dated the real local today (blank = nothing sent). */
+  addRoomNote(roomId: string, by: string, text: string): void;
   /** The admin's edit of a room note (blank text deletes it). */
   editRoomNote(roomId: string, id: string, text: string): void;
   removeRoomNote(roomId: string, id: string): void;
@@ -478,6 +480,22 @@ function roomMutations({ edit, send }: Deps) {
           if (saved.notes.length) d.roomNotes[roomId] = saved.notes;
           else delete d.roomNotes[roomId];
         });
+      });
+    },
+    addRoomNote: (roomId: string, by: string, text: string) => {
+      const note = { by: by.trim(), text: text.trim() };
+      if (!note.text) return;
+      // A temporary id until the server's answer replaces the list
+      edit('roomNotes', (d) =>
+        insertNewest((d.roomNotes[roomId] ??= []), {
+          id: `new-${Date.now()}`,
+          date: formatDate(new Date()),
+          ...note,
+        }),
+      );
+      void send(async () => {
+        const notes = await api.post<RoomNote[]>(`/rooms/${roomId}/notes`, note);
+        edit('roomNotes', (d) => void (d.roomNotes[roomId] = notes));
       });
     },
     editRoomNote: (roomId: string, id: string, text: string) => {

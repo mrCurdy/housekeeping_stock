@@ -210,6 +210,10 @@ export type UnitStatusInput = z.infer<typeof unitStatusSchema>;
 export const cleaningSchema = z.object({ date: dateSchema, by: who, note: roomNote.optional() });
 export type CleaningInput = z.infer<typeof cleaningSchema>;
 
+/** A room note added without a cleaning (dated today by the server). */
+export const roomNoteCreateSchema = z.object({ by: who, text: roomNote.pipe(z.string().min(1)) });
+export type RoomNoteCreateInput = z.infer<typeof roomNoteCreateSchema>;
+
 /** The admin's edit of a room note (never blank: an empty note is deleted instead). */
 export const roomNotePatchSchema = z.object({ text: roomNote.pipe(z.string().min(1)) });
 export type RoomNotePatchInput = z.infer<typeof roomNotePatchSchema>;

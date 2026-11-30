@@ -375,6 +375,8 @@ export const en = {
       edit: 'Edit note',
       remove: 'Delete note',
       removeTitle: 'Delete this note?',
+      add: 'Add note',
+      added: 'Note saved',
     },
   },
 

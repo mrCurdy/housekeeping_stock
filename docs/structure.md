@@ -77,7 +77,7 @@ weak spots) is in `docs/behaviour.md`.
   - `helpers.ts`: app + temp DB per `setup()` call.
   - `api.test.ts` (310): the data routes. **One DB for the whole file** (`beforeAll`): each test sees what earlier tests left. A new test creates its own records (and removes them if later tests count rows) instead of changing the shared ones.
   - `auth.test.ts` (each role's allowed and refused routes, PIN changes, seeding), `qr.test.ts`, `roles.test.ts` (upgrading a DB with a `worker` PIN and session; the reception PIN collision), `rolePermissions.test.ts` (the editable staff matrix).
-  - `rooms.test.ts` (room cards, statuses, cleanings, master lists), `roomNotes.test.ts` (notes saved with a cleaning, the admin's edit/delete, kept forever, backups), `unitGroups.test.ts`, `names.test.ts` + `createNames.test.ts` (the rename and create rules for names in several languages).
+  - `rooms.test.ts` (room cards, statuses, cleanings, master lists), `roomNotes.test.ts` (notes saved with a cleaning or on their own, the admin's edit/delete, kept forever, backups), `unitGroups.test.ts`, `names.test.ts` + `createNames.test.ts` (the rename and create rules for names in several languages).
   - `sqlite.test.ts`: the driver, migrations, import and backups.
   - `seed.test.ts`: the demo data's shape, valid ids, positive totals, and the refuse/force rule.
 
@@ -103,7 +103,7 @@ Conventions: a create answers 201 with the entity, a delete 204, an update the e
 - **`rooms`:**
   - `POST /rooms` `{ number, type?, note? }` needs `setup` (admin only). A duplicate number → 409.
   - `setup` (admin only) also: `PATCH /rooms/:id` (`type: ''`/`note: ''` clear), `DELETE /rooms/:id`, `PUT /rooms/:id/units/:unitId` `{ status, by, note? }`. A number another room has → 409. `PATCH /room-notes/:id` `{ text }` (not blank) returns the note; `DELETE /room-notes/:id`.
-  - `cleaning` permission (admin, housekeeper): `POST /rooms/:id/cleanings` `{ date, by, note? }` (an earlier day is allowed and sorts behind later ones, a future day is 400; a non-blank note is stored as a room note on that day; returns `{ cleanings, notes }`, the room's lists newest first).
+  - `cleaning` permission (admin, housekeeper): `POST /rooms/:id/cleanings` `{ date, by, note? }` (an earlier day is allowed and sorts behind later ones, a future day is 400; a non-blank note is stored as a room note on that day; returns `{ cleanings, notes }`, the room's lists newest first); `POST /rooms/:id/notes` `{ by, text }` (not blank) adds a note dated today without a cleaning and returns the room's notes, newest first.
   - `setup` permission: `/room-units`, `/room-unit-groups`, `/room-types` (`{ name, lang? }`) and `/room-statuses` (`{ name, color, lang? }`; `lang` on a create or rename: the names rule in `docs/behaviour.md`), each `POST`, `PATCH /:id`, `DELETE /:id`, `PUT /order` `{ ids }`. Deleting the last status → 409. A unit is created in a group (`POST /room-units { name, group?, lang? }`; none or unknown = the first group, or a new default group); `PUT /room-units/order` also takes `move: { id, group }`. Deleting a unit group that still has units → 409.
 - **`daily`:**
   - `PATCH /records/:itemId/:date`.
