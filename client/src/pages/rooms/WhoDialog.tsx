@@ -29,13 +29,15 @@ function rememberName(name: string) {
  * `extraAction` adds a secondary button left of the confirm one (the cleaning dialog's "Choose
  * date"): it also needs the name and remembers it, and gets the note. With it, Cancel hides on
  * phones (the × closes) so both actions share one row. `after` shows below the buttons (the
- * cleaning dialog's note history); `notePlaceholder` replaces the unit-status one.
+ * cleaning dialog's note history); `notePlaceholder` replaces the unit-status one. `noteAction`
+ * adds a button under the note that saves it on its own (needs the name and a note), then clears it.
  */
 export function WhoDialog({
   title,
   description,
   confirmLabel,
   extraAction,
+  noteAction,
   withNote = false,
   notePlaceholder,
   defaultNote = '',
@@ -48,6 +50,7 @@ export function WhoDialog({
   description?: string;
   confirmLabel?: string;
   extraAction?: { label: string; onClick: (by: string, note: string) => void };
+  noteAction?: { label: string; onClick: (by: string, note: string) => void };
   withNote?: boolean;
   notePlaceholder?: string;
   /** The note to start with (the cleaning dialog's, kept across its date picker) */
@@ -126,15 +129,32 @@ export function WhoDialog({
           />
         </FormField>
         {withNote && (
-          <FormField label={tx.note}>
-            <Textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder={notePlaceholder ?? tx.notePlaceholder}
-              maxLength={ROOM_NOTE_MAX}
-              rows={3}
-            />
-          </FormField>
+          <div className="flex flex-col gap-2">
+            <FormField label={tx.note}>
+              <Textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder={notePlaceholder ?? tx.notePlaceholder}
+                maxLength={ROOM_NOTE_MAX}
+                rows={3}
+              />
+            </FormField>
+            {noteAction && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="self-end"
+                disabled={!by || !note.trim()}
+                onClick={() => {
+                  rememberName(by);
+                  noteAction.onClick(by, note.trim());
+                  setNote('');
+                }}
+              >
+                {noteAction.label}
+              </Button>
+            )}
+          </div>
         )}
       </form>
     </Modal>

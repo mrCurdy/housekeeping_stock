@@ -366,6 +366,8 @@ export const et: Messages = {
       edit: 'Muuda märget',
       remove: 'Kustuta märge',
       removeTitle: 'Kas kustutada see märge?',
+      add: 'Lisa märge',
+      added: 'Märge salvestatud',
     },
   },
 

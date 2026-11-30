@@ -322,6 +322,47 @@ describe('cleaning page', () => {
     expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('');
   });
 
+  it('Add note saves a note on its own: no cleaning, the dialog stays open', async () => {
+    const old = [{ id: 'n1', date: daysAgo(30), by: 'Mari', text: 'Lamp broken' }];
+    const fetch = mockApp('housekeeper', hotel({ roomNotes: { r102: old } }), (method, path) =>
+      method === 'POST' && path === '/rooms/r102/notes'
+        ? {
+            status: 201,
+            body: [{ id: 'n2', date: today, by: 'Kati', text: 'Window stuck' }, ...old],
+          }
+        : undefined,
+    );
+    const user = userEvent.setup();
+    await renderApp();
+    await loaded();
+
+    await user.click(tile('102'));
+    const dialog = screen.getByRole('dialog');
+    const add = within(dialog).getByRole('button', { name: 'Add note' });
+    const name = within(dialog).getByRole('textbox', { name: 'Your name' });
+    await user.clear(name);
+    await user.type(within(dialog).getByRole('textbox', { name: 'Note' }), ' Window stuck ');
+    // needs a name
+    expect(add).toBeDisabled();
+    await user.type(name, 'Kati');
+    await user.click(add);
+
+    await waitFor(() =>
+      expect(fetch.mock.calls.some(([url]) => url === '/api/rooms/r102/notes')).toBe(true),
+    );
+    const call = fetch.mock.calls.find(([url]) => url === '/api/rooms/r102/notes')!;
+    expect(JSON.parse(String(call[1]?.body))).toEqual({ by: 'Kati', text: 'Window stuck' });
+    expect(fetch.mock.calls.some(([url]) => String(url).endsWith('/cleanings'))).toBe(false);
+
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    expect(within(dialog).getByRole('textbox', { name: 'Note' })).toHaveValue('');
+    const notes = within(dialog).getByRole('region', { name: 'Notes' });
+    await waitFor(() => expect(within(notes).getAllByRole('listitem')).toHaveLength(2));
+    expect(within(notes).getAllByRole('listitem')[0]).toHaveTextContent('Window stuck');
+    expect(within(dialog).getByRole('button', { name: 'Add note' })).toBeDisabled();
+    expect(document.querySelector('.salute')).toBeNull();
+  });
+
   it('Choose date keeps the note and saves it on the picked day', async () => {
     const fetch = mockApp('admin', hotel(), (method, path, body) =>
       method === 'POST' && path === '/rooms/r205/cleanings'

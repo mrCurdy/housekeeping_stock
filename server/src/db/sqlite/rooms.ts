@@ -125,6 +125,21 @@ export function createRooms(ctx: Ctx): RoomRepo {
         return { cleanings: readCleanings(roomId), notes: readRoomNotes(roomId) };
       });
     },
+    async addNote(roomId, date, { by, text }) {
+      return write(() => {
+        if (!hasRow('rooms', roomId)) return null;
+        run(
+          'INSERT INTO room_notes (id, room_id, date, by, text, at) VALUES (?, ?, ?, ?, ?, ?)',
+          randomUUID(),
+          roomId,
+          date,
+          by,
+          text,
+          new Date().toISOString(),
+        );
+        return readRoomNotes(roomId);
+      });
+    },
     async editNote(id, text) {
       return write(() => {
         if (!run('UPDATE room_notes SET text = ? WHERE id = ?', text, id).changes) return null;

@@ -14,6 +14,7 @@ import type {
   Role,
   Room,
   RoomNote,
+  RoomNoteCreateInput,
   RoomCreateInput,
   RoomPatchInput,
   RoomStatus,
@@ -135,6 +136,8 @@ export interface RoomRepo {
     roomId: string,
     input: CleaningInput,
   ): Promise<{ cleanings: Cleaning[]; notes: RoomNote[] } | null>;
+  /** Adds a note on `date` without a cleaning; returns the room's notes, newest first. null: unknown room. */
+  addNote(roomId: string, date: string, input: RoomNoteCreateInput): Promise<RoomNote[] | null>;
   /** Changes a note's text; returns the note. null: unknown note. */
   editNote(id: string, text: string): Promise<RoomNote | null>;
   /** false: unknown note. */
