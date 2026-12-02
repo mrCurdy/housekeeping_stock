@@ -17,7 +17,7 @@ export function hasData(d: Awaited<ReturnType<Db['snapshot']>>): boolean {
     d.roomUnits.length > 0 ||
     Object.keys(d.notes).length > 0 ||
     !!d.team?.members.length ||
-    !!d.team?.templates.length ||
+    !!d.team?.templates.some((t) => t.kind !== 'cleaning') ||
     Object.keys(d.team?.days ?? {}).length > 0
   );
 }

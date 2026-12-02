@@ -3,7 +3,8 @@ import {
   type DayTaskCreateInput,
   dayTaskCreateSchema,
   type DayTaskMoveInput,
-  dayTaskMoveSchema,
+  type DayTaskPatchInput,
+  dayTaskPatchSchema,
   type DoneInput,
   doneSchema,
   type IdOrderInput,
@@ -32,11 +33,17 @@ import { validateBody } from '../middleware/validate';
  * PATCH /members/:id { name?, archived? } · PUT /members/:id/pin { pin } · DELETE /members/:id ·
  * PUT /members/order { ids }. Library: POST /templates · PATCH /templates/:id · DELETE
  * /templates/:id · PUT /templates/order { ids }. Days: POST /days/:date/tasks (`count` → an array of copies) · PATCH
- * /days/:date/tasks/:id { memberId, index? } · PUT /days/:date/tasks/:id/done { done } · DELETE
+ * /days/:date/tasks/:id { memberId, index? } | { roomId } · PUT /days/:date/tasks/:id/done { done } · DELETE
  * /days/:date/tasks/:id. Schedule: PUT /schedule/:memberId/:date { hours }.
  */
 export function teamRouter({ db }: AppContext) {
   const r = Router();
+
+  /** A cleaning task without a (still existing) room can't be done → 409. */
+  const noRoom = <T>(task: T | 'noRoom'): T => {
+    if (task === 'noRoom') throw HttpError.conflict('Room not chosen yet');
+    return task;
+  };
 
   /** Tasks can go only to an active member: unknown or archived → 400. */
   const assertActiveMember = async (id: string) => {
@@ -102,9 +109,11 @@ export function teamRouter({ db }: AppContext) {
     res.json(found(await db.team.patchTemplate(param(req, 'id'), patch), 'Template'));
   });
 
-  /** Day tasks copied from it stay. */
+  /** Day tasks copied from it stay. The built-in General cleaning template → 409. */
   r.delete('/templates/:id', async (req, res) => {
-    found(await db.team.removeTemplate(param(req, 'id')), 'Template');
+    const done = await db.team.removeTemplate(param(req, 'id'));
+    if (done === 'builtIn') throw HttpError.conflict("The built-in task can't be deleted");
+    found(done, 'Template');
     res.status(204).end();
   });
 
@@ -122,10 +131,23 @@ export function teamRouter({ db }: AppContext) {
     res.status(201).json(found(task ?? null, 'Template'));
   });
 
-  /** Assign, move to another member, unassign (memberId null) or reorder (index). */
-  r.patch('/days/:date/tasks/:id', validateBody(dayTaskMoveSchema), async (req, res) => {
+  /**
+   * Assign, move to another member, unassign (memberId null) or reorder (index); or `{ roomId }`:
+   * a cleaning task's room (null clears it; a room once per day; not while done).
+   */
+  r.patch('/days/:date/tasks/:id', validateBody(dayTaskPatchSchema), async (req, res) => {
     const date = dateParam(req);
-    const { memberId, index } = req.body as DayTaskMoveInput;
+    const body = req.body as DayTaskPatchInput;
+    if ('roomId' in body) {
+      const task = await db.team.setDayTaskRoom(date, param(req, 'id'), body.roomId);
+      if (task === 'notCleaning') throw HttpError.badRequest('Only a cleaning task has a room');
+      if (task === 'noRoom') throw HttpError.notFound('Room not found');
+      if (task === 'duplicate') throw HttpError.conflict('This room is on another card that day');
+      if (task === 'done') throw HttpError.conflict('The task is done');
+      res.json(found(task, 'Task'));
+      return;
+    }
+    const { memberId, index } = body as DayTaskMoveInput;
     if (memberId) await assertActiveMember(memberId);
     res.json(found(await db.team.moveDayTask(date, param(req, 'id'), memberId, index), 'Task'));
   });
@@ -134,7 +156,7 @@ export function teamRouter({ db }: AppContext) {
   r.put('/days/:date/tasks/:id/done', validateBody(doneSchema), async (req, res) => {
     const date = dateParam(req);
     const { done } = req.body as DoneInput;
-    res.json(found(await db.team.setDone(date, param(req, 'id'), done), 'Task'));
+    res.json(found(noRoom(await db.team.setDone(date, param(req, 'id'), done)), 'Task'));
   });
 
   r.delete('/days/:date/tasks/:id', async (req, res) => {

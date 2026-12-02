@@ -67,7 +67,9 @@ A new kind of action gets a new `Permission`.
   with `details.pinTakenBy` (`admin`/`housekeeper`/`reception`/`member`), also on `PUT /auth/pins`.
   Tests: `tests/team.members.test.ts`.
 - Member-only routes (`/me/*`, `routes/me.ts`) have no `allow(perm)`: a router guard answers 403 unless
-  `req.memberId` is set. Tests: `tests/team.me.test.ts`.
+  `req.memberId` is set (incl. `POST /me/tasks/:id/note`). A cleaning day task's room is set by
+  the admin only (`PATCH /team/days/:date/tasks/:id { roomId }`, `allow('team')`). Tests:
+  `tests/team.me.test.ts`, `tests/team.cleaning.test.ts`.
 - QR: at most one row in `qr_links` (SHA-256 of the token; the token itself is only returned by
   `POST /auth/qr`). `POST /auth/link { token }` (public, same rate limiter as login) starts a
   `housekeeper` session with `sessions.link_id` set, so it follows the housekeeper permissions;

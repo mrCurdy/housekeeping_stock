@@ -30,6 +30,7 @@ export function createTeam(ctx: Ctx): TeamRepo {
     const row = get<TeamTemplateRow>('SELECT * FROM team_templates WHERE id = ?', id);
     return row ? toTemplate(row) : null;
   };
+  const hasRoom = (id: string) => !!get('SELECT 1 FROM rooms WHERE id = ?', id);
   const readTemplates = () =>
     all<TeamTemplateRow>('SELECT * FROM team_templates ORDER BY pos').map(toTemplate);
   const readDayTask = (date: string, id: string) => {
@@ -159,7 +160,7 @@ export function createTeam(ctx: Ctx): TeamRepo {
           next.minutes,
           next.points,
           next.special ? 1 : 0,
-          next.single ? 1 : 0,
+          next.single || old.kind === 'cleaning' ? 1 : 0,
           id,
         );
         return readTemplate(id);
@@ -167,7 +168,10 @@ export function createTeam(ctx: Ctx): TeamRepo {
     },
 
     async removeTemplate(id) {
-      return write(() => run('DELETE FROM team_templates WHERE id = ?', id).changes > 0);
+      return write(() => {
+        if (readTemplate(id)?.kind === 'cleaning') return 'builtIn';
+        return run('DELETE FROM team_templates WHERE id = ?', id).changes > 0;
+      });
     },
 
     async orderTemplates(ids) {
@@ -198,13 +202,58 @@ export function createTeam(ctx: Ctx): TeamRepo {
 
     async setDone(date, id, done) {
       return write(() => {
-        const changed = run(
-          'UPDATE team_day_tasks SET done_at = ? WHERE date = ? AND id = ?',
-          done ? new Date().toISOString() : null,
-          date,
-          id,
-        ).changes;
-        return changed ? readDayTask(date, id) : null;
+        const task = readDayTask(date, id);
+        if (!task) return null;
+        const doneAt = done ? new Date().toISOString() : null;
+        if (task.kind === 'cleaning') {
+          if (!!task.doneAt === done) return task;
+          if (done) {
+            if (!task.roomId || !hasRoom(task.roomId)) return 'noRoom';
+            const by = (task.memberId && readMember(task.memberId)?.name) || 'Admin';
+            run(
+              'INSERT INTO cleanings (room_id, date, by, at) VALUES (?, ?, ?, ?)',
+              task.roomId,
+              date,
+              by,
+              doneAt,
+            );
+          } else if (task.roomId) {
+            // only the cleaning this task recorded
+            run(
+              `DELETE FROM cleanings WHERE rowid =
+               (SELECT rowid FROM cleanings WHERE room_id = ? AND date = ? AND at = ? LIMIT 1)`,
+              task.roomId,
+              date,
+              task.doneAt,
+            );
+          }
+        }
+        run('UPDATE team_day_tasks SET done_at = ? WHERE date = ? AND id = ?', doneAt, date, id);
+        return readDayTask(date, id);
+      });
+    },
+
+    async setDayTaskRoom(date, id, roomId) {
+      return write(() => {
+        const task = readDayTask(date, id);
+        if (!task) return null;
+        if (task.kind !== 'cleaning') return 'notCleaning';
+        if (task.doneAt) return 'done';
+        if (roomId !== null) {
+          if (!hasRoom(roomId)) return 'noRoom';
+          if (
+            get(
+              `SELECT 1 FROM team_day_tasks WHERE date = ? AND kind = 'cleaning' AND room_id = ?
+               AND id != ?`,
+              date,
+              roomId,
+              id,
+            )
+          )
+            return 'duplicate';
+        }
+        run('UPDATE team_day_tasks SET room_id = ? WHERE date = ? AND id = ?', roomId, date, id);
+        return readDayTask(date, id);
       });
     },
 

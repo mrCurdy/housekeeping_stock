@@ -20,6 +20,7 @@ import {
   HISTORY_DAYS,
   todayLocal,
   type StockData,
+  cleaningTemplate,
 } from '@app/shared';
 import { loadConfig } from '../src/config';
 import { createDb, type Db } from '../src/db';
@@ -111,6 +112,7 @@ const sample = (): StockData => ({
       { id: 'm-1', name: 'Anna', archived: true },
     ],
     templates: [
+      cleaningTemplate(),
       { id: 'tp-1', title: 'Mop', description: '', minutes: 20, points: 30, special: true },
     ],
     days: {

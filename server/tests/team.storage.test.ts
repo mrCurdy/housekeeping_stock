@@ -5,11 +5,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   addDays,
   backupSchema,
+  CLEANING_TEMPLATE_ID,
+  cleaningTemplate,
   emptyStockData,
   formatDate,
   parseDateLocal,
   type StockData,
   type TeamData,
+  type TeamDayTask,
 } from '@app/shared';
 import type { Db } from '../src/db';
 import { createSqliteDb } from '../src/db/sqlite/index';
@@ -40,7 +43,12 @@ describe('Team storage', () => {
 
   it('starts with an empty team', async () => {
     const db = await open();
-    expect(await team(db)).toEqual({ members: [], templates: [], days: {}, schedule: {} });
+    expect(await team(db)).toEqual({
+      members: [],
+      templates: [cleaningTemplate()],
+      days: {},
+      schedule: {},
+    });
   });
 
   it('members and templates: add, patch, order, remove', async () => {
@@ -79,13 +87,18 @@ describe('Team storage', () => {
       points: 60,
     } as never);
     expect(await db.team.patchTemplate('nope', { title: 'X' })).toBeNull();
-    expect((await db.team.orderTemplates([b.id])).map((t) => t.id)).toEqual([b.id, a.id]);
+    expect((await db.team.orderTemplates([b.id])).map((t) => t.id)).toEqual([
+      b.id,
+      CLEANING_TEMPLATE_ID,
+      a.id,
+    ]);
     expect(await db.team.removeTemplate(a.id)).toBe(true);
     expect(await db.team.removeTemplate(a.id)).toBe(false);
     const t = await team(db);
     expect(t.members.map((m) => m.name)).toEqual(['Anna', 'Mari']);
     expect(t.templates).toEqual([
       { id: b.id, title: 'Windows', description: 'All floors', minutes: 60, points: 60 },
+      cleaningTemplate(),
     ]);
     expect(await db.team.removeMember(mari.id)).toBe(true);
     expect(await db.team.removeMember(mari.id)).toBe(false);
@@ -147,7 +160,7 @@ describe('Team storage', () => {
     const db = await open();
     const tpl = await db.team.addTemplate({ title: 'T', description: '', minutes: 10, points: 10 });
     const task = (await db.team.addDayTask(TODAY, tpl.id))!;
-    const done = await db.team.setDone(TODAY, task.id, true);
+    const done = (await db.team.setDone(TODAY, task.id, true)) as TeamDayTask;
     expect(done!.doneAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect((await team(db)).days[TODAY]![0]!.doneAt).toBe(done!.doneAt);
     const undone = await db.team.setDone(TODAY, task.id, false);
@@ -186,6 +199,7 @@ describe('Team storage', () => {
       { id: 'm-1', name: 'Ann', archived: true },
     ],
     templates: [
+      cleaningTemplate(),
       { id: 'tp-2', title: 'Windows', description: 'All', minutes: 60, points: 90, special: true },
       { id: 'tp-1', title: 'Mop', description: '', minutes: 20, points: 20 },
     ],
@@ -250,7 +264,12 @@ describe('Team storage', () => {
     await db.replace(
       backupSchema.parse({ ...old, team: { members: [], templates: [], days: {}, schedule: {} } }),
     );
-    expect(await team(db)).toEqual({ members: [], templates: [], days: {}, schedule: {} });
+    expect(await team(db)).toEqual({
+      members: [],
+      templates: [cleaningTemplate()],
+      days: {},
+      schedule: {},
+    });
   });
 
   it('prune drops team days older than 400 days', async () => {

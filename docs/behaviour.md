@@ -147,11 +147,11 @@ So far: the shared layer (`shared/src/team.ts`), the storage (`db/sqlite/team.ts
 ```ts
 TeamData {
   members: { id, name, archived?: true, salute?, look?: { palette?, theme?, lang? } }[]  // array order = display order; look = the member's own app colours (issue 014, never violet/system) and language (issue 035, en/et/ru)
-  templates: { id, title, description, minutes, points, special?: true, single?: true }[]   // the task library; single = one per card (issue 036)
+  templates: { id, title, description, minutes, points, special?: true, single?: true, kind?: 'cleaning' }[]   // the task library; single = one per card (issue 036); kind = the built-in General cleaning (issue 037)
   days: { [YYYY-MM-DD]: TeamDayTask[] }                    // copies of templates; empty day not stored
   schedule: { [memberId]: { [YYYY-MM-DD]: hours } }        // missing = off
 }
-TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), doneAt? (ISO time) }
+TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), doneAt? (ISO time), roomId? (cleaning tasks only) }
 ```
 
 - Day tasks are copies: editing the library never rewrites history. History is kept
@@ -171,7 +171,21 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
 - **Month score** (`monthScore`): only the points and ⭐ of the member's done tasks this month
   (days ≤ today); resets on the 1st.
 - `normalizeTeam` keeps only real values: no empty days, no 0/invalid hours, no `archived: false`,
-  `special: false` or `single: false`.
+  `special: false` or `single: false`; `kind`/`roomId` only on cleaning tasks; exactly one built-in
+  cleaning template (`withCleaningTemplate`, also applied by `fill`).
+- **General cleaning task** (issue 037, server side; screens in 038): one built-in template
+  `tpl-general-cleaning` (`kind: 'cleaning'`, title '' = shown translated until renamed, 60 min,
+  60 points, always `single`), put first by migration 16 and always in the library: title,
+  description, minutes, points editable; `DELETE` → 409, `single` can't be turned off. Its day copies
+  carry `kind` and the admin sets their room (`PATCH …/tasks/:id { roomId }`; a room once per day →
+  409; not on an ordinary task → 400; not while done → 409; no FK, a removed room reads as none).
+  Done without a (still existing) room → 409 "Room not chosen yet". Done records a general cleaning
+  of that room in the same transaction (date = the task's day, by = the assigned member's name, else
+  'Admin', at = `doneAt`), so `/cleaning` shows it like any other; Undo deletes exactly that one
+  (room + date + `at`). `/me/day` gives each cleaning task with a room `room: { id, number, type?,
+lastCleaned?, notes }` (`TaskRoom`: the latest cleaning other than the task's own, the last 20
+  notes); `POST /me/tasks/:id/note` adds a room note (the member's name, the task's day) once done.
+  A seeded or empty DB counts as empty with only the built-in (`isEmpty`, `hasData`).
 - **One per card** (`single`, issue 036): copied into each day task like the title; such copies are
   never grouped (`groupDayTasks`/`groupMemberTasks`/`myDayGroups` give each its own card) and their
   cards have no stepper. Off by default ("several copies allowed"). Migration 15 (`single` INT 0/1
@@ -196,6 +210,10 @@ seed -- --force` replaces it with an empty team.
   tasks put into that month read, the same data feeds `dayScore`.
 
 ## Known weak spots
+
+- A done General cleaning task's `lastCleaned` (issue 037) can vanish: once the task's cleaning
+  exists, the room's older cleanings past `HISTORY_DAYS` are pruned (`pruneCleanings` keeps only the
+  latest), and Undo doesn't bring them back.
 
 Still open. Fix one only when a task touches it.
 

@@ -38,6 +38,7 @@ import type {
   UnitStatus,
   UnitStatusInput,
   NameLang,
+  TaskRoom,
 } from '@app/shared';
 
 /**
@@ -144,6 +145,11 @@ export interface RoomRepo {
   ): Promise<{ cleanings: Cleaning[]; notes: RoomNote[] } | null>;
   /** Adds a note on `date` without a cleaning; returns the room's notes, newest first. null: unknown room. */
   addNote(roomId: string, date: string, input: RoomNoteCreateInput): Promise<RoomNote[] | null>;
+  /**
+   * A cleaning task's room for `/me/day`: number, type, the last 20 notes and the latest cleaning
+   * other than `own` (the task's own one: its date + done time). null = no such room.
+   */
+  taskRoom(roomId: string, own?: { date: string; at: string }): Promise<TaskRoom | null>;
   /** Changes a note's text; returns the note. null: unknown note. */
   editNote(id: string, text: string): Promise<RoomNote | null>;
   /** false: unknown note. */
@@ -213,8 +219,8 @@ export interface TeamRepo {
       single?: boolean;
     },
   ): Promise<TaskTemplate | null>;
-  /** Day tasks copied from it stay. */
-  removeTemplate(id: string): Promise<boolean>;
+  /** Day tasks copied from it stay. 'builtIn' (nothing deleted) = the General cleaning template. */
+  removeTemplate(id: string): Promise<boolean | 'builtIn'>;
   /** The listed ids first, in that order; returns the library. */
   orderTemplates(ids: string[]): Promise<TaskTemplate[]>;
   /**
@@ -242,8 +248,22 @@ export interface TeamRepo {
     memberId: string | null,
     index?: number,
   ): Promise<TeamDayTask | null>;
-  /** Sets `doneAt` (ISO now) or clears it. null = not found. */
-  setDone(date: string, id: string, done: boolean): Promise<TeamDayTask | null>;
+  /**
+   * Sets `doneAt` (ISO now) or clears it. null = not found. A cleaning task also records the room's
+   * cleaning (by the assigned member's name, else 'Admin') or, undone, deletes exactly that one;
+   * 'noRoom' (nothing changed) = it has no room or the room was removed.
+   */
+  setDone(date: string, id: string, done: boolean): Promise<TeamDayTask | null | 'noRoom'>;
+  /**
+   * A cleaning task's room (null clears it). null = task not found; 'notCleaning' = an ordinary
+   * task; 'noRoom' = unknown room; 'duplicate' = the room is on another cleaning task that day;
+   * 'done' = the task is done.
+   */
+  setDayTaskRoom(
+    date: string,
+    id: string,
+    roomId: string | null,
+  ): Promise<TeamDayTask | null | 'notCleaning' | 'noRoom' | 'duplicate' | 'done'>;
   removeDayTask(date: string, id: string): Promise<boolean>;
   /** 0 (or less) deletes the day (= off). */
   setHours(memberId: string, date: string, hours: number): Promise<void>;

@@ -1,7 +1,7 @@
 // The Team stage: members, the task library, day tasks, the schedule, and the score rules (pure).
 import { addDays, formatDate, parseDateLocal } from './dates';
 import { NAME_LANGS, type NameLang } from './names';
-import { SALUTE_TEXT_MAX } from './types';
+import { type RoomNote, SALUTE_TEXT_MAX } from './types';
 
 /** The colour sets a member's fireworks can use; `theme` = the app's theme colours. */
 export const SALUTE_COLOR_SETS = ['theme', 'gold', 'rainbow', 'pink', 'ocean', 'forest'] as const;
@@ -109,7 +109,12 @@ export interface TaskTemplate {
   special?: true;
   /** One per card: its copies are never merged into a "×n" card or stepped. */
   single?: true;
+  /** `'cleaning'` = the built-in General cleaning task (one, can't be deleted, always `single`). */
+  kind?: TaskKind;
 }
+
+/** A built-in task's kind. Missing = an ordinary task. */
+export type TaskKind = 'cleaning';
 
 /** A copy of a template planned on one day (editing the library never rewrites it). */
 export interface TeamDayTask {
@@ -122,6 +127,10 @@ export interface TeamDayTask {
   special?: true;
   /** Copied from the template: this copy is always its own card. */
   single?: true;
+  /** Copied from the template (`'cleaning'`: Done records a general cleaning of `roomId`). */
+  kind?: TaskKind;
+  /** A cleaning task's room (set by the admin; may point at a removed room). */
+  roomId?: string;
   /** Missing = in the day pool (unassigned). */
   memberId?: string;
   /** ISO time it was marked done. */
@@ -176,6 +185,53 @@ export const emptyTeam = (): TeamData => ({ members: [], templates: [], days: {}
 /** 1 point per minute; a special task gets a 50 % bonus (rounded). */
 export const suggestPoints = (minutes: number, special: boolean): number =>
   special ? Math.round(minutes * 1.5) : minutes;
+
+/** The fixed id of the built-in General cleaning template. */
+export const CLEANING_TEMPLATE_ID = 'tpl-general-cleaning';
+
+/** The built-in General cleaning template as first stored (title '' = shown translated). */
+export const cleaningTemplate = (): TaskTemplate => ({
+  id: CLEANING_TEMPLATE_ID,
+  title: '',
+  description: '',
+  minutes: 60,
+  points: suggestPoints(60, false),
+  single: true,
+  kind: 'cleaning',
+});
+
+/**
+ * Exactly one built-in cleaning template: the first one is kept (always `single`), later ones
+ * become ordinary; with none (or an ordinary one holding its id), it's added first.
+ */
+export function withCleaningTemplate(templates: readonly TaskTemplate[]): TaskTemplate[] {
+  const builtIn =
+    templates.find((t) => t.kind === 'cleaning') ??
+    templates.find((t) => t.id === CLEANING_TEMPLATE_ID);
+  const out = templates.map((t): TaskTemplate => {
+    if (t === builtIn) return { ...t, single: true, kind: 'cleaning' };
+    if (t.kind === undefined) return t;
+    const { kind: _kind, ...rest } = t;
+    return rest;
+  });
+  return builtIn ? out : [cleaningTemplate(), ...out];
+}
+
+/** A cleaning task's room as `/me/day` shows it. */
+export interface TaskRoom {
+  id: string;
+  number: string;
+  type?: string;
+  /** The room's latest general cleaning before this task's own one. */
+  lastCleaned?: { date: string; by: string };
+  /** The room's notes, newest first (the last 20). */
+  notes: RoomNote[];
+}
+
+/** A task in `/me/day`: a cleaning task with an existing room carries it. */
+export interface MyDayTask extends TeamDayTask {
+  room?: TaskRoom;
+}
 
 export interface DayProgress {
   totalMinutes: number;
@@ -318,14 +374,24 @@ export function monthScore(team: TeamData, memberId: string, today: string): Mon
 const validHours = (h: unknown): h is number =>
   typeof h === 'number' && Number.isFinite(h) && h > 0 && h <= 24;
 
-/** Only real values: no empty days, no 0/invalid hours, no `archived` / `special` / `single: false`. */
+/**
+ * Only real values: no empty days, no 0/invalid hours, no `archived` / `special` / `single: false`,
+ * `kind`/`roomId` only on cleaning tasks; exactly one built-in cleaning template.
+ */
 export function normalizeTeam(team: TeamData): TeamData {
-  const flag = <T extends { special?: unknown; single?: unknown }>(x: T): T => {
-    const { special, single, ...rest } = x;
+  const flag = <
+    T extends { special?: unknown; single?: unknown; kind?: unknown; roomId?: unknown },
+  >(
+    x: T,
+  ): T => {
+    const { special, single, kind, roomId, ...rest } = x;
+    const cleaning = kind === 'cleaning';
     return {
       ...rest,
       ...(special === true && { special: true }),
       ...(single === true && { single: true }),
+      ...(cleaning && { kind }),
+      ...(cleaning && typeof roomId === 'string' && roomId && { roomId }),
     } as T;
   };
   const days: TeamData['days'] = {};
@@ -347,7 +413,7 @@ export function normalizeTeam(team: TeamData): TeamData {
         ...(l && { look: l }),
       };
     }),
-    templates: team.templates.map(flag),
+    templates: withCleaningTemplate(team.templates.map(flag)),
     days,
     schedule,
   };

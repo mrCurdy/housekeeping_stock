@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { TaskTemplate, TeamDayTask, TeamMember } from '@app/shared';
+import {
+  CLEANING_TEMPLATE_ID,
+  type TaskTemplate,
+  type TeamDayTask,
+  type TeamMember,
+} from '@app/shared';
 import { setup, type TestEnv } from './helpers';
 
 describe('Team planning API: templates, day tasks, schedule', () => {
@@ -54,7 +59,7 @@ describe('Team planning API: templates, day tasks, schedule', () => {
         .send({ ids: [bins.id, mop.id] })
         .expect(200)
     ).body as TaskTemplate[];
-    expect(order.map((t) => t.title)).toEqual(['Bins', 'Mop']);
+    expect(order.map((t) => t.title)).toEqual(['Bins', 'Mop', '']);
   });
 
   it('template single is stored, copied into day tasks, and survives backup/restore', async () => {
@@ -189,7 +194,7 @@ describe('Team planning API: templates, day tasks, schedule', () => {
     await env.api().delete(`/api/team/templates/${mop.id}`).expect(404);
     expect((await day()).map((t) => [t.id, t.title])).toEqual([[a.id, 'Mop']]);
     const data = (await env.api().get('/api/data').expect(200)).body;
-    expect(data.team.templates).toEqual([]);
+    expect(data.team.templates.map((t: TaskTemplate) => t.id)).toEqual([CLEANING_TEMPLATE_ID]);
   });
 
   it('schedule 8 then 0 removes it', async () => {
@@ -237,7 +242,7 @@ describe('Team planning API: templates, day tasks, schedule', () => {
     const a = await addTask({ templateId: mop.id, memberId: mari.id });
     await env.api().put(`/api/team/schedule/${mari.id}/${D}`).send({ hours: 7.5 }).expect(200);
     const team = (await env.api().get('/api/data').expect(200)).body.team;
-    expect(team.templates.map((t: TaskTemplate) => t.id)).toEqual([mop.id]);
+    expect(team.templates.map((t: TaskTemplate) => t.id)).toEqual([CLEANING_TEMPLATE_ID, mop.id]);
     expect(team.days[D]).toEqual([expect.objectContaining({ id: a.id, memberId: mari.id })]);
     expect(team.schedule[mari.id][D]).toBe(7.5);
   });

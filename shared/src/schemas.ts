@@ -308,6 +308,20 @@ export const dayTaskMoveSchema = z.object({
 });
 export type DayTaskMoveInput = z.infer<typeof dayTaskMoveSchema>;
 
+/** Sets (or clears: null) a cleaning task's room. */
+export const dayTaskRoomSchema = z
+  .object({ roomId: z.string().min(1).max(100).nullable() })
+  .strict();
+export type DayTaskRoomInput = z.infer<typeof dayTaskRoomSchema>;
+
+/** PATCH of a day task: its room, or a move. */
+export const dayTaskPatchSchema = z.union([dayTaskRoomSchema, dayTaskMoveSchema]);
+export type DayTaskPatchInput = z.infer<typeof dayTaskPatchSchema>;
+
+/** A note a member adds to their done cleaning task's room. */
+export const taskNoteSchema = z.object({ text: z.string().trim().min(1).max(ROOM_NOTE_MAX) });
+export type TaskNoteInput = z.infer<typeof taskNoteSchema>;
+
 export const doneSchema = z.object({ done: z.boolean() });
 export type DoneInput = z.infer<typeof doneSchema>;
 
@@ -341,6 +355,7 @@ const taskFields = {
   points: z.number().finite().min(0).catch(0),
   special,
   single: special,
+  kind: z.literal('cleaning').optional().catch(undefined),
 };
 const teamMember: z.ZodType<TeamMember> = z.object({
   id: z.string().min(1),
@@ -369,6 +384,7 @@ const dayTask: z.ZodType<TeamDayTask> = z.object({
   templateId: z.string().optional().catch(undefined),
   memberId: z.string().optional().catch(undefined),
   doneAt: z.string().optional().catch(undefined),
+  roomId: z.string().min(1).optional().catch(undefined),
 });
 
 /** The team part of a backup: lenient like the settings part (bad entries are dropped). */

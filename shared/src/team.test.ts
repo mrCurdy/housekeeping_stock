@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { addDays, formatDate, parseDateLocal } from './dates';
 import { teamLevelsSchema, teamSchema, templateSchema } from './schemas';
 import {
+  CLEANING_TEMPLATE_ID,
+  cleaningTemplate,
   dayProgress,
   levelFor,
   memberDay,
@@ -196,7 +198,10 @@ describe('normalizeTeam', () => {
     } as unknown as TeamData;
     expect(normalizeTeam(team)).toEqual({
       members: [{ id: 'm1', name: 'A' }],
-      templates: [{ id: 't', title: 'T', description: '', minutes: 5, points: 5 }],
+      templates: [
+        cleaningTemplate(),
+        { id: 't', title: 'T', description: '', minutes: 5, points: 5 },
+      ],
       days: { '2026-12-02': [task('a')] },
       schedule: { m1: { '2026-12-02': 8 } },
     });
@@ -214,10 +219,47 @@ describe('normalizeTeam', () => {
       schedule: {},
     } as unknown as TeamData;
     const n = normalizeTeam(team);
-    expect(n.templates).toEqual([tpl, { ...tpl, id: 'u', single: true }]);
+    expect(n.templates).toEqual([cleaningTemplate(), tpl, { ...tpl, id: 'u', single: true }]);
     expect(n.days['2026-12-02']).toEqual([task('a'), task('b', { single: true })]);
     expect(
       teamSchema.parse({ ...team, templates: [{ ...tpl, single: 'yes' }] }).templates[0]!.single,
+    ).toBeUndefined();
+  });
+
+  it('normalizeTeam ensures exactly one built-in cleaning template', () => {
+    const tpl = { id: 't', title: 'T', description: '', minutes: 5, points: 5 };
+    const empty = { members: [], templates: [tpl], days: {}, schedule: {} } as TeamData;
+    const added = normalizeTeam(empty).templates;
+    expect(added).toEqual([cleaningTemplate(), tpl]);
+    expect(added[0]).toMatchObject({
+      id: CLEANING_TEMPLATE_ID,
+      kind: 'cleaning',
+      title: '',
+      minutes: 60,
+      points: 60,
+      single: true,
+    });
+    // a renamed built-in stays (single forced on); a second one becomes ordinary
+    const renamed = { ...cleaningTemplate(), title: 'Deep clean', single: undefined };
+    const twice = normalizeTeam({
+      ...empty,
+      templates: [tpl, renamed, { ...tpl, id: 'x', kind: 'cleaning' }],
+    }).templates;
+    expect(twice).toEqual([tpl, { ...renamed, single: true }, { ...tpl, id: 'x' }]);
+    // roomId and kind on day tasks: kept on a cleaning task only
+    const days = normalizeTeam({
+      ...empty,
+      days: {
+        '2026-12-02': [
+          task('a', { kind: 'cleaning', roomId: 'r1' }),
+          task('b', { roomId: 'r2' }),
+          task('c', { kind: 'other' as never }),
+        ],
+      },
+    }).days['2026-12-02'];
+    expect(days).toEqual([task('a', { kind: 'cleaning', roomId: 'r1' }), task('b'), task('c')]);
+    expect(
+      teamSchema.parse({ ...empty, templates: [{ ...tpl, kind: 'nope' }] }).templates[0]!.kind,
     ).toBeUndefined();
   });
 });

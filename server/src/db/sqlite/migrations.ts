@@ -222,4 +222,18 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       ALTER TABLE team_day_tasks ADD COLUMN single INTEGER NOT NULL DEFAULT 0;
     `,
   },
+  {
+    // The built-in General cleaning task: kind 'cleaning' on templates (copied to day tasks) and the
+    // room a cleaning day task is for (no FK: the room may be removed later)
+    id: 16,
+    name: 'general cleaning task',
+    sql: `
+      ALTER TABLE team_templates ADD COLUMN kind TEXT;
+      ALTER TABLE team_day_tasks ADD COLUMN kind TEXT;
+      ALTER TABLE team_day_tasks ADD COLUMN room_id TEXT;
+      UPDATE team_templates SET pos = pos + 1;
+      INSERT INTO team_templates (id, title, description, minutes, points, special, single, kind, pos)
+        VALUES ('tpl-general-cleaning', '', '', 60, 60, 0, 1, 'cleaning', 0);
+    `,
+  },
 ];

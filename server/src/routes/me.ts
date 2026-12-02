@@ -4,6 +4,9 @@ import {
   dayProgress,
   doneSchema,
   type MemberLookInput,
+  type MyDayTask,
+  type TaskNoteInput,
+  taskNoteSchema,
   memberLookSchema,
   dayScore,
   formatDate,
@@ -19,7 +22,8 @@ import { validateBody } from '../middleware/validate';
 /**
  * A member's own day. No `allow(perm)`: the guard is the member session itself (`req.memberId`,
  * set only for a personal-PIN login), so the shared housekeeper, QR, reception and admin get 403.
- * A member only ever sees and changes their own tasks of today.
+ * A member only ever sees and changes their own tasks of today. A cleaning task carries its `room`
+ * (number, notes, last cleaning); POST /tasks/:id/note adds a note to it once done.
  */
 export function meRouter({ db }: AppContext) {
   const r = Router();
@@ -32,7 +36,13 @@ export function meRouter({ db }: AppContext) {
   const dayFor = async (memberId: string) => {
     const member = found(await db.team.member(memberId), 'Member');
     const date = formatDate(todayLocal());
-    const tasks = await db.team.memberDayTasks(date, memberId);
+    const tasks: MyDayTask[] = await db.team.memberDayTasks(date, memberId);
+    for (const task of tasks) {
+      if (task.kind !== 'cleaning' || !task.roomId) continue;
+      const own = task.doneAt ? { date, at: task.doneAt } : undefined;
+      const room = await db.rooms.taskRoom(task.roomId, own);
+      if (room) task.room = room;
+    }
     // The month read has only done tasks; today needs all of them (no-hours base, see `dayScore`).
     const team = await db.team.memberMonth(memberId, date.slice(0, 7));
     team.days[date] = tasks;
@@ -65,8 +75,23 @@ export function meRouter({ db }: AppContext) {
     const { done } = req.body as DoneInput;
     const day = await dayFor(memberId);
     found(day.tasks.find((t) => t.id === id) ?? null, 'Task');
-    await db.team.setDone(day.date, id, done);
+    if ((await db.team.setDone(day.date, id, done)) === 'noRoom')
+      throw HttpError.conflict('Room not chosen yet');
     res.json(await dayFor(memberId));
+  });
+
+  /** A note on the room of the member's own done cleaning task of today → the new room note. */
+  r.post('/tasks/:id/note', validateBody(taskNoteSchema), async (req, res) => {
+    const id = param(req, 'id');
+    const { text } = req.body as TaskNoteInput;
+    const day = await dayFor(req.memberId!);
+    const task = found(day.tasks.find((t) => t.id === id) ?? null, 'Task');
+    if (task.kind !== 'cleaning') throw HttpError.badRequest('Not a cleaning task');
+    if (!task.doneAt) throw HttpError.conflict('The task is not done');
+    const room = found(task.room ?? null, 'Room');
+    const by = day.member.name;
+    const notes = found(await db.rooms.addNote(room.id, day.date, { by, text }), 'Room');
+    res.status(201).json(notes.find((n) => n.date === day.date && n.by === by && n.text === text));
   });
 
   return r;

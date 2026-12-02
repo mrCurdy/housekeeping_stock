@@ -189,8 +189,15 @@ export function createSqliteDb(
   };
 
   // task_groups always holds the default group, so it doesn't count
+  /** No data yet; `task_groups` and the built-in cleaning template are always there. */
   const isEmpty = () =>
-    DATA_TABLES.every((t) => t === 'task_groups' || !get(`SELECT 1 FROM ${t} LIMIT 1`));
+    DATA_TABLES.every(
+      (t) =>
+        t === 'task_groups' ||
+        !get(
+          `SELECT 1 FROM ${t} ${t === 'team_templates' ? "WHERE kind IS NULL OR kind != 'cleaning'" : ''} LIMIT 1`,
+        ),
+    );
 
   const importJson = (path: string) => {
     const parsed = backupSchema.safeParse(JSON.parse(readFileSync(path, 'utf8')));

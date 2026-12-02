@@ -30,6 +30,7 @@ import {
   normalizeLook,
   normalizeSalute,
   type TeamMember,
+  withCleaningTemplate,
 } from '@app/shared';
 import type { NamedRepo, SnapshotOptions } from '../types';
 
@@ -164,10 +165,12 @@ export interface TeamTemplateRow {
   points: number;
   special: number;
   single: number;
+  kind: string | null;
   pos: number;
 }
 export interface TeamDayTaskRow extends Omit<TeamTemplateRow, 'pos'> {
   date: string;
+  room_id: string | null;
   template_id: string | null;
   member_id: string | null;
   done_at: string | null;
@@ -220,6 +223,7 @@ export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
   points: r.points,
   ...(r.special ? { special: true as const } : {}),
   ...(r.single ? { single: true as const } : {}),
+  ...(r.kind === 'cleaning' && { kind: 'cleaning' as const }),
 });
 export const toDayTask = (r: TeamDayTaskRow): TeamDayTask => ({
   id: r.id,
@@ -230,6 +234,8 @@ export const toDayTask = (r: TeamDayTaskRow): TeamDayTask => ({
   points: r.points,
   ...(r.special ? { special: true as const } : {}),
   ...(r.single ? { single: true as const } : {}),
+  ...(r.kind === 'cleaning' && { kind: 'cleaning' as const }),
+  ...(r.kind === 'cleaning' && r.room_id && { roomId: r.room_id }),
   ...(r.member_id && { memberId: r.member_id }),
   ...(r.done_at && { doneAt: r.done_at }),
 });
@@ -469,7 +475,8 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
   const insertDayTask = (date: string, t: TeamDayTask, pos: number) =>
     run(
       `INSERT INTO team_day_tasks (id, date, template_id, title, description, minutes, points,
-       special, single, member_id, done_at, pos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       special, single, kind, room_id, member_id, done_at, pos)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       t.id,
       date,
       t.templateId ?? null,
@@ -479,14 +486,16 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
       t.points,
       t.special ? 1 : 0,
       t.single ? 1 : 0,
+      t.kind ?? null,
+      t.roomId ?? null,
       t.memberId ?? null,
       t.doneAt ?? null,
       pos,
     );
   const insertTemplate = (t: TaskTemplate, pos: number) =>
     run(
-      `INSERT INTO team_templates (id, title, description, minutes, points, special, single, pos)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO team_templates (id, title, description, minutes, points, special, single, kind, pos)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       t.id,
       t.title,
       t.description,
@@ -494,6 +503,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
       t.points,
       t.special ? 1 : 0,
       t.single ? 1 : 0,
+      t.kind ?? null,
       pos,
     );
   const insertMember = (m: TeamMember, pos: number) =>
@@ -510,7 +520,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
   const writeTeam = (team: TeamData) => {
     for (const table of TEAM_TABLES) run(`DELETE FROM ${table}`);
     team.members.forEach((m, pos) => insertMember(m, pos));
-    team.templates.forEach((t, pos) => insertTemplate(t, pos));
+    withCleaningTemplate(team.templates).forEach((t, pos) => insertTemplate(t, pos));
     for (const [date, tasks] of Object.entries(team.days))
       tasks.forEach((t, pos) => insertDayTask(date, t, pos));
     const hours = prepare('INSERT INTO team_schedule (member_id, date, hours) VALUES (?, ?, ?)');

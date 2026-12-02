@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area                 | Size | Status | Depends on | Reported        |
 | ------- | -------- | -------------------- | ---- | ------ | ---------- | --------------- |
-| feature | P1       | shared · db · server | M    | open   | 036        | user 2026-12-02 |
+| feature | P1       | shared · db · server | M    | fixed  | 036        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 037 (docs/issues/037-general-cleaning-task-server.md) using the fix-issue skill.`
 
@@ -85,4 +85,21 @@ Covered by 038's screens.
 
 ## Resolution
 
-_(filled by the fixer)_
+Fixed.
+
+- **Shared:** `TaskTemplate.kind?: 'cleaning'`, `TeamDayTask.kind?/roomId?`, `TaskKind`, `CLEANING_TEMPLATE_ID`
+  (`tpl-general-cleaning`), `cleaningTemplate()`, `withCleaningTemplate` (exactly one built-in, forced `single`; later ones
+  become ordinary; added first when missing), `TaskRoom`, `MyDayTask`; zod `kind`/`roomId` (lenient), `dayTaskRoomSchema`,
+  `dayTaskPatchSchema` (room or move), `taskNoteSchema`. `normalizeTeam` keeps `kind`/`roomId` only on cleaning tasks.
+- **DB:** migration 16 (`kind` on both team tables, `team_day_tasks.room_id`, the built-in inserted at pos 0, others shifted).
+  `writeTeam` applies `withCleaningTemplate`; `isEmpty` and the seed's `hasData` ignore the built-in. `removeTemplate` →
+  `'builtIn'`; `patchTemplate` keeps `single` on it; `setDone` of a cleaning task inserts/deletes its `cleanings` row (same
+  transaction; by = assigned member's name, else 'Admin'; `at` = `done_at`; re-ticking a done task is a no-op) or returns
+  `'noRoom'`; new `setDayTaskRoom`; `rooms.taskRoom(roomId, own?)`.
+- **Routes:** `PATCH /team/days/:date/tasks/:id { roomId }` (400/404/409); template DELETE 409; done 409 "Room not chosen
+  yet" (admin and member); `/me/day` tasks carry `room`; `POST /me/tasks/:id/note` → 201 note.
+- **Tests:** `server/tests/team.cleaning.test.ts` (7) and `shared/src/team.test.ts` "normalizeTeam ensures exactly one
+  built-in cleaning template", seen failing first. Existing team/sqlite/api tests now expect the built-in template.
+- **Differs from the plan:** no separate `addRoomNoteFromTask` repo method (the route uses `rooms.addNote`); the note route
+  answers 404 for another member's task (403 only for non-member sessions); a note before Done → 409, on an ordinary task → 400. Weak spot logged in `docs/behaviour.md`: `pruneCleanings` may drop the cleaning shown as `lastCleaned` once the
+  task's own one exists (older than `HISTORY_DAYS`).
