@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P1       | ui   | M    | open   | 039        | user 2026-12-02 |
+| feature | P1       | ui   | M    | fixed  | 039        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 040 (docs/issues/040-daily-plan-board.md) using the fix-issue skill.`
 
@@ -46,4 +46,8 @@ go back to today: unchanged. Clear a day completely, reopen it: stays empty.
 
 ## Resolution
 
-_(filled by the fixer)_
+- `openDay` mutation (`POST /team/days/:date/open`, skipped for past days; applied only while the day is empty on screen), called by `Board` on each date ≥ today.
+- `dayEntries` (`lib/taskGroups.ts`): pool groups + one grey card per task + member; jobs in Day order, plan jobs reordered by `planFor` within their slots so a fully assigned task keeps its place.
+- Grey cards use `bg-surface-2` (no `bg-surface-muted` token exists); a tooltip "Assigned to Maria" instead of opening the tab. The "Repeats" line shows only on days ≥ today.
+- `moveDayTask` now also updates `team.plans` on screen for a same-list reorder (else the plan-ordered list would lag until the poll).
+- Tests: 5 in `Board.test.tsx` (seen failing first), `dayEntries` in `taskGroups.test.ts`.

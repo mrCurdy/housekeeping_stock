@@ -1,6 +1,7 @@
 import type { TeamDayTask } from '@app/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  dayEntries,
   groupDayTasks,
   groupMemberTasks,
   groupStatus,
@@ -130,5 +131,36 @@ describe('planStepper / poolCopiesOf (the member stepper)', () => {
     expect(planStepper(pool, [copy('m', { memberId: 'u' })], 0)).toEqual(empty);
     const two = [copy('m2', { memberId: 'u' }), copy('m3', { memberId: 'u' })];
     expect(planStepper(pool, two, 0).toPool).toEqual(['m3']);
+  });
+});
+
+describe('dayEntries', () => {
+  const t = (id: string, templateId: string, memberId?: string): TeamDayTask => ({
+    id,
+    templateId,
+    title: templateId,
+    description: '',
+    minutes: 10,
+    points: 10,
+    ...(memberId && { memberId }),
+  });
+
+  it('pool groups then grey member entries per job; plan order keeps an assigned job in place', () => {
+    // Minibar's only copy was assigned, so it moved to the end of the day
+    const tasks = [
+      t('a1', 'room'),
+      t('a2', 'room'),
+      t('g1', 'general'),
+      t('a3', 'room', 'm2'),
+      t('b1', 'minibar', 'm2'),
+    ];
+    const entries = dayEntries(tasks, ['room', 'minibar', 'general']);
+    expect(entries.map((e) => [e.copies.map((x) => x.id).join(','), e.memberId])).toEqual([
+      ['a1,a2', undefined],
+      ['a3', 'm2'],
+      ['b1', 'm2'],
+      ['g1', undefined],
+    ]);
+    expect(dayEntries(tasks).map((e) => e.copies[0]!.id)).toEqual(['a1', 'a3', 'g1', 'b1']);
   });
 });

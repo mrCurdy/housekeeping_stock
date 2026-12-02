@@ -635,6 +635,16 @@ export const en = {
       addAnother: 'Add another',
       /** The Day column's quantity of identical copies. */
       times: (n: number) => `×${n}`,
+      /** The Day header line (the day's list is the plan for the next days). */
+      repeats: 'Repeats on the next days',
+      repeatsHint:
+        'Tomorrow and later start with this list, each task once. Changing a day changes the following days, never the earlier ones.',
+      /** A grey Day card of copies assigned to a member: "Room cleaning ×3 · Maria". */
+      assignedCard: (title: string, n: number, name: string) =>
+        n > 1 ? `${title} ×${n} · ${name}` : `${title} · ${name}`,
+      assignedTo: (name: string) => `Assigned to ${name}`,
+      /** Done copies on a grey card */
+      assignedDone: (n: number) => `✓ ${n}`,
       oneMore: (title: string) => `One more ${title}`,
       oneFewer: (title: string) => `One fewer ${title}`,
       countOf: (title: string) => `Number of ${title}`,

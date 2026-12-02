@@ -1,6 +1,15 @@
-import { emptyTeam, dayScore, memberDay, memberLoad, teamLevels, unassigned } from '@app/shared';
+import {
+  emptyTeam,
+  dayScore,
+  formatDate,
+  memberDay,
+  memberLoad,
+  planFor,
+  teamLevels,
+  unassigned,
+} from '@app/shared';
 import { Users } from 'lucide-react';
-import type { DragEvent } from 'react';
+import { useEffect, useRef, type DragEvent } from 'react';
 import { Link } from 'react-router';
 import { Card, CardBody, EmptyState } from '@/components/ui';
 import { useSelectedDate } from '@/context/DateContext';
@@ -20,7 +29,15 @@ export function Board() {
   const { t } = useI18n();
   const tx = t.team.plan;
   const { date } = useSelectedDate();
-  const { data, addDayTask, moveDayTask } = useStock();
+  const { data, addDayTask, moveDayTask, openDay } = useStock();
+  const openRef = useRef(openDay);
+  useEffect(() => {
+    openRef.current = openDay;
+  });
+  // A day shown today or later gets filled from the daily plan once (the server ignores refills).
+  useEffect(() => {
+    if (date >= formatDate(new Date())) void openRef.current(date);
+  }, [date]);
   const team = data.team ?? emptyTeam();
   const levels = teamLevels(data.settings);
   const tasks = team.days[date] ?? [];
@@ -54,8 +71,10 @@ export function Board() {
       <DayColumn
         date={date}
         tasks={unassigned(team, date)}
-        wholeMinutes={tasks.reduce((sum, x) => sum + x.minutes, 0)}
+        all={tasks}
+        plan={planFor(team.plans, date)}
         members={targets}
+        everyone={team.members}
         onDrop={(e, before) => drop(e, undefined, before)}
       />
       <div className="flex min-h-0 min-w-0 flex-col gap-4">

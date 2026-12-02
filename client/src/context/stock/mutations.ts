@@ -23,6 +23,7 @@ import {
   type NameLang,
   normalizeSalute,
   placeDayTask,
+  planFromDay,
   type RecordPatchInput,
   removeRoomIn,
   removeStatusIn,
@@ -202,6 +203,11 @@ export interface StockMutations {
    * moving (`memberId` null = back to the day pool, `index` = before that task of the target
    * list), ticking and removing are optimistic.
    */
+  /**
+   * The board shows a day: today or later, the server fills an unfilled day from the daily plan
+   * (idempotent) and its answer is shown when the day is still empty on screen. Past days: nothing.
+   */
+  openDay(date: string): Promise<void>;
   addDayTask(date: string, templateId: string, memberId?: string, index?: number): Promise<void>;
   /** `count` identical copies one after another (1 = the same request as `addDayTask`). */
   addDayTasks(
@@ -794,6 +800,11 @@ function teamMutations({ edit, send, data }: Deps) {
       void send(() => api.put(`/team/schedule/${memberId}/${date}`, { hours }));
     },
 
+    openDay: async (date: string) => {
+      if (date < formatDate(new Date())) return;
+      const rows = await send(() => api.post<TeamDayTask[]>(`/team/days/${date}/open`));
+      if (Array.isArray(rows) && rows.length) day(date, (tasks) => (tasks.length ? tasks : rows));
+    },
     addDayTask: async (date: string, templateId: string, memberId?: string, index?: number) => {
       const row = await send(() =>
         api.post<TeamDayTask>(`/team/days/${date}/tasks`, { templateId, memberId, index }),
@@ -829,11 +840,20 @@ function teamMutations({ edit, send, data }: Deps) {
         );
     },
     moveDayTask: (date: string, id: string, memberId: string | null, index?: number) => {
-      day(date, (tasks) => {
+      edit('team', (d) => {
+        const team = (d.team ??= emptyTeam());
+        const tasks = team.days[date] ?? [];
         const t = tasks.find((x) => x.id === id);
-        if (!t) return tasks;
+        if (!t) return;
         const { memberId: _old, ...rest } = t;
-        return placeDayTask(tasks, memberId ? { ...rest, memberId } : rest, index);
+        const next = placeDayTask(tasks, memberId ? { ...rest, memberId } : rest, index);
+        team.days[date] = next;
+        // A reorder within one list (today or later) is the plan's new order on the server too
+        if ((t.memberId ?? null) === memberId && date >= formatDate(new Date()))
+          team.plans = [
+            ...(team.plans ?? []).filter((p) => p.from !== date),
+            { from: date, templateIds: planFromDay(next) },
+          ].sort((x, y) => x.from.localeCompare(y.from));
       });
       void send(() => api.patch(`/team/days/${date}/tasks/${id}`, { memberId, index }));
     },

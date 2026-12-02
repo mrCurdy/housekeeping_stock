@@ -639,6 +639,12 @@ export const ru: Messages = {
       addToDay: (title) => `Добавить в день: ${title}`,
       addAnother: 'Добавить ещё одну',
       times: (n) => `×${n}`,
+      repeats: 'Повторяется в следующие дни',
+      repeatsHint:
+        'Завтра и далее начинаются с этого списка, каждая задача по одному разу. Изменение дня меняет следующие дни, но никогда не предыдущие.',
+      assignedCard: (title, n, name) => (n > 1 ? `${title} ×${n} · ${name}` : `${title} · ${name}`),
+      assignedTo: (name) => `Назначено: ${name}`,
+      assignedDone: (n) => `✓ ${n}`,
       oneMore: (title) => `Ещё одна: ${title}`,
       oneFewer: (title) => `На одну меньше: ${title}`,
       countOf: (title) => `Количество: ${title}`,

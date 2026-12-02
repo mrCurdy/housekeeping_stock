@@ -8,11 +8,10 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                                              | Type    | Sev | Area | Status | Depends on |
-| --- | ---------------------------------------------------------------------------------- | ------- | --- | ---- | ------ | ---------- |
-| 040 | Daily plan on the board: Day fills from the plan; assigned tasks stay in Day, grey | feature | P1  | ui   | open   | 039        |
-| 041 | Trim docs/behaviour.md and docs/structure.md so agents read less                   | chore   | P2  | docs | open   | 040        |
-| 042 | Flaky client test: "after logout the device lang is back"                          | bug     | P3  | ui   | open   | —          |
+| ID  | Title                                                            | Type  | Sev | Area | Status | Depends on |
+| --- | ---------------------------------------------------------------- | ----- | --- | ---- | ------ | ---------- |
+| 041 | Trim docs/behaviour.md and docs/structure.md so agents read less | chore | P2  | docs | open   | 040        |
+| 042 | Flaky client test: "after logout the device lang is back"        | bug   | P3  | ui   | open   | —          |
 
 ## Roadmap (next stage)
 
@@ -64,3 +63,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 037 | Built-in "General cleaning" task: a room per card, Done records the room's cleaning    | feature | fixed  | Covered by 038's screens (server only: the library has a built-in task that can't be deleted; Done on it adds a cleaning on /cleaning, Undo removes it)                                                                                    |
 | 038 | General cleaning task on the board and My day: room picker, blocked Done, notes window | feature | fixed  | Board: add General cleaning twice, rooms 305/210 (305 greyed on the 2nd), days-since badge; My day: Room 305, Done → notes window, Save note, Close; no room → Done disabled                                                               |
 | 039 | Daily plan: the Day list repeats on future days                                        | feature | fixed  | In 040 (server only: `POST /team/days/:date/open` fills a day from the plan)                                                                                                                                                               |
+| 040 | Daily plan on the board: Day fills from the plan; assigned tasks stay in Day, grey     | feature | fixed  | Plan today: drag 3 cleanings to Maria → Day ×7 + grey "×3 · Maria"; tomorrow starts with each task ×1 in the same order; a cleared day stays empty                                                                                         |

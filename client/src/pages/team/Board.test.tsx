@@ -725,3 +725,76 @@ describe('General cleaning card', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('daily plan on the board', () => {
+  const tomorrow = formatDate(addDays(parseDateLocal(today), 1));
+  const yesterday = formatDate(addDays(parseDateLocal(today), -1));
+  const opened = (fetch: ReturnType<typeof mockApp>, date: string) =>
+    sent(fetch, 'POST', `/team/days/${date}/open`);
+
+  it('opening tomorrow calls open and shows its plan tasks ×1', async () => {
+    const planned = { ...task('p1', 'Reception cleaning', 15), templateId: 't1' };
+    const fetch = await open(TEAM, (method, path) => {
+      if (method === 'POST' && path === `/team/days/${tomorrow}/open`)
+        return { status: 200, body: [planned] };
+      if (method === 'POST' && path === `/team/days/${today}/open`)
+        return { status: 200, body: TEAM.days[today] };
+    });
+    await waitFor(() => expect(opened(fetch, today)).toBeDefined());
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Next day' }));
+    await waitFor(() => expect(opened(fetch, tomorrow)).toBeDefined());
+    const day = column('Day');
+    expect(
+      await within(day).findByRole('heading', { name: 'Reception cleaning' }),
+    ).toBeInTheDocument();
+    expect(within(day).queryByText('×1')).not.toBeInTheDocument();
+  });
+
+  it("a past day doesn't call open", async () => {
+    const fetch = await open();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Previous day' }));
+    await waitFor(() => expect(opened(fetch, today)).toBeDefined());
+    expect(opened(fetch, yesterday)).toBeUndefined();
+  });
+
+  const copies = Array.from({ length: 4 }, (_, i) => ({
+    ...task(`c${i + 1}`, 'Reception cleaning', 15),
+    templateId: 't1',
+  }));
+  const grey = (text: string) => within(column('Day')).getByText(text).closest('li')!;
+
+  it("assigning a copy leaves a grey 'assigned to Maria' card in Day, not draggable, no stepper", async () => {
+    await open({ ...TEAM, days: { [today]: copies } });
+    await menu('Reception cleaning', 'Assign to Maria');
+    const card = grey('Reception cleaning · Maria');
+    expect(card).not.toHaveAttribute('draggable', 'true');
+    expect(card).toHaveClass('bg-surface-2');
+    expect(within(card).queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /One more/ })).not.toBeInTheDocument();
+    expect(card).toHaveAttribute('title', 'Assigned to Maria');
+    const pool = within(column('Day'))
+      .getByRole('heading', { name: 'Reception cleaning' })
+      .closest('li')!;
+    expect(within(pool).getByText('×3')).toBeInTheDocument();
+  });
+
+  it('a task fully assigned still shows in Day (grey)', async () => {
+    const assigned = copies.map((x) => ({ ...x, memberId: 'm2' }));
+    await open({ ...TEAM, days: { [today]: [task('d1', 'Windows', 30), ...assigned] } });
+    expect(
+      within(column('Day')).queryByRole('heading', { name: 'Reception cleaning' }),
+    ).not.toBeInTheDocument();
+    expect(grey('Reception cleaning ×4 · Maria')).toBeInTheDocument();
+    expect(within(column('Day')).getByText('Total: 30 min')).toBeInTheDocument();
+  });
+
+  it('the Day header says it repeats on the next days', async () => {
+    await open();
+    expect(within(column('Day')).getByText('Repeats on the next days')).toBeInTheDocument();
+    expect(
+      within(column('Day')).getByText(
+        'Tomorrow and later start with this list, each task once. Changing a day changes the following days, never the earlier ones.',
+      ),
+    ).toBeInTheDocument();
+  });
+});

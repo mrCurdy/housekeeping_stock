@@ -626,6 +626,12 @@ export const et: Messages = {
       addToDay: (title) => `Lisa päeva: ${title}`,
       addAnother: 'Lisa veel üks',
       times: (n) => `×${n}`,
+      repeats: 'Kordub järgmistel päevadel',
+      repeatsHint:
+        'Homme ja edaspidi algab selle nimekirjaga, iga ülesanne üks kord. Päeva muutmine muudab järgmisi päevi, mitte kunagi varasemaid.',
+      assignedCard: (title, n, name) => (n > 1 ? `${title} ×${n} · ${name}` : `${title} · ${name}`),
+      assignedTo: (name) => `Määratud: ${name}`,
+      assignedDone: (n) => `✓ ${n}`,
       oneMore: (title) => `Üks ${title} juurde`,
       oneFewer: (title) => `Üks ${title} vähem`,
       countOf: (title) => `${title}: kogus`,

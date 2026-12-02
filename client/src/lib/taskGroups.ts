@@ -114,3 +114,42 @@ export function planStepper(
   }
   return plan;
 }
+
+/** One Day column card: open pool copies (no `memberId`), or a member's copies of one job (grey). */
+export interface DayEntry {
+  copies: TeamDayTask[];
+  memberId?: string;
+}
+
+/**
+ * The Day column's list: per job (same key as the groups), its pool groups (`groupDayTasks`), then
+ * one grey entry per member holding copies, so a fully assigned task keeps its place. Jobs come in
+ * Day order (first copy, assigned or not); those whose template is in `plan` take the plan's order
+ * among the places they hold, so assigning a job's last copy doesn't move it to the end.
+ */
+export function dayEntries(tasks: readonly TeamDayTask[], plan: readonly string[] = []) {
+  const jobs = new Map<string, { pool: TeamDayTask[]; members: Map<string, TeamDayTask[]> }>();
+  for (const task of tasks) {
+    const key = keyOf(task, false);
+    let job = jobs.get(key);
+    if (!job) jobs.set(key, (job = { pool: [], members: new Map() }));
+    if (!task.memberId) job.pool.push(task);
+    else {
+      const list = job.members.get(task.memberId);
+      if (list) list.push(task);
+      else job.members.set(task.memberId, [task]);
+    }
+  }
+  const order = [...jobs.values()];
+  const rank = (job: (typeof order)[number]) => {
+    const first = job.pool[0] ?? [...job.members.values()][0]![0]!;
+    return first.templateId ? plan.indexOf(first.templateId) : -1;
+  };
+  const slots = order.flatMap((job, i) => (rank(job) >= 0 ? [i] : []));
+  const planned = slots.map((i) => order[i]!).sort((a, b) => rank(a) - rank(b));
+  slots.forEach((slot, i) => (order[slot] = planned[i]!));
+  return order.flatMap((job): DayEntry[] => [
+    ...groupDayTasks(job.pool).map((copies) => ({ copies })),
+    ...[...job.members].map(([memberId, copies]) => ({ copies, memberId })),
+  ]);
+}

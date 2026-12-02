@@ -209,6 +209,13 @@ lastCleaned?, notes }` (`TaskRoom`: the latest cleaning other than the task's ow
   (today). Any admin edit marks the day filled, so a cleared day stays empty. Storage: migration 17
   `team_plans(from_date, template_ids JSON)`, `team_days_filled(date)` (days planned before it count
   as filled); pruned with the team history, keeping the version in effect.
+  Board (issue 040): showing a day ≥ today calls `open` (`openDay` in `StockContext`; the answer
+  shows when the day is still empty on screen; past days: no call). The Day column lists every job of
+  the day in plan order (`dayEntries`: plan jobs keep the plan's order in the places they hold, others
+  Day order): the open pool cards as before, then a grey card per member holding copies ("Room
+  cleaning ×3 · Maria", ✓ n done, tooltip "Assigned to Maria"; not draggable, no stepper, no menu),
+  so a fully assigned task keeps its place. The header says "Repeats on the next days" (ⓘ tooltip) on
+  days ≥ today with tasks. A reorder within one list also updates `team.plans` on screen at once.
 - Permission `team` is admin-only (not a staff permission).
 - **Storage** (migration 11): `team_members`, `team_templates`, `team_day_tasks` (`pos` numbered per
   day; an `index` puts a task at that place among its owner's tasks: the member's list or the pool),
