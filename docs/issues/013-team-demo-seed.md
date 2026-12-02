@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area   | Size | Status | Depends on | Reported        |
 | ------ | -------- | ------ | ---- | ------ | ---------- | --------------- |
-| change | P2       | server | S    | open   | 012        | user 2026-12-02 |
+| change | P2       | server | S    | fixed  | 012        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 013 (docs/issues/013-team-demo-seed.md) using the fix-issue skill.`
 
@@ -48,4 +48,4 @@ CLAUDE.md "Commands" seed line (mentions team demo + PINs 2001/2002); `manual-te
 
 ## Resolution
 
-_(filled by the fixer)_
+`seedData(today).team` (seed/data.ts `seedTeam`): Anna (salute "Super, Anna!" gold) and Maria (look sunset), 7 templates via `suggestPoints`, schedules for the month, done tasks on past days (Anna gold, Maria silver on 2026-11-13), today's 9 tasks (3 done for Anna, 2 unassigned). `seed()` replaces with the seed data (dropping old member PINs) and sets Anna 2001 / Maria 2002 via `db.auth`; it prints them. Tests added in `server/tests/seed.test.ts` (failed first: no team, 401 on 2001). Docs: CLAUDE.md seed line, manual-test skill and docs/manual-test.md PIN lines.

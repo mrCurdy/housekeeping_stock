@@ -17,7 +17,7 @@ own copy with `session.sh` (backend `tsx watch` and Vite, so later fixes show up
 ```
 
 Don't pipe `start` into `head`/`tail` (the servers inherit the pipe): run it plain, it returns
-once both answer. Test-copy PINs: admin `1234`, housekeeper `1111`, reception `0000`.
+once both answer. Test-copy PINs: admin `1234`, housekeeper `1111`, reception `0000`; members Anna `2001`, Maria `2002`.
 
 ## Routine
 
