@@ -579,6 +579,7 @@ export const et: Messages = {
       nobody: 'Keegi pole graafikus — määra tunnid vaates',
       memberEmpty: 'Lohista ülesanded siia',
       total: (duration) => `Kokku: ${duration}`,
+      wholeDay: (duration) => `Terve päev: planeeritud ${duration}`,
       load: (planned, scheduled) => `${planned} / ${scheduled}`,
       loadLabel: (name) => `${name}: planeeritud aeg`,
       over: 'Ülekoormus',
@@ -594,6 +595,9 @@ export const et: Messages = {
     },
     library: {
       add: 'Uus ülesanne',
+      search: 'Otsi ülesandeid',
+      searchClear: 'Tühjenda otsing',
+      noMatch: 'Ükski ülesanne ei sobi',
       newTitle: 'Uus ülesanne',
       editTitle: 'Muuda ülesannet',
       title: 'Pealkiri',

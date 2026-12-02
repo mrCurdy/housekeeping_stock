@@ -6,7 +6,7 @@ import {
   type TeamMember,
 } from '@app/shared';
 import type { DragEvent } from 'react';
-import { Badge, Card, CardBody, CardHeader, CardTitle, LevelBadge } from '@/components/ui';
+import { Badge, CardBody, CardHeader, CardTitle, LevelBadge } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
 import { BOARD_DRAGS, TaskCard } from './TaskCard';
@@ -25,10 +25,11 @@ interface Props {
 }
 
 /**
- * One member's day: name, "planned / scheduled" with a load bar (red when over), the done %
- * and the tasks, with the member's month level badge. A member with tasks but no hours is marked "Not scheduled".
+ * The open employee tab's panel, one member's day: name, "planned / scheduled" with a load bar (red when over), the done %
+ * and the tasks (scrolling on their own), with the member's month level badge. A member with tasks
+ * but no hours is marked "Not scheduled". The whole panel is a drop target (append, or before a card).
  */
-export function MemberColumn({ date, member, tasks, load, level, members, onDrop }: Props) {
+export function MemberPanel({ date, member, tasks, load, level, members, onDrop }: Props) {
   const { t } = useI18n();
   const tx = t.team.plan;
   const drop = useDropTarget(BOARD_DRAGS, (e) => onDrop(e));
@@ -36,11 +37,11 @@ export function MemberColumn({ date, member, tasks, load, level, members, onDrop
   const width =
     scheduled > 0 ? Math.min(100, (load.minutes / scheduled) * 100) : load.over ? 100 : 0;
   return (
-    <Card
+    <div
       role="region"
       aria-label={member.name}
       {...drop.props}
-      className={cn('flex w-64 shrink-0 flex-col', drop.over && 'ring-2 ring-primary')}
+      className={cn('flex min-h-0 flex-1 flex-col rounded-lg', drop.over && 'ring-2 ring-primary')}
     >
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
@@ -71,7 +72,7 @@ export function MemberColumn({ date, member, tasks, load, level, members, onDrop
         </div>
         <p className="text-sm text-fg-muted">{tx.donePercent(dayProgress(tasks).percent)}</p>
       </CardHeader>
-      <CardBody>
+      <CardBody className="min-h-0 flex-1 overflow-y-auto">
         {tasks.length === 0 ? (
           <p className="rounded-md border border-dashed border-border p-4 text-center text-sm text-fg-muted">
             {tx.memberEmpty}
@@ -90,6 +91,6 @@ export function MemberColumn({ date, member, tasks, load, level, members, onDrop
           </ul>
         )}
       </CardBody>
-    </Card>
+    </div>
   );
 }

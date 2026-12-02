@@ -83,6 +83,32 @@ describe('Task library', () => {
     expect(cards[0]).toHaveAttribute('draggable', 'true');
   });
 
+  it('search filters by title and description; clear restores; no-match text', async () => {
+    await open([
+      RECEPTION,
+      { id: 't2', title: 'Spa', description: 'Sauna and pool', minutes: 60, points: 60 },
+      { id: 't3', title: 'Café terrace', description: '', minutes: 20, points: 20 },
+    ]);
+    const user = userEvent.setup();
+    const list = await screen.findByRole('list', { name: 'Library' });
+    const titles = () =>
+      within(list)
+        .queryAllByRole('heading')
+        .map((h) => h.textContent);
+    const search = screen.getByRole('textbox', { name: 'Search tasks' });
+    await user.type(search, 'SAUNA');
+    expect(titles()).toEqual(['Spa']);
+    await user.clear(search);
+    await user.type(search, 'cafe');
+    expect(titles()).toEqual(['Café terrace']);
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(search).toHaveValue('');
+    expect(titles()).toEqual(['Reception cleaning', 'Spa', 'Café terrace']);
+    await user.type(search, 'zzz');
+    expect(screen.getByText('No tasks match')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Spa' })).not.toBeInTheDocument();
+  });
+
   it('points follow minutes until edited; special adds 50 %', async () => {
     await open([]);
     const dialog = await newTask();

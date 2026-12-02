@@ -600,6 +600,7 @@ export const ru: Messages = {
       nobody: 'Никто не запланирован — задайте часы во вкладке',
       memberEmpty: 'Перетащите задачи сюда',
       total: (duration) => `Всего: ${duration}`,
+      wholeDay: (duration) => `Весь день: запланировано ${duration}`,
       load: (planned, scheduled) => `${planned} / ${scheduled}`,
       loadLabel: (name) => `${name}: запланированное время`,
       over: 'Перегрузка',
@@ -615,6 +616,9 @@ export const ru: Messages = {
     },
     library: {
       add: 'Новая задача',
+      search: 'Поиск задач',
+      searchClear: 'Очистить поиск',
+      noMatch: 'Нет подходящих задач',
       newTitle: 'Новая задача',
       editTitle: 'Изменить задачу',
       title: 'Название',

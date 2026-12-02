@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported        |
 | ------ | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| change | P1       | ui   | M    | open   | 008, 011   | user 2026-12-02 |
+| change | P1       | ui   | M    | fixed  | 008, 011   | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 019 (docs/issues/019-plan-board-three-columns-member-tabs.md) using the fix-issue skill.`
 
@@ -78,4 +78,23 @@ drag back to Today; each column scrolls on its own with a long list; nothing scr
 
 ## Resolution
 
-_(filled by the fixer)_
+Fixed.
+
+- `PlanBoard.tsx`: `lg` grid `1fr · 1fr · 1.4fr` at `100dvh − 12rem` (min 28rem); each column's body is
+  `overflow-y-auto`, so the three scroll on their own. Phones stack the columns as before.
+- `Library.tsx`: search field (×, Escape) filtering by title + description through the new
+  `client/src/lib/search.ts` (`foldText`, `matchesText`: NFD + strip diacritics, lower case); "No tasks match";
+  dropping a library card on another one doesn't reorder while a search is active.
+- `DayColumn.tsx`: footer outside the scroll area with "Total: …" (the column) and "Whole day: … planned".
+- New `MemberTabs.tsx`: one tab per shown member (same rule as 008), label name + "planned / scheduled"
+  (red when over), tab labels are drop targets (assign / move / copy+assign, appended, tab doesn't switch),
+  a drag hovering a label 600 ms opens it, the picked tab is kept in state (falls back to the first).
+  `MemberColumn.tsx` → `MemberPanel.tsx` (a plain region inside the Employees card, own scroll).
+  `components/ui/Tabs.tsx` got optional `tabProps` per item, `label`, `listClassName`, `panelClassName`.
+- Text: `team.plan.wholeDay`, `team.library.search/searchClear/noMatch` in en/et/ru.
+- Tests: Library "search filters by title and description; clear restores; no-match text"; Board rewritten
+  to tabs: tab labels, switching tab, Day footer totals, drop on a tab label, hover opens a tab, panel →
+  Day unassigns, template drop on panel and tab label; kept menu/unassign/remove/done/nobody tests.
+  All new ones failed first (no tab / search / footer text).
+- Differs from the plan: the "Today" column keeps its existing title "Day" (it's the selected day, not always
+  today). The remembered tab lives in `MemberTabs` state, so it resets when leaving the Plan tab.

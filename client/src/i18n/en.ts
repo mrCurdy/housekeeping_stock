@@ -586,6 +586,8 @@ export const en = {
       nobody: 'Nobody scheduled — set hours in',
       memberEmpty: 'Drag tasks here',
       total: (duration: string) => `Total: ${duration}`,
+      /** The Day column footer: every task of the day, assigned or not. */
+      wholeDay: (duration: string) => `Whole day: ${duration} planned`,
       /** "6 h 50 min / 8 h" */
       load: (planned: string, scheduled: string) => `${planned} / ${scheduled}`,
       loadLabel: (name: string) => `Planned time of ${name}`,
@@ -602,6 +604,9 @@ export const en = {
     },
     library: {
       add: 'New task',
+      search: 'Search tasks',
+      searchClear: 'Clear search',
+      noMatch: 'No tasks match',
       newTitle: 'New task',
       editTitle: 'Edit task',
       title: 'Title',

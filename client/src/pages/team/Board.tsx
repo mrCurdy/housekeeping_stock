@@ -17,13 +17,13 @@ import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { DayColumn } from './DayColumn';
 import { TEMPLATE_DRAG } from './Library';
-import { MemberColumn } from './MemberColumn';
+import { MemberTabs } from './MemberTabs';
 import { TASK_DRAG } from './TaskCard';
 
 /**
- * The Plan tab's day pool and member columns for the selected day. A library card dropped
- * anywhere is copied there (POST); a day task is moved (assign, move, unassign, reorder).
- * Columns: every non-archived member scheduled that day, plus anyone with tasks but no hours.
+ * The Plan tab's day pool and Employees window (one tab per member) for the selected day. A library
+ * card dropped anywhere is copied there (POST); a day task is moved (assign, move, unassign,
+ * reorder). Tabs: every non-archived member scheduled that day, plus anyone with tasks but no hours.
  */
 export function Board() {
   const { t } = useI18n();
@@ -64,10 +64,11 @@ export function Board() {
       <DayColumn
         date={date}
         tasks={unassigned(team, date)}
+        wholeMinutes={tasks.reduce((sum, x) => sum + x.minutes, 0)}
         members={targets}
         onDrop={(e, before) => drop(e, undefined, before)}
       />
-      <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-h-0 min-w-0 flex-col gap-4">
         {!scheduled && (
           <Card>
             <CardBody>
@@ -86,20 +87,17 @@ export function Board() {
           </Card>
         )}
         {columns.length > 0 && (
-          <div aria-label={tx.members} className="flex gap-4 overflow-x-auto pb-2">
-            {columns.map((m) => (
-              <MemberColumn
-                key={m.id}
-                date={date}
-                member={m}
-                tasks={memberDay(team, date, m.id)}
-                load={memberLoad(team, date, m.id)}
-                level={monthScore(team, m.id, realToday, levels).level}
-                members={targets}
-                onDrop={(e, before) => drop(e, m.id, before)}
-              />
-            ))}
-          </div>
+          <MemberTabs
+            date={date}
+            entries={columns.map((m) => ({
+              member: m,
+              tasks: memberDay(team, date, m.id),
+              load: memberLoad(team, date, m.id),
+              level: monthScore(team, m.id, realToday, levels).level,
+            }))}
+            members={targets}
+            onDrop={drop}
+          />
         )}
       </div>
     </>

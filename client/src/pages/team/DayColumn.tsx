@@ -11,13 +11,18 @@ interface Props {
   date: string;
   /** The day pool (unassigned tasks), in order. */
   tasks: TeamDayTask[];
+  /** Minutes of every task of the day (assigned or not), for the footer. */
+  wholeMinutes: number;
   members: TeamMember[];
   /** A drop on the column (`beforeId` missing) or on one of its cards. */
   onDrop: (e: DragEvent, beforeId?: string) => void;
 }
 
-/** The day pool: the day's unassigned tasks and their total time. */
-export function DayColumn({ date, tasks, members, onDrop }: Props) {
+/**
+ * The day pool: the day's unassigned tasks (scrolling on their own) and a footer that stays
+ * visible with their total and the whole day's planned time.
+ */
+export function DayColumn({ date, tasks, wholeMinutes, members, onDrop }: Props) {
   const { t } = useI18n();
   const tx = t.team.plan;
   const drop = useDropTarget(BOARD_DRAGS, (e) => onDrop(e));
@@ -26,15 +31,12 @@ export function DayColumn({ date, tasks, members, onDrop }: Props) {
       role="region"
       aria-label={tx.day}
       {...drop.props}
-      className={cn('flex min-w-0 flex-col', drop.over && 'ring-2 ring-primary')}
+      className={cn('flex min-h-0 min-w-0 flex-col', drop.over && 'ring-2 ring-primary')}
     >
       <CardHeader>
         <CardTitle>{tx.day}</CardTitle>
-        <p className="text-sm text-fg-muted">
-          {tx.total(t.myDay.duration(dayProgress(tasks).totalMinutes))}
-        </p>
       </CardHeader>
-      <CardBody>
+      <CardBody className="min-h-0 flex-1 overflow-y-auto">
         {tasks.length === 0 ? (
           <EmptyState icon={<CalendarCheck />} title={tx.dayEmpty} />
         ) : (
@@ -51,6 +53,10 @@ export function DayColumn({ date, tasks, members, onDrop }: Props) {
           </ul>
         )}
       </CardBody>
+      <div className="border-t border-border px-5 py-3">
+        <p className="font-medium">{tx.total(t.myDay.duration(dayProgress(tasks).totalMinutes))}</p>
+        <p className="text-sm text-fg-muted">{tx.wholeDay(t.myDay.duration(wholeMinutes))}</p>
+      </div>
     </Card>
   );
 }

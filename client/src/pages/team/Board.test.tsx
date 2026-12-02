@@ -71,6 +71,13 @@ const sent = (fetch: ReturnType<typeof mockApp>, method: string, path: string) =
 const bodyOf = (call: ReturnType<typeof sent>) => JSON.parse(call![1]!.body as string) as unknown;
 const column = (name: string) => screen.getByRole('region', { name });
 
+const tab = (name: string) => screen.getByRole('tab', { name: new RegExp(`^${name} `) });
+const taskDrag = (id: string) => ({
+  types: ['application/x-team-task'],
+  getData: () => id,
+  dropEffect: 'move',
+});
+
 async function menu(title: string, item: string) {
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: `Actions for ${title}` }));
@@ -78,15 +85,77 @@ async function menu(title: string, item: string) {
 }
 
 describe('Planning board', () => {
-  it('only scheduled members get columns, plus unscheduled with tasks', async () => {
+  it('one tab per shown member with planned/scheduled label', async () => {
     await open();
-    expect(column('Anna')).toBeInTheDocument();
-    expect(column('Maria')).toBeInTheDocument();
-    expect(within(column('Olga')).getByText('Not scheduled')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Petra' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Ivan' })).not.toBeInTheDocument();
+    const strip = screen.getByRole('tablist', { name: 'Team members' });
+    const tabs = within(strip).getAllByRole('tab');
+    expect(tabs.map((x) => x.textContent)).toEqual([
+      'Anna 0 min / 8 h',
+      'Maria 1 h / 30 min',
+      'Olga 20 min / 0 min',
+    ]);
+    expect(tab('Anna')).toHaveAttribute('aria-selected', 'true');
+    expect(within(tab('Maria')).getByText('1 h / 30 min')).toHaveClass('text-danger');
+    expect(within(tab('Anna')).getByText('0 min / 8 h')).not.toHaveClass('text-danger');
     expect(within(column('Day')).getByText('Windows')).toBeInTheDocument();
+  });
+
+  it("switching tab shows that member's tasks", async () => {
+    await open();
+    const user = userEvent.setup();
+    expect(column('Anna')).toBeInTheDocument();
+    expect(screen.queryByText('Bathrooms')).not.toBeInTheDocument();
+    await user.click(tab('Maria'));
+    expect(within(column('Maria')).getByText('Bathrooms')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Anna' })).not.toBeInTheDocument();
+    await user.click(tab('Olga'));
+    expect(within(column('Olga')).getByText('Not scheduled')).toBeInTheDocument();
+    expect(within(column('Olga')).getByText('Lobby')).toBeInTheDocument();
+  });
+
+  it('Today footer shows the column total and the whole-day total', async () => {
+    await open();
     expect(within(column('Day')).getByText('Total: 30 min')).toBeInTheDocument();
+    expect(within(column('Day')).getByText('Whole day: 1 h 50 min planned')).toBeInTheDocument();
+  });
+
+  it('dropping a day task on a tab label assigns it without switching tab', async () => {
+    const fetch = await open();
+    const dataTransfer = taskDrag('d1');
+    fireEvent.dragOver(tab('Maria'), { dataTransfer });
+    fireEvent.drop(tab('Maria'), { dataTransfer });
+    expect(tab('Anna')).toHaveAttribute('aria-selected', 'true');
+    expect(within(column('Day')).queryByText('Windows')).not.toBeInTheDocument();
+    expect(tab('Maria')).toHaveTextContent('1 h 30 min / 30 min');
+    await waitFor(() =>
+      expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/d1`))).toEqual({
+        memberId: 'm2',
+      }),
+    );
+  });
+
+  it('hovering a tab label while dragging opens it', async () => {
+    await open();
+    fireEvent.dragOver(tab('Maria'), { dataTransfer: taskDrag('d1') });
+    expect(tab('Anna')).toHaveAttribute('aria-selected', 'true');
+    await waitFor(() => expect(tab('Maria')).toHaveAttribute('aria-selected', 'true'), {
+      timeout: 2000,
+    });
+    expect(within(column('Maria')).getByText('Bathrooms')).toBeInTheDocument();
+  });
+
+  it('dropping a panel task on Day unassigns it', async () => {
+    const fetch = await open();
+    await userEvent.setup().click(tab('Olga'));
+    const dataTransfer = taskDrag('d2');
+    fireEvent.dragOver(column('Day'), { dataTransfer });
+    fireEvent.drop(column('Day'), { dataTransfer });
+    expect(within(column('Day')).getByText('Lobby')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/d2`))).toEqual({
+        memberId: null,
+      }),
+    );
   });
 
   it("member headers show each member's month level badge", async () => {
@@ -97,6 +166,7 @@ describe('Planning board', () => {
     };
     await open({ ...TEAM, days });
     expect(within(column('Anna')).getByText('Bronze brush')).toBeInTheDocument();
+    await userEvent.setup().click(tab('Maria'));
     expect(within(column('Maria')).getByText('Golden brush')).toBeInTheDocument();
   });
 
@@ -115,7 +185,7 @@ describe('Planning board', () => {
     await menu('Windows', 'Assign to Anna');
     expect(within(column('Anna')).getByText('Windows')).toBeInTheDocument();
     expect(within(column('Day')).queryByText('Windows')).not.toBeInTheDocument();
-    expect(within(column('Anna')).getByText('30 min / 8 h')).toBeInTheDocument();
+    expect(within(column('Anna')).getAllByText('30 min / 8 h').length).toBeGreaterThan(0);
     await waitFor(() =>
       expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/d1`))).toEqual({
         memberId: 'm1',
@@ -125,14 +195,14 @@ describe('Planning board', () => {
 
   it('over hours shows the red state', async () => {
     await open();
+    await userEvent.setup().click(tab('Maria'));
     const maria = column('Maria');
     expect(within(maria).getByText('1 h / 30 min')).toBeInTheDocument();
     expect(within(maria).getByText('Overloaded')).toBeInTheDocument();
     expect(within(maria).getByRole('progressbar')).toHaveAttribute('data-over', 'true');
-    expect(within(column('Anna')).queryByText('Overloaded')).not.toBeInTheDocument();
   });
 
-  it('drop event with a template id copies and assigns', async () => {
+  it('drop event with a template id copies and assigns (panel and tab label)', async () => {
     const fetch = await open();
     const dataTransfer = { types: [TEMPLATE_DRAG], getData: () => 't1', dropEffect: 'copy' };
     fireEvent.dragOver(column('Anna'), { dataTransfer });
@@ -142,10 +212,22 @@ describe('Planning board', () => {
       templateId: 't1',
       memberId: 'm1',
     });
+    fireEvent.dragOver(tab('Maria'), { dataTransfer });
+    fireEvent.drop(tab('Maria'), { dataTransfer });
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls
+          .filter(
+            ([url, init]) => url === `/api/team/days/${today}/tasks` && init?.method === 'POST',
+          )
+          .map(([, init]) => JSON.parse(init!.body as string) as unknown),
+      ).toContainEqual({ templateId: 't1', memberId: 'm2' }),
+    );
   });
 
   it('unassign returns it to Day', async () => {
     const fetch = await open();
+    await userEvent.setup().click(tab('Olga'));
     await menu('Lobby', 'Unassign');
     expect(within(column('Day')).getByText('Lobby')).toBeInTheDocument();
     await waitFor(() =>
@@ -157,6 +239,7 @@ describe('Planning board', () => {
 
   it('ticks a task done and removes one from the day', async () => {
     const fetch = await open();
+    await userEvent.setup().click(tab('Maria'));
     await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Done: Bathrooms' }));
     expect(within(column('Maria')).getByText('Done 100 %')).toBeInTheDocument();
     expect(bodyOf(sent(fetch, 'PUT', `/team/days/${today}/tasks/d3/done`))).toEqual({
@@ -175,5 +258,6 @@ describe('Planning board', () => {
       'href',
       '/team/schedule',
     );
+    expect(screen.queryByRole('tablist', { name: 'Team members' })).not.toBeInTheDocument();
   });
 });

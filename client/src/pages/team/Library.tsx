@@ -1,12 +1,22 @@
 import type { TaskTemplate } from '@app/shared';
-import { CalendarPlus, Library as LibraryIcon, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  CalendarPlus,
+  Library as LibraryIcon,
+  Pencil,
+  Plus,
+  Search,
+  SearchX,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useState, type DragEvent } from 'react';
-import { Button, Card, CardBody, CardHeader, CardTitle, EmptyState } from '@/components/ui';
+import { Button, Card, CardBody, CardHeader, CardTitle, EmptyState, Input } from '@/components/ui';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useSelectedDate } from '@/context/DateContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
+import { matchesText } from '@/lib/search';
 import { TemplateDialog } from './TemplateDialog';
 
 /** The drag data type of a library card; its value is the template id (the day pool takes it). */
@@ -15,10 +25,11 @@ export const TEMPLATE_DRAG = 'application/x-team-template';
 const carries = (e: DragEvent) => e.dataTransfer.types.includes(TEMPLATE_DRAG);
 
 /**
- * The Plan tab's left column: every library task in order (title, minutes, points, ⭐ when
- * special, one muted line of description), "New task", add to the selected day, ✎ edit (dialog)
- * and delete (confirmed). Cards are HTML5-draggable: dropping one on another card reorders the
- * library; dropping it on the board copies it into the day.
+ * The Plan tab's left column: a search (title + description, case- and accent-insensitive, ×
+ * clears), then every matching library task in order (title, minutes, points, ⭐ when special, one
+ * muted line of description), "New task", add to the selected day, ✎ edit (dialog) and delete
+ * (confirmed). Cards are HTML5-draggable: dropping one on another card reorders the library (not
+ * while searching); dropping it on the board copies it into the day. The list scrolls on its own.
  */
 export function Library() {
   const { t } = useI18n();
@@ -29,6 +40,9 @@ export function Library() {
   const templates = data.team?.templates ?? [];
   const [dialog, setDialog] = useState<{ template?: TaskTemplate }>();
   const [over, setOver] = useState<number>();
+  const [query, setQuery] = useState('');
+  const searching = query.trim() !== '';
+  const shown = templates.filter((x) => matchesText(query, x.title, x.description));
 
   const remove = async (tpl: TaskTemplate) => {
     const ok = await confirm({
@@ -41,26 +55,56 @@ export function Library() {
 
   const drop = (e: DragEvent, to: number) => {
     setOver(undefined);
-    if (!carries(e)) return;
+    if (!carries(e) || searching) return;
     e.preventDefault();
     const from = templates.findIndex((x) => x.id === e.dataTransfer.getData(TEMPLATE_DRAG));
     if (from >= 0 && from !== to) moveTemplate(from, to);
   };
 
   return (
-    <Card className="flex min-w-0 flex-col">
-      <CardHeader className="flex-row items-center justify-between gap-2">
-        <CardTitle>{t.team.plan.library}</CardTitle>
-        <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setDialog({})}>
-          {tx.add}
-        </Button>
+    <Card className="flex min-h-0 min-w-0 flex-col">
+      <CardHeader className="gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle>{t.team.plan.library}</CardTitle>
+          <Button size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setDialog({})}>
+            {tx.add}
+          </Button>
+        </div>
+        {templates.length > 0 && (
+          <div className="relative">
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && query && setQuery('')}
+              placeholder={tx.search}
+              aria-label={tx.search}
+              leftIcon={<Search />}
+              maxLength={100}
+              autoComplete="off"
+              className={query ? 'pr-9' : undefined}
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                title={tx.searchClear}
+                aria-label={tx.searchClear}
+                className="focus-ring absolute inset-y-0 right-1.5 my-auto flex h-7 w-7 cursor-pointer items-center justify-center rounded text-fg-muted hover:bg-surface-2 hover:text-fg"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        )}
       </CardHeader>
-      <CardBody>
+      <CardBody className="min-h-0 flex-1 overflow-y-auto">
         {templates.length === 0 ? (
           <EmptyState icon={<LibraryIcon />} title={t.team.plan.libraryEmpty} />
+        ) : shown.length === 0 ? (
+          <EmptyState icon={<SearchX />} title={tx.noMatch} />
         ) : (
           <ul aria-label={t.team.plan.library} className="flex flex-col gap-2">
-            {templates.map((tpl, i) => (
+            {shown.map((tpl, i) => (
               <li
                 key={tpl.id}
                 draggable
@@ -70,7 +114,7 @@ export function Library() {
                   e.dataTransfer.effectAllowed = 'copyMove';
                 }}
                 onDragOver={(e) => {
-                  if (!carries(e)) return;
+                  if (!carries(e) || searching) return;
                   e.preventDefault();
                   setOver(i);
                 }}
