@@ -10,7 +10,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                                          | Type   | Sev | Area | Status | Depends on |
 | --- | ---------------------------------------------- | ------ | --- | ---- | ------ | ---------- |
-| 027 | Rename the Cleaning page to "General cleaning" | change | P2  | i18n | open   | 026        |
 
 ## Roadmap (next stage)
 
@@ -50,3 +49,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 025 | Day column: identical tasks as one card with an adjustable quantity           | change  | fixed  | Desktop Plan: drag a task into Day once, + until ×10 (or type 10), Day total follows; drag to Anna ×3 → card ×7; − twice → ×5; ⋮ Assign all to Maria; "+ Day" visible on library cards                                                     |
 | 026 | Employee side: identical tasks as one card with "1/12 done"                   | change  | fixed  | Board: Maria 12 × Room check-in → her tab one card ×12, 0/12 done; tick → 1/12; ⋮ Unassign all. Phone as Maria: one card 0/12; Done ×3 → 3/12 with three "+35"; Undo → 2/12; all → 12/12 ✓ slides down                                     |
 | 028 | Employee window: quantity stepper that takes copies from the Day pool         | change  | fixed  | Plan: Day Room check-in ×10; Maria's tab + ×3 → Maria ×3, Day ×7; − → ×2 / ×8; type 6 → ×6 / ×4; Day at 0 → + creates one for Maria; tabs and totals follow                                                                                |
+| 027 | Rename the Cleaning page to "General cleaning"                                | change  | fixed  | Menu and page title read "General cleaning" (et Suurpuhastus, ru Генеральная уборка); phone menu still fits |

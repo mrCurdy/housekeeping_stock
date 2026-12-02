@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported                      |
 | ------ | -------- | ---- | ---- | ------ | ---------- | ----------------------------- |
-| change | P2       | i18n | S    | open   | 026        | user 2026-12-02 (manual test) |
+| change | P2       | i18n | S    | fixed  | 026        | user 2026-12-02 (manual test) |
 
 **Kickoff:** `Fix issue 027 (docs/issues/027-rename-cleaning-to-general-cleaning.md) using the fix-issue skill.`
 
@@ -50,4 +50,4 @@ Menu and page title read "General cleaning" (et "Suurpuhastus", ru "Генера
 
 ## Resolution
 
-_(filled by the fixer)_
+Renamed nav.cleaning and cleaning.title in en/et/ru, and the permission hints that name the page. NAV label now `truncate` (icon `shrink-0`). Tests that looked up "Cleaning" (Roles, Cleaning, Rooms) now expect "General cleaning" (failed first). `docs/behaviour.md` heading updated. No plan deviations.

@@ -50,7 +50,7 @@ export const et: Messages = {
     logout: 'Logi välja',
     settings: 'Seaded',
     rooms: 'Tubade olek',
-    cleaning: 'Koristus',
+    cleaning: 'Suurpuhastus',
     team: 'Meeskond',
     myDay: 'Minu päev',
     noPages: 'Sulle pole veel ühtegi lehte avatud.',
@@ -357,7 +357,7 @@ export const et: Messages = {
   },
 
   cleaning: {
-    title: 'Koristus',
+    title: 'Suurpuhastus',
     description: 'Puuduta tuba, et koristus kirja panna.',
     dirtyFirst: 'Mustemad ees',
     cleanedToday: 'Koristatud täna',
@@ -424,7 +424,7 @@ export const et: Messages = {
           hint: 'Ülesannete märkimine ja kommentaar järgmisele vahetusele.',
         },
         count: { name: 'Inventuur', hint: 'Laoseisu lugemine igas ruumis.' },
-        cleaning: { name: 'Suurpuhastus', hint: 'Tubade koristatuks märkimine lehel Koristus.' },
+        cleaning: { name: 'Suurpuhastus', hint: 'Tubade koristatuks märkimine lehel Suurpuhastus.' },
       },
       toggle: (perm, role) => `${perm}: ${role}`,
       reset: 'Taasta vaikimisi',

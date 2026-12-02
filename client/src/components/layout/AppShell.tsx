@@ -105,8 +105,8 @@ export function AppShell() {
             )
           }
         >
-          <Icon className="h-4 w-4" />
-          <span className="flex-1">{label(t)}</span>
+          <Icon className="h-4 w-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate">{label(t)}</span>
         </NavLink>
       ))}
     </nav>

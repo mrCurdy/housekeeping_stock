@@ -50,7 +50,7 @@ export const ru: Messages = {
     logout: 'Выйти',
     settings: 'Настройки',
     rooms: 'Статусы номеров',
-    cleaning: 'Уборка',
+    cleaning: 'Генеральная уборка',
     team: 'Команда',
     myDay: 'Мой день',
     noPages: 'Вам пока не открыта ни одна страница.',
@@ -367,7 +367,7 @@ export const ru: Messages = {
   },
 
   cleaning: {
-    title: 'Уборка',
+    title: 'Генеральная уборка',
     description: 'Нажмите на номер, чтобы отметить уборку.',
     dirtyFirst: 'Сначала грязные',
     cleanedToday: 'Убрано сегодня',
@@ -436,7 +436,7 @@ export const ru: Messages = {
         count: { name: 'Инвентаризация', hint: 'Пересчёт остатков в помещениях.' },
         cleaning: {
           name: 'Генеральная уборка',
-          hint: 'Отмечать уборку номеров на странице «Уборка».',
+          hint: 'Отмечать уборку номеров на странице «Генеральная уборка».',
         },
       },
       toggle: (perm, role) => `${perm}: ${role}`,

@@ -55,7 +55,7 @@ export const en = {
     logout: 'Log out',
     settings: 'Settings',
     rooms: 'Room statuses',
-    cleaning: 'Cleaning',
+    cleaning: 'General cleaning',
     team: 'Team',
     myDay: 'My day',
     /** A role the admin left no page */
@@ -358,7 +358,7 @@ export const en = {
   },
 
   cleaning: {
-    title: 'Cleaning',
+    title: 'General cleaning',
     description: 'Tap a room to register a cleaning.',
     dirtyFirst: 'Dirty first',
     cleanedToday: 'Cleaned today',
@@ -422,7 +422,7 @@ export const en = {
           hint: 'Tick the tasks and write the note for the next shift.',
         },
         count: { name: 'Inventory count', hint: 'Count the stock in each room.' },
-        cleaning: { name: 'General cleaning', hint: 'Mark rooms cleaned on the Cleaning page.' },
+        cleaning: { name: 'General cleaning', hint: 'Mark rooms cleaned on the General cleaning page.' },
       },
       toggle: (perm: string, role: string) => `${perm}: ${role}`,
       reset: 'Reset to defaults',
