@@ -2,7 +2,7 @@
 
 | Type  | Severity | Area | Size | Status | Depends on | Reported        |
 | ----- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| chore | P2       | docs | M    | open   | 040        | user 2026-12-02 |
+| chore | P2       | docs | M    | fixed  | 040        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 041 (docs/issues/041-trim-docs.md) using the fix-issue skill.`
 
@@ -40,4 +40,7 @@ None for the app. The user may skim both files.
 
 ## Resolution
 
-_(filled by the fixer)_
+Rewrote both files as short nested bullets, history and issue references dropped, facts kept.
+`behaviour.md` 43782 -> 30868 bytes (-29 %), `structure.md` 36927 -> 22373 (-39 %): the 50 % target was not reached, because few
+rules were droppable without losing facts. Every `server/src/routes/*.ts` base path is still in `structure.md`.
+`structure.md` page folders now list names only (file details stay in the `ui` skill "Page files"). `npm run lint` passes.

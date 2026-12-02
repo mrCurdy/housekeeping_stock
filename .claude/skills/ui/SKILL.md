@@ -155,4 +155,4 @@ plurals). Never read the et/ru files whole.
 - Read big files in parts: `stock/mutations.ts` (grep the method name), `en.ts` (grep the section).
 - Copy the nearest existing component and change it. Don't design from scratch.
 - Don't re-read files after editing them. Pipe test and build output through `| tail`.
-- If a change shifts the structure (a new file, page or rule), update `docs/structure.md` (and `docs/behaviour.md` for a page's behaviour) in the same commit. A new or changed file under `pages/` goes in "Page files" above (and its name in the short list in `structure.md`).
+- If a change shifts the structure (a new file, page or rule), update `docs/structure.md` (and `docs/behaviour.md` for a page's behaviour) in the same commit. A new or changed file under `pages/` goes in "Page files" above.
