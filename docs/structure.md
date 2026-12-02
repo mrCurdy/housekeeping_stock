@@ -167,4 +167,8 @@ Conventions: a create answers 201 with the entity, a delete 204, an update the e
 - `Dockerfile`, `docker-compose.yml`, `.env.example`.
 - `docker-compose.npm.yml`: overlay that joins the app to Nginx Proxy Manager's Docker network (alias `fomka-app`), enabled with `COMPOSE_FILE` in `.env`.
 - `docs/behaviour.md`: the data model, the stock calculation, each page's behaviour, the known weak spots.
-- `docs/plan-*.md`: step plans (`plan-step` skill).
+- `docs/plan-*.md`: step plans (`plan-step` skill), deleted once done.
+- `docs/ISSUES.md` + `docs/issues/NNN-*.md` (from `_TEMPLATE.md`): the issue tracker (`report-issue`, `fix-issue` skills).
+- `docs/manual-test.md`: the user's manual test rounds (`manual-test` skill).
+- `.claude/skills/manual-test/session.sh`: isolated app copy for manual testing (server :3100, Vite :5174, DB in gitignored `.manual-test/`).
+- `.claude/agents/`: `step-runner` (one plan step), `issue-fixer` (one issue).

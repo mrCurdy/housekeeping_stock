@@ -37,7 +37,8 @@
       "Bash(ls *)",
       "Bash(wc *)",
       "Bash(find *)",
-      "Bash(mkdir *)"
+      "Bash(mkdir *)",
+      "Bash(.claude/skills/manual-test/session.sh *)"
     ],
     "deny": [
       "Bash(git push)",
