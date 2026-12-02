@@ -24,6 +24,8 @@ export interface TabsProps {
   label?: string;
   /** Classes for the tab strip (e.g. `flex overflow-x-auto` for many tabs). */
   listClassName?: string;
+  /** Shown on the right of the tab strip's row (wraps under it on narrow screens). */
+  aside?: ReactNode;
   /** Classes for each tab panel (default `pt-4`). */
   panelClassName?: string;
 }
@@ -36,6 +38,7 @@ export function Tabs({
   className,
   label,
   listClassName,
+  aside,
   panelClassName = 'pt-4',
 }: TabsProps) {
   const id = useId();
@@ -53,36 +56,43 @@ export function Tabs({
   return (
     <div className={className}>
       <div
-        ref={listRef}
-        role="tablist"
-        aria-label={label}
-        onKeyDown={onKeyDown}
-        className={cn('inline-flex gap-1 rounded-lg bg-surface-2 p-1', listClassName)}
+        className={
+          aside ? 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2' : undefined
+        }
       >
-        {items.map((item) => {
-          const active = item.value === value;
-          return (
-            <button
-              {...item.tabProps}
-              key={item.value}
-              type="button"
-              role="tab"
-              id={`${id}-tab-${item.value}`}
-              aria-selected={active}
-              aria-controls={`${id}-panel-${item.value}`}
-              tabIndex={active ? 0 : -1}
-              data-value={item.value}
-              onClick={() => onValueChange(item.value)}
-              className={cn(
-                'focus-ring cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-                active ? 'bg-surface text-fg shadow-card' : 'text-fg-muted hover:text-fg',
-                item.tabProps?.className,
-              )}
-            >
-              {item.label}
-            </button>
-          );
-        })}
+        <div
+          ref={listRef}
+          role="tablist"
+          aria-label={label}
+          onKeyDown={onKeyDown}
+          className={cn('inline-flex gap-1 rounded-lg bg-surface-2 p-1', listClassName)}
+        >
+          {items.map((item) => {
+            const active = item.value === value;
+            return (
+              <button
+                {...item.tabProps}
+                key={item.value}
+                type="button"
+                role="tab"
+                id={`${id}-tab-${item.value}`}
+                aria-selected={active}
+                aria-controls={`${id}-panel-${item.value}`}
+                tabIndex={active ? 0 : -1}
+                data-value={item.value}
+                onClick={() => onValueChange(item.value)}
+                className={cn(
+                  'focus-ring cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                  active ? 'bg-surface text-fg shadow-card' : 'text-fg-muted hover:text-fg',
+                  item.tabProps?.className,
+                )}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+        {aside}
       </div>
       {items.map((item) => (
         <div
