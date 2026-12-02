@@ -22,6 +22,7 @@ Reload the page first.
 | Q8  | #027      | Menu and page title in en/et/ru, on a phone too.                            | "General cleaning" / "Suurpuhastus" / "Генеральная уборка"; the menu still fits.                                                                                                                         |        |
 | Q9  | #031      | Phone in **ru** as Maria: tap Done several times; also et/en.               | The number counts up, the word stays in its final form (e.g. "очков"); stars and brush badge don't move.                                                                                                 |        |
 | Q10 | #032      | Same, light and dark theme; then Undo.                                      | While growing, the number sits on a soft glowing pill that hides the word; the glow fades as it settles. Undo: no glow.                                                                                  |        |
+| Q11 | #033      | Same as Q10.                                                                | The glow behind the growing number is round (a pill, an oval for short numbers), not a box; nothing moves.                                                                                               |        |
 
 ## Round 2026-12-02 (b) — fixes from your first look
 
