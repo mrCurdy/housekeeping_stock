@@ -3,7 +3,13 @@ import { isDefaultRolePermissions, pinSchema, rolePermissionsSchema, STAFF_ROLES
 import { pruneTasks, taskGroupList } from './checklist';
 import { cleanNames, NAME_LANGS, type LocalizedNames, type NameLang } from './names';
 import { roomStatusList, unitGroupList, unitGroupOf } from './rooms';
-import type { TaskTemplate, TeamData, TeamDayTask, TeamMember } from './team';
+import {
+  normalizeTeam,
+  type TaskTemplate,
+  type TeamData,
+  type TeamDayTask,
+  type TeamMember,
+} from './team';
 import {
   emptyStockData,
   ROOM_COLORS,
@@ -453,6 +459,8 @@ export const backupSchema = z
       )
       .catch({})
       .default({}),
+    // Team (added later: a backup without it leaves the stored team as it is)
+    team: teamSchema.optional().catch(undefined),
   })
   .transform(normalizeStockData);
 
@@ -487,6 +495,7 @@ export function normalizeStockData(raw: {
   unitStatus?: Record<string, Record<string, UnitStatus>>;
   cleanings?: Record<string, Cleaning[]>;
   roomNotes?: Record<string, RoomNote[]>;
+  team?: TeamData;
 }): StockData {
   const out = emptyStockData();
   out.items = raw.items.map((i) => ({
@@ -557,6 +566,7 @@ export function normalizeStockData(raw: {
       out.settings.rolePermissions = parsed.data;
   }
   normalizeRooms(raw, out);
+  if (raw.team) out.team = normalizeTeam(raw.team);
   return out;
 }
 

@@ -53,9 +53,9 @@ weak spots) is in `docs/behaviour.md`.
   - `middleware.ts`: `session` (also reads the settings once per request into `req.settings`), `requireAuth`, `allow(perm)` (`can` with `req.settings`, so a role-permission change counts from the next request; sessions stay).
 - `db/types.ts`: the `Db` interface (routes use only this). `db/index.ts`: creates the driver.
 - `db/sqlite/`: the driver, split per area. Each repo file exports `createX(ctx)`, where `ctx = { all, get, run, prepare, transaction, write }` (`Ctx` in `rows.ts`).
-  - `index.ts`: the connection, `write()`, `init`, `pruneStockRows` + `pruneCleaningRows` + `prune` (old ticks/notes/task history, stock data and room cleanings), `dailyBackup` (a JSON snapshot each day), `importJson`. `createSqliteDb`'s `today` option is the clock both use (tests move it);
+  - `index.ts`: the connection, `write()`, `init`, `pruneStockRows` + `pruneCleaningRows` + `pruneTeamRows` + `prune` (old ticks/notes/task history, stock data, room cleanings and team days/schedule), `dailyBackup` (a JSON snapshot each day), `importJson`. `createSqliteDb`'s `today` option is the clock both use (tests move it);
   - `rows.ts`: the row types, `DATA_TABLES`, `Ctx`, `createRows` (`snapshot` rows → `StockData`, `fill` the reverse, and the shared read/write helpers) and `namedRepo`;
-  - `items.ts` (items, groups, locations), `records.ts` (records, departures), `counts.ts`, `tasks.ts` (tasks, task groups), `checklist.ts` (ticks, notes), `settings.ts` (stock-card order, app settings; the cleaning thresholds are stored as text and read back as numbers), `rooms.ts` (room cards with unit statuses, cleanings and room notes, room units and their groups, room types, room statuses), `auth.ts`.
+  - `items.ts` (items, groups, locations), `records.ts` (records, departures), `counts.ts`, `tasks.ts` (tasks, task groups), `checklist.ts` (ticks, notes), `settings.ts` (stock-card order, app settings; the cleaning thresholds are stored as text and read back as numbers), `rooms.ts` (room cards with unit statuses, cleanings and room notes, room units and their groups, room types, room statuses), `team.ts` (team members, task library, day tasks with per-day order, schedule hours), `auth.ts`.
 - `db/sqlite/migrations.ts`: numbered schema migrations.
 - `routes/`:
   - `auth.ts`: login, me, logout, pins, QR create/revoke, link.
@@ -63,7 +63,7 @@ weak spots) is in `docs/behaviour.md`.
   - `daily.ts`: records, departures, counts.
   - `setup.ts`: items, groups, locations, the Stock page's card order (`PUT /stock-cards/order`) and the app settings (`PATCH /settings`).
   - `rooms.ts`: room cards (unit statuses, cleanings, room notes) and their master lists (units, statuses, types), each route with its own guard.
-  - `data.ts`: `GET /data`, `POST /restore`.
+  - `data.ts`: `GET /data` (`team` only with the `team` permission), `POST /restore`.
   - `system.ts`: health.
 - `seed/` (`npm run seed`, not part of the build):
   - `data.ts`: `seedData(today)`, deterministic demo data: 7 linen/amenity items, 3 departure groups (Single/Double/Family) with items per departure, 2 count locations, 14 days of departures, laundry income every 2 days and a starting count; 3 checklist groups of a day shift's admin tasks (Before 11, Service, End of shift) with ticks and a note; 29 room cards (001–002, 101–109, 201–209, 301–309) with types, 12 units in 3 groups (Bathroom, Electronics, Furniture; et/ru names on all but "Door lock" and "Safe", to show the untranslated colour), the default statuses + "Part ordered", a few issues, notes and cleanings (some overdue, two never), and cleaning notes on 101, 204 and 305.

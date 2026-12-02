@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { formatDate, todayLocal } from '@app/shared';
+import { emptyTeam, formatDate, todayLocal } from '@app/shared';
 import { loadConfig } from '../config';
 import { createDb, type Db } from '../db';
 import { seedData } from './data';
@@ -14,7 +14,10 @@ export function hasData(d: Awaited<ReturnType<Db['snapshot']>>): boolean {
     d.tasks.length > 0 ||
     d.rooms.length > 0 ||
     d.roomUnits.length > 0 ||
-    Object.keys(d.notes).length > 0
+    Object.keys(d.notes).length > 0 ||
+    !!d.team?.members.length ||
+    !!d.team?.templates.length ||
+    Object.keys(d.team?.days ?? {}).length > 0
   );
 }
 
@@ -41,7 +44,8 @@ export async function seed(
       writeFileSync(backup, JSON.stringify(old, null, 2));
     }
   }
-  await db.replace(seedData(today));
+  // the demo has no team: an empty one, so `--force` replaces the old team too
+  await db.replace({ team: emptyTeam(), ...seedData(today) });
   return backup ? { status: 'seeded', backup } : { status: 'seeded' };
 }
 

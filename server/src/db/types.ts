@@ -26,6 +26,9 @@ import type {
   StockCard,
   SettingsPatchInput,
   StockData,
+  TaskTemplate,
+  TeamDayTask,
+  TeamMember,
   Task,
   TaskGroup,
   TaskPatchInput,
@@ -175,6 +178,49 @@ export interface RoomStatusRepo {
   reorder(ids: string[]): Promise<RoomStatus[]>;
 }
 
+/** The Team stage: members, the task library, day tasks (copies of templates), the schedule. */
+export interface TeamRepo {
+  addMember(name: string): Promise<TeamMember>;
+  /** `archived: false` clears the flag. null = no such member. */
+  patchMember(id: string, patch: { name?: string; archived?: boolean }): Promise<TeamMember | null>;
+  /** 'notEmpty' (nothing deleted) while the member has any day task; also drops their schedule. */
+  removeMember(id: string): Promise<boolean | 'notEmpty'>;
+  addTemplate(
+    t: Omit<TaskTemplate, 'id' | 'special'> & { special?: boolean },
+  ): Promise<TaskTemplate>;
+  /** `special: false` clears the star. Planned day tasks keep their copy. null = no such template. */
+  patchTemplate(
+    id: string,
+    patch: Partial<Omit<TaskTemplate, 'id' | 'special'>> & { special?: boolean },
+  ): Promise<TaskTemplate | null>;
+  /** Day tasks copied from it stay. */
+  removeTemplate(id: string): Promise<boolean>;
+  /** The listed ids first, in that order; returns the library. */
+  orderTemplates(ids: string[]): Promise<TaskTemplate[]>;
+  /**
+   * Copies the template into `date`, for `memberId` or the pool, at `index` of that list (default:
+   * last). undefined = no such template.
+   */
+  addDayTask(
+    date: string,
+    templateId: string,
+    memberId?: string,
+    index?: number,
+  ): Promise<TeamDayTask | undefined>;
+  /** To a member or the pool (null), at `index` of that list (default: last). null = not found. */
+  moveDayTask(
+    date: string,
+    id: string,
+    memberId: string | null,
+    index?: number,
+  ): Promise<TeamDayTask | null>;
+  /** Sets `doneAt` (ISO now) or clears it. null = not found. */
+  setDone(date: string, id: string, done: boolean): Promise<TeamDayTask | null>;
+  removeDayTask(date: string, id: string): Promise<boolean>;
+  /** 0 (or less) deletes the day (= off). */
+  setHours(memberId: string, date: string, hours: number): Promise<void>;
+}
+
 /** Login storage. Not part of StockData: backups and restores never touch it. */
 export interface AuthRepo {
   /** Stored PIN hashes by role (a role without a PIN is missing). */
@@ -226,6 +272,8 @@ export interface Db {
   /** Removing a type clears it on its cards. */
   roomTypes: OrderedRepo<RoomType>;
   roomStatuses: RoomStatusRepo;
+  /** Day tasks and schedule older than TEAM_HISTORY_DAYS are deleted (like the checklist). */
+  team: TeamRepo;
   auth: AuthRepo;
   /** Create tables / files. Must be idempotent. */
   init(): Promise<void>;

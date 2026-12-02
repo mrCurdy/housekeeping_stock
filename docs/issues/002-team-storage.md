@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P1       | db   | M    | open   | 001        | user 2026-12-02 |
+| feature | P1       | db   | M    | fixed  | 001        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 002 (docs/issues/002-team-storage.md) using the fix-issue skill.`
 
@@ -73,4 +73,21 @@ Nothing visible yet.
 
 ## Resolution
 
-_(filled by the fixer)_
+Fixed.
+
+- Migration 11 (`team_members`, `team_templates`, `team_day_tasks` + index on `date`, `team_schedule`).
+- `rows.ts`: row types, `toTeamMember`/`toTemplate`/`toDayTask`, `TEAM_TABLES` (in `DATA_TABLES`),
+  `readTeam`/`writeTeam`; `snapshot()` always fills `team`; `fill()` touches the team tables only
+  when `data.team` is set (old backup = keep).
+- `Db.team` (`TeamRepo` in `db/types.ts`, `db/sqlite/team.ts`): `addMember`, `patchMember`, `removeMember`
+  (`'notEmpty'` with day tasks; drops the member's schedule), `addTemplate`, `patchTemplate`,
+  `removeTemplate`, `orderTemplates`, `addDayTask`, `moveDayTask`, `setDone`, `removeDayTask`, `setHours`.
+  Template methods are named `addTemplate`/`patchTemplate`/`removeTemplate`/`orderTemplates` (one flat repo).
+- `prune` → `pruneTeamRows`: cheap `SELECT 1 … LIMIT 1`, then SQL deletes with `pruneTeam`'s rule
+  (date < today − 400) rather than calling `pruneTeam` on a read team.
+- `backupSchema.team = teamSchema.optional().catch(undefined)`; `normalizeStockData` runs `normalizeTeam`.
+- `GET /data` drops `team` unless `can(role, 'team', settings)`.
+- `seed`: `hasData` counts members/templates/days; the seed replaces with `team: emptyTeam()` so
+  `--force` also clears the old team (it is in the pre-seed backup).
+- Tests: `server/tests/team.storage.test.ts` (10), `server/tests/team.data.test.ts` (1), both seen
+  failing first (`db.team` undefined); `sqlite.test.ts` sample and `api.test.ts` "starts empty" now include `team`.

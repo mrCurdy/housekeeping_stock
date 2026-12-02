@@ -166,4 +166,30 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       CREATE INDEX room_notes_room ON room_notes (room_id, date);
     `,
   },
+  {
+    // The Team stage: members, task library, day tasks (copies), schedule. `pos` = display order
+    id: 11,
+    name: 'team',
+    sql: `
+      CREATE TABLE team_members (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, archived INTEGER NOT NULL DEFAULT 0,
+        pos INTEGER NOT NULL
+      );
+      CREATE TABLE team_templates (
+        id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL,
+        minutes REAL NOT NULL, points REAL NOT NULL, special INTEGER NOT NULL DEFAULT 0,
+        pos INTEGER NOT NULL
+      );
+      CREATE TABLE team_day_tasks (
+        id TEXT PRIMARY KEY, date TEXT NOT NULL, template_id TEXT, title TEXT NOT NULL,
+        description TEXT NOT NULL, minutes REAL NOT NULL, points REAL NOT NULL,
+        special INTEGER NOT NULL DEFAULT 0, member_id TEXT, done_at TEXT, pos INTEGER NOT NULL
+      );
+      CREATE INDEX team_day_tasks_date ON team_day_tasks (date);
+      CREATE TABLE team_schedule (
+        member_id TEXT NOT NULL, date TEXT NOT NULL, hours REAL NOT NULL,
+        PRIMARY KEY (member_id, date)
+      );
+    `,
+  },
 ];

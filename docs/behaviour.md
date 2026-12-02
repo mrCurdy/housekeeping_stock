@@ -128,7 +128,7 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // notes left wit
 ## Team
 
 Personal housekeeper profiles, a task game, a planning board and a schedule (stage issues 001–014).
-Only the shared layer exists so far (`shared/src/team.ts`); no storage, route or page yet.
+So far: the shared layer (`shared/src/team.ts`) and the storage (`db/sqlite/team.ts`, `Db.team`); no route or page yet.
 
 ```ts
 TeamData {
@@ -155,6 +155,16 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
 - `normalizeTeam` keeps only real values: no empty days, no 0/invalid hours, no `archived: false`
   or `special: false`.
 - Permission `team` is admin-only (not a staff permission).
+- **Storage** (migration 11): `team_members`, `team_templates`, `team_day_tasks` (`pos` numbered per
+  day; an `index` puts a task at that place among its owner's tasks: the member's list or the pool),
+  `team_schedule` (hours 0 = the row is deleted). A member with any day task can't be removed
+  (`'notEmpty'`); removing a member drops their schedule. Day tasks and schedule older than 400
+  days are deleted with every change (`pruneTeamRows`, the same rule as `pruneTeam`).
+- **Backups:** `StockData.team` is in the daily snapshot and in Backup. A restored file **without
+  `team`** (older backups) leaves the stored team as it is; with it, the team is replaced. `npm run
+seed -- --force` replaces it with an empty team.
+- **`GET /data`** sends `team` only to a session with the `team` permission (the admin); for other
+  roles the key is absent.
 
 ## Known weak spots
 

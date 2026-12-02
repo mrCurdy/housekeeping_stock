@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { backupSchema, type StockData } from '@app/shared';
+import { backupSchema, can, type StockData } from '@app/shared';
 import { allow } from '../auth/middleware';
 import type { AppContext } from '../context';
 import { HttpError } from '../lib/errors';
@@ -8,8 +8,10 @@ import { HttpError } from '../lib/errors';
 export function dataRouter({ db }: AppContext) {
   const r = Router();
 
-  r.get('/data', async (_req, res) => {
-    const data: StockData = await db.snapshot();
+  /** The team (members, plans, schedule) goes only to sessions with the `team` permission. */
+  r.get('/data', async (req, res) => {
+    const { team, ...rest }: StockData = await db.snapshot();
+    const data: StockData = can(req.role, 'team', req.settings) ? { ...rest, team } : rest;
     res.setHeader('Cache-Control', 'no-store');
     res.json(data);
   });

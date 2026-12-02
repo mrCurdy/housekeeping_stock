@@ -21,6 +21,7 @@ import {
   pruneCleanings,
   pruneStock,
   pruneTasks,
+  TEAM_HISTORY_DAYS,
   todayLocal,
 } from '@app/shared';
 import { logger } from '../../lib/logger';
@@ -41,6 +42,7 @@ import {
 import { CLEANING_ORDER, type Ctx, createRows, DATA_TABLES } from './rows';
 import { createSettings, createStockCards } from './settings';
 import { createTaskGroups, createTasks } from './tasks';
+import { createTeam } from './team';
 
 /**
  * SQLite store (better-sqlite3, synchronous). Every change runs in one transaction.
@@ -133,6 +135,14 @@ export function createSqliteDb(
     for (const c of before) if (!kept.has(c.rowid)) del.run(c.rowid);
   };
 
+  /** `pruneTeam`'s rule as SQL deletes: day tasks and schedule before today − TEAM_HISTORY_DAYS. */
+  const pruneTeamRows = () => {
+    const keepFrom = daysAgo(TEAM_HISTORY_DAYS);
+    for (const table of ['team_day_tasks', 'team_schedule'])
+      if (get(`SELECT 1 FROM ${table} WHERE date < ? LIMIT 1`, keepFrom))
+        run(`DELETE FROM ${table} WHERE date < ?`, keepFrom);
+  };
+
   /** The same 30-day rule as pruneChecklist(), as SQL deletes plus pruneTasks(); then the stock. */
   const prune = () => {
     const minDate = daysAgo(CHECKLIST_DAYS);
@@ -140,6 +150,7 @@ export function createSqliteDb(
     run('DELETE FROM notes WHERE date < ?', minDate);
     pruneStockRows();
     pruneCleaningRows();
+    pruneTeamRows();
     const data = { ...emptyStockData(), tasks: readTasks() };
     if (!pruneTasks(data, minDate)) return;
     run('DELETE FROM tasks');
@@ -246,6 +257,7 @@ export function createSqliteDb(
     roomUnitGroups: createRoomUnitGroups(ctx),
     roomTypes: createRoomTypes(ctx),
     roomStatuses: createRoomStatuses(ctx),
+    team: createTeam(ctx),
     auth: createAuth(ctx),
   };
 }

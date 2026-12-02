@@ -1,5 +1,6 @@
 import type { RolePermissions } from './auth';
 import type { LocalizedNames } from './names';
+import type { TeamData } from './team';
 /**
  * The whole dataset, as stored in data/db.json and returned by GET /api/data.
  * Dates are local-time 'YYYY-MM-DD' strings (see dates.ts), so string comparison sorts them.
@@ -130,6 +131,9 @@ export interface StockData {
   cleanings: Record<string, Cleaning[]>;
   /** { [roomId]: notes left with a general cleaning, newest first }. Kept forever. */
   roomNotes: Record<string, RoomNote[]>;
+  /** Team members, task library, day tasks and schedule. Missing in old backups (restore keeps
+   * the stored team) and in `GET /data` for roles without the `team` permission. */
+  team?: TeamData;
 }
 
 export interface Room {

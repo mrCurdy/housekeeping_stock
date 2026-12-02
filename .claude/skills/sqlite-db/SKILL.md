@@ -9,12 +9,12 @@ Files: `server/src/db/types.ts` (the `Db` interface, the only thing routes see),
 `server/src/db/sqlite/migrations.ts` (schema), `server/src/db/sqlite/index.ts` (connection, `write()`,
 `init`, backups, pruning), `server/src/db/sqlite/rows.ts` (row types, `DATA_TABLES`, `snapshot`/`fill`
 and shared helpers in `createRows`, `namedRepo`), one repo file per area (`items.ts`, `records.ts`,
-`counts.ts`, `tasks.ts`, `checklist.ts`, `settings.ts`, `rooms.ts`, `auth.ts`),
+`counts.ts`, `tasks.ts`, `checklist.ts`, `settings.ts`, `rooms.ts`, `team.ts`, `auth.ts`),
 `server/tests/sqlite.test.ts` (driver tests; `api.test.ts` is the regression suite through the API).
 `api.test.ts` uses one DB for the whole file: a new test there creates its own records, since earlier
 tests' data is still present.
 
-## Schema (migrations 1–10; 6 renamed the `worker` PIN and sessions to `housekeeper`; 7 added `names`; 8 added unit groups; 9 turned QR `counter` sessions into `housekeeper`; 10 added `room_notes`)
+## Schema (migrations 1–11; 6 renamed the `worker` PIN and sessions to `housekeeper`; 7 added `names`; 8 added unit groups; 9 turned QR `counter` sessions into `housekeeper`; 10 added `room_notes`; 11 added the `team_*` tables)
 
 | table                          | columns                                                                                                              | notes                                                                                                                                                                                                                                                                   |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -38,12 +38,18 @@ tests' data is still present.
 | `unit_status`                  | `room_id, unit_id, status_id, by, at, note`                                                                          | PK (room, unit); the current status only; no row = the first status                                                                                                                                                                                                     |
 | `cleanings`                    | `room_id, date, by, at`                                                                                              | newest first = `CLEANING_ORDER` (date, then rowid); index `cleanings_room(room_id, date)`; `fill` inserts oldest first; `at` (ISO) isn't in `StockData` (`''` after fill)                                                                                               |
 | `room_notes`                   | `id, room_id, date, by, text, at`                                                                                    | notes left with a cleaning (`addCleaning` inserts one with a `note`); newest first = `ROOM_NOTE_ORDER` (as `CLEANING_ORDER`); index `room_notes_room(room_id, date)`; **never pruned**; `fill` inserts oldest first; `at` isn't in `StockData`; `editNote`/`deleteNote` |
+| `team_members`                 | `id, name, archived, pos`                                                                                            | Team profiles (migration 11); `archived` INT 0/1                                                                                                                                                                                                                        |
+| `team_templates`               | `id, title, description, minutes, points, special, pos`                                                              | the task library; `special` INT 0/1                                                                                                                                                                                                                                     |
+| `team_day_tasks`               | `id, date, template_id, title, description, minutes, points, special, member_id, done_at, pos`                       | copies of templates (a template edit/removal never touches them); `pos` numbered per day (`DAY_TASK_ORDER`), renumbered by `place()` in `team.ts`; NULL member = the day pool; index on `date`; pruned after `TEAM_HISTORY_DAYS` (`pruneTeamRows`)                      |
+| `team_schedule`                | `member_id, date, hours`                                                                                             | PK (member, date); no 0 rows (`setHours(…, 0)` deletes); pruned like day tasks                                                                                                                                                                                          |
 | `pins`, `sessions`, `qr_links` | `pins(role, hash)`, `sessions(token_hash, role, link_id, created_at)`, `qr_links(id, token_hash UNIQUE, created_at)` | not part of `StockData` / backups; written without `write()`; `sessions.link_id` = the QR link a (housekeeper) session came from                                                                                                                                        |
 
 There are **no foreign keys**, on purpose: a restored backup may hold counts of removed rooms or
 ticks of old tasks. Deletes clean up dependent rows by hand (`items.delete`, the `groups` repo's
 `onDelete`). `DATA_TABLES` lists the dataset tables; `fill()` and `isEmpty()` use it, so a new
-dataset table must be added there.
+dataset table must be added there. The `team_*` tables are `TEAM_TABLES` (part of `DATA_TABLES`):
+`fill()` clears and rewrites them only when `data.team` is set, so restoring an old backup without
+`team` keeps the stored team.
 
 ## Adding a migration
 

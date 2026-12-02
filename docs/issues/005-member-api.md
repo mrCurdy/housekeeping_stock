@@ -20,7 +20,7 @@ and to tick/untick their own tasks today. They must never see other members' tas
 
 New router `/me` (logged in; every route needs `req.memberId` else `HttpError.forbidden`):
 
-- `GET /me/day` → `{ member: { id, name }, date /*today*/, tasks: DayTask[] /*own, in order*/, progress: dayProgress, month: monthScore, levels }`.
+- `GET /me/day` → `{ member: { id, name }, date /*today*/, tasks: TeamDayTask[] /*own, in order*/, progress: dayProgress, month: monthScore, levels }`.
 - `PUT /me/tasks/:id/done { done }` → the same shape as `GET /me/day` (so the client replaces its state). Only today's own tasks:
   another member's task or another day's → 404.
 - A shared-housekeeper, QR or reception session → 403; admin → 403 too (admin has no member).
