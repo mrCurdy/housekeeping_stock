@@ -347,6 +347,16 @@ describe('Day column groups identical copies', () => {
     expect(within(windows).queryByText('×1')).not.toBeInTheDocument();
   });
 
+  it("the stepper sits in a right-aligned wrapper at the card's bottom", async () => {
+    await open(GROUPED);
+    const windows = within(day()).getByRole('heading', { name: 'Windows' }).closest('li')!;
+    const title = within(windows).getByRole('heading', { name: 'Windows' });
+    const plus = within(windows).getByRole('button', { name: 'One more Windows' });
+    const wrapper = plus.parentElement!;
+    expect(wrapper).toHaveClass('ml-auto');
+    expect(title.parentElement!.contains(wrapper)).toBe(false);
+  });
+
   it('+ adds a copy and then − and the number appear', async () => {
     const one = { ...task('r1', 'Reception cleaning', 15), templateId: 't1' };
     const fetch = await open({ ...TEAM, days: { [today]: [one] } });

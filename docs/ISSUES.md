@@ -8,9 +8,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                           | Type   | Sev | Area | Status | Depends on |
-| --- | --------------------------------------------------------------- | ------ | --- | ---- | ------ | ---------- |
-| 050 | Card stepper: "+" stays at the right edge, the input next to it | change | P2  | ui   | open   | 047        |
+| ID  | Title                                      | Type   | Sev | Area | Status | Depends on |
+| --- | ------------------------------------------ | ------ | --- | ---- | ------ | ---------- |
+| 051 | Dragging a group card moves all its copies | change | P2  | ui   | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -72,3 +72,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 047 | Board cards: drop the ×n badge (the stepper already shows the count)                   | change  | fixed  | Desktop Team → Plan: a Day/member card with 2+ copies shows only the title (full width) and "− [n] +"; grey "×3 · Maria" cards unchanged                                                                                                   |
 | 048 | Stop filling future days from the daily plan automatically                             | change  | fixed  | Plan today with 3 tasks; tomorrow and the day after are empty; phone as Maria tomorrow: no tasks; no "Repeats on the next days" line                                                                                                       |
 | 049 | "Apply for tomorrow" button on the Day column                                          | feature | fixed  | Plan today: Day ×3 check-in (2 assigned), cleaning with a room → Apply for tomorrow → tomorrow has all unassigned, cleaning without room; apply again with a done task there → confirm, done stays                                         |
+| 050 | Card stepper: "+" stays at the right edge, the input next to it                        | change  | fixed  | Desktop Plan, Day column and a member tab, narrow and phone: "+" at the bottom-right corner under ⋮; "− [n] +" ends there, wrapping to its own right-aligned row when tight                                                                |

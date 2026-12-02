@@ -119,55 +119,57 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
       }}
       {...drop.props}
       className={cn(
-        'flex cursor-grab items-start gap-2 rounded-md border border-border bg-surface p-3',
+        'flex cursor-grab flex-col gap-1 rounded-md border border-border bg-surface p-3',
         status.allDone && 'bg-success-soft',
         drop.over && 'ring-2 ring-primary',
       )}
     >
-      <div className="min-w-0 flex-1">
-        <h4
-          className={cn(
-            'line-clamp-2 break-words font-medium',
-            status.allDone && 'text-fg-muted line-through',
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h4
+            className={cn(
+              'line-clamp-2 break-words font-medium',
+              status.allDone && 'text-fg-muted line-through',
+            )}
+          >
+            {task.special ? `${heading} ⭐` : heading}
+          </h4>
+          {cleaning && (
+            <RoomField
+              date={date}
+              task={task}
+              room={room}
+              readOnly={status.allDone}
+              onPick={() => setPicking(true)}
+            />
           )}
-        >
-          {task.special ? `${heading} ⭐` : heading}
-        </h4>
-        {cleaning && (
-          <RoomField
-            date={date}
-            task={task}
-            room={room}
-            readOnly={status.allDone}
-            onPick={() => setPicking(true)}
+          {memberGroup && (
+            <p className="text-sm font-medium">{t.myDay.groupDone(status.done, status.total)}</p>
+          )}
+        </div>
+        <div className="shrink-0">
+          <Dropdown
+            items={items}
+            trigger={(props) => (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={tx.actions(task.title)}
+                title={tx.actions(task.title)}
+                {...props}
+              >
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            )}
           />
-        )}
-        {memberGroup && (
-          <p className="text-sm font-medium">{t.myDay.groupDone(status.done, status.total)}</p>
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <div className="flex gap-3 text-sm text-fg-muted">
-            <span>{t.team.library.min(task.minutes)}</span>
-            <span>{t.team.library.pts(task.points)}</span>
-          </div>
-          {children}
         </div>
       </div>
-      <div className="shrink-0">
-        <Dropdown
-          items={items}
-          trigger={(props) => (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={tx.actions(task.title)}
-              title={tx.actions(task.title)}
-              {...props}
-            >
-              <MoreVertical className="h-4 w-4" />
-            </Button>
-          )}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="flex gap-3 text-sm text-fg-muted">
+          <span>{t.team.library.min(task.minutes)}</span>
+          <span>{t.team.library.pts(task.points)}</span>
+        </div>
+        {children}
       </div>
       {picking && (
         <RoomPicker

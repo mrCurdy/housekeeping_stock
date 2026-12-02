@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported        |
 | ------ | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| change | P2       | ui   | S    | open   | 047        | user 2026-12-02 |
+| change | P2       | ui   | S    | fixed  | 047        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 050 (docs/issues/050-stepper-stays-right.md) using the fix-issue skill.`
 
@@ -47,4 +47,6 @@ Desktop Plan, Day column and a member tab, also a narrow window and phone width:
 
 ## Resolution
 
-_(filled by the fixer)_
+`TaskCard` is now a column: [title/room/done lines | ⋮] row, then a full-width meta + stepper row; the stepper wrapper in `TaskGroupCard` has `ml-auto`, so "+" stays at the bottom-right corner and a wrap stays right-aligned.
+Test: Board.test.tsx "the stepper sits in a right-aligned wrapper at the card's bottom" (failed first: no `ml-auto`).
+behaviour.md Day line updated.

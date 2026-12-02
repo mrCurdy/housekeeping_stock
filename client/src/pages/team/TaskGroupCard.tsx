@@ -96,7 +96,7 @@ export function TaskGroupCard({ date, copies, members, member, onDrop }: Props) 
 
   return (
     <TaskCard date={date} task={first} copies={copies} members={members} onDrop={onDrop}>
-      <div className="flex items-center gap-1" onDragStart={(e) => e.preventDefault()}>
+      <div className="ml-auto flex items-center gap-1" onDragStart={(e) => e.preventDefault()}>
         {!compact && (
           <>
             <Button
