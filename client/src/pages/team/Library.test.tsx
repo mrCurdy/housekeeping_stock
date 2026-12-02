@@ -187,63 +187,22 @@ describe('Task library', () => {
     expect(sent(fetch, 'DELETE', '/team/templates/t1')).toBeDefined();
   });
 
-  /** The server's reply to POST with `count`: that many copies. */
-  const copies: Route = (method, path, body) => {
-    if (method === 'POST' && path === `/team/days/${today}/tasks`) {
-      const { count } = body as { count: number };
-      return {
-        status: 201,
-        body: Array.from({ length: count }, (_, n) => ({
-          ...RECEPTION,
-          id: `n${n}`,
-          templateId: 't1',
-        })),
-      };
-    }
+  /** The server's reply to POST without `count`: one copy. */
+  const copies: Route = (method, path) => {
+    if (method === 'POST' && path === `/team/days/${today}/tasks`)
+      return { status: 201, body: { ...RECEPTION, id: 'n0', templateId: 't1' } };
   };
 
-  it('the "+ Day" button opens the quantity popover', async () => {
-    await open([RECEPTION], copies);
+  it('+ on a library card adds one copy at once (POST without count), no popover', async () => {
+    const fetch = await open([RECEPTION], copies);
     const button = screen.getByRole('button', { name: 'Add Reception cleaning to day' });
-    expect(button).toHaveTextContent('+ Day');
+    expect(button).not.toHaveAttribute('aria-expanded');
     await userEvent.setup().click(button);
-    expect(screen.getByRole('spinbutton', { name: 'How many?' })).toHaveValue(1);
-  });
-
-  it('Add to day ×3 sends count 3 and shows three copies', async () => {
-    const fetch = await open([RECEPTION], copies);
-    const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Add Reception cleaning to day' }));
-    const howMany = screen.getByRole('spinbutton', { name: 'How many?' });
-    expect(howMany).toHaveValue(1);
-    await user.click(screen.getByRole('button', { name: 'More' }));
-    await user.click(screen.getByRole('button', { name: 'More' }));
-    await user.click(screen.getByRole('button', { name: 'Add ×3' }));
+    expect(screen.queryByRole('spinbutton', { name: 'How many?' })).not.toBeInTheDocument();
     const day = screen.getByRole('region', { name: 'Day' });
-    await waitFor(() => expect(within(day).getByText('×3')).toBeInTheDocument());
-    expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({
-      templateId: 't1',
-      count: 3,
-    });
-    expect(screen.queryByRole('spinbutton', { name: 'How many?' })).not.toBeInTheDocument();
-  });
-
-  it('the count can be typed, Enter adds, Escape closes', async () => {
-    const fetch = await open([RECEPTION], copies);
-    const user = userEvent.setup();
-    const add = screen.getByRole('button', { name: 'Add Reception cleaning to day' });
-    await user.click(add);
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('spinbutton', { name: 'How many?' })).not.toBeInTheDocument();
-    await user.click(add);
-    const howMany = screen.getByRole('spinbutton', { name: 'How many?' });
-    await user.clear(howMany);
-    await user.type(howMany, '6{Enter}');
     await waitFor(() =>
-      expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({
-        templateId: 't1',
-        count: 6,
-      }),
+      expect(within(day).getByRole('heading', { name: 'Reception cleaning' })).toBeInTheDocument(),
     );
+    expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({ templateId: 't1' });
   });
 });

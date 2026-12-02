@@ -84,7 +84,8 @@ export interface StepperPlan {
 /**
  * What a member card's − [n] + stepper does to reach `target` copies: more takes the pool's copies
  * first (the last ones) and creates the rest, fewer sends the last open copies back to the pool.
- * Done copies never move: the target is clamped to [done, STEPPER_MAX].
+ * Done copies never move and the last copy stays: the target is clamped to
+ * [max(1, done), STEPPER_MAX] (removing the task is the card menu's job).
  */
 export function planStepper(
   pool: readonly TeamDayTask[],
@@ -92,7 +93,7 @@ export function planStepper(
   target: number,
 ): StepperPlan {
   const done = group.filter((x) => x.doneAt).length;
-  const n = Math.min(STEPPER_MAX, Math.max(done, target));
+  const n = Math.min(STEPPER_MAX, Math.max(1, done, target));
   const plan: StepperPlan = { toMember: [], toPool: [], create: 0 };
   if (n > group.length) {
     const more = n - group.length;

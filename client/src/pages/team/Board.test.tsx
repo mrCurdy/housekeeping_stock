@@ -189,12 +189,11 @@ describe('Planning board', () => {
     );
   });
 
-  it('Add to day (menu) sends POST and shows the copy', async () => {
+  it('library + sends POST and shows the copy', async () => {
     const fetch = await open();
     await userEvent
       .setup()
       .click(screen.getByRole('button', { name: 'Add Reception cleaning to day' }));
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Add ×1' }));
     expect(await within(column('Day')).findByText('Reception cleaning')).toBeInTheDocument();
     expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({ templateId: 't1' });
   });
@@ -331,10 +330,51 @@ describe('Day column groups identical copies', () => {
     expect(
       within(card()).getByRole('spinbutton', { name: 'Number of Reception cleaning' }),
     ).toHaveValue(10);
-    // a single copy has the stepper at 1 and no badge
+  });
+
+  it('a single Day card shows only +', async () => {
+    await open(GROUPED);
     const windows = within(day()).getByRole('heading', { name: 'Windows' }).closest('li')!;
-    expect(within(windows).getByRole('spinbutton', { name: 'Number of Windows' })).toHaveValue(1);
+    expect(within(windows).getByRole('button', { name: 'One more Windows' })).toBeInTheDocument();
+    expect(within(windows).queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(within(windows).queryByRole('button', { name: 'One fewer Windows' })).toBeNull();
     expect(within(windows).queryByText('×1')).not.toBeInTheDocument();
+  });
+
+  it('+ adds a copy and then − and the number appear', async () => {
+    const one = { ...task('r1', 'Reception cleaning', 15), templateId: 't1' };
+    const fetch = await open({ ...TEAM, days: { [today]: [one] } });
+    const user = userEvent.setup();
+    await user.click(within(card()).getByRole('button', { name: 'One more Reception cleaning' }));
+    await waitFor(() => expect(within(card()).getByText('×2')).toBeInTheDocument());
+    expect(
+      within(card()).getByRole('spinbutton', { name: 'Number of Reception cleaning' }),
+    ).toHaveValue(2);
+    expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({
+      templateId: 't1',
+      index: 1,
+    });
+    await user.click(within(card()).getByRole('button', { name: 'One fewer Reception cleaning' }));
+    expect(within(card()).queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(
+      within(card()).getByRole('button', { name: 'One more Reception cleaning' }),
+    ).toBeInTheDocument();
+  });
+
+  it('− stops at 1 (disabled), no DELETE', async () => {
+    const two = [1, 2].map((i) => ({
+      ...task(`r${i}`, 'Reception cleaning', 15),
+      templateId: 't1',
+    }));
+    const fetch = await open({ ...TEAM, days: { [today]: two } });
+    const user = userEvent.setup();
+    const input = within(card()).getByRole('spinbutton', { name: 'Number of Reception cleaning' });
+    await user.clear(input);
+    await user.type(input, '0{Enter}');
+    expect(within(card()).queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(within(day()).getByRole('heading', { name: 'Reception cleaning' })).toBeInTheDocument();
+    await waitFor(() => expect(deleted(fetch)).toEqual(['r2']));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('+ sends POST count 1, − sends DELETE of the last copy', async () => {
@@ -497,7 +537,8 @@ describe('member stepper moves copies from and to the Day pool', () => {
   });
 
   it('− returns one to Day', async () => {
-    const fetch = await open(POOLED);
+    const mine2 = { ...task('k2', 'Reception cleaning', 15, 'm2'), templateId: 't1' };
+    const fetch = await open({ ...POOLED, days: { [today]: [...POOLED.days[today]!, mine2] } });
     const user = userEvent.setup();
     await user.click(tab('Maria'));
     await user.click(
@@ -505,10 +546,34 @@ describe('member stepper moves copies from and to the Day pool', () => {
         name: 'One fewer Reception cleaning for Maria',
       }),
     );
-    expect(cardIn('Maria')).toBeFalsy();
     expect(within(cardIn('Day')!).getByText('×11')).toBeInTheDocument();
-    await waitFor(() => expect(moved(fetch, null)).toEqual(['k1']));
+    expect(within(cardIn('Maria')!).queryByText('×2')).not.toBeInTheDocument();
+    await waitFor(() => expect(moved(fetch, null)).toEqual(['k2']));
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+  });
+
+  it('employee card at 1 shows only +; − stops at 1', async () => {
+    const fetch = await open(POOLED);
+    const user = userEvent.setup();
+    await user.click(tab('Maria'));
+    const maria = () => cardIn('Maria')!;
+    expect(within(maria()).queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(
+      within(maria()).queryByRole('button', { name: 'One fewer Reception cleaning for Maria' }),
+    ).toBeNull();
+    await user.click(
+      within(maria()).getByRole('button', { name: 'One more Reception cleaning for Maria' }),
+    );
+    const input = within(maria()).getByRole('spinbutton', {
+      name: 'Number of Reception cleaning for Maria',
+    });
+    expect(input).toHaveValue(2);
+    await user.clear(input);
+    await user.type(input, '0{Enter}');
+    expect(cardIn('Maria')).toBeTruthy();
+    expect(within(maria()).queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(within(cardIn('Day')!).getByText('×10')).toBeInTheDocument();
+    await waitFor(() => expect(moved(fetch, null)).toHaveLength(1));
   });
 
   it('+ with an empty pool creates a copy for Maria (POST with memberId)', async () => {
@@ -529,7 +594,8 @@ describe('member stepper moves copies from and to the Day pool', () => {
   });
 
   it('typing 5 moves four from Day', async () => {
-    const fetch = await open(POOLED);
+    const mine2 = { ...task('k2', 'Reception cleaning', 15, 'm2'), templateId: 't1' };
+    const fetch = await open({ ...POOLED, days: { [today]: [...POOLED.days[today]!, mine2] } });
     const user = userEvent.setup();
     await user.click(tab('Maria'));
     const input = within(cardIn('Maria')!).getByRole('spinbutton', {
@@ -538,8 +604,8 @@ describe('member stepper moves copies from and to the Day pool', () => {
     await user.clear(input);
     await user.type(input, '5{Enter}');
     expect(within(cardIn('Maria')!).getByText('×5')).toBeInTheDocument();
-    expect(within(cardIn('Day')!).getByText('×6')).toBeInTheDocument();
+    expect(within(cardIn('Day')!).getByText('×7')).toBeInTheDocument();
     expect(tab('Maria')).toHaveTextContent('Maria 2 h 15 min / 30 min');
-    await waitFor(() => expect(moved(fetch, 'm2')).toEqual(['c7', 'c8', 'c9', 'c10']));
+    await waitFor(() => expect(moved(fetch, 'm2')).toEqual(['c8', 'c9', 'c10']));
   });
 });

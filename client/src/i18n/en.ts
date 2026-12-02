@@ -422,7 +422,10 @@ export const en = {
           hint: 'Tick the tasks and write the note for the next shift.',
         },
         count: { name: 'Inventory count', hint: 'Count the stock in each room.' },
-        cleaning: { name: 'General cleaning', hint: 'Mark rooms cleaned on the General cleaning page.' },
+        cleaning: {
+          name: 'General cleaning',
+          hint: 'Mark rooms cleaned on the General cleaning page.',
+        },
       },
       toggle: (perm: string, role: string) => `${perm}: ${role}`,
       reset: 'Reset to defaults',
@@ -605,10 +608,6 @@ export const en = {
       removeFromDay: 'Remove from day',
       done: (title: string) => `Done: ${title}`,
       addToDay: (title: string) => `Add ${title} to day`,
-      howMany: 'How many?',
-      fewer: 'Fewer',
-      more: 'More',
-      addCount: (n: number) => `Add ×${n}`,
       addAnother: 'Add another',
       /** The Day column's quantity of identical copies. */
       times: (n: number) => `×${n}`,
@@ -621,10 +620,8 @@ export const en = {
       countFor: (title: string, name: string) => `Number of ${title} for ${name}`,
       assignAllTo: (name: string) => `Assign all to ${name}`,
       removeAll: 'Remove all from day',
-      removeTitle: (title: string) => `Remove ${title} from the day?`,
       removeAllTitle: (n: number, title: string) => `Remove all ${n} × ${title} from the day?`,
       /** The library card's visible "Add to day" button. */
-      plusDay: '+ Day',
       drag: 'Drag onto a team member or back to the day',
     },
     library: {

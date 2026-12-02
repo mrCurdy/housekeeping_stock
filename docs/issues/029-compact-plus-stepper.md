@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported                      |
 | ------ | -------- | ---- | ---- | ------ | ---------- | ----------------------------- |
-| change | P1       | ui   | S    | open   | 027        | user 2026-12-02 (manual test) |
+| change | P1       | ui   | S    | fixed  | 027        | user 2026-12-02 (manual test) |
 
 **Kickoff:** `Fix issue 029 (docs/issues/029-compact-plus-stepper.md) using the fix-issue skill.`
 
@@ -63,4 +63,15 @@ Desktop Plan: "+" on a library card adds one to Day at once. A single Day card s
 
 ## Resolution
 
-_(filled by the fixer)_
+- `TaskGroupCard`: at one copy only "+"; from two copies "− [n] +" (count-driven, so going back to 1 hides − and the field).
+  − and typing are clamped to max(1, done) on both Day and member cards; the "remove at 1" confirm is gone.
+- `TaskCard`: a right-hand column with ⋮ on top and `children` (the stepper) at the bottom-right.
+- `planStepper` clamps the target to max(1, done, target).
+- Library: an outline "+" icon button → `addDayTasks(date, id, 1)` (POST without `count`); `AddToDay.tsx` deleted, with the
+  now-unused texts `howMany`, `fewer`, `more`, `addCount`, `plusDay` and `team.plan.removeTitle` (en/et/ru). The aria-label stays
+  the existing "Add {title} to day".
+- Tests: Board.test.tsx "a single Day card shows only +", "+ adds a copy and then − and the number appear", "− stops at 1 (disabled),
+  no DELETE", "employee card at 1 shows only +; − stops at 1"; Library.test.tsx "+ on a library card adds one copy at once"
+  (replaces the three popover tests); taskGroups.test.ts "member target is clamped to at least 1". All failed first. Existing tests
+  that relied on − at 1 / typing on a single member card now start from two copies.
+- "Right after a + press" is handled by the count: the full stepper shows once the second copy exists (Day: when the POST answers).

@@ -30,7 +30,7 @@ interface Props {
    * "Unassign all".
    */
   copies?: TeamDayTask[];
-  /** Under the title row (the Day column's quantity stepper). */
+  /** The card's bottom-right corner, under the ⋮ menu (the quantity stepper). */
   children?: ReactNode;
 }
 
@@ -143,22 +143,24 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
           <span>{t.team.library.min(task.minutes)}</span>
           <span>{t.team.library.pts(task.points)}</span>
         </div>
+      </div>
+      <div className="flex flex-col items-end justify-between gap-1 self-stretch">
+        <Dropdown
+          items={items}
+          trigger={(props) => (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={tx.actions(task.title)}
+              title={tx.actions(task.title)}
+              {...props}
+            >
+              <MoreVertical className="h-4 w-4" />
+            </Button>
+          )}
+        />
         {children}
       </div>
-      <Dropdown
-        items={items}
-        trigger={(props) => (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={tx.actions(task.title)}
-            title={tx.actions(task.title)}
-            {...props}
-          >
-            <MoreVertical className="h-4 w-4" />
-          </Button>
-        )}
-      />
     </li>
   );
 }

@@ -108,9 +108,15 @@ describe('planStepper / poolCopiesOf (the member stepper)', () => {
   });
 
   it('target below done count is clamped (and above 50)', () => {
-    expect(planStepper(pool, mine, 0)).toEqual({ toMember: [], toPool: ['m2'], create: 0 });
+    const three = [...mine, copy('m3', { memberId: 'u', doneAt: DONE })];
+    expect(planStepper(pool, three, 0)).toEqual({ toMember: [], toPool: ['m2'], create: 0 });
     expect(planStepper([], mine, 99).create).toBe(48);
-    // a single open copy can go back entirely
-    expect(planStepper(pool, [copy('m', { memberId: 'u' })], 0).toPool).toEqual(['m']);
+  });
+
+  it('member target is clamped to at least 1', () => {
+    const empty = { toMember: [], toPool: [], create: 0 };
+    expect(planStepper(pool, [copy('m', { memberId: 'u' })], 0)).toEqual(empty);
+    const two = [copy('m2', { memberId: 'u' }), copy('m3', { memberId: 'u' })];
+    expect(planStepper(pool, two, 0).toPool).toEqual(['m3']);
   });
 });

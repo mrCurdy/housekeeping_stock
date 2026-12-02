@@ -2,7 +2,6 @@ import type { TeamDayTask, TeamMember } from '@app/shared';
 import { Minus, Plus } from 'lucide-react';
 import { useState, type DragEvent } from 'react';
 import { Button, Input } from '@/components/ui';
-import { useConfirm } from '@/context/ConfirmContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { groupStatus, planStepper, poolCopiesOf, STEPPER_MAX as MAX } from '@/lib/taskGroups';
@@ -23,19 +22,20 @@ interface Props {
 
 /**
  * A Day column card for one or more identical copies: `TaskCard` (×n badge, group menu) plus a
- * − [n] + stepper. + adds a copy after the last one, − removes the last one (at 1 it asks, then
- * removes the task), typing a number (1–50, Enter/blur) adds or removes the difference.
+ * stepper in its bottom-right corner, under ⋮. At one copy it is only "+"; from two on it is
+ * − [n] +. + adds a copy after the last one, − removes the last one (never below 1: removing the
+ * task is the menu's job), typing a number (1–50, Enter/blur, clamped) adds or removes the
+ * difference.
  *
  * Member mode (`member`): the Day column is the pool. + assigns one of the pool's open copies of the
  * same job (`planStepper`), or creates one for the member when there is none; − sends the last open
- * copy back to the pool (never below the done copies; at 0 the card goes); typing moves the
- * difference. Up to 50; without the template, + only takes from the pool.
+ * copy back to the pool (never below max(1, done copies)); typing moves the difference. Up to 50;
+ * without the template, + only takes from the pool.
  */
 export function TaskGroupCard({ date, copies, members, member, onDrop }: Props) {
   const { t } = useI18n();
   const tx = t.team.plan;
   const { data, addDayTasks, removeDayTask, moveDayTask } = useStock();
-  const confirm = useConfirm();
   const first = copies[0]!;
   const count = copies.length;
   /** What is typed, until Enter/blur applies it; otherwise the field shows the count. */
@@ -46,7 +46,9 @@ export function TaskGroupCard({ date, copies, members, member, onDrop }: Props) 
   const canAdd = !!templateId && !!data.team?.templates.some((x) => x.id === templateId);
   const dayTasks = data.team?.days[date] ?? [];
   const pool = member ? poolCopiesOf(dayTasks, first) : [];
-  const bottom = member ? groupStatus(copies).done : 1;
+  const bottom = Math.max(1, member ? groupStatus(copies).done : 1);
+  /** One copy: only "+" (the − and the number appear from two copies on). */
+  const compact = count <= 1;
   const top = canAdd ? MAX : Math.min(MAX, count + pool.length);
   const label = member
     ? {
@@ -77,9 +79,7 @@ export function TaskGroupCard({ date, copies, members, member, onDrop }: Props) 
       plan.toPool.forEach((id) => moveDayTask(date, id, null));
       if (plan.create > 0 && canAdd) await add(plan.create, member.id);
     } else if (n > count) await add(n - count);
-    else if (n >= 1) copies.slice(n).forEach((x) => removeDayTask(date, x.id));
-    else if (await confirm({ title: tx.removeTitle(first.title), confirmLabel: tx.removeFromDay }))
-      removeDayTask(date, first.id);
+    else copies.slice(Math.max(1, n)).forEach((x) => removeDayTask(date, x.id));
   };
 
   const apply = () => {
@@ -91,35 +91,39 @@ export function TaskGroupCard({ date, copies, members, member, onDrop }: Props) 
 
   return (
     <TaskCard date={date} task={first} copies={copies} members={members} onDrop={onDrop}>
-      <div className="mt-1 flex items-center gap-1" onDragStart={(e) => e.preventDefault()}>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => void setCount(count - 1)}
-          disabled={count <= (member ? bottom : 0)}
-          aria-label={label.fewer}
-          title={label.fewer}
-        >
-          <Minus className="h-4 w-4" />
-        </Button>
-        <Input
-          type="number"
-          inputMode="numeric"
-          min={bottom}
-          max={top}
-          value={text}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              e.currentTarget.blur(); // blur applies it, once
-            }
-            if (e.key === 'Escape') setDraft(undefined);
-          }}
-          onBlur={apply}
-          aria-label={label.count}
-          className="h-8 w-16 text-center"
-        />
+      <div className="flex items-center gap-1" onDragStart={(e) => e.preventDefault()}>
+        {!compact && (
+          <>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => void setCount(count - 1)}
+              disabled={count <= bottom}
+              aria-label={label.fewer}
+              title={label.fewer}
+            >
+              <Minus className="h-4 w-4" />
+            </Button>
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={bottom}
+              max={top}
+              value={text}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.currentTarget.blur(); // blur applies it, once
+                }
+                if (e.key === 'Escape') setDraft(undefined);
+              }}
+              onBlur={apply}
+              aria-label={label.count}
+              className="h-8 w-14 text-center"
+            />
+          </>
+        )}
         <Button
           variant="ghost"
           size="icon-sm"
