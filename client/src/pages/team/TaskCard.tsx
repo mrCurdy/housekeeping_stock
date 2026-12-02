@@ -39,7 +39,7 @@ interface Props {
 
 /**
  * One day task on the board: title (⭐), minutes, points, and a menu (assign,
- * unassign, add another copy when its template still exists, remove) for keyboard and touch. Draggable with `TASK_DRAG`; a drop target too.
+ * unassign, add another copy when its template still exists, remove) for keyboard and touch. Draggable with `TASK_DRAG` (comma-joined ids: every open copy); a drop target too.
  * With several `copies` the menu acts on the group (see `copies`).
  */
 export function TaskCard({ date, task, members, onDrop, copies = [task], children }: Props) {
@@ -114,7 +114,8 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
       draggable
       title={tx.drag}
       onDragStart={(e) => {
-        e.dataTransfer.setData(TASK_DRAG, one.id);
+        const open = copies.filter((x) => !x.doneAt);
+        e.dataTransfer.setData(TASK_DRAG, (open.length ? open : [one]).map((x) => x.id).join(','));
         e.dataTransfer.effectAllowed = 'move';
       }}
       {...drop.props}

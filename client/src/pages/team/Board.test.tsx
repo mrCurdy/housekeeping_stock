@@ -421,18 +421,24 @@ describe('Day column groups identical copies', () => {
     await waitFor(() => expect(deleted(fetch)).toEqual(['c5', 'c6', 'c7', 'c8', 'c9', 'c10']));
   });
 
-  it('dragging the group to an employee moves one copy, the stepper shows 9', async () => {
+  it('dragging the ×10 group to an employee assigns all 10', async () => {
     const fetch = await open(GROUPED);
+    const ids = Array.from({ length: 10 }, (_, i) => `c${i + 1}`).join(',');
     const setData = vi.fn();
     fireEvent.dragStart(card(), { dataTransfer: { setData } });
-    expect(setData).toHaveBeenCalledWith('application/x-team-task', 'c1');
-    fireEvent.drop(column('Anna'), { dataTransfer: taskDrag('c1') });
-    expect(within(card()).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(9);
-    expect(within(column('Anna')).getAllByText('Reception cleaning')).toHaveLength(1);
+    expect(setData).toHaveBeenCalledWith('application/x-team-task', ids);
+    fireEvent.drop(column('Anna'), { dataTransfer: taskDrag(ids) });
+    expect(
+      within(day()).queryByRole('heading', { name: 'Reception cleaning' }),
+    ).not.toBeInTheDocument();
     await waitFor(() =>
-      expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/c1`))).toEqual({
-        memberId: 'm1',
-      }),
+      expect(
+        fetch.mock.calls.filter(
+          ([, init]) =>
+            init?.method === 'PATCH' &&
+            (init.body as string) === JSON.stringify({ memberId: 'm1' }),
+        ),
+      ).toHaveLength(10),
     );
   });
 
@@ -490,19 +496,19 @@ describe('member panel groups identical copies', () => {
     expect(within(card()).queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
-  it("dragging the member's group to Day moves one copy", async () => {
+  it("dragging the member's group to Day moves all open copies (done stay)", async () => {
     const fetch = await open(GROUPED);
     await userEvent.setup().click(tab('Maria'));
+    const ids = Array.from({ length: 11 }, (_, i) => `c${i + 2}`).join(',');
     const setData = vi.fn();
     fireEvent.dragStart(card(), { dataTransfer: { setData } });
-    expect(setData).toHaveBeenCalledWith('application/x-team-task', 'c12');
-    fireEvent.drop(column('Day'), { dataTransfer: taskDrag('c12') });
-    expect(within(card()).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(11);
-    await waitFor(() =>
-      expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/c12`))).toEqual({
-        memberId: null,
-      }),
-    );
+    expect(setData).toHaveBeenCalledWith('application/x-team-task', ids);
+    fireEvent.drop(column('Day'), { dataTransfer: taskDrag(ids) });
+    expect(
+      within(column('Maria')).getAllByRole('heading', { name: 'Reception cleaning' }),
+    ).toHaveLength(1);
+    expect(within(card()).queryByRole('spinbutton')).not.toBeInTheDocument();
+    await waitFor(() => expect(patches(fetch, null)).toHaveLength(11));
   });
 
   it('Unassign all moves every copy back to Day', async () => {

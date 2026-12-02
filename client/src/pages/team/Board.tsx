@@ -35,9 +35,9 @@ export function Board() {
   /** A drop into `memberId`'s list (undefined = the pool), before task `beforeId` if given. */
   const drop = (e: DragEvent, memberId: string | undefined, beforeId?: string) => {
     const list = tasks.filter((x) => x.memberId === memberId);
-    const indexOf = (moving?: string) => {
+    const indexOf = (moving: string[] = []) => {
       if (!beforeId) return undefined;
-      const i = list.filter((x) => x.id !== moving).findIndex((x) => x.id === beforeId);
+      const i = list.filter((x) => !moving.includes(x.id)).findIndex((x) => x.id === beforeId);
       return i < 0 ? undefined : i;
     };
     if (e.dataTransfer.types.includes(TEMPLATE_DRAG)) {
@@ -45,8 +45,10 @@ export function Board() {
       if (templateId) void addDayTask(date, templateId, memberId, indexOf());
       return;
     }
-    const id = e.dataTransfer.getData(TASK_DRAG);
-    if (id && id !== beforeId) moveDayTask(date, id, memberId ?? null, indexOf(id));
+    const ids = e.dataTransfer.getData(TASK_DRAG).split(',').filter(Boolean);
+    if (!ids.length || (beforeId && ids.includes(beforeId))) return;
+    const at = indexOf(ids);
+    ids.forEach((id, k) => moveDayTask(date, id, memberId ?? null, at === undefined ? at : at + k));
   };
 
   return (
