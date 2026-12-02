@@ -45,6 +45,12 @@ describe('REST API', () => {
     expect(res.body).toMatchObject({ status: 'ok', db: 'sqlite', builtAt: null, commit: 'source' });
   });
 
+  it('health reports the server time zone', async () => {
+    const res = await env.api().get('/api/health').expect(200);
+    expect(res.body.timeZone).toBeTruthy();
+    expect(res.body.timeZone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
+
   it('starts empty', async () => {
     expect(await data()).toEqual({
       items: [],

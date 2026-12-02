@@ -27,6 +27,7 @@ RUN rm -rf node_modules */node_modules && npm ci --omit=dev --workspace=@app/ser
 # ---------- runtime ----------
 FROM base AS runtime
 ENV NODE_ENV=production \
+    TZ=Europe/Tallinn \
     PORT=3000 \
     CLIENT_DIST=/app/client/dist \
     DB_DRIVER=sqlite \

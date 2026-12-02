@@ -10,6 +10,7 @@ export function systemRouter({ db, startedAt }: AppContext) {
     res.json({
       status: 'ok',
       db: db.driver,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       uptimeSec: Math.round((Date.now() - startedAt) / 1000),
       ...build,
     });
