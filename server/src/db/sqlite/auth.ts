@@ -21,30 +21,61 @@ export function createAuth({ get, all, run, transaction }: Ctx): AuthRepo {
         hash,
       );
     },
-    async createSession(tokenHash, role, linkId) {
+    async createSession(tokenHash, role, linkId, memberId) {
       run(
-        'INSERT INTO sessions (token_hash, role, link_id, created_at) VALUES (?, ?, ?, ?)',
+        'INSERT INTO sessions (token_hash, role, link_id, member_id, created_at) VALUES (?, ?, ?, ?, ?)',
         tokenHash,
         role,
         linkId ?? null,
+        memberId ?? null,
         new Date().toISOString(),
       );
     },
-    async sessionRole(tokenHash) {
-      return (
-        get<{ role: Role }>('SELECT role FROM sessions WHERE token_hash = ?', tokenHash)?.role ??
-        null
+    async session(tokenHash) {
+      const row = get<{ role: Role; member_id: string | null; name: string | null }>(
+        `SELECT s.role, s.member_id, m.name FROM sessions s
+         LEFT JOIN team_members m ON m.id = s.member_id AND m.archived = 0
+         WHERE s.token_hash = ?`,
+        tokenHash,
       );
+      if (!row) return null;
+      if (row.member_id === null) return { role: row.role };
+      if (row.name === null) return null; // the member is archived or gone
+      return { role: row.role, member: { id: row.member_id, name: row.name } };
     },
     async deleteSession(tokenHash) {
       run('DELETE FROM sessions WHERE token_hash = ?', tokenHash);
     },
     async deleteSessions(role, keep = '') {
       run(
-        'DELETE FROM sessions WHERE role = ? AND token_hash != ? AND link_id IS NULL',
+        `DELETE FROM sessions
+         WHERE role = ? AND token_hash != ? AND link_id IS NULL AND member_id IS NULL`,
         role,
         keep,
       );
+    },
+    async memberPins() {
+      return all<{ memberId: string; hash: string; archived: number | null }>(
+        `SELECT p.member_id AS memberId, p.hash, m.archived FROM member_pins p
+         LEFT JOIN team_members m ON m.id = p.member_id`,
+      ).map((r) => ({ memberId: r.memberId, hash: r.hash, archived: r.archived !== 0 }));
+    },
+    async setMemberPinHash(memberId, hash) {
+      run(
+        `INSERT INTO member_pins (member_id, hash) VALUES (?, ?)
+         ON CONFLICT (member_id) DO UPDATE SET hash = excluded.hash`,
+        memberId,
+        hash,
+      );
+    },
+    async deleteMemberSessions(memberId) {
+      run('DELETE FROM sessions WHERE member_id = ?', memberId);
+    },
+    async deleteMemberAuth(memberId) {
+      transaction(() => {
+        run('DELETE FROM sessions WHERE member_id = ?', memberId);
+        run('DELETE FROM member_pins WHERE member_id = ?', memberId);
+      });
     },
     async qrLink() {
       return (

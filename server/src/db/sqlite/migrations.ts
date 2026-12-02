@@ -192,4 +192,13 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       );
     `,
   },
+  {
+    // Personal member PINs (auth storage, not in backups) and the member a session belongs to
+    id: 12,
+    name: 'member pins',
+    sql: `
+      CREATE TABLE member_pins (member_id TEXT PRIMARY KEY, hash TEXT NOT NULL);
+      ALTER TABLE sessions ADD COLUMN member_id TEXT;
+    `,
+  },
 ];

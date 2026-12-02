@@ -10,7 +10,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                                                         | Type    | Sev | Area   | Status | Depends on |
 | --- | ------------------------------------------------------------- | ------- | --- | ------ | ------ | ---------- |
-| 003 | Member profiles and personal PIN login (server)               | feature | P1  | auth   | open   | 002        |
 | 004 | Planning API: templates, day tasks, schedule                  | feature | P1  | server | open   | 003        |
 | 005 | Member API: my day and done/undo                              | feature | P1  | server | open   | 004        |
 | 006 | Team page shell + Profiles tab                                | feature | P1  | ui     | open   | 005        |
@@ -29,3 +28,4 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | --- | ---------------------------------------------------------------- | ------- | ------ | ------------------------------------------------------------------- |
 | 001 | Team rules and types (shared)                                    | feature | fixed  | Nothing visible yet                                                 |
 | 002 | Team storage: tables, Db methods, backups, /data for admins only | feature | fixed  | Nothing visible yet (old backups restore without touching the team) |
+| 003 | Member profiles and personal PIN login (server)                  | feature | fixed  | Nothing visible yet (API only)                                      |

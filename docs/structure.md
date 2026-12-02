@@ -63,6 +63,7 @@ weak spots) is in `docs/behaviour.md`.
   - `daily.ts`: records, departures, counts.
   - `setup.ts`: items, groups, locations, the Stock page's card order (`PUT /stock-cards/order`) and the app settings (`PATCH /settings`).
   - `rooms.ts`: room cards (unit statuses, cleanings, room notes) and their master lists (units, statuses, types), each route with its own guard.
+  - `team.ts`: the Team stage (`/team`, `allow('team')`): members with their personal PINs.
   - `data.ts`: `GET /data` (`team` only with the `team` permission), `POST /restore`.
   - `system.ts`: health.
 - `seed/` (`npm run seed`, not part of the build):
@@ -78,7 +79,7 @@ weak spots) is in `docs/behaviour.md`.
 - `tests/`:
   - `helpers.ts`: app + temp DB per `setup()` call.
   - `api.test.ts` (310): the data routes. **One DB for the whole file** (`beforeAll`): each test sees what earlier tests left. A new test creates its own records (and removes them if later tests count rows) instead of changing the shared ones.
-  - `auth.test.ts` (each role's allowed and refused routes, PIN changes, seeding), `qr.test.ts`, `roles.test.ts` (upgrading a DB with a `worker` PIN and session; the reception PIN collision), `rolePermissions.test.ts` (the editable staff matrix).
+  - `auth.test.ts` (each role's allowed and refused routes, PIN changes, seeding), `qr.test.ts`, `team.members.test.ts` (member profiles, personal PIN login, uniqueness, archive/PIN change/delete log out), `roles.test.ts` (upgrading a DB with a `worker` PIN and session; the reception PIN collision), `rolePermissions.test.ts` (the editable staff matrix).
   - `rooms.test.ts` (room cards, statuses, cleanings, master lists), `roomNotes.test.ts` (notes saved with a cleaning or on their own, the admin's edit/delete, kept forever, backups), `unitGroups.test.ts`, `names.test.ts` + `createNames.test.ts` (the rename and create rules for names in several languages).
   - `sqlite.test.ts`: the driver, migrations, import and backups.
   - `seed.test.ts`: the demo data's shape, valid ids, positive totals, and the refuse/force rule.
@@ -89,13 +90,15 @@ Conventions: a create answers 201 with the entity, a delete 204, an update the e
 
 - **`auth`:**
   - Login and sessions:
-    - `POST /auth/login` `{ pin }` is rate-limited to 10 wrong PINs per 15 min.
-    - `GET /me` → `{ role }`. `POST /logout`.
-    - `PUT /pins` `{ role, pin }` is admin-only. The PIN must differ from every other role's (400), and it logs out that role's other sessions.
+    - `POST /auth/login` `{ pin }` is rate-limited to 10 wrong PINs per 15 min. Role PINs first, then the PINs of non-archived members (a `housekeeper` session with `sessions.member_id`).
+    - `GET /me` → `{ role, member?: { id, name } }` (name read live). `POST /logout`.
+    - `PUT /pins` `{ role, pin }` is admin-only. The PIN must differ from every other role's and every member's (400, `details.pinTakenBy`), and it logs out that role's other shared-PIN sessions (QR and member sessions stay).
   - QR (admin-only):
     - `GET`, `POST` and `DELETE /qr`.
     - `POST` answers `{ token }` once, and revokes the old link and its sessions.
   - `POST /link` `{ token }` opens a `housekeeper` session (`sessions.link_id` set: revoking or remaking the QR code ends it; a housekeeper PIN change doesn't).
+- **`team`** (admin-only, `allow('team')`):
+  - `/team/members`: `POST` `{ name, pin }` → 201 member; `PATCH /:id` `{ name?, archived? }` (archiving logs them out); `PUT /:id/pin` `{ pin }` → 204 (logs them out); `DELETE /:id` → 204, 409 while they have day tasks (also deletes their PIN, sessions and schedule); `PUT /order` `{ ids }`. A PIN equal to a role's or any member's (archived included) → 400 `details.pinTakenBy` (`admin`/`housekeeper`/`reception`/`member`).
 - **`checklist`:**
   - `/tasks`: `POST` (with `from`, optional `group`) and `PATCH /:id` (with `from`), `DELETE /:id/:date`, `PUT /order` `{ ids, move?: { id, group } }`.
   - `/task-groups` (`tasks` permission): `POST`, `PATCH /:id` `{ name }`, `PUT /order` `{ ids }`, `DELETE /:id` (its tasks move to the group above, or below for the first; the last group → 409).

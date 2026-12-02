@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P1       | auth | M    | open   | 002        | user 2026-12-02 |
+| feature | P1       | auth | M    | fixed  | 002        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 003 (docs/issues/003-member-profiles-and-login.md) using the fix-issue skill.`
 
@@ -63,4 +63,14 @@ Nothing visible yet (API only).
 
 ## Resolution
 
-_(filled by the fixer)_
+- Migration 12: `member_pins(member_id PK, hash)`, `sessions.member_id`. `db.auth`: `createSession(…, memberId?)`,
+  `session(hash)` (replaces `sessionRole`; joins `team_members`, so an archived/deleted member → null → 401, name read live),
+  `memberPins`, `setMemberPinHash`, `deleteMemberSessions`, `deleteMemberAuth`; `deleteSessions` now also skips member sessions.
+  `db.team`: `member(id)` (read) and `orderMembers(ids)`.
+- `auth/pins.ts`: `memberForPin` (non-archived only), `pinTakenBy` now checks members too (archived included) and returns
+  `PinRole | 'member'`, `assertPinFree` → 400 with `details.pinTakenBy` (also on `PUT /auth/pins`).
+- Login tries role PINs, then member PINs (same limiter); `session` middleware sets `req.memberId`; `/auth/me` → `{ role, member? }`.
+- New `routes/team.ts` (members only), mounted `api.use('/team', allow('team'), …)`. Added `memberPinSchema` in shared.
+- Tests: `server/tests/team.members.test.ts` (9 cases, all failed with 404 first), member routes added to `adminOnly` in `auth.test.ts`.
+- Differs from plan: login answers `{ role: 'housekeeper' }` for a member (member only via `/me`); a PIN whose member row
+  vanished (e.g. after a restore) stays "taken" but can't log in.

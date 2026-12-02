@@ -239,6 +239,10 @@ export const memberPatchSchema = z.object({
 });
 export type MemberPatchInput = z.infer<typeof memberPatchSchema>;
 
+/** A member's new personal PIN. */
+export const memberPinSchema = z.object({ pin: pinSchema });
+export type MemberPinInput = z.infer<typeof memberPinSchema>;
+
 /** A library task. Points are suggested by `suggestPoints`, the admin may override them. */
 export const templateSchema = z.object({
   title: z.string().trim().min(1).max(80),

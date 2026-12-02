@@ -10,14 +10,14 @@ import {
   pinChangeSchema,
 } from '@app/shared';
 import { allow, requireAuth } from '../auth/middleware';
-import { hashPin, pinTakenBy, roleForPin } from '../auth/pins';
+import { assertPinFree, hashPin, memberForPin, roleForPin } from '../auth/pins';
 import { clearSessionCookie, hashToken, newToken, startSession } from '../auth/sessions';
 import type { AppContext } from '../context';
 import { HttpError } from '../lib/errors';
 import { validateBody } from '../middleware/validate';
 
 /**
- * POST /login { pin } (public, rate-limited) · GET /me · POST /logout ·
+ * POST /login { pin } (public, rate-limited; role PINs, then members' PINs) · GET /me · POST /logout ·
  * PUT /pins { role, pin } (admin) · POST /link { token } (public, the QR code's key) ·
  * GET/POST/DELETE /qr (admin).
  */
@@ -37,10 +37,17 @@ export function authRouter({ config, db }: AppContext) {
   });
 
   r.post('/login', loginLimit, validateBody(loginSchema), async (req, res) => {
-    const role = await roleForPin(db, (req.body as LoginInput).pin);
-    if (!role) throw HttpError.unauthorized('Wrong PIN');
-    await startSession(res, config, db, role);
-    res.json({ role });
+    const { pin } = req.body as LoginInput;
+    const role = await roleForPin(db, pin);
+    if (role) {
+      await startSession(res, config, db, role);
+      res.json({ role });
+      return;
+    }
+    const memberId = await memberForPin(db, pin);
+    if (!memberId) throw HttpError.unauthorized('Wrong PIN');
+    await startSession(res, config, db, 'housekeeper', undefined, memberId);
+    res.json({ role: 'housekeeper' });
   });
 
   /** Opens a housekeeper session from the QR code's token (wrong tokens count towards the limit). */
@@ -52,8 +59,10 @@ export function authRouter({ config, db }: AppContext) {
     res.json({ role: 'housekeeper' });
   });
 
-  r.get('/me', requireAuth, (req, res) => {
-    res.json({ role: req.role });
+  /** `{ role, member?: { id, name } }`; the member's name is read live, so a rename shows. */
+  r.get('/me', requireAuth, async (req, res) => {
+    const found = req.sessionHash ? await db.auth.session(req.sessionHash) : null;
+    res.json(found?.member ? { role: req.role, member: found.member } : { role: req.role });
   });
 
   r.post('/logout', async (req, res) => {
@@ -63,13 +72,13 @@ export function authRouter({ config, db }: AppContext) {
   });
 
   /**
-   * Changes a PIN; it must differ from every other role's. Every device that logged in with it is
-   * logged out (for the admin PIN: the other admins, not this one); QR sessions stay.
+   * Changes a PIN; it must differ from every other role's and every member's. Every device that
+   * logged in with it is logged out (for the admin PIN: the other admins, not this one); QR and
+   * member sessions stay.
    */
   r.put('/pins', allow('pins'), validateBody(pinChangeSchema), async (req, res) => {
     const { role, pin } = req.body as PinChangeInput;
-    const other = await pinTakenBy(db, pin, role);
-    if (other) throw HttpError.badRequest(`This PIN is already the ${other} PIN`);
+    await assertPinFree(db, pin, role);
     await db.auth.setPinHash(role, await hashPin(pin));
     await db.auth.deleteSessions(role, role === req.role ? req.sessionHash : undefined);
     res.status(204).end();

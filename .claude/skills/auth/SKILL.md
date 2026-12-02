@@ -37,7 +37,7 @@ A new kind of action gets a new `Permission`.
 
 ## Server
 
-- `server/src/auth/middleware.ts`: `session` (cookie → `req.role`, `req.sessionHash`),
+- `server/src/auth/middleware.ts`: `session` (cookie → `req.role`, `req.sessionHash`, `req.memberId`),
   `requireAuth` (mounted in `app.ts` after the public routers: `system`, `auth`), `allow(perm)`.
   `session` also loads `req.settings` (`db.settings.read()`, once per request), and `allow` checks
   `can(req.role, perm, req.settings)`, so a change to the role permissions counts from the next
@@ -56,6 +56,16 @@ A new kind of action gets a new `Permission`.
   role has → 400 (`pinTakenBy`). `seedPins` (env `ADMIN_PIN`/`HOUSEKEEPER_PIN` (alias
   `WORKER_PIN`)/`RECEPTION_PIN`, else 1234/1111/0000) gives a role whose PIN is taken the first
   free of 0000/1111/2222… and logs it.
+- Members (Team stage): `POST /team/members { name, pin }` stores the member's own scrypt hash in
+  `member_pins`. `POST /auth/login` tries the role PINs, then non-archived members' PINs
+  (`memberForPin`) → a `housekeeper` session with `sessions.member_id`; `session` sets
+  `req.memberId`, and `GET /auth/me` adds `member: { id, name }` (name read live). A member that is
+  archived or deleted makes its sessions count as logged out (401). Archiving, a member PIN change
+  and deleting a member delete their sessions; a shared housekeeper PIN change doesn't
+  (`deleteSessions` only touches `member_id IS NULL AND link_id IS NULL`). All PINs — the three
+  role PINs and every member's, archived included — differ: `pinTakenBy`/`assertPinFree` → 400
+  with `details.pinTakenBy` (`admin`/`housekeeper`/`reception`/`member`), also on `PUT /auth/pins`.
+  Tests: `tests/team.members.test.ts`.
 - QR: at most one row in `qr_links` (SHA-256 of the token; the token itself is only returned by
   `POST /auth/qr`). `POST /auth/link { token }` (public, same rate limiter as login) starts a
   `housekeeper` session with `sessions.link_id` set, so it follows the housekeeper permissions;

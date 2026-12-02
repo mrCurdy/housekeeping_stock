@@ -180,11 +180,15 @@ export interface RoomStatusRepo {
 
 /** The Team stage: members, the task library, day tasks (copies of templates), the schedule. */
 export interface TeamRepo {
+  /** null = no such member. */
+  member(id: string): Promise<TeamMember | null>;
   addMember(name: string): Promise<TeamMember>;
   /** `archived: false` clears the flag. null = no such member. */
   patchMember(id: string, patch: { name?: string; archived?: boolean }): Promise<TeamMember | null>;
   /** 'notEmpty' (nothing deleted) while the member has any day task; also drops their schedule. */
   removeMember(id: string): Promise<boolean | 'notEmpty'>;
+  /** The listed ids first, in that order; returns every member. */
+  orderMembers(ids: string[]): Promise<TeamMember[]>;
   addTemplate(
     t: Omit<TaskTemplate, 'id' | 'special'> & { special?: boolean },
   ): Promise<TaskTemplate>;
@@ -226,13 +230,29 @@ export interface AuthRepo {
   /** Stored PIN hashes by role (a role without a PIN is missing). */
   pinHashes(): Promise<Partial<Record<PinRole, string>>>;
   setPinHash(role: PinRole, hash: string): Promise<void>;
-  /** `linkId`: the QR link a session was opened from (revoking it ends the session). */
-  createSession(tokenHash: string, role: Role, linkId?: string): Promise<void>;
-  /** The role of a session, or null when it doesn't exist (any more). */
-  sessionRole(tokenHash: string): Promise<Role | null>;
+  /**
+   * `linkId`: the QR link a session was opened from (revoking it ends the session); `memberId`: the
+   * team member whose personal PIN opened it.
+   */
+  createSession(tokenHash: string, role: Role, linkId?: string, memberId?: string): Promise<void>;
+  /**
+   * The role (and member, name read live) of a session, or null when it doesn't exist (any more)
+   * or its member is archived or deleted.
+   */
+  session(tokenHash: string): Promise<{ role: Role; member?: { id: string; name: string } } | null>;
   deleteSession(tokenHash: string): Promise<void>;
-  /** Logs out every PIN session of a role (QR sessions stay), except `keep` (a token hash). */
+  /**
+   * Logs out every shared-PIN session of a role (QR and member sessions stay), except `keep` (a
+   * token hash).
+   */
   deleteSessions(role: Role, keep?: string): Promise<void>;
+  /** Personal PIN hashes of every member that has one (archived included). */
+  memberPins(): Promise<{ memberId: string; hash: string; archived: boolean }[]>;
+  setMemberPinHash(memberId: string, hash: string): Promise<void>;
+  /** Logs out every session of a member. */
+  deleteMemberSessions(memberId: string): Promise<void>;
+  /** Deletes a member's PIN and sessions (the member was deleted). */
+  deleteMemberAuth(memberId: string): Promise<void>;
   /** The QR link (there is at most one), or null. */
   qrLink(): Promise<{ id: string; createdAt: string } | null>;
   /** Replaces the QR link: the old one and its sessions are deleted. */

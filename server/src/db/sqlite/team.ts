@@ -59,6 +59,10 @@ export function createTeam(ctx: Ctx): TeamRepo {
   };
 
   return {
+    async member(id) {
+      return readMember(id);
+    },
+
     async addMember(name) {
       return write(() => {
         const member: TeamMember = { id: randomUUID(), name };
@@ -89,6 +93,16 @@ export function createTeam(ctx: Ctx): TeamRepo {
         run('DELETE FROM team_schedule WHERE member_id = ?', id);
         return true;
       });
+    },
+
+    async orderMembers(ids) {
+      return write(() =>
+        reorderRows(
+          'team_members',
+          all<TeamMemberRow>('SELECT * FROM team_members ORDER BY pos').map(toTeamMember),
+          ids,
+        ),
+      );
     },
 
     async addTemplate({ special, ...fields }) {
