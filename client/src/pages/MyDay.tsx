@@ -8,10 +8,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { formatLongDate } from '@/lib/format';
+import { groupStatus } from '@/lib/taskGroups';
 import { prefersReducedMotion } from '@/lib/motion';
 import { LevelUpOverlay } from './myday/LevelUpOverlay';
 import { ProgressScale } from './myday/ProgressScale';
-import { myDayOrder } from './myday/order';
+import { myDayGroups } from './myday/order';
 import { ScoreStrip } from './myday/ScoreStrip';
 import { type Point, StarFlight } from './myday/StarFlight';
 import { TaskCard } from './myday/TaskCard';
@@ -42,7 +43,8 @@ const partOfDay = (hour: number) => (hour < 12 ? 'morning' : hour < 18 ? 'aftern
  * top bar. A Done that crosses a level
  * shows the `LevelUpOverlay`, which then flies into the strip's badge and makes it pulse; the last Done of the day fires the `Salute` (not with reduced
  * motion) with the member's own text/colours set by the admin, or none when they're off.
- * Cards show open tasks first, done ones after (`myDayOrder`, display only) and slide to their new
+ * Identical copies show as one card ("1/12 done"; Done ticks the next open copy, Undo the last done
+ * one). Cards show open tasks first, done ones after (`myDayGroups`, display only) and slide to their new
  * place (`useFlip`); a special Done sends a ⭐ flying to the month total (`StarFlight`), which counts
  * it and pops when it lands. Undo cancels that task's flights. Reduced motion: nothing flies or slides.
  */
@@ -125,11 +127,22 @@ export default function MyDay() {
             <EmptyState icon={<ClipboardCheck />} title={tx.empty} />
           ) : (
             <div ref={list} className="relative flex flex-col gap-3">
-              {myDayOrder(day.tasks).map((task) => (
-                <div key={task.id} data-flip-id={task.id}>
-                  <TaskCard task={task} onDone={(done, star) => tick(task.id, done, star)} />
-                </div>
-              ))}
+              {myDayGroups(day.tasks).map((copies) => {
+                const first = copies[0]!;
+                const status = groupStatus(copies);
+                return (
+                  <div key={first.id} data-flip-id={first.id}>
+                    <TaskCard
+                      task={first}
+                      copies={copies}
+                      onDone={(done, star) => {
+                        const target = done ? status.nextOpen : status.lastDone;
+                        if (target) tick(target.id, done, star);
+                      }}
+                    />
+                  </div>
+                );
+              })}
             </div>
           )}
         </>

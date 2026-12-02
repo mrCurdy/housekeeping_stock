@@ -6,6 +6,7 @@ import { useConfirm } from '@/context/ConfirmContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
+import { groupStatus } from '@/lib/taskGroups';
 import { TEMPLATE_DRAG } from './Library';
 import { useDropTarget } from './useDropTarget';
 
@@ -21,8 +22,12 @@ interface Props {
   /** A library card or a day task dropped on this card: it goes before it. */
   onDrop: (e: DragEvent) => void;
   /**
-   * The Day column's identical copies this card stands for (`task` = the first one). Dragging
-   * moves only the first; the menu adds "Assign all to …" and removes them all.
+   * The identical copies this card stands for (`task` = the first one). On the Day column dragging
+   * moves only the first; the menu adds "Assign all to …" and removes them all. A member's group
+   * (`task.memberId`, done and open copies together) shows "1/12 done"; the tick ticks the next
+   * open copy (unticks the last done one when all are), and dragging, Assign to, Unassign and
+   * Remove from day take one copy (the last open one); the menu adds "Assign all to …" and
+   * "Unassign all".
    */
   copies?: TeamDayTask[];
   /** Under the title row (the Day column's quantity stepper). */
@@ -32,7 +37,7 @@ interface Props {
 /**
  * One day task on the board: title (⭐), minutes, points, a done tick, and a menu (assign,
  * unassign, add another copy when its template still exists, remove) for keyboard and touch. Draggable with `TASK_DRAG`; a drop target too.
- * With several `copies` it shows a ×n badge and the menu acts on the group.
+ * With several `copies` it shows a ×n badge and the menu acts on the group (see `copies`).
  */
 export function TaskCard({ date, task, members, onDrop, copies = [task], children }: Props) {
   const { t } = useI18n();
@@ -41,6 +46,15 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
   const confirm = useConfirm();
   const many = copies.length > 1;
   const last = copies[copies.length - 1]!;
+  const status = groupStatus(copies);
+  /** A member's group: done and open copies together. */
+  const memberGroup = many && !!task.memberId;
+  /** The copy a one-copy action takes. */
+  const one = memberGroup ? (status.lastOpen ?? last) : task;
+  const tick = (done: boolean) => {
+    const target = many ? (done ? status.nextOpen : status.lastDone) : task;
+    if (target) setDayTaskDone(date, target.id, done);
+  };
   const templateId = task.templateId;
   const canCopy = !!templateId && !!data.team?.templates.some((x) => x.id === templateId);
 
@@ -63,7 +77,7 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
     ...members
       .filter((m) => m.id !== task.memberId)
       .flatMap((m) => [
-        { label: tx.assignTo(m.name), onSelect: () => moveDayTask(date, task.id, m.id) },
+        { label: tx.assignTo(m.name), onSelect: () => moveDayTask(date, one.id, m.id) },
         ...(many
           ? [
               {
@@ -74,13 +88,21 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
           : []),
       ]),
     ...(task.memberId
-      ? [{ label: tx.unassign, onSelect: () => moveDayTask(date, task.id, null) }]
+      ? [{ label: tx.unassign, onSelect: () => moveDayTask(date, one.id, null) }]
+      : []),
+    ...(memberGroup
+      ? [
+          {
+            label: tx.unassignAll,
+            onSelect: () => copies.forEach((x) => moveDayTask(date, x.id, null)),
+          },
+        ]
       : []),
     ...(canCopy ? [{ label: tx.addAnother, onSelect: addAnother }] : []),
     'separator',
-    many
+    many && !memberGroup
       ? { label: tx.removeAll, danger: true, onSelect: () => void removeAll() }
-      : { label: tx.removeFromDay, danger: true, onSelect: () => removeDayTask(date, task.id) },
+      : { label: tx.removeFromDay, danger: true, onSelect: () => removeDayTask(date, one.id) },
   ];
 
   return (
@@ -88,30 +110,35 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
       draggable
       title={tx.drag}
       onDragStart={(e) => {
-        e.dataTransfer.setData(TASK_DRAG, task.id);
+        e.dataTransfer.setData(TASK_DRAG, one.id);
         e.dataTransfer.effectAllowed = 'move';
       }}
       {...drop.props}
       className={cn(
         'flex cursor-grab items-start gap-2 rounded-md border border-border bg-surface p-3',
-        task.doneAt && 'bg-success-soft',
+        status.allDone && 'bg-success-soft',
         drop.over && 'ring-2 ring-primary',
       )}
     >
       <Checkbox
-        checked={!!task.doneAt}
-        onChange={(e) => setDayTaskDone(date, task.id, e.target.checked)}
+        checked={status.allDone}
+        onChange={(e) => tick(e.target.checked)}
         aria-label={tx.done(task.title)}
         title={tx.done(task.title)}
         className="mt-1"
       />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
-          <h4 className={cn('truncate font-medium', task.doneAt && 'text-fg-muted line-through')}>
+          <h4
+            className={cn('truncate font-medium', status.allDone && 'text-fg-muted line-through')}
+          >
             {task.special ? `${task.title} ⭐` : task.title}
           </h4>
           {many && <Badge>{tx.times(copies.length)}</Badge>}
         </div>
+        {memberGroup && (
+          <p className="text-sm font-medium">{t.myDay.groupDone(status.done, status.total)}</p>
+        )}
         <div className="flex gap-3 text-sm text-fg-muted">
           <span>{t.team.library.min(task.minutes)}</span>
           <span>{t.team.library.pts(task.points)}</span>

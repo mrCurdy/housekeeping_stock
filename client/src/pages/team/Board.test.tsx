@@ -199,7 +199,7 @@ describe('Planning board', () => {
     expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({ templateId: 't1' });
   });
 
-  it('Add another copies the task right after it', async () => {
+  it('Add another copies the task right after it (grouped ×2 in the panel)', async () => {
     const copy = { ...task('a1', 'Reception cleaning', 15, 'm1'), templateId: 't1' };
     const fetch = await open({
       ...TEAM,
@@ -211,8 +211,9 @@ describe('Planning board', () => {
         within(column('Anna'))
           .getAllByRole('heading', { level: 4 })
           .map((h) => h.textContent),
-      ).toEqual(['Reception cleaning', 'Reception cleaning', 'Windows']),
+      ).toEqual(['Reception cleaning', 'Windows']),
     );
+    expect(within(column('Anna')).getByText('×2')).toBeInTheDocument();
     expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({
       templateId: 't1',
       memberId: 'm1',
@@ -400,5 +401,65 @@ describe('Day column groups identical copies', () => {
     await user.clear(input);
     await user.type(input, '4{Enter}');
     expect(within(day()).getByText('Total: 1 h 30 min')).toBeInTheDocument();
+  });
+});
+
+describe('member panel groups identical copies', () => {
+  const copies = Array.from({ length: 12 }, (_, i) => ({
+    ...task(`c${i + 1}`, 'Reception cleaning', 15, 'm2'),
+    templateId: 't1',
+    ...(i === 0 && { doneAt: '2026-01-01T08:00:00.000Z' }),
+  }));
+  const GROUPED: TeamData = { ...TEAM, days: { [today]: [...TEAM.days[today]!, ...copies] } };
+  const card = () =>
+    within(column('Maria')).getByRole('heading', { name: 'Reception cleaning' }).closest('li')!;
+  const patches = (fetch: ReturnType<typeof mockApp>, memberId: string | null) =>
+    fetch.mock.calls.filter(
+      ([, init]) =>
+        init?.method === 'PATCH' && (init.body as string) === JSON.stringify({ memberId }),
+    );
+
+  it('member panel groups copies with 1/12 done', async () => {
+    const fetch = await open(GROUPED);
+    await userEvent.setup().click(tab('Maria'));
+    expect(
+      within(column('Maria')).getAllByRole('heading', { name: 'Reception cleaning' }),
+    ).toHaveLength(1);
+    expect(within(card()).getByText('×12')).toBeInTheDocument();
+    expect(within(card()).getByText('1/12 done')).toBeInTheDocument();
+    await userEvent
+      .setup()
+      .click(within(card()).getByRole('checkbox', { name: 'Done: Reception cleaning' }));
+    expect(within(card()).getByText('2/12 done')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(bodyOf(sent(fetch, 'PUT', `/team/days/${today}/tasks/c2/done`))).toEqual({
+        done: true,
+      }),
+    );
+  });
+
+  it("dragging the member's group to Day moves one copy", async () => {
+    const fetch = await open(GROUPED);
+    await userEvent.setup().click(tab('Maria'));
+    const setData = vi.fn();
+    fireEvent.dragStart(card(), { dataTransfer: { setData } });
+    expect(setData).toHaveBeenCalledWith('application/x-team-task', 'c12');
+    fireEvent.drop(column('Day'), { dataTransfer: taskDrag('c12') });
+    expect(within(card()).getByText('×11')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/c12`))).toEqual({
+        memberId: null,
+      }),
+    );
+  });
+
+  it('Unassign all moves every copy back to Day', async () => {
+    const fetch = await open(GROUPED);
+    await userEvent.setup().click(tab('Maria'));
+    await menu('Reception cleaning', 'Unassign all');
+    expect(
+      within(column('Maria')).queryByRole('heading', { name: 'Reception cleaning' }),
+    ).not.toBeInTheDocument();
+    await waitFor(() => expect(patches(fetch, null)).toHaveLength(12));
   });
 });

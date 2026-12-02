@@ -9,6 +9,7 @@ import type { DragEvent } from 'react';
 import { Badge, CardBody, CardHeader, CardTitle, LevelBadge } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
+import { groupMemberTasks } from '@/lib/taskGroups';
 import { BOARD_DRAGS, TaskCard } from './TaskCard';
 import { useDropTarget } from './useDropTarget';
 
@@ -26,7 +27,7 @@ interface Props {
 
 /**
  * The open employee tab's panel, one member's day: name, "planned / scheduled" with a load bar (red when over), the done %
- * and the tasks (scrolling on their own), with the member's level badge for that day. A member with tasks
+ * and the tasks (scrolling on their own; identical copies as one card "×12 · 1/12 done", `groupMemberTasks`), with the member's level badge for that day. A member with tasks
  * but no hours is marked "Not scheduled". The whole panel is a drop target (append, or before a card).
  */
 export function MemberPanel({ date, member, tasks, load, level, members, onDrop }: Props) {
@@ -79,13 +80,14 @@ export function MemberPanel({ date, member, tasks, load, level, members, onDrop 
           </p>
         ) : (
           <ul aria-label={member.name} className="flex flex-col gap-2">
-            {tasks.map((task) => (
+            {groupMemberTasks(tasks).map((copies) => (
               <TaskCard
-                key={task.id}
+                key={copies[0]!.id}
                 date={date}
-                task={task}
+                task={copies[0]!}
+                copies={copies}
                 members={members}
-                onDrop={(e) => onDrop(e, task.id)}
+                onDrop={(e) => onDrop(e, copies[0]!.id)}
               />
             ))}
           </ul>

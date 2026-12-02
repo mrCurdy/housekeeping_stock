@@ -567,6 +567,9 @@ export const en = {
     special: 'Special task',
     done: 'Done',
     undo: 'Undo',
+    /** A group of identical copies: "35 min each" */
+    each: (text: string) => `${text} each`,
+    groupDone: (done: number, total: number) => `${done}/${total} done`,
     empty: 'No tasks for you today yet',
     /** The overlay shown when a Done crosses one of today's level thresholds */
     levelUp: 'Level up!',
@@ -598,6 +601,7 @@ export const en = {
       actions: (title: string) => `Actions for ${title}`,
       assignTo: (name: string) => `Assign to ${name}`,
       unassign: 'Unassign',
+      unassignAll: 'Unassign all',
       removeFromDay: 'Remove from day',
       done: (title: string) => `Done: ${title}`,
       addToDay: (title: string) => `Add ${title} to day`,

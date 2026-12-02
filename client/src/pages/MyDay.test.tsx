@@ -358,6 +358,66 @@ describe('My day', () => {
     expect(screen.queryByRole('button', { name: 'My colours' })).not.toBeInTheDocument();
   });
 
+  describe('identical copies', () => {
+    const copies = (n: number, done: Record<number, string> = {}) =>
+      Array.from({ length: n }, (_, i) =>
+        task(`c${i + 1}`, 'Check-in', 35, {
+          templateId: 'tc',
+          ...(done[i + 1] && { doneAt: done[i + 1] }),
+        }),
+      );
+    const card = () => screen.getByRole('article', { name: 'Check-in' });
+
+    it('twelve copies show one card 0/12 done', async () => {
+      await open(copies(12));
+      await screen.findByRole('article', { name: 'Check-in' });
+      expect(screen.getAllByRole('article')).toHaveLength(1);
+      expect(within(card()).getByText('0/12 done')).toBeInTheDocument();
+      expect(within(card()).getByText('35 min each')).toBeInTheDocument();
+    });
+
+    it('Done ticks one copy → 1/12 and sends PUT for the first open id', async () => {
+      const fetch = await open(copies(12, { 1: '2026-01-01T08:00:00.000Z' }));
+      await screen.findByRole('article', { name: 'Check-in' });
+      expect(within(card()).getByText('1/12 done')).toBeInTheDocument();
+      await userEvent.click(within(card()).getByRole('button', { name: 'Done' }));
+      expect(await within(card()).findByText('2/12 done')).toBeInTheDocument();
+      await waitFor(() =>
+        expect(fetch).toHaveBeenCalledWith(
+          '/api/me/tasks/c2/done',
+          expect.objectContaining({ method: 'PUT', body: JSON.stringify({ done: true }) }),
+        ),
+      );
+    });
+
+    it('Undo unticks the last done copy', async () => {
+      const fetch = await open(
+        copies(12, { 1: '2026-01-01T09:00:00.000Z', 2: '2026-01-01T08:00:00.000Z' }),
+      );
+      await screen.findByRole('article', { name: 'Check-in' });
+      await userEvent.click(within(card()).getByRole('button', { name: 'Undo' }));
+      expect(await within(card()).findByText('1/12 done')).toBeInTheDocument();
+      await waitFor(() =>
+        expect(fetch).toHaveBeenCalledWith(
+          '/api/me/tasks/c1/done',
+          expect.objectContaining({ method: 'PUT', body: JSON.stringify({ done: false }) }),
+        ),
+      );
+    });
+
+    it('the card moves to the done part only at 12/12', async () => {
+      await open([...copies(2), task('t9', 'Bins', 30)]);
+      await screen.findByRole('article', { name: 'Check-in' });
+      await userEvent.click(within(card()).getByRole('button', { name: 'Done' }));
+      expect(await within(card()).findByText('1/2 done')).toBeInTheDocument();
+      expect(titles()).toEqual(['Check-in', 'Bins']);
+      await userEvent.click(within(card()).getByRole('button', { name: 'Done' }));
+      expect(await within(card()).findByText('2/2 done')).toBeInTheDocument();
+      await waitFor(() => expect(titles()).toEqual(['Bins', 'Check-in']));
+      expect(within(card()).queryByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+    });
+  });
+
   it('Done moves the card after the open ones', async () => {
     await open([task('t1', 'Beds', 30), task('t2', 'Bins', 30), task('t3', 'Desk', 30)]);
     const beds = await screen.findByRole('article', { name: 'Beds' });

@@ -4,7 +4,7 @@ import type { DragEvent } from 'react';
 import { Card, CardBody, CardHeader, CardTitle, EmptyState } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
-import { groupDayTasks } from './groupDayTasks';
+import { groupDayTasks } from '@/lib/taskGroups';
 import { BOARD_DRAGS } from './TaskCard';
 import { TaskGroupCard } from './TaskGroupCard';
 import { useDropTarget } from './useDropTarget';
