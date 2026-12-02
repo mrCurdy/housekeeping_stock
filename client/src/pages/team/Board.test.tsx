@@ -115,7 +115,7 @@ describe('Planning board', () => {
 
   it('Today footer shows the column total and the whole-day total', async () => {
     await open();
-    expect(within(column('Day')).getByText('Total: 30 min')).toBeInTheDocument();
+    expect(within(column('Day')).getByText('Left: 30 min')).toBeInTheDocument();
     expect(within(column('Day')).getByText('Whole day: 1 h 50 min planned')).toBeInTheDocument();
   });
 
@@ -461,12 +461,12 @@ describe('Day column groups identical copies', () => {
 
   it('the Day footer total follows the count', async () => {
     await open(GROUPED);
-    expect(within(day()).getByText('Total: 3 h')).toBeInTheDocument();
+    expect(within(day()).getByText('Left: 3 h')).toBeInTheDocument();
     const user = userEvent.setup();
     const input = within(card()).getByRole('spinbutton', { name: 'Number of Reception cleaning' });
     await user.clear(input);
     await user.type(input, '4{Enter}');
-    expect(within(day()).getByText('Total: 1 h 30 min')).toBeInTheDocument();
+    expect(within(day()).getByText('Left: 1 h 30 min')).toBeInTheDocument();
   });
 });
 
@@ -793,7 +793,7 @@ describe('Day column (no automatic daily plan, #048)', () => {
       within(column('Day')).queryByRole('heading', { name: 'Reception cleaning' }),
     ).not.toBeInTheDocument();
     expect(grey('Reception cleaning ×4 · Maria')).toBeInTheDocument();
-    expect(within(column('Day')).getByText('Total: 30 min')).toBeInTheDocument();
+    expect(within(column('Day')).getByText('Left: 30 min')).toBeInTheDocument();
   });
 
   it('Apply for tomorrow asks before replacing and posts copy-to-next', async () => {
@@ -866,5 +866,45 @@ describe("Editing a card's time", () => {
       ids: ['e1', 'e2', 'e3', 'e4', 'e5'],
       minutes: 35,
     });
+  });
+});
+
+describe('Task colours (#053)', () => {
+  it("a coloured task's Day card shows its colour", async () => {
+    await open({
+      ...TEAM,
+      templates: [{ ...TEAM.templates[0]!, color: 'green' }],
+      days: {
+        [today]: [{ ...task('d1', 'Windows', 30), templateId: 't1' }, task('d2', 'Lobby', 20)],
+      },
+    });
+    const card = within(column('Day')).getByText('Windows').closest('li')!;
+    expect(card.className).toMatch(/status-green/);
+    expect(within(column('Day')).getByText('Lobby').closest('li')!.className).not.toMatch(
+      /status-/,
+    );
+    const lib = screen.getByRole('list', { name: 'Library' });
+    expect(within(lib).getByText('Reception cleaning').closest('li')!.className).toMatch(
+      /status-green/,
+    );
+  });
+});
+
+describe('Member colours (#054)', () => {
+  it("Maria's tab and grey card use her colour", async () => {
+    await open({
+      ...TEAM,
+      members: TEAM.members.map((m) => (m.id === 'm2' ? { ...m, color: 'pink' } : m)),
+    });
+    const tab = screen.getByRole('tab', { name: /Maria/ });
+    expect(tab.innerHTML).toMatch(/status-pink/);
+    expect(screen.getByRole('tab', { name: /Anna/ }).innerHTML).not.toMatch(/status-/);
+    const grey = within(column('Day'))
+      .getByText(/Bathrooms/)
+      .closest('li')!;
+    expect(grey.className).toMatch(/status-pink/);
+    expect(within(column('Day')).getByText(/Lobby/).closest('li')!.className).not.toMatch(
+      /status-/,
+    );
   });
 });

@@ -256,4 +256,25 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       DROP TABLE team_days_filled;
     `,
   },
+  {
+    // #053: a library task's card colour (a `RoomColor`; NULL = none)
+    id: 19,
+    name: 'team template colour',
+    sql: `ALTER TABLE team_templates ADD COLUMN color TEXT;`,
+  },
+  {
+    // #054: a member's board colour (a `RoomColor`; NULL = none), admin only
+    id: 20,
+    name: 'team member colour',
+    sql: `ALTER TABLE team_members ADD COLUMN color TEXT;`,
+  },
+  {
+    // #055: a library task's per-language title and description versions (JSON; NULL = none)
+    id: 21,
+    name: 'team template title versions',
+    sql: `
+      ALTER TABLE team_templates ADD COLUMN titles TEXT;
+      ALTER TABLE team_templates ADD COLUMN descriptions TEXT;
+    `,
+  },
 ];

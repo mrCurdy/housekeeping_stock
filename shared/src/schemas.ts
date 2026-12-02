@@ -265,6 +265,8 @@ export const memberPatchSchema = z.object({
   name: memberName.optional(),
   archived: z.boolean().optional(),
   salute: memberSaluteSchema.optional(),
+  /** #054: the board colour; null = none. */
+  color: z.enum(ROOM_COLORS).nullable().optional(),
 });
 export type MemberPatchInput = z.infer<typeof memberPatchSchema>;
 
@@ -281,11 +283,17 @@ export const templateSchema = z.object({
   special: z.boolean().optional(),
   /** One per card (never merged into ×n). */
   single: z.boolean().optional(),
+  /** #053: the colour of its board cards. */
+  color: z.enum(ROOM_COLORS).optional(),
+  /** #055: the UI language: a create stores that version too, a patch changes only it. */
+  lang,
 });
 export type TemplateInput = z.infer<typeof templateSchema>;
 
 export const templatePatchSchema = templateSchema.partial().extend({
   description: z.string().trim().max(300).optional(),
+  /** null = no colour. */
+  color: z.enum(ROOM_COLORS).nullable().optional(),
 });
 export type TemplatePatchInput = z.infer<typeof templatePatchSchema>;
 
@@ -386,8 +394,22 @@ const teamMember: z.ZodType<TeamMember> = z.object({
     })
     .optional()
     .catch(undefined),
+  color: z.enum(ROOM_COLORS).optional().catch(undefined),
 });
-const taskTemplate: z.ZodType<TaskTemplate> = z.object(taskFields);
+const taskNameVersion = z.string().optional().catch(undefined);
+const taskVersions = z
+  .object({ en: taskNameVersion, et: taskNameVersion, ru: taskNameVersion } satisfies Record<
+    NameLang,
+    unknown
+  >)
+  .optional()
+  .catch(undefined);
+const taskTemplate: z.ZodType<TaskTemplate> = z.object({
+  ...taskFields,
+  color: z.enum(ROOM_COLORS).optional().catch(undefined),
+  titles: taskVersions,
+  descriptions: taskVersions,
+});
 const dayTask: z.ZodType<TeamDayTask> = z.object({
   ...taskFields,
   templateId: z.string().optional().catch(undefined),

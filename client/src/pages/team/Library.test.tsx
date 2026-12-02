@@ -116,6 +116,17 @@ describe('Task library', () => {
     expect(screen.queryByRole('heading', { name: 'Spa' })).not.toBeInTheDocument();
   });
 
+  it('the task dialog has no Move up/Move down buttons', async () => {
+    await open([RECEPTION]);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: 'Edit Reception cleaning' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Move up' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Move down' })).toBeNull();
+  });
+
   it('points follow minutes until edited; special adds 50 %', async () => {
     await open([]);
     const dialog = await newTask();
@@ -169,6 +180,7 @@ describe('Task library', () => {
       points: 35,
       special: false,
       single: false,
+      lang: 'en',
     });
   });
 
@@ -242,5 +254,36 @@ describe('Task library', () => {
       expect(within(day).getByRole('heading', { name: 'Reception cleaning' })).toBeInTheDocument(),
     );
     expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({ templateId: 't1' });
+  });
+});
+
+describe('Task library: titles in several languages (#055)', () => {
+  it('an untranslated task title is marked for the admin', async () => {
+    await open([
+      { ...RECEPTION, titles: { et: 'Vastuvõtt' } },
+      { ...RECEPTION, id: 't2', title: 'Mop', titles: { en: 'Mop floors' }, description: '' },
+    ]);
+    const missing = await screen.findByText('Reception cleaning');
+    expect(missing).toHaveClass('text-untranslated');
+    expect(missing).toHaveAttribute('title', expect.stringMatching(/.+/));
+    const own = screen.getByText('Mop floors');
+    expect(own).not.toHaveClass('text-untranslated');
+  });
+
+  it('editing a title sends the UI language', async () => {
+    const fetch = await open([RECEPTION]);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /Edit.*Reception cleaning/ }));
+    const dialog = await screen.findByRole('dialog');
+    const input = within(dialog).getAllByRole('textbox')[0]!;
+    await user.clear(input);
+    await user.type(input, 'Front desk');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent(fetch, 'PATCH', '/team/templates/t1')).toBeTruthy());
+    expect(bodyOf(sent(fetch, 'PATCH', '/team/templates/t1'))).toMatchObject({
+      title: 'Front desk',
+      lang: 'en',
+    });
+    expect(await screen.findByText('Front desk')).toBeInTheDocument();
   });
 });

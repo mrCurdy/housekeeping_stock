@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
   type AppSettings,
+  ROOM_COLORS,
+  type RoomColor,
   createdName,
   cleanRecord,
   type DayChecks,
@@ -155,6 +157,7 @@ export interface TeamMemberRow {
   /** `MemberSalute` as JSON; NULL = the defaults. */
   salute: string | null;
   look: string | null;
+  color: string | null;
   pos: number;
 }
 export interface TeamTemplateRow {
@@ -166,9 +169,15 @@ export interface TeamTemplateRow {
   special: number;
   single: number;
   kind: string | null;
+  color: string | null;
+  titles: string | null;
+  descriptions: string | null;
   pos: number;
 }
-export interface TeamDayTaskRow extends Omit<TeamTemplateRow, 'pos'> {
+export interface TeamDayTaskRow extends Omit<
+  TeamTemplateRow,
+  'pos' | 'color' | 'titles' | 'descriptions'
+> {
   date: string;
   room_id: string | null;
   template_id: string | null;
@@ -204,6 +213,8 @@ export const lookJson = (l: Parameters<typeof normalizeLook>[0] | undefined): st
   const n = l && normalizeLook(l);
   return n ? JSON.stringify(n) : null;
 };
+const isRoomColor = (c: string | null): c is RoomColor =>
+  !!c && (ROOM_COLORS as readonly string[]).includes(c);
 export const toTeamMember = (r: TeamMemberRow): TeamMember => {
   const salute = readSalute(r.salute);
   const look = readLook(r.look);
@@ -213,6 +224,7 @@ export const toTeamMember = (r: TeamMemberRow): TeamMember => {
     ...(r.archived ? { archived: true as const } : {}),
     ...(salute && { salute }),
     ...(look && { look }),
+    ...(isRoomColor(r.color) && { color: r.color }),
   };
 };
 export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
@@ -224,6 +236,9 @@ export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
   ...(r.special ? { special: true as const } : {}),
   ...(r.single ? { single: true as const } : {}),
   ...(r.kind === 'cleaning' && { kind: 'cleaning' as const }),
+  ...(isRoomColor(r.color) && { color: r.color }),
+  ...(r.titles && { titles: JSON.parse(r.titles) as LocalizedNames }),
+  ...(r.descriptions && { descriptions: JSON.parse(r.descriptions) as LocalizedNames }),
 });
 export const toDayTask = (r: TeamDayTaskRow): TeamDayTask => ({
   id: r.id,
@@ -496,8 +511,8 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
     );
   const insertTemplate = (t: TaskTemplate, pos: number) =>
     run(
-      `INSERT INTO team_templates (id, title, description, minutes, points, special, single, kind, pos)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO team_templates (id, title, description, minutes, points, special, single, kind,
+       color, titles, descriptions, pos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       t.id,
       t.title,
       t.description,
@@ -506,16 +521,21 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
       t.special ? 1 : 0,
       t.single ? 1 : 0,
       t.kind ?? null,
+      t.color ?? null,
+      namesJson(t.titles),
+      namesJson(t.descriptions),
       pos,
     );
   const insertMember = (m: TeamMember, pos: number) =>
     run(
-      'INSERT INTO team_members (id, name, archived, salute, look, pos) VALUES (?, ?, ?, ?, ?, ?)',
+      `INSERT INTO team_members (id, name, archived, salute, look, color, pos)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       m.id,
       m.name,
       m.archived ? 1 : 0,
       saluteJson(m.salute),
       lookJson(m.look),
+      m.color ?? null,
       pos,
     );
   /** Replaces the team tables with `team`. */

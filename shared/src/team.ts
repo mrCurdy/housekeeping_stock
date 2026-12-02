@@ -1,7 +1,7 @@
 // The Team stage: members, the task library, day tasks, the schedule, and the score rules (pure).
 import { addDays, formatDate, parseDateLocal } from './dates';
-import { NAME_LANGS, type NameLang } from './names';
-import { type RoomNote, SALUTE_TEXT_MAX } from './types';
+import { cleanNames, NAME_LANGS, type LocalizedNames, type NameLang } from './names';
+import { type RoomColor, type RoomNote, SALUTE_TEXT_MAX } from './types';
 
 /** The colour sets a member's fireworks can use; `theme` = the app's theme colours. */
 export const SALUTE_COLOR_SETS = ['theme', 'gold', 'rainbow', 'pink', 'ocean', 'forest'] as const;
@@ -96,6 +96,8 @@ export interface TeamMember {
   archived?: true;
   salute?: MemberSalute;
   look?: MemberLook;
+  /** #054: the admin's board colour (Plan tab, grey Day cards). Never sent to the member's own app. */
+  color?: RoomColor;
 }
 
 /** A task in the library. Planning a day copies it into a `TeamDayTask`. */
@@ -111,6 +113,13 @@ export interface TaskTemplate {
   single?: true;
   /** `'cleaning'` = the built-in General cleaning task (one, can't be deleted, always `single`). */
   kind?: TaskKind;
+  /** #053: the board cards of this task (library, Day, members) show it. Missing = no colour. */
+  color?: RoomColor;
+  /** #055: per-language versions of `title` / `description` (like `Localized.names`). */
+  titles?: LocalizedNames;
+  descriptions?: LocalizedNames;
+  /** Shown data only (`localizeTeam`): no title version in the UI language. */
+  titleMissing?: boolean;
 }
 
 /** A built-in task's kind. Missing = an ordinary task. */
@@ -135,6 +144,8 @@ export interface TeamDayTask {
   memberId?: string;
   /** ISO time it was marked done. */
   doneAt?: string;
+  /** Shown data only (`localizeTeam`): its template has no title version in the UI language. */
+  titleMissing?: boolean;
 }
 
 export interface TeamData {
@@ -418,10 +429,91 @@ export function normalizeTeam(team: TeamData): TeamData {
         ...(l && { look: l }),
       };
     }),
-    templates: withCleaningTemplate(team.templates.map(flag)),
+    templates: withCleaningTemplate(
+      team.templates.map((x) => {
+        const { titles, descriptions, titleMissing: _, ...rest } = flag(x);
+        const t = cleanNames(titles);
+        const d = cleanNames(descriptions);
+        return { ...rest, ...(t && { titles: t }), ...(d && { descriptions: d }) };
+      }),
+    ),
     days,
     schedule,
   };
+}
+
+/**
+ * #055: a template's title and description changed in `lang` (only that language's versions; the
+ * base stays, so the built-in cleaning keeps its '' base). Without `lang` the base changes. A copy.
+ */
+export function retitleTemplate<T extends TaskTemplate>(
+  tpl: T,
+  { title, description }: { title?: string; description?: string },
+  lang?: NameLang,
+): T {
+  const { titles, descriptions, ...rest } = tpl;
+  const next = { ...rest } as T;
+  let t = titles;
+  let d = descriptions;
+  if (title !== undefined) {
+    if (lang) t = { ...t, [lang]: title };
+    else next.title = title;
+  }
+  if (description !== undefined) {
+    if (lang) d = { ...d, [lang]: description };
+    else next.description = description;
+  }
+  const ct = cleanNames(t);
+  const cd = cleanNames(d);
+  return { ...next, ...(ct && { titles: ct }), ...(cd && { descriptions: cd }) };
+}
+
+/** #055: a new template's versions: `lang` (the UI language it is created in) gets title and description. */
+export const createdTitles = (
+  title: string,
+  description: string,
+  lang?: NameLang,
+): Pick<TaskTemplate, 'titles' | 'descriptions'> => {
+  const t = lang && cleanNames({ [lang]: title });
+  const d = lang && cleanNames({ [lang]: description });
+  return { ...(t && { titles: t }), ...(d && { descriptions: d }) };
+};
+
+const own = (v: LocalizedNames | undefined, lang: string) => v?.[lang as NameLang]?.trim();
+
+/**
+ * #055: a task as shown in `lang`. A template shows its own versions, else its base; a day copy
+ * shows its template's versions (so it follows later translations), else its own base copy.
+ * `titleMissing` when the template has no title version in `lang` (the unrenamed built-in
+ * cleaning, translated by the app, never is). Unchanged tasks are returned as they are.
+ */
+export function localizeTask<T extends TaskTemplate | TeamDayTask>(
+  task: T,
+  template: TaskTemplate | undefined,
+  lang: string,
+): T {
+  if (!template) return task;
+  const title = own(template.titles, lang) || task.title;
+  const description = own(template.descriptions, lang) || task.description;
+  const builtIn = template.kind === 'cleaning' && !template.title.trim();
+  const missing = !own(template.titles, lang) && !builtIn;
+  if (title === task.title && description === task.description && missing === !!task.titleMissing)
+    return task;
+  const { titleMissing: _, ...rest } = task;
+  return { ...rest, title, description, ...(missing && { titleMissing: true }) } as T;
+}
+
+/** #055: the library and every day task as shown in `lang` (`localizeTask`). */
+export function localizeTeam(team: TeamData, lang: string): TeamData {
+  const byId = new Map(team.templates.map((x) => [x.id, x]));
+  const templates = team.templates.map((x) => localizeTask(x, x, lang));
+  const days = Object.fromEntries(
+    Object.entries(team.days).map(([date, tasks]) => [
+      date,
+      tasks.map((x) => localizeTask(x, x.templateId ? byId.get(x.templateId) : undefined, lang)),
+    ]),
+  );
+  return { ...team, templates, days };
 }
 
 /** Drops days and schedule entries older than `TEAM_HISTORY_DAYS` before `today`. */

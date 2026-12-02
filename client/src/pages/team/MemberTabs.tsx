@@ -3,6 +3,7 @@ import { useEffect, useState, type DragEvent } from 'react';
 import { Card, Tabs } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
+import { ROOM_COLOR_CLASSES } from '@/lib/roomColors';
 import { MemberPanel } from './MemberPanel';
 import { BOARD_DRAGS } from './TaskCard';
 import { carriesAny } from './useDropTarget';
@@ -31,6 +32,7 @@ interface Props {
  * when over), the open tab's panel = `MemberPanel`. A tab label is a drop target too (assigns without
  * switching tab); hovering one while dragging opens it after `TAB_HOVER_OPEN_MS`. The last picked tab
  * is kept while the board is mounted; a member not shown on the chosen day falls back to the first tab.
+ * A member's board colour (#054) shows as a dot before the name and tints the tab while it's open.
  */
 export function MemberTabs({ date, entries, members, onDrop }: Props) {
   const { t } = useI18n();
@@ -48,10 +50,18 @@ export function MemberTabs({ date, entries, members, onDrop }: Props) {
   const items = entries.map(({ member, tasks, load, level }) => {
     const scheduled = Math.round(load.hours * 60);
     const id = member.id;
+    /** #054: the admin's board colour for this member. */
+    const colour = member.color && ROOM_COLOR_CLASSES[member.color];
     return {
       value: id,
       label: (
         <>
+          {colour && (
+            <span
+              aria-hidden
+              className={cn('mr-1.5 inline-block h-2.5 w-2.5 rounded-full', colour.dot)}
+            />
+          )}
           <span className="font-medium">{member.name}</span>{' '}
           <span className={cn('text-xs', load.over && 'text-danger')}>
             {tx.load(t.myDay.duration(load.minutes), t.myDay.duration(scheduled))}
@@ -59,7 +69,11 @@ export function MemberTabs({ date, entries, members, onDrop }: Props) {
         </>
       ),
       tabProps: {
-        className: cn('shrink-0 whitespace-nowrap', overTab === id && 'ring-2 ring-primary'),
+        className: cn(
+          'shrink-0 whitespace-nowrap',
+          colour && active === id && colour.soft,
+          overTab === id && 'ring-2 ring-primary',
+        ),
         onDragOver: (e: DragEvent<HTMLButtonElement>) => {
           if (!carriesAny(e, BOARD_DRAGS)) return;
           e.preventDefault();

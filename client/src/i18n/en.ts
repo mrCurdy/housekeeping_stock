@@ -621,7 +621,7 @@ export const en = {
       members: 'Team members',
       nobody: 'Nobody scheduled — set hours in',
       memberEmpty: 'Drag tasks here',
-      total: (duration: string) => `Total: ${duration}`,
+      left: (duration: string) => `Left: ${duration}`,
       /** The Day column footer: every task of the day, assigned or not. */
       wholeDay: (duration: string) => `Whole day: ${duration} planned`,
       /** "6 h 50 min / 8 h" */
@@ -686,9 +686,9 @@ export const en = {
       removeTitle: (title: string) => `Delete ${title}?`,
       removeText: 'Tasks already planned from it stay on their days.',
       removeConfirm: 'Delete',
-      moveUp: 'Move up',
-      moveDown: 'Move down',
       drag: 'Drag to reorder or onto a day',
+      color: 'Colour',
+      noColor: 'No colour',
     },
     schedule: {
       title: 'Schedule',
@@ -739,6 +739,9 @@ export const en = {
       removeText: 'The profile and its PIN are deleted for good.',
       removeConfirm: 'Delete',
       hasHistory: (name: string) => `${name} has task history. Archive the profile instead.`,
+      boardColor: 'Board colour',
+      boardColorOf: (name: string) => `Board colour of ${name}`,
+      boardColorText: 'Marks their tab and their tasks on the Plan board. Only admins see it.',
       fireworks: (name: string) => `Fireworks of ${name}`,
       fireworksTitle: (name: string) => `Fireworks of ${name}`,
       fireworksHint: 'What they see when they finish their day. Empty = the app’s salute text.',
