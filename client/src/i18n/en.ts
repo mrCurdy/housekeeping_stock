@@ -615,6 +615,10 @@ export const en = {
       oneMore: (title: string) => `One more ${title}`,
       oneFewer: (title: string) => `One fewer ${title}`,
       countOf: (title: string) => `Number of ${title}`,
+      /** The member panel's stepper (moves copies from/to the Day pool). */
+      oneMoreFor: (title: string, name: string) => `One more ${title} for ${name}`,
+      oneFewerFor: (title: string, name: string) => `One fewer ${title} for ${name}`,
+      countFor: (title: string, name: string) => `Number of ${title} for ${name}`,
       assignAllTo: (name: string) => `Assign all to ${name}`,
       removeAll: 'Remove all from day',
       removeTitle: (title: string) => `Remove ${title} from the day?`,

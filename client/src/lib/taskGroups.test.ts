@@ -1,6 +1,12 @@
 import type { TeamDayTask } from '@app/shared';
 import { describe, expect, it } from 'vitest';
-import { groupDayTasks, groupMemberTasks, groupStatus } from './taskGroups';
+import {
+  groupDayTasks,
+  groupMemberTasks,
+  groupStatus,
+  planStepper,
+  poolCopiesOf,
+} from './taskGroups';
 
 const copy = (id: string, over: Partial<TeamDayTask> = {}): TeamDayTask => ({
   id,
@@ -66,5 +72,45 @@ describe('groupMemberTasks / groupStatus', () => {
     expect(all).toMatchObject({ done: 2, allDone: true, nextOpen: undefined, lastOpen: undefined });
     expect(all.lastDone?.id).toBe('b');
     expect(groupStatus([copy('a')])).toMatchObject({ done: 0, lastDone: undefined });
+  });
+});
+
+describe('planStepper / poolCopiesOf (the member stepper)', () => {
+  const DONE = '2026-12-02T08:00:00.000Z';
+  const pool = [copy('p1'), copy('p2'), copy('p3')];
+  const mine = [copy('m1', { memberId: 'u', doneAt: DONE }), copy('m2', { memberId: 'u' })];
+
+  it('pool copies: unassigned, open, the same job', () => {
+    const tasks = [
+      copy('p1'),
+      copy('x', { title: 'Windows', templateId: 't2' }),
+      copy('d', { doneAt: DONE }),
+      copy('o', { memberId: 'other' }),
+      copy('p2'),
+    ];
+    expect(poolCopiesOf(tasks, mine[1]!).map((x) => x.id)).toEqual(['p1', 'p2']);
+  });
+
+  it('+ takes from the pool first, creates when the pool is empty', () => {
+    expect(planStepper(pool, mine, 3)).toEqual({ toMember: ['p3'], toPool: [], create: 0 });
+    expect(planStepper(pool, mine, 6)).toEqual({
+      toMember: ['p1', 'p2', 'p3'],
+      toPool: [],
+      create: 1,
+    });
+    expect(planStepper([], mine, 3)).toEqual({ toMember: [], toPool: [], create: 1 });
+  });
+
+  it('− returns the last open copy', () => {
+    const three = [...mine, copy('m3', { memberId: 'u' })];
+    expect(planStepper(pool, three, 2)).toEqual({ toMember: [], toPool: ['m3'], create: 0 });
+    expect(planStepper(pool, three, 1)).toEqual({ toMember: [], toPool: ['m3', 'm2'], create: 0 });
+  });
+
+  it('target below done count is clamped (and above 50)', () => {
+    expect(planStepper(pool, mine, 0)).toEqual({ toMember: [], toPool: ['m2'], create: 0 });
+    expect(planStepper([], mine, 99).create).toBe(48);
+    // a single open copy can go back entirely
+    expect(planStepper(pool, [copy('m', { memberId: 'u' })], 0).toPool).toEqual(['m']);
   });
 });

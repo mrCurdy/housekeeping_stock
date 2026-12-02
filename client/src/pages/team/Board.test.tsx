@@ -463,3 +463,83 @@ describe('member panel groups identical copies', () => {
     await waitFor(() => expect(patches(fetch, null)).toHaveLength(12));
   });
 });
+
+describe('member stepper moves copies from and to the Day pool', () => {
+  const pool = Array.from({ length: 10 }, (_, i) => ({
+    ...task(`c${i + 1}`, 'Reception cleaning', 15),
+    templateId: 't1',
+  }));
+  const mine = { ...task('k1', 'Reception cleaning', 15, 'm2'), templateId: 't1' };
+  const POOLED: TeamData = { ...TEAM, days: { [today]: [...TEAM.days[today]!, ...pool, mine] } };
+  const cardIn = (name: string) =>
+    within(column(name)).queryByRole('heading', { name: 'Reception cleaning' })?.closest('li');
+  const moved = (fetch: ReturnType<typeof mockApp>, memberId: string | null) =>
+    fetch.mock.calls
+      .filter(
+        ([, init]) =>
+          init?.method === 'PATCH' && (init.body as string) === JSON.stringify({ memberId }),
+      )
+      .map(([url]) => String(url).split('/').pop());
+
+  it("+ on Maria's card moves a copy from Day: Day ×10 → ×9, Maria ×1 → ×2", async () => {
+    const fetch = await open(POOLED);
+    const user = userEvent.setup();
+    await user.click(tab('Maria'));
+    await user.click(
+      within(cardIn('Maria')!).getByRole('button', {
+        name: 'One more Reception cleaning for Maria',
+      }),
+    );
+    expect(within(cardIn('Maria')!).getByText('×2')).toBeInTheDocument();
+    expect(within(cardIn('Day')!).getByText('×9')).toBeInTheDocument();
+    await waitFor(() => expect(moved(fetch, 'm2')).toEqual(['c10']));
+    expect(sent(fetch, 'POST', `/team/days/${today}/tasks`)).toBeUndefined();
+  });
+
+  it('− returns one to Day', async () => {
+    const fetch = await open(POOLED);
+    const user = userEvent.setup();
+    await user.click(tab('Maria'));
+    await user.click(
+      within(cardIn('Maria')!).getByRole('button', {
+        name: 'One fewer Reception cleaning for Maria',
+      }),
+    );
+    expect(cardIn('Maria')).toBeFalsy();
+    expect(within(cardIn('Day')!).getByText('×11')).toBeInTheDocument();
+    await waitFor(() => expect(moved(fetch, null)).toEqual(['k1']));
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
+  });
+
+  it('+ with an empty pool creates a copy for Maria (POST with memberId)', async () => {
+    const fetch = await open({ ...TEAM, days: { [today]: [...TEAM.days[today]!, mine] } });
+    const user = userEvent.setup();
+    await user.click(tab('Maria'));
+    await user.click(
+      within(cardIn('Maria')!).getByRole('button', {
+        name: 'One more Reception cleaning for Maria',
+      }),
+    );
+    await waitFor(() => expect(within(cardIn('Maria')!).getByText('×2')).toBeInTheDocument());
+    expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toMatchObject({
+      templateId: 't1',
+      memberId: 'm2',
+    });
+    expect(cardIn('Day')).toBeFalsy();
+  });
+
+  it('typing 5 moves four from Day', async () => {
+    const fetch = await open(POOLED);
+    const user = userEvent.setup();
+    await user.click(tab('Maria'));
+    const input = within(cardIn('Maria')!).getByRole('spinbutton', {
+      name: 'Number of Reception cleaning for Maria',
+    });
+    await user.clear(input);
+    await user.type(input, '5{Enter}');
+    expect(within(cardIn('Maria')!).getByText('×5')).toBeInTheDocument();
+    expect(within(cardIn('Day')!).getByText('×6')).toBeInTheDocument();
+    expect(tab('Maria')).toHaveTextContent('Maria 2 h 15 min / 30 min');
+    await waitFor(() => expect(moved(fetch, 'm2')).toEqual(['c7', 'c8', 'c9', 'c10']));
+  });
+});

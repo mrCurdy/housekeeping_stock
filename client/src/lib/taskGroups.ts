@@ -64,3 +64,47 @@ export function groupStatus(copies: readonly TeamDayTask[]): GroupStatus {
     lastDone,
   };
 }
+
+/** The most copies one member's stepper can hold (as on the Day column). */
+export const STEPPER_MAX = 50;
+
+/** The Day pool's open copies of `task`'s job (same key as the groups, unassigned, not done). */
+export const poolCopiesOf = (tasks: readonly TeamDayTask[], task: TeamDayTask) =>
+  tasks.filter((x) => !x.memberId && !x.doneAt && keyOf(x, false) === keyOf(task, false));
+
+export interface StepperPlan {
+  /** Pool copies to assign to the member (the pool's last ones). */
+  toMember: string[];
+  /** The member's open copies to send back to the pool (last open first). */
+  toPool: string[];
+  /** New copies to create for the member once the pool is empty. */
+  create: number;
+}
+
+/**
+ * What a member card's − [n] + stepper does to reach `target` copies: more takes the pool's copies
+ * first (the last ones) and creates the rest, fewer sends the last open copies back to the pool.
+ * Done copies never move: the target is clamped to [done, STEPPER_MAX].
+ */
+export function planStepper(
+  pool: readonly TeamDayTask[],
+  group: readonly TeamDayTask[],
+  target: number,
+): StepperPlan {
+  const done = group.filter((x) => x.doneAt).length;
+  const n = Math.min(STEPPER_MAX, Math.max(done, target));
+  const plan: StepperPlan = { toMember: [], toPool: [], create: 0 };
+  if (n > group.length) {
+    const more = n - group.length;
+    const take = Math.min(more, pool.length);
+    plan.toMember = pool.slice(pool.length - take).map((x) => x.id);
+    plan.create = more - take;
+  } else if (n < group.length) {
+    const open = group.filter((x) => !x.doneAt);
+    plan.toPool = open
+      .slice(open.length - (group.length - n))
+      .reverse()
+      .map((x) => x.id);
+  }
+  return plan;
+}
