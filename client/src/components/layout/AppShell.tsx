@@ -14,7 +14,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useState, type ComponentType } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { Button, EmptyState } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
@@ -77,11 +77,32 @@ export function HomeRedirect() {
   return home ? <Navigate to={home} replace /> : <NoPages />;
 }
 
+const SIDEBAR_KEY = 'fomka.sidebar';
+const isDesktop = () => window.innerWidth >= 768; // Tailwind `md`
+
+/** Desktop sidebar open/hidden (remembered); starts open. */
+function useSidebar() {
+  const [open, setOpen] = useState(() => localStorage.getItem(SIDEBAR_KEY) !== 'closed');
+  const toggle = () => {
+    localStorage.setItem(SIDEBAR_KEY, open ? 'closed' : 'open');
+    setOpen(!open);
+  };
+  return [open, toggle] as const;
+}
+
 export function AppShell() {
   const { t } = useI18n();
   const { ready, logout } = useAuth();
   const allowed = useAllowed();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarOpen, toggleSidebar] = useSidebar();
+  const [desktop, setDesktop] = useState(isDesktop);
+  useEffect(() => {
+    const onResize = () => setDesktop(isDesktop());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const menuShown = desktop ? sidebarOpen : mobileOpen;
   const { pathname } = useLocation();
   // A page this role can't use → its home page (once the role permissions have loaded)
   const page = NAV.find((n) => pathname === n.to || pathname.startsWith(`${n.to}/`));
@@ -115,10 +136,12 @@ export function AppShell() {
   return (
     <div className="flex h-full overflow-x-clip">
       {/* Desktop sidebar */}
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-surface md:flex">
-        <Brand home={home} />
-        {sidebar}
-      </aside>
+      {sidebarOpen && (
+        <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-surface md:flex">
+          <Brand home={home} />
+          {sidebar}
+        </aside>
+      )}
 
       {/* Mobile drawer */}
       {mobileOpen && (
@@ -149,13 +172,18 @@ export function AppShell() {
           <Button
             variant="ghost"
             size="icon"
-            className="md:hidden"
-            aria-label={t.nav.openMenu}
-            onClick={() => setMobileOpen(true)}
+            aria-label={menuShown ? t.nav.closeMenu : t.nav.openMenu}
+            aria-expanded={menuShown}
+            onClick={() => (desktop ? toggleSidebar() : setMobileOpen(!mobileOpen))}
           >
             <Menu className="h-5 w-5" />
           </Button>
-          <span className="font-semibold md:hidden">{t.appName}</span>
+          <NavLink
+            to={home ?? '/'}
+            className={cn('focus-ring rounded-md font-semibold', sidebarOpen && 'md:hidden')}
+          >
+            {t.appName}
+          </NavLink>
           <div className="flex-1" />
           <LanguageSwitcher />
           <PaletteToggle />
