@@ -10,7 +10,7 @@ The client has no i18n library. All UI text lives in typed dictionaries:
 - `client/src/i18n/en.ts`: the **source** dictionary. Its shape is the `Messages` type.
 - `client/src/i18n/et.ts`, `client/src/i18n/ru.ts`: typed `Messages`, so a missing or extra key fails `npm run typecheck`.
 - `client/src/i18n/plural.ts`: `plural(locale)(n, { one, few, many, other })` → `"5 помещений"`.
-- `client/src/context/I18nContext.tsx`: `LANGUAGES`, `I18nProvider`, `useI18n()` → `{ t, lang, locale, setLang }`. The choice is stored per device in `localStorage.lang`; the first visit uses the browser language, else English. Without a provider the hook returns English (so UI kit tests render).
+- `client/src/context/I18nContext.tsx`: `LANGUAGES`, `I18nProvider`, `useI18n()` → `{ t, lang, locale, setLang }`. The choice is stored per device in `localStorage.lang`, except for a logged-in team member: `AuthContext` binds their profile's `look.lang` (`bindMember`), which wins and is saved with `PUT /me/look`; the first visit uses the browser language, else English. Without a provider the hook returns English (so UI kit tests render).
 - `client/src/components/layout/LanguageSwitcher.tsx`: the EN/ET/RU menu in the header.
 - `client/src/i18n/i18n.test.tsx`: same keys in every language, no empty text, Russian plurals, the switcher.
 

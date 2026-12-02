@@ -1,5 +1,6 @@
 // The Team stage: members, the task library, day tasks, the schedule, and the score rules (pure).
 import { addDays, formatDate, parseDateLocal } from './dates';
+import { NAME_LANGS, type NameLang } from './names';
 import { SALUTE_TEXT_MAX } from './types';
 
 /** The colour sets a member's fireworks can use; `theme` = the app's theme colours. */
@@ -59,16 +60,21 @@ export const THEME_PREFERENCES = ['light', 'dark', 'system'] as const;
 export type ThemePreference = (typeof THEME_PREFERENCES)[number];
 
 /**
- * A member's own app colours (they pick them on My day; they follow them to any device). Unset =
- * the default (`violet`, `system`); never stored with a default or empty.
+ * A member's own app colours and language (they follow them to any device). Unset colours = the
+ * default (`violet`, `system`), never stored; unset `lang` = the device's language.
  */
 export interface MemberLook {
   palette?: Palette;
   theme?: ThemePreference;
+  lang?: NameLang;
 }
 
 /** The look with only real values, or undefined when it's all defaults. */
-export function normalizeLook(l: { palette?: unknown; theme?: unknown }): MemberLook | undefined {
+export function normalizeLook(l: {
+  palette?: unknown;
+  theme?: unknown;
+  lang?: unknown;
+}): MemberLook | undefined {
   const out: MemberLook = {};
   if (
     typeof l.palette === 'string' &&
@@ -78,6 +84,8 @@ export function normalizeLook(l: { palette?: unknown; theme?: unknown }): Member
     out.palette = l.palette as Palette;
   if (typeof l.theme === 'string' && (l.theme === 'light' || l.theme === 'dark'))
     out.theme = l.theme;
+  if (typeof l.lang === 'string' && (NAME_LANGS as readonly string[]).includes(l.lang))
+    out.lang = l.lang as NameLang;
   return Object.keys(out).length > 0 ? out : undefined;
 }
 

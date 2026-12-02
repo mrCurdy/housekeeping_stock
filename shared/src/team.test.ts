@@ -8,6 +8,7 @@ import {
   memberLoad,
   monthScore,
   dayScore,
+  normalizeLook,
   normalizeSalute,
   normalizeTeam,
   placeDayTask,
@@ -238,6 +239,26 @@ describe('normalizeSalute', () => {
       { id: 'a', name: 'A', salute: { text: 'Hi', colors: 'pink', off: true } },
       { id: 'b', name: 'B' },
     ]);
+  });
+});
+
+describe('normalizeLook', () => {
+  it('normalizeLook keeps a known lang and drops an unknown one', () => {
+    expect(normalizeLook({ lang: 'ru' })).toEqual({ lang: 'ru' });
+    expect(normalizeLook({ lang: 'en', palette: 'forest' })).toEqual({
+      lang: 'en',
+      palette: 'forest',
+    });
+    expect(normalizeLook({ lang: 'de' })).toBeUndefined();
+    expect(normalizeLook({ lang: 5, theme: 'dark' })).toEqual({ theme: 'dark' });
+  });
+
+  it('teamSchema keeps a member look lang and drops a bad one', () => {
+    const member = (look: object) =>
+      teamSchema.parse({ members: [{ id: 'm', name: 'M', look }], templates: [], days: {} })
+        .members[0]?.look;
+    expect(member({ lang: 'et', theme: 'dark' })).toEqual({ lang: 'et', theme: 'dark' });
+    expect(member({ lang: 'de', theme: 'dark' })).toEqual({ theme: 'dark' });
   });
 });
 

@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area                 | Size | Status | Depends on | Reported                      |
 | ------ | -------- | -------------------- | ---- | ------ | ---------- | ----------------------------- |
-| change | P2       | shared · server · ui | S    | open   | 034        | user 2026-12-02 (manual test) |
+| change | P2       | shared · server · ui | S    | fixed  | 034        | user 2026-12-02 (manual test) |
 
 **Kickoff:** `Fix issue 035 (docs/issues/035-member-language-in-profile.md) using the fix-issue skill.`
 
@@ -61,4 +61,11 @@ Eesti, reload → still Eesti.
 
 ## Resolution
 
-_(filled by the fixer)_
+- shared: `MemberLook.lang?: NameLang` (`NAME_LANGS`); `normalizeLook` keeps a known lang, drops others; `memberLookSchema` and the
+  lenient backup `teamSchema` look accept it. Server: nothing to change (`PUT /me/look` merges through `normalizeLook`; no migration).
+- client: `I18nContext` gets a member binding (`bindMember`, `useBindMemberLang`): a bound `lang` wins over the device's, `setLang` then
+  calls `save` instead of writing `localStorage 'lang'`; unbound (no member, or no saved lang) = the device's. `AuthContext` binds both
+  contexts with one shared `save` (PUT /me/look, toast + re-bind the old look on failure).
+- Tests: `shared/src/team.test.ts` (normalizeLook lang, teamSchema lang), `server/tests/team.me.test.ts` (lang stored, returned by
+  /auth/me, 'de' → 400), `client/src/context/I18nContext.test.tsx` (member lang wins + switching PUTs without localStorage, logout →
+  device lang, member without lang → device lang, failed save reverts, admin's choice survives a remount). All failed first.

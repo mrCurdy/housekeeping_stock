@@ -253,10 +253,11 @@ export const memberSaluteSchema = z.object({
 });
 export type MemberSaluteInput = z.infer<typeof memberSaluteSchema>;
 
-/** `PUT /me/look`: the member's own colours; a missing field keeps its value. */
+/** `PUT /me/look`: the member's own colours and language; a missing field keeps its value. */
 export const memberLookSchema = z.object({
   palette: z.enum(PALETTES).optional(),
   theme: z.enum(THEME_PREFERENCES).optional(),
+  lang: z.enum(NAME_LANGS).optional(),
 });
 export type MemberLookInput = z.infer<typeof memberLookSchema>;
 
@@ -354,6 +355,7 @@ const teamMember: z.ZodType<TeamMember> = z.object({
     .object({
       palette: z.enum(PALETTES).optional().catch(undefined),
       theme: z.enum(THEME_PREFERENCES).optional().catch(undefined),
+      lang: z.enum(NAME_LANGS).optional().catch(undefined),
     })
     .optional()
     .catch(undefined),
