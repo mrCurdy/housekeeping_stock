@@ -10,7 +10,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                                                         | Type    | Sev | Area   | Status | Depends on |
 | --- | ------------------------------------------------------------- | ------- | --- | ------ | ------ | ---------- |
-| 005 | Member API: my day and done/undo                              | feature | P1  | server | open   | 004        |
 | 006 | Team page shell + Profiles tab                                | feature | P1  | ui     | open   | 005        |
 | 007 | Task library column (task generator/editor)                   | feature | P1  | ui     | open   | 006        |
 | 008 | Planning board: day pool, member columns, drag and drop       | feature | P1  | ui     | open   | 007        |
@@ -38,4 +37,5 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 002 | Team storage: tables, Db methods, backups, /data for admins only | feature | fixed  | Nothing visible yet (old backups restore without touching the team) |
 | 003 | Member profiles and personal PIN login (server)                  | feature | fixed  | Nothing visible yet (API only)                                      |
 | 004 | Planning API: templates, day tasks, schedule                     | feature | fixed  | Nothing visible yet (API only)                                      |
-| 017 | Client tests fail at random under high machine load             | bug     | fixed  | None                                                                |
+| 017 | Client tests fail at random under high machine load              | bug     | fixed  | None                                                                |
+| 005 | Member API: my day and done/undo                                 | feature | fixed  | Nothing visible yet (API only)                                      |

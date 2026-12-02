@@ -63,6 +63,7 @@ weak spots) is in `docs/behaviour.md`.
   - `daily.ts`: records, departures, counts.
   - `setup.ts`: items, groups, locations, the Stock page's card order (`PUT /stock-cards/order`) and the app settings (`PATCH /settings`).
   - `rooms.ts`: room cards (unit statuses, cleanings, room notes) and their master lists (units, statuses, types), each route with its own guard.
+  - `me.ts`: a member's own day (`/me`, no `allow`: needs `req.memberId`, else 403): today's own tasks, progress, month score, done/undo.
   - `team.ts`: the Team stage (`/team`, `allow('team')`): members with their personal PINs, the task library, the day tasks (planning board) and the schedule.
   - `data.ts`: `GET /data` (`team` only with the `team` permission), `POST /restore`.
   - `system.ts`: health.
@@ -102,6 +103,7 @@ Conventions: a create answers 201 with the entity, a delete 204, an update the e
   - `/team/templates`: `POST` `{ title, description?, minutes, points, special? }` → 201; `PATCH /:id` (partial; `special: false` clears the star); `DELETE /:id` → 204 (day copies stay); `PUT /order` `{ ids }`.
   - `/team/days/:date/tasks`: `POST` `{ templateId, memberId?, index? }` → 201 the copy (404 unknown template, 400 unknown/archived member); `PATCH /:id` `{ memberId: string | null, index? }` → the task (assign, move, unassign, reorder; 400 unknown/archived member); `PUT /:id/done` `{ done }` → the task (`doneAt` set/cleared, any day); `DELETE /:id` → 204. A bad `:date` → 400.
   - `/team/schedule/:memberId/:date`: `PUT` `{ hours }` (quarter hours, 0–24; 0 = off, removed) → `{ memberId, date, hours }`; 404 unknown member.
+- **`me`** (member sessions only; the shared housekeeper, QR, reception and admin → 403): `GET /me/day` → `{ member: { id, name }, date (today), tasks (own, in order), progress, month, levels }`; `PUT /me/tasks/:id/done` `{ done }` → the same shape; 404 for another member's task or another day's.
 - **`checklist`:**
   - `/tasks`: `POST` (with `from`, optional `group`) and `PATCH /:id` (with `from`), `DELETE /:id/:date`, `PUT /order` `{ ids, move?: { id, group } }`.
   - `/task-groups` (`tasks` permission): `POST`, `PATCH /:id` `{ name }`, `PUT /order` `{ ids }`, `DELETE /:id` (its tasks move to the group above, or below for the first; the last group → 409).

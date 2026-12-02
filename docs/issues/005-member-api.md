@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area   | Size | Status | Depends on | Reported        |
 | ------- | -------- | ------ | ---- | ------ | ---------- | --------------- |
-| feature | P1       | server | S    | open   | 004        | user 2026-12-02 |
+| feature | P1       | server | S    | fixed  | 004        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 005 (docs/issues/005-member-api.md) using the fix-issue skill.`
 
@@ -51,4 +51,4 @@ Nothing visible yet (API only).
 
 ## Resolution
 
-_(filled by the fixer)_
+Added `server/src/routes/me.ts` (`GET /me/day`, `PUT /me/tasks/:id/done`), mounted at `/me` after `requireAuth`; a router guard answers 403 without `req.memberId`. Tests: `server/tests/team.me.test.ts` (6, seen failing first). Decision: `settings.teamLevels` does not exist yet (issue 011), so `levels` is `DEFAULT_TEAM_LEVELS` for now, with a comment marking the spot.
