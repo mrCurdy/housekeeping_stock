@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area   | Size | Status | Depends on | Reported        |
 | ------- | -------- | ------ | ---- | ------ | ---------- | --------------- |
-| feature | P1       | server | M    | open   | 003        | user 2026-12-02 |
+| feature | P1       | server | M    | fixed  | 003        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 004 (docs/issues/004-planning-api.md) using the fix-issue skill.`
 
@@ -55,4 +55,6 @@ Nothing visible yet (API only).
 
 ## Resolution
 
-_(filled by the fixer)_
+Fixed. `server/src/routes/team.ts` gained the library (`POST/PATCH/DELETE /templates`, `PUT /templates/order`), the day tasks (`POST /days/:date/tasks`, `PATCH /days/:date/tasks/:id`, `PUT …/:id/done`, `DELETE …/:id`) and `PUT /schedule/:memberId/:date`, all with `validateBody` + the 001 schemas, `dateParam` for dates and `found()`/`HttpError` for errors. Tasks may go only to an active member: an unknown or archived `memberId` → 400 on both `POST` and `PATCH` (the plan said it for POST; PATCH follows the same rule).
+
+Tests: `server/tests/team.planning.test.ts` (8 tests, all failed with 404 before the routes existed); 9 new admin-only entries in `tests/auth.test.ts`. Docs: `docs/structure.md` API routes, routes and tests file map.

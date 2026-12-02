@@ -10,7 +10,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                                                         | Type    | Sev | Area   | Status | Depends on |
 | --- | ------------------------------------------------------------- | ------- | --- | ------ | ------ | ---------- |
-| 004 | Planning API: templates, day tasks, schedule                  | feature | P1  | server | open   | 003        |
 | 005 | Member API: my day and done/undo                              | feature | P1  | server | open   | 004        |
 | 006 | Team page shell + Profiles tab                                | feature | P1  | ui     | open   | 005        |
 | 007 | Task library column (task generator/editor)                   | feature | P1  | ui     | open   | 006        |
@@ -21,6 +20,15 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 012 | Per-player fireworks (admin sets them)                        | feature | P2  | ui     | open   | 011        |
 | 013 | Demo seed for the Team stage                                  | change  | P2  | server | open   | 012, 014   |
 | 014 | Players choose their own app theme colour                     | feature | P2  | ui     | open   | 010        |
+| 016 | PINs of members that no longer exist stay "taken"             | bug     | P2  | auth   | open   | 003        |
+
+## Next stage
+
+Logged for the stage after "Team"; not dispatched with the current batch.
+
+| ID  | Title                                   | Type    | Sev | Area        | Status | Depends on    |
+| --- | --------------------------------------- | ------- | --- | ----------- | ------ | ------------- |
+| 015 | Live progress on the admin's Team board | feature | P2  | server · ui | open   | 008, 010, 011 |
 
 ## Closed
 
@@ -29,3 +37,4 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 001 | Team rules and types (shared)                                    | feature | fixed  | Nothing visible yet                                                 |
 | 002 | Team storage: tables, Db methods, backups, /data for admins only | feature | fixed  | Nothing visible yet (old backups restore without touching the team) |
 | 003 | Member profiles and personal PIN login (server)                  | feature | fixed  | Nothing visible yet (API only)                                      |
+| 004 | Planning API: templates, day tasks, schedule                     | feature | fixed  | Nothing visible yet (API only)                                      |

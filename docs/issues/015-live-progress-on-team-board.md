@@ -1,8 +1,8 @@
 # 015 — Live progress on the admin's Team board (next stage)
 
-| Type | Severity | Area | Size | Status | Depends on | Reported |
-| --- | --- | --- | --- | --- | --- | --- |
-| feature | P2 | server · ui | M | open (next stage) | 008, 010, 011 | user 2026-12-02 |
+| Type    | Severity | Area        | Size | Status            | Depends on    | Reported        |
+| ------- | -------- | ----------- | ---- | ----------------- | ------------- | --------------- |
+| feature | P2       | server · ui | M    | open (next stage) | 008, 010, 011 | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 015 (docs/issues/015-live-progress-on-team-board.md) using the fix-issue skill.`
 
@@ -36,8 +36,10 @@ not on the next 15 s poll.
 
 ## Plan
 
-1. Ask the user SSE vs fast poll (above). 2. Emitter in `server/src/lib/`, called after team writes; route with guard.
-3. Client hook `useTeamEvents` on `pages/Team.tsx`. 4. Docs: deploy note for proxy buffering.
+1. Ask the user SSE vs fast poll (above).
+2. Emitter in `server/src/lib/`, called after team writes; route with guard.
+3. Client hook `useTeamEvents` on `pages/Team.tsx`.
+4. Docs: deploy note for proxy buffering.
 
 ## Tests first
 
