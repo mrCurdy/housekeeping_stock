@@ -9,8 +9,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| ID  | Title                              | Type | Sev | Area | Status | Depends on |
+| --- | ---------------------------------- | ---- | --- | ---- | ------ | ---------- |
+| 061 | Client "today" frozen at page load | bug  | P1  | ui   | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -22,6 +23,7 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 
 ## Closed
 
-| ID  | Title                                       | Type   | Status | Manual check                                                               |
-| --- | ------------------------------------------- | ------ | ------ | -------------------------------------------------------------------------- |
-| 059 | Task dialog: remove the ↑/↓ reorder buttons | change | fixed  | Plan → ✎ on a library task: footer only Cancel / Save; drag still reorders |
+| ID  | Title                                                        | Type   | Status | Manual check                                                                                   |
+| --- | ------------------------------------------------------------ | ------ | ------ | ---------------------------------------------------------------------------------------------- |
+| 059 | Task dialog: remove the ↑/↓ reorder buttons                  | change | fixed  | Plan → ✎ on a library task: footer only Cancel / Save; drag still reorders                     |
+| 060 | Server "today" is UTC: My day shows yesterday after midnight | bug    | fixed  | After deploy: /api/health shows timeZone Europe/Tallinn; 00:00–02:00 My day shows the new date |
