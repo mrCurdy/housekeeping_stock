@@ -36,15 +36,35 @@ One session = one issue. The issue file is the brief. CLAUDE.md is already loade
    **Full check once:** `npm run lint && npm run typecheck && npm test 2>&1 | tail -40`. Paste
    failures. A failure outside your diff (fails on the previous commit too): note it, log an issue,
    carry on. If it fails in your diff: fix, rerun only the failing files, then the full check one
-   last time. Run checks in the foreground; no `&`, no watch mode, no polling loops.
+   last time. Edits after the full check (lint fixes, docs) need only lint + the touched files' tests.
+   **Waiting for a check** (see "Running checks" below).
 9. **Record:**
    - Resolution in the issue file: 3–6 short lines (what changed, tests, decisions that differ);
    - row: status `fixed`, moved from Open to the end of Closed with the Manual check in short;
    - `docs/structure.md` / `docs/behaviour.md` / the skill named in "Docs to update", per CLAUDE.md:
      edit only the affected sentence or add one short line (`grep -n` to find it); never rewrite or
      re-read a whole section.
-10. **Commit once** on the current branch, including the tracker and any uncommitted tracker
-    changes from the dispatcher: `Issue #NNN: <title>`, with the attribution trailer. If git has no
+10. **Commit once** on the current branch. Stage only your diff, `docs/ISSUES.md` and your issue
+    file by path (`git add <paths>`, never `git add -A`/`.`: the dispatcher may have queued other
+    untracked issue files). Include the dispatcher's uncommitted `ISSUES.md` rows: `Issue #NNN: <title>`, with the attribution trailer. If git has no
     identity, use `git -c user.name=… -c user.email=…` from `git log -1 --format='%an %ae'`; never
     change git config. Never push.
 11. **Stop.** Report what was fixed, the tests added, and what to check by hand.
+
+## Running checks
+
+The full check takes about 3 minutes, longer than the Bash tool's default 2-minute timeout.
+
+- Run it in the **foreground** with the Bash `timeout` parameter set to `600000`. No `&`, no
+  `run_in_background`, no watch mode.
+- **Never poll** with `pgrep`, `sleep` loops or the Monitor tool. `pgrep -f vitest` matches the
+  loop's own command line, so it never ends.
+- If the harness moves a command to the background anyway, wait for its completion notification
+  and then read its output file once.
+
+## Keeping it cheap
+
+- Read each file once. Don't re-read after an edit, and don't `cat` a file you already have.
+- Use `grep -n` to locate, `sed -n 'A,Bp'` to read. Add `| tail -30` to commands.
+- Read one existing test file's setup (first ~40 lines), not whole test suites.
+- No exploratory runs of the full suite. Only your test files until the single full check.

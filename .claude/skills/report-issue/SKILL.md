@@ -52,8 +52,10 @@ Agent(subagent_type: "issue-fixer", description: "Fix issue NNN",
 
 - Add one line from an earlier fixer's NOTES only if it matters for this issue.
 - **Model:** the `issue-fixer` runs on Sonnet by default (agent frontmatter). Pass `model: "opus"`
-  only for size M/L issues that add a migration, cross three layers (shared → server → client) or
-  need tricky UI logic (drag and drop, animations, optimistic state).
+  only when an issue both adds a migration and crosses three layers, or needs tricky UI logic (drag and
+  drop, animations, optimistic state). Size S and plain M issues stay on Sonnet.
+- A user correction to the issue a fixer is working on goes to that fixer with SendMessage, plus
+  a `Decision:` line in the issue file. That's the one case where a running fixer is messaged.
 - Keep the prompt to the issue path plus at most 3 lines of notes (previous fixer's facts that matter,
   "don't touch the manual-test session", "include the tracker files"). No re-explaining the issue.
 - A new Agent call is a clean context. Never reuse a fixer with SendMessage for the next issue,

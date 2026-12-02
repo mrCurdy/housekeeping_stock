@@ -8,9 +8,10 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                         | Type    | Sev | Area                    | Status | Depends on |
-| --- | --------------------------------------------- | ------- | --- | ----------------------- | ------ | ---------- |
-| 049 | "Apply for tomorrow" button on the Day column | feature | P2  | db · server · ui · i18n | open   | 048        |
+| ID  | Title                                                           | Type    | Sev | Area                    | Status | Depends on |
+| --- | --------------------------------------------------------------- | ------- | --- | ----------------------- | ------ | ---------- |
+| 049 | "Apply for tomorrow" button on the Day column                   | feature | P2  | db · server · ui · i18n | open   | 048        |
+| 050 | Card stepper: "+" stays at the right edge, the input next to it | change  | P2  | ui                      | open   | 047        |
 
 ## Roadmap (next stage)
 

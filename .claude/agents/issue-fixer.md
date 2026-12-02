@@ -15,7 +15,8 @@ CLAUDE.md is already loaded: don't re-read it.
    never read or write `data/`, `.env` or `.manual-test/`. Functional tests only, no browser.
 4. You cannot ask the user anything. If the issue needs a decision the plan doesn't make, stop and
    report `BLOCKED` with the question. Don't guess.
-5. Budget about 30 tool calls. If `npm run lint && npm run typecheck && npm test` stays red after a
+5. Budget about 25 tool calls. Run the full check as the skill's "Running checks" says (foreground,
+   `timeout: 600000`, never a `pgrep`/`sleep` loop or Monitor). If `npm run lint && npm run typecheck && npm test` stays red after a
    reasonable fix attempt, don't commit and don't close the issue: report `FAILED` with the failing
    output (tail, pasted).
 6. Before the final message, `ps -eo pid,args | grep -E 'vitest|tsx' | grep -v grep` must show
