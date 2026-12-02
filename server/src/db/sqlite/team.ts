@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { TaskTemplate, TeamDayTask, TeamMember } from '@app/shared';
+import { emptyTeam, type TaskTemplate, type TeamDayTask, type TeamMember } from '@app/shared';
 import type { TeamRepo } from '../types';
 import {
   type Ctx,
@@ -205,6 +205,35 @@ export function createTeam(ctx: Ctx): TeamRepo {
           );
         else run('DELETE FROM team_schedule WHERE member_id = ? AND date = ?', memberId, date);
       });
+    },
+
+    async memberDayTasks(date, memberId) {
+      return all<TeamDayTaskRow>(
+        `SELECT * FROM team_day_tasks WHERE date = ? AND member_id = ? ${DAY_TASK_ORDER}`,
+        date,
+        memberId,
+      ).map(toDayTask);
+    },
+
+    async memberMonth(memberId, month) {
+      const [from, to] = [`${month}-01`, `${month}-31`];
+      const team = emptyTeam();
+      for (const r of all<TeamDayTaskRow>(
+        `SELECT * FROM team_day_tasks WHERE member_id = ? AND date BETWEEN ? AND ?
+         AND done_at IS NOT NULL ${DAY_TASK_ORDER}`,
+        memberId,
+        from,
+        to,
+      ))
+        (team.days[r.date] ??= []).push(toDayTask(r));
+      for (const r of all<{ date: string; hours: number }>(
+        'SELECT date, hours FROM team_schedule WHERE member_id = ? AND date BETWEEN ? AND ?',
+        memberId,
+        from,
+        to,
+      ))
+        (team.schedule[memberId] ??= {})[r.date] = r.hours;
+      return team;
     },
   };
 }

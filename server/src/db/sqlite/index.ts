@@ -233,8 +233,8 @@ export function createSqliteDb(
       if (sql?.open) sql.close();
     },
 
-    async snapshot() {
-      return snapshot();
+    async snapshot(opts) {
+      return snapshot(opts);
     },
 
     async replace(next) {

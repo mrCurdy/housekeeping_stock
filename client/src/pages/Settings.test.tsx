@@ -281,7 +281,7 @@ describe('Settings: data and backups', () => {
   function dataApi(data = stockFixture()) {
     return mockApi((method, path) => {
       if (path === '/auth/me') return { status: 200, body: { role: 'admin' } };
-      if (path === '/data') return { status: 200, body: data };
+      if (path === '/data' || path === '/data?full=1') return { status: 200, body: data };
       if (path === '/auth/qr') return { status: 200, body: { active: false } };
       if (path === '/restore' && method === 'POST') return { status: 200, body: stockFixture() };
     });
@@ -313,6 +313,41 @@ describe('Settings: data and backups', () => {
     const [blob, name] = download.mock.calls[0] as [Blob, string];
     expect(name).toMatch(/^stock_backup_\d{4}-\d{2}-\d{2}\.json$/);
     expect(JSON.parse(await blob.text()).items).toHaveLength(2);
+  });
+
+  it('Backup downloads /data?full=1', async () => {
+    const full = { ...stockFixture(), notes: { '2025-01-01': 'old' } };
+    const fetch = mockApi((_method, path) => {
+      if (path === '/auth/me') return { status: 200, body: { role: 'admin' } };
+      if (path === '/data') return { status: 200, body: stockFixture() };
+      if (path === '/data?full=1') return { status: 200, body: full };
+      if (path === '/auth/qr') return { status: 200, body: { active: false } };
+    });
+    settings();
+    await screen.findByRole('heading', { name: 'Data and backups' });
+    await waitFor(async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Backup' }));
+      expect(download).toHaveBeenCalled();
+    });
+    expect(fetch.mock.calls.some(([url]) => url === '/api/data?full=1')).toBe(true);
+    const [blob] = download.mock.calls[0] as [Blob, string];
+    expect(JSON.parse(await blob.text()).notes).toEqual({ '2025-01-01': 'old' });
+  });
+
+  it('Backup shows an error toast when the full download fails', async () => {
+    mockApi((_method, path) => {
+      if (path === '/auth/me') return { status: 200, body: { role: 'admin' } };
+      if (path === '/data') return { status: 200, body: stockFixture() };
+      if (path === '/data?full=1')
+        return { status: 500, body: { error: { code: 'X', message: 'boom' } } };
+      if (path === '/auth/qr') return { status: 200, body: { active: false } };
+    });
+    settings();
+    await screen.findByRole('heading', { name: 'Data and backups' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Backup' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Backup' }));
+    expect(await screen.findByText('Could not load the data')).toBeInTheDocument();
+    expect(download).not.toHaveBeenCalled();
   });
 
   it('Restore with a backup file asks, then sends it', async () => {

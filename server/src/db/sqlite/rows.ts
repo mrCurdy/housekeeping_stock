@@ -29,7 +29,7 @@ import {
   type TeamDayTask,
   type TeamMember,
 } from '@app/shared';
-import type { NamedRepo } from '../types';
+import type { NamedRepo, SnapshotOptions } from '../types';
 
 /* Row shapes as stored (snake_case, missing values as NULL) */
 export interface NamedRow {
@@ -395,15 +395,21 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
     return { ...row, multipliers };
   };
 
-  const readTeam = (): TeamData => {
+  /** The team; with `teamFrom`, only day tasks on or after that date (members, library, schedule in full). */
+  const readTeam = (teamFrom?: string): TeamData => {
     const team: TeamData = {
       members: all<TeamMemberRow>('SELECT * FROM team_members ORDER BY pos').map(toTeamMember),
       templates: all<TeamTemplateRow>('SELECT * FROM team_templates ORDER BY pos').map(toTemplate),
       days: {},
       schedule: {},
     };
-    for (const r of all<TeamDayTaskRow>(`SELECT * FROM team_day_tasks ${DAY_TASK_ORDER}`))
-      (team.days[r.date] ??= []).push(toDayTask(r));
+    const days = teamFrom
+      ? all<TeamDayTaskRow>(
+          `SELECT * FROM team_day_tasks WHERE date >= ? ${DAY_TASK_ORDER}`,
+          teamFrom,
+        )
+      : all<TeamDayTaskRow>(`SELECT * FROM team_day_tasks ${DAY_TASK_ORDER}`);
+    for (const r of days) (team.days[r.date] ??= []).push(toDayTask(r));
     for (const r of all<{ member_id: string; date: string; hours: number }>(
       'SELECT * FROM team_schedule ORDER BY member_id, date',
     ))
@@ -458,7 +464,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
       for (const [date, h] of Object.entries(byDate)) hours.run(memberId, date, h);
   };
 
-  const snapshot = (): StockData => {
+  const snapshot = ({ teamFrom }: SnapshotOptions = {}): StockData => {
     const data = emptyStockData();
     const items = new Map<string, Item>();
     for (const r of readNamed('items')) {
@@ -517,7 +523,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
     for (const r of all<RoomNoteRow>(`SELECT * FROM room_notes ${ROOM_NOTE_ORDER}`)) {
       (data.roomNotes[r.room_id] ??= []).push({ id: r.id, date: r.date, by: r.by, text: r.text });
     }
-    data.team = readTeam();
+    data.team = readTeam(teamFrom);
     return data;
   };
 

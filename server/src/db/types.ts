@@ -27,6 +27,7 @@ import type {
   SettingsPatchInput,
   StockData,
   TaskTemplate,
+  TeamData,
   TeamDayTask,
   TeamMember,
   Task,
@@ -223,6 +224,13 @@ export interface TeamRepo {
   removeDayTask(date: string, id: string): Promise<boolean>;
   /** 0 (or less) deletes the day (= off). */
   setHours(memberId: string, date: string, hours: number): Promise<void>;
+  /** A member's tasks on `date`, in day order. */
+  memberDayTasks(date: string, memberId: string): Promise<TeamDayTask[]>;
+  /**
+   * A member's month `YYYY-MM` as a small `TeamData` (no members or library): only their done
+   * tasks and their schedule of that month, enough for `monthScore`.
+   */
+  memberMonth(memberId: string, month: string): Promise<TeamData>;
 }
 
 /** Login storage. Not part of StockData: backups and restores never touch it. */
@@ -265,10 +273,15 @@ export interface AuthRepo {
 
 export type DbDriver = 'sqlite';
 
+export interface SnapshotOptions {
+  /** Only team day tasks on or after this date (the polled `/data`); the rest is complete. */
+  teamFrom?: string;
+}
+
 export interface Db {
   driver: DbDriver;
-  /** The whole dataset (the client computes stock from it). */
-  snapshot(): Promise<StockData>;
+  /** The whole dataset (the client computes stock from it); `teamFrom` windows the team's days. */
+  snapshot(opts?: SnapshotOptions): Promise<StockData>;
   /** Replaces everything (backup restore). */
   replace(data: StockData): Promise<void>;
   items: ItemRepo;

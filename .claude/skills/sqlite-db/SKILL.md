@@ -66,7 +66,8 @@ with a default, then update the row interface, `snapshot()` and `fill()`.
 - Row interfaces (`RecordRow`, `TaskRow`…, in `rows.ts`) are snake_case as stored; map them to the shared types
   in the driver (`toTask`, `taskParams`). Missing optional fields are `NULL` in SQL and absent
   (never `null`) in `StockData`: use `cleanRecord` for records, `...(x && { x })` for tasks.
-- `snapshot()` builds the whole `StockData` (ordered by `pos`; maps in insertion order).
+- `snapshot(opts?)` builds the whole `StockData` (ordered by `pos`; maps in insertion order). `{ teamFrom }` reads only `team_day_tasks` rows with `date >= teamFrom` (the polled `/data`); without it everything (backups, `?full=1`).
+- Targeted team reads for one member: `team.memberDayTasks(date, memberId)`, `team.memberMonth(memberId, 'YYYY-MM')` (done tasks + schedule only).
 - `fill(data)` deletes all dataset tables and inserts `data`. `replace()` runs it through
   `normalizeStockData`; the first-start import of `data/db.json` runs it through `backupSchema`.
 

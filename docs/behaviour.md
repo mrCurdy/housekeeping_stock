@@ -126,7 +126,7 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // notes left wit
   - The housekeeper QR code: Make (shown once, with Print and Download PNG), Make a new one (confirmed; revokes the old one) and Revoke. It encodes `${origin}/?key=<token>` (older printed codes with `/counter?key=` still work). Scanning it logs the phone in as the housekeeper without a PIN: it gets the housekeeper's pages and permissions (Settings → Roles), lands on the housekeeper's home page and can pick any day. Revoking or remaking it logs out those phones; changing the housekeeper PIN does not.
   - **Data and backups** (`DataCard`; Settings is admin-only, so housekeeper and reception have no Excel or Backup):
     - **Excel:** from the oldest selectable day: a "Stock" sheet with one row per day and Consumption/Income/Stock per item, plus a "Departures" sheet when groups exist (both only with items and days with data), and a "Cleanings" sheet when room cards exist: one row per room, level by level (`sortByLevel`), with number, type, last general cleaning, days ago, who and the earlier kept dates (newest first); never cleaned → "never", days and who empty. It says "No data" only with neither items nor room cards.
-    - **Backup:** a JSON download of everything, room cards, unit statuses, cleanings and room notes included. Refused ("No data to back up yet") only when `hasData` is false.
+    - **Backup:** a JSON download (`GET /data?full=1`, so all team history; a failure → toast) of everything, room cards, unit statuses, cleanings and room notes included. Refused ("No data to back up yet") only when `hasData` is false.
     - **Restore** (`restore` permission): validates with `backupSchema`, asks for confirmation (the file's items, departure groups, count locations and room cards with how many have cleanings, counts of 0 left out), then replaces everything: counts, room statuses and cleanings included.
   - The fireworks text (up to 12 characters, blank = "Tubli!"), with a Preview button. Saved for everyone (`PATCH /settings`, `setup` permission).
   - Room cards (`RoomSetupCard`, `setup` permission): "Add room" (a dialog: number, type, note; Cancel sends nothing), the "Rooms" list (level order; ✎ edits number/type/note in the same dialog, `PATCH` with only the changed fields, a number taken by another room refused before sending; 🗑 deletes the card with its unit statuses and cleanings after a confirm, counts stay), and the master layout every room shares. Units in groups ("Bathroom", "Electronics"…: add, rename in place, drag the grip or ↑/↓ to reorder groups; a group with units can't be deleted, a message says to move them first; units: rename in place, drag the grip (mouse or touch) or ↑/↓ to reorder and to move into another group, "Add unit" in each group, remove confirmed: drops their statuses on every card), statuses (name + a colour from the 10, green/yellow/red first; remove confirmed: its units go back to the first; the last one can't be removed), room types (remove confirmed: cleared on its cards), and the cleaning thresholds (green up to N days, yellow up to M, red above; 0 ≤ green < yellow, checked before saving).
@@ -166,11 +166,17 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
   `team_schedule` (hours 0 = the row is deleted). A member with any day task can't be removed
   (`'notEmpty'`); removing a member drops their schedule. Day tasks and schedule older than 400
   days are deleted with every change (`pruneTeamRows`, the same rule as `pruneTeam`).
-- **Backups:** `StockData.team` is in the daily snapshot and in Backup. A restored file **without
+- **Backups:** `StockData.team` is in the daily snapshot and in Backup (which downloads
+  `GET /data?full=1`, never the polled `rawData`). A restored file **without
   `team`** (older backups) leaves the stored team as it is; with it, the team is replaced. `npm run
 seed -- --force` replaces it with an empty team.
 - **`GET /data`** sends `team` only to a session with the `team` permission (the admin); for other
-  roles the key is absent.
+  roles the key is absent. The polled answer is **windowed**: `team.days` only from
+  `today − HISTORY_DAYS − 2` on (future days all; the date picker can't go older), `members`,
+  `templates` and `schedule` in full (`snapshot({ teamFrom })`, SQL `date >= ?`). `?full=1` has
+  every day. Optimistic edits only touch days inside the window.
+- **`/me/day`** and done/undo never read the whole dataset: `db.team.member`, `memberDayTasks`
+  (today) and `memberMonth` (done tasks + schedule of the month) feed `monthScore`.
 
 ## Known weak spots
 

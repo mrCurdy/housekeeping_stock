@@ -1,5 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { formatDate, todayLocal, type TeamDayTask, type TeamMember } from '@app/shared';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  addDays,
+  formatDate,
+  TEAM_HISTORY_DAYS,
+  todayLocal,
+  type TeamDayTask,
+  type TeamMember,
+} from '@app/shared';
 import { HOUSEKEEPER_PIN, RECEPTION_PIN, setup, type TestEnv } from './helpers';
 
 interface MeDay {
@@ -110,6 +117,30 @@ describe('Member API: my day', () => {
     const t = await plan(yesterday, mari.id, 'Mop', 30);
     const agent = await env.login('4321');
     await agent.put(`/api/me/tasks/${t.id}/done`).send({ done: true }).expect(404);
+  });
+
+  it("a member's day ignores 400-day-old tasks and never reads the whole dataset", async () => {
+    const mari = await addMember('Mari', '4321');
+    const old = formatDate(addDays(todayLocal(), -TEAM_HISTORY_DAYS));
+    const tpl = await env.db.team.addTemplate({
+      title: 'Old',
+      description: '',
+      minutes: 50,
+      points: 50,
+    });
+    const oldTask = (await env.db.team.addDayTask(old, tpl.id, mari.id))!;
+    await env.db.team.setDone(old, oldTask.id, true);
+    await env.db.team.setHours(mari.id, old, 8);
+    const t = await plan(today, mari.id, 'Mop', 30);
+    const agent = await env.login('4321');
+    const snapshot = vi.spyOn(env.db, 'snapshot');
+    const day = await me(agent);
+    expect(day.tasks.map((x) => x.title)).toEqual(['Mop']);
+    expect(day.month).toMatchObject({ points: 0, possible: 0 });
+    const done = (await agent.put(`/api/me/tasks/${t.id}/done`).send({ done: true }).expect(200))
+      .body as MeDay;
+    expect(done.month.points).toBe(30);
+    expect(snapshot).not.toHaveBeenCalled();
   });
 
   it('shared housekeeper PIN, reception and admin → 403', async () => {

@@ -67,7 +67,7 @@ weak spots) is in `docs/behaviour.md`.
   - `rooms.ts`: room cards (unit statuses, cleanings, room notes) and their master lists (units, statuses, types), each route with its own guard.
   - `me.ts`: a member's own day (`/me`, no `allow`: needs `req.memberId`, else 403): today's own tasks, progress, month score, done/undo.
   - `team.ts`: the Team stage (`/team`, `allow('team')`): members with their personal PINs, the task library, the day tasks (planning board) and the schedule.
-  - `data.ts`: `GET /data` (`team` only with the `team` permission), `POST /restore`.
+  - `data.ts`: `GET /data` (`team` only with the `team` permission; team days windowed to the last HISTORY_DAYS + 2, `?full=1` = everything, for Backup), `POST /restore`.
   - `system.ts`: health.
 - `seed/` (`npm run seed`, not part of the build):
   - `data.ts`: `seedData(today)`, deterministic demo data: 7 linen/amenity items, 3 departure groups (Single/Double/Family) with items per departure, 2 count locations, 14 days of departures, laundry income every 2 days and a starting count; 3 checklist groups of a day shift's admin tasks (Before 11, Service, End of shift) with ticks and a note; 29 room cards (001–002, 101–109, 201–209, 301–309) with types, 12 units in 3 groups (Bathroom, Electronics, Furniture; et/ru names on all but "Door lock" and "Safe", to show the untranslated colour), the default statuses + "Part ordered", a few issues, notes and cleanings (some overdue, two never), and cleaning notes on 101, 204 and 305.
@@ -121,7 +121,7 @@ Conventions: a create answers 201 with the entity, a delete 204, an update the e
   - `PATCH /records/:itemId/:date`.
   - `PUT /departures/:groupId/:date`.
   - `PUT /counts/:date/:locationId/:itemId` returns the whole day's counts.
-- **`data`:** `GET /data`, `POST /restore`. **`system`:** `GET /health` → `{ status, db, uptimeSec, builtAt, commit }` (use it to spot a stale build).
+- **`data`:** `GET /data` (`?full=1`: all team days), `POST /restore`. **`system`:** `GET /health` → `{ status, db, uptimeSec, builtAt, commit }` (use it to spot a stale build).
 
 #### Server details
 

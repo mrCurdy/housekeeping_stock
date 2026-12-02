@@ -1,12 +1,10 @@
 import { Router } from 'express';
 import {
   DEFAULT_TEAM_LEVELS,
-  emptyTeam,
   type DoneInput,
   dayProgress,
   doneSchema,
   formatDate,
-  memberDay,
   monthScore,
   todayLocal,
 } from '@app/shared';
@@ -29,10 +27,10 @@ export function meRouter({ db }: AppContext) {
   });
 
   const dayFor = async (memberId: string) => {
-    const team = (await db.snapshot()).team ?? emptyTeam();
-    const member = found(team.members.find((m) => m.id === memberId) ?? null, 'Member');
+    const member = found(await db.team.member(memberId), 'Member');
     const date = formatDate(todayLocal());
-    const tasks = memberDay(team, date, memberId);
+    const tasks = await db.team.memberDayTasks(date, memberId);
+    const month = await db.team.memberMonth(memberId, date.slice(0, 7));
     // Level thresholds come from settings.teamLevels once that setting exists (issue 011).
     const levels = { ...DEFAULT_TEAM_LEVELS };
     return {
@@ -40,7 +38,7 @@ export function meRouter({ db }: AppContext) {
       date,
       tasks,
       progress: dayProgress(tasks),
-      month: monthScore(team, memberId, date, levels),
+      month: monthScore(month, memberId, date, levels),
       levels,
     };
   };
