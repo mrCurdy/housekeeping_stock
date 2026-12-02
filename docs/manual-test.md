@@ -6,6 +6,17 @@ with a screenshot plus one sentence; it becomes an issue in `docs/ISSUES.md`.
 
 Note each pass in **Passed** (date). Rows passed in an older round are removed.
 
+## Round 2026-12-02 (d) — desktop menu button
+
+Reload the page first.
+
+| ID  | Issue | Do                                                                           | Expect                                                                                                                 | Passed |
+| --- | ----- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------ |
+| M1  | #045  | Desktop as admin (1234): click the menu button (☰) top-left.                | Sidebar disappears, pages widen to the full width, the app name shows in the header.                                   |        |
+| M2  | #045  | Click ☰ again, then pick Team, then Settings.                               | Sidebar is back as before (part of the layout, not over the page) and stays open while you switch pages.               |        |
+| M3  | #045  | Hide the sidebar, reload the page; log out and in as reception (0000).       | Still hidden after reload; reception also has the button and sees only its pages. Light and dark mode both look right. |        |
+| M4  | #045  | Phone width (~390 px): tap ☰, pick a page; open again and tap the dim area. | Slide-in menu over the page as before; it closes after picking a page or tapping outside.                              |        |
+
 ## Round 2026-12-02 (c) — quantities, groups, level-up badge
 
 Reload the page first.
