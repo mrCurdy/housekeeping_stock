@@ -6,8 +6,10 @@ import {
   todayLocal,
   type DayTaskCreateInput,
   dayTaskCreateSchema,
+  type DayTaskMinutesInput,
   type DayTaskMoveInput,
   type DayTaskPatchInput,
+  dayTaskMinutesSchema,
   dayTaskPatchSchema,
   type DoneInput,
   doneSchema,
@@ -142,6 +144,14 @@ export function teamRouter({ db }: AppContext) {
     const next = formatDate(addDays(parseDateLocal(date), 1));
     if (next < formatDate(todayLocal())) throw HttpError.badRequest('That day is in the past');
     res.json({ tasks: await db.team.copyDayToNext(date, next) });
+  });
+
+  /** One card's time: every copy in `ids` gets `minutes`, points scale with it. */
+  r.patch('/days/:date/tasks/minutes', validateBody(dayTaskMinutesSchema), async (req, res) => {
+    const { ids, minutes } = req.body as DayTaskMinutesInput;
+    const tasks = await db.team.setDayTaskMinutes(dateParam(req), ids, minutes);
+    if (!tasks) throw HttpError.notFound('Task not found');
+    res.json(tasks);
   });
 
   /**

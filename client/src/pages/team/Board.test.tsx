@@ -837,3 +837,34 @@ describe('Day column (no automatic daily plan, #048)', () => {
     );
   });
 });
+
+describe("Editing a card's time", () => {
+  const copies = Array.from({ length: 5 }, (_, i) => ({
+    ...task(`e${i + 1}`, 'Reception cleaning', 30, 'm2'),
+    templateId: 't1',
+  }));
+  const EDIT: TeamData = { ...TEAM, days: { [today]: copies } };
+
+  it("editing Maria's ×5 card to 35 min updates the card and her load", async () => {
+    const fetch = await open(EDIT);
+    const user = userEvent.setup();
+    await user.click(tab('Maria'));
+    const card = within(column('Maria'))
+      .getByRole('heading', { name: 'Reception cleaning' })
+      .closest('li')!;
+    await user.click(within(card).getByRole('button', { name: '30 min' }));
+    const input = within(card).getByRole('spinbutton', { name: 'Time per task, minutes' });
+    await user.clear(input);
+    await user.type(input, '35{Enter}');
+    expect(within(card).getByText('35 min')).toBeInTheDocument();
+    expect(within(card).getByText('35 pts')).toBeInTheDocument();
+    expect(tab('Maria')).toHaveTextContent('2 h 55 min');
+    await waitFor(() =>
+      expect(sent(fetch, 'PATCH', `/team/days/${today}/tasks/minutes`)).toBeTruthy(),
+    );
+    expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/minutes`))).toEqual({
+      ids: ['e1', 'e2', 'e3', 'e4', 'e5'],
+      minutes: 35,
+    });
+  });
+});

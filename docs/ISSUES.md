@@ -8,9 +8,8 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                             | Type    | Sev | Area                             | Status | Depends on |
-| --- | ------------------------------------------------- | ------- | --- | -------------------------------- | ------ | ---------- |
-| 052 | Change a card's time on the board (points follow) | feature | P2  | shared · db · server · ui · i18n | open   | –          |
+| ID  | Title | Type | Sev | Area | Status | Depends on |
+| --- | ----- | ---- | --- | ---- | ------ | ---------- |
 
 ## Roadmap (next stage)
 
@@ -74,3 +73,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 049 | "Apply for tomorrow" button on the Day column                                          | feature | fixed  | Plan today: Day ×3 check-in (2 assigned), cleaning with a room → Apply for tomorrow → tomorrow has all unassigned, cleaning without room; apply again with a done task there → confirm, done stays                                         |
 | 050 | Card stepper: "+" stays at the right edge, the input next to it                        | change  | fixed  | Desktop Plan, Day column and a member tab, narrow and phone: "+" at the bottom-right corner under ⋮; "− [n] +" ends there, wrapping to its own right-aligned row when tight                                                                |
 | 051 | Dragging a group card moves all its copies                                             | change  | fixed  | Plan: Day ×10 card → drag onto Maria's tab label and panel: all 10 go to her; drag her card to Anna: all move; back to Day: all back (done stay); stepper still moves one                                                                  |
+| 052 | Change a card's time on the board (points follow)                                      | feature | fixed  | Plan: Room check-in x5 to Maria, click "30 min", 35, Enter: card "35 min 35 pts", her load +25 min; library still 30; phone as Maria 35 min                                                                                                |

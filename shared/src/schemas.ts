@@ -314,6 +314,15 @@ export const dayTaskRoomSchema = z
   .strict();
 export type DayTaskRoomInput = z.infer<typeof dayTaskRoomSchema>;
 
+/** The time of every copy on one card (ids), in minutes; points follow proportionally. */
+export const dayTaskMinutesSchema = z
+  .object({
+    ids: z.array(z.string().min(1).max(100)).min(1).max(50),
+    minutes: z.number().int().min(1).max(600),
+  })
+  .strict();
+export type DayTaskMinutesInput = z.infer<typeof dayTaskMinutesSchema>;
+
 /** PATCH of a day task: its room, or a move. */
 export const dayTaskPatchSchema = z.union([dayTaskRoomSchema, dayTaskMoveSchema]);
 export type DayTaskPatchInput = z.infer<typeof dayTaskPatchSchema>;

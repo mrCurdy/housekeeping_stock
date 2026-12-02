@@ -269,6 +269,15 @@ export interface TeamRepo {
     id: string,
     roomId: string | null,
   ): Promise<TeamDayTask | null | 'notCleaning' | 'noRoom' | 'duplicate' | 'done'>;
+  /**
+   * Sets the minutes of the given copies (done ones too) and scales each one's points
+   * (`scalePoints`), in one transaction. undefined = an id is missing (nothing changed).
+   */
+  setDayTaskMinutes(
+    date: string,
+    ids: string[],
+    minutes: number,
+  ): Promise<TeamDayTask[] | undefined>;
   removeDayTask(date: string, id: string): Promise<boolean>;
   /** 0 (or less) deletes the day (= off). */
   setHours(memberId: string, date: string, hours: number): Promise<void>;

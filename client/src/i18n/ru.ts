@@ -636,6 +636,7 @@ export const ru: Messages = {
       notScheduled: 'Нет в графике',
       donePercent: (n) => `Сделано ${n} %`,
       actions: (title) => `Действия: ${title}`,
+      minutesLabel: 'Время на задачу, минуты',
       assignTo: (name) => `Назначить: ${name}`,
       unassign: 'Вернуть в день',
       unassignAll: 'Вернуть все в день',

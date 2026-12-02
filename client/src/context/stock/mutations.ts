@@ -25,6 +25,7 @@ import {
   type NameLang,
   normalizeSalute,
   placeDayTask,
+  scalePoints,
   type RecordPatchInput,
   removeRoomIn,
   removeStatusIn,
@@ -219,6 +220,8 @@ export interface StockMutations {
   setDayTaskDone(date: string, id: string, done: boolean): void;
   /** A General cleaning card's room (null clears it). */
   setDayTaskRoom(date: string, id: string, roomId: string | null): void;
+  /** A card's time: every copy in `ids` gets `minutes`, points scale with it. */
+  setDayTaskMinutes(date: string, ids: string[], minutes: number): void;
   removeDayTask(date: string, id: string): void;
 }
 
@@ -871,6 +874,16 @@ function teamMutations({ edit, send, data }: Deps) {
         }),
       );
       void send(() => api.patch(`/team/days/${date}/tasks/${id}`, { roomId }));
+    },
+    setDayTaskMinutes: (date: string, ids: string[], minutes: number) => {
+      day(date, (tasks) =>
+        tasks.map((t) =>
+          ids.includes(t.id)
+            ? { ...t, minutes, points: scalePoints(t.points, t.minutes, minutes) }
+            : t,
+        ),
+      );
+      void send(() => api.patch(`/team/days/${date}/tasks/minutes`, { ids, minutes }));
     },
     removeDayTask: (date: string, id: string) => {
       day(date, (tasks) => tasks.filter((t) => t.id !== id));

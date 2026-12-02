@@ -631,6 +631,7 @@ export const en = {
       notScheduled: 'Not scheduled',
       donePercent: (n: number) => `Done ${n} %`,
       actions: (title: string) => `Actions for ${title}`,
+      minutesLabel: 'Time per task, minutes',
       assignTo: (name: string) => `Assign to ${name}`,
       unassign: 'Unassign',
       unassignAll: 'Unassign all',

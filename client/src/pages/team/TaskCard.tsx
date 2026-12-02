@@ -45,7 +45,7 @@ interface Props {
 export function TaskCard({ date, task, members, onDrop, copies = [task], children }: Props) {
   const { t } = useI18n();
   const tx = t.team.plan;
-  const { data, addDayTask, moveDayTask, removeDayTask } = useStock();
+  const { data, addDayTask, moveDayTask, removeDayTask, setDayTaskMinutes } = useStock();
   const confirm = useConfirm();
   const many = copies.length > 1;
   const last = copies[copies.length - 1]!;
@@ -167,7 +167,17 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex gap-3 text-sm text-fg-muted">
-          <span>{t.team.library.min(task.minutes)}</span>
+          <MinutesField
+            value={task.minutes}
+            label={tx.minutesLabel}
+            onSave={(m) =>
+              setDayTaskMinutes(
+                date,
+                copies.map((x) => x.id),
+                m,
+              )
+            }
+          />
           <span>{t.team.library.pts(task.points)}</span>
         </div>
         {children}
@@ -181,6 +191,54 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
         />
       )}
     </li>
+  );
+}
+
+/** "30 min" as a button; click turns it into a number input (Enter/blur saves, Esc cancels). */
+function MinutesField({
+  value,
+  label,
+  onSave,
+}: {
+  value: number;
+  label: string;
+  onSave: (minutes: number) => void;
+}) {
+  const { t } = useI18n();
+  const [text, setText] = useState<string | null>(null);
+  const finish = (save: boolean) => {
+    const n = Number(text);
+    setText(null);
+    if (save && Number.isInteger(n) && n >= 1 && n <= 600 && n !== value) onSave(n);
+  };
+  if (text === null)
+    return (
+      <button
+        type="button"
+        draggable={false}
+        onClick={() => setText(String(value))}
+        className="focus-ring cursor-pointer rounded-sm hover:underline"
+      >
+        {t.team.library.min(value)}
+      </button>
+    );
+  return (
+    <input
+      type="number"
+      autoFocus
+      draggable={false}
+      min={1}
+      max={600}
+      aria-label={label}
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => finish(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') finish(true);
+        if (e.key === 'Escape') finish(false);
+      }}
+      className="focus-ring w-16 rounded-sm border border-border bg-surface px-1 text-fg"
+    />
   );
 }
 

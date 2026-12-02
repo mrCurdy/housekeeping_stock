@@ -16,6 +16,7 @@ import {
   placeDayTask,
   SALUTE_PALETTES,
   pruneTeam,
+  scalePoints,
   suggestPoints,
   TEAM_HISTORY_DAYS,
   unassigned,
@@ -387,5 +388,14 @@ describe('placeDayTask', () => {
   it('adds a new task and leaves the input alone', () => {
     expect(ids(placeDayTask(day, task('n'), 1))).toEqual(['a:-', 'b:m1', 'n:-', 'c:-', 'd:m1']);
     expect(day).toHaveLength(4);
+  });
+});
+
+describe('scalePoints', () => {
+  it('30→35 gives 35; never below 1', () => {
+    expect(scalePoints(30, 30, 35)).toBe(35);
+    expect(scalePoints(10, 30, 35)).toBe(12);
+    expect(scalePoints(1, 30, 1)).toBe(1);
+    expect(scalePoints(0, 30, 35)).toBe(1);
   });
 });

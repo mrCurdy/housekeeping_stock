@@ -246,6 +246,11 @@ export interface DayProgress {
   allDone: boolean;
 }
 
+/** Points after a card's minutes change from `oldMinutes` to `newMinutes`: proportional, at least 1. */
+export function scalePoints(points: number, oldMinutes: number, newMinutes: number): number {
+  return Math.max(1, Math.round((points * newMinutes) / oldMinutes));
+}
+
 export function dayProgress(tasks: readonly TeamDayTask[]): DayProgress {
   let totalMinutes = 0;
   let doneMinutes = 0;

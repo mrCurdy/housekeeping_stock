@@ -623,6 +623,7 @@ export const et: Messages = {
       notScheduled: 'Pole graafikus',
       donePercent: (n) => `Tehtud ${n} %`,
       actions: (title) => `Toimingud: ${title}`,
+      minutesLabel: 'Aeg ülesande kohta, minutit',
       assignTo: (name) => `Määra: ${name}`,
       unassign: 'Tagasi päeva',
       unassignAll: 'Kõik tagasi päeva',

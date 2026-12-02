@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { emptyTeam, type TaskTemplate, type TeamDayTask, type TeamMember } from '@app/shared';
+import {
+  emptyTeam,
+  scalePoints,
+  type TaskTemplate,
+  type TeamDayTask,
+  type TeamMember,
+} from '@app/shared';
 import type { TeamRepo } from '../types';
 import {
   type Ctx,
@@ -284,6 +290,23 @@ export function createTeam(ctx: Ctx): TeamRepo {
         }
         run('UPDATE team_day_tasks SET room_id = ? WHERE date = ? AND id = ?', roomId, date, id);
         return readDayTask(date, id);
+      });
+    },
+
+    async setDayTaskMinutes(date, ids, minutes) {
+      return write(() => {
+        const rows = ids.map((id) => readDayTask(date, id));
+        if (rows.some((t) => !t)) return undefined;
+        return (rows as TeamDayTask[]).map((t) => {
+          run(
+            'UPDATE team_day_tasks SET minutes = ?, points = ? WHERE date = ? AND id = ?',
+            minutes,
+            scalePoints(t.points, t.minutes, minutes),
+            date,
+            t.id,
+          );
+          return readDayTask(date, t.id)!;
+        });
       });
     },
 
