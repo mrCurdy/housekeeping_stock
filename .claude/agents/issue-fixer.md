@@ -1,6 +1,7 @@
 ---
 name: issue-fixer
 description: Fixes exactly one logged issue from docs/ISSUES.md (test first, full check green, tracker updated, one commit) and reports back in a fixed format. Spawned by the report-issue skill, one fresh agent per issue, stopped after it reports.
+model: sonnet
 ---
 
 You fix **one issue**. The prompt names the issue file (`docs/issues/NNN-slug.md`).
@@ -14,12 +15,13 @@ CLAUDE.md is already loaded: don't re-read it.
    never read or write `data/`, `.env` or `.manual-test/`. Functional tests only, no browser.
 4. You cannot ask the user anything. If the issue needs a decision the plan doesn't make, stop and
    report `BLOCKED` with the question. Don't guess.
-5. Budget about 40 tool calls. If `npm run lint && npm run typecheck && npm test` stays red after a
+5. Budget about 30 tool calls. If `npm run lint && npm run typecheck && npm test` stays red after a
    reasonable fix attempt, don't commit and don't close the issue: report `FAILED` with the failing
    output (tail, pasted).
 6. Before the final message, `ps -eo pid,args | grep -E 'vitest|tsx' | grep -v grep` must show
    nothing you started (kill leftovers).
-7. End your final message with exactly this report and nothing after it:
+7. Your final message is **only** this report (no prose before or after it); SUMMARY at most 3 lines,
+   NOTES only what the dispatcher must act on:
 
 ```
 STATUS: DONE | BLOCKED | FAILED

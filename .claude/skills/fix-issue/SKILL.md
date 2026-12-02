@@ -13,6 +13,10 @@ One session = one issue. The issue file is the brief. CLAUDE.md is already loade
    (`sqlite-db`, `auth`, `ui`, `i18n`), the named section of `docs/behaviour.md`. Anything else:
    `grep -n`, then `sed -n 'A,Bp'`. Never explore broadly, never spawn agents. Same token rules as
    the `plan-step` skill ("Ways to save tokens").
+   **Big files are read by section, never whole:** the `ui`, `sqlite-db`, `auth` and `i18n` skills,
+   `docs/behaviour.md`, `docs/structure.md`, `en.ts`/`et.ts`/`ru.ts`, `StockContext.tsx` and big test
+   files: `grep -n '^## \|^### ' <file>` (or grep the name you need), then `sed -n 'A,Bp'` that part.
+   Skip the Evidence files you don't change.
 3. **Still real?** If the code already does it, or the issue is wrong: set `wontfix`/`fixed` with a
    note in Resolution, move the row to Closed, commit the tracker, stop.
 4. **Mark `in-progress`** in the Open table.
@@ -26,13 +30,19 @@ One session = one issue. The issue file is the brief. CLAUDE.md is already loade
 7. **Scope discipline.** Anything else you notice becomes a new issue file (next free ID, row in
    Open), not part of this diff. If the fix is clearly bigger than one session, do the first part,
    split the rest into a new issue, and say so.
-8. **Full check once:** `npm run lint && npm run typecheck && npm test 2>&1 | tail -40`. Paste
+8. **While working, run only your test files** (one workspace, `npx vitest run <files> 2>&1 | tail -30`);
+   no full suite, no repeated `npm run typecheck` per edit (`npx tsc --noEmit -p <workspace>` once if needed).
+   Never `npm run format` on the repo: `npx prettier --write <your files>`.
+   **Full check once:** `npm run lint && npm run typecheck && npm test 2>&1 | tail -40`. Paste
    failures. A failure outside your diff (fails on the previous commit too): note it, log an issue,
-   carry on. Run checks in the foreground; no `&`, no watch mode, no polling loops.
+   carry on. If it fails in your diff: fix, rerun only the failing files, then the full check one
+   last time. Run checks in the foreground; no `&`, no watch mode, no polling loops.
 9. **Record:**
-   - Resolution in the issue file: what changed, tests added, decisions that differ from the plan;
+   - Resolution in the issue file: 3–6 short lines (what changed, tests, decisions that differ);
    - row: status `fixed`, moved from Open to the end of Closed with the Manual check in short;
-   - `docs/structure.md` / `docs/behaviour.md` / the skill named in "Docs to update", per CLAUDE.md.
+   - `docs/structure.md` / `docs/behaviour.md` / the skill named in "Docs to update", per CLAUDE.md:
+     edit only the affected sentence or add one short line (`grep -n` to find it); never rewrite or
+     re-read a whole section.
 10. **Commit once** on the current branch, including the tracker and any uncommitted tracker
     changes from the dispatcher: `Issue #NNN: <title>`, with the attribution trailer. If git has no
     identity, use `git -c user.name=… -c user.email=…` from `git log -1 --format='%an %ae'`; never
