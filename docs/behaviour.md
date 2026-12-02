@@ -125,6 +125,37 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // notes left wit
   - The fireworks text (up to 12 characters, blank = "Tubli!"), with a Preview button. Saved for everyone (`PATCH /settings`, `setup` permission).
   - Room cards (`RoomSetupCard`, `setup` permission): "Add room" (a dialog: number, type, note; Cancel sends nothing), the "Rooms" list (level order; ✎ edits number/type/note in the same dialog, `PATCH` with only the changed fields, a number taken by another room refused before sending; 🗑 deletes the card with its unit statuses and cleanings after a confirm, counts stay), and the master layout every room shares. Units in groups ("Bathroom", "Electronics"…: add, rename in place, drag the grip or ↑/↓ to reorder groups; a group with units can't be deleted, a message says to move them first; units: rename in place, drag the grip (mouse or touch) or ↑/↓ to reorder and to move into another group, "Add unit" in each group, remove confirmed: drops their statuses on every card), statuses (name + a colour from the 10, green/yellow/red first; remove confirmed: its units go back to the first; the last one can't be removed), room types (remove confirmed: cleared on its cards), and the cleaning thresholds (green up to N days, yellow up to M, red above; 0 ≤ green < yellow, checked before saving).
 
+## Team
+
+Personal housekeeper profiles, a task game, a planning board and a schedule (stage issues 001–014).
+Only the shared layer exists so far (`shared/src/team.ts`); no storage, route or page yet.
+
+```ts
+TeamData {
+  members: { id, name, archived?: true }[]                 // array order = display order
+  templates: { id, title, description, minutes, points, special?: true }[]   // the task library
+  days: { [YYYY-MM-DD]: TeamDayTask[] }                    // copies of templates; empty day not stored
+  schedule: { [memberId]: { [YYYY-MM-DD]: hours } }        // missing = off
+}
+TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), doneAt? (ISO time) }
+```
+
+- Day tasks are copies: editing the library never rewrites history. History is kept
+  `TEAM_HISTORY_DAYS` = 400 days (`pruneTeam`).
+- **Points:** suggested 1 per minute; a special (⭐) task +50 % rounded (`suggestPoints`). The
+  admin may override.
+- **Day progress** (`dayProgress`): percent by minutes (0 tasks → 0), points and stars of the done
+  tasks, `allDone` only with at least one task.
+- **Load** (`memberLoad`): planned minutes vs scheduled hours; more than hours × 60 is `over`
+  (allowed, shown red).
+- **Monthly level** (`monthScore`, `levelFor`): ratio = points of the member's done tasks this month
+  (days ≤ today) ÷ possible (scheduled minutes this month up to and including today), capped at 1,
+  0 when nothing is scheduled. Bronze from 0, silver ≥ 60 %, gold ≥ 85 %
+  (`settings.teamLevels`, not stored when equal to `DEFAULT_TEAM_LEVELS`). Resets on the 1st.
+- `normalizeTeam` keeps only real values: no empty days, no 0/invalid hours, no `archived: false`
+  or `special: false`.
+- Permission `team` is admin-only (not a staff permission).
+
 ## Known weak spots
 
 Still open. Fix one only when a task touches it.

@@ -18,6 +18,7 @@ description: Fomka's PIN login and roles (admin, housekeeper, reception; the QR 
 | `checklist` | ticks, notes                                                                                                                                                                                                  | ✓     |             | ✓         |
 | `count`     | room counts                                                                                                                                                                                                   | ✓     | ✓           |           |
 | `cleaning`  | register general cleanings with a note (`POST /rooms/:id/cleanings`)                                                                                                                                          | ✓     | ✓           |           |
+| `team`      | Team stage: members, task library, day planning, schedule, level thresholds                                                                                                                                   | ✓     |             |           |
 
 **Editable staff permissions:** the admin can change the housekeeper/reception columns for the four
 `STAFF_PERMISSIONS` (`daily`, `checklist`, `count`, `cleaning`) in Settings → Roles (`RolesCard`).

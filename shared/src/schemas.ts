@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import { isDefaultRolePermissions, rolePermissionsSchema, STAFF_ROLES } from './auth';
+import { isDefaultRolePermissions, pinSchema, rolePermissionsSchema, STAFF_ROLES } from './auth';
 import { pruneTasks, taskGroupList } from './checklist';
 import { cleanNames, NAME_LANGS, type LocalizedNames, type NameLang } from './names';
 import { roomStatusList, unitGroupList, unitGroupOf } from './rooms';
+import type { TaskTemplate, TeamData, TeamDayTask, TeamMember } from './team';
 import {
   emptyStockData,
   ROOM_COLORS,
@@ -217,6 +218,112 @@ export type RoomNoteCreateInput = z.infer<typeof roomNoteCreateSchema>;
 /** The admin's edit of a room note (never blank: an empty note is deleted instead). */
 export const roomNotePatchSchema = z.object({ text: roomNote.pipe(z.string().min(1)) });
 export type RoomNotePatchInput = z.infer<typeof roomNotePatchSchema>;
+
+// ---- Team ----
+
+const memberName = z.string().trim().min(1).max(40);
+
+/** A new member (housekeeper profile) with their own PIN. */
+export const memberCreateSchema = z.object({ name: memberName, pin: pinSchema });
+export type MemberCreateInput = z.infer<typeof memberCreateSchema>;
+
+export const memberPatchSchema = z.object({
+  name: memberName.optional(),
+  archived: z.boolean().optional(),
+});
+export type MemberPatchInput = z.infer<typeof memberPatchSchema>;
+
+/** A library task. Points are suggested by `suggestPoints`, the admin may override them. */
+export const templateSchema = z.object({
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(300).default(''),
+  minutes: z.number().int().min(1).max(600),
+  points: z.number().int().min(0).max(10000),
+  special: z.boolean().optional(),
+});
+export type TemplateInput = z.infer<typeof templateSchema>;
+
+export const templatePatchSchema = templateSchema.partial().extend({
+  description: z.string().trim().max(300).optional(),
+});
+export type TemplatePatchInput = z.infer<typeof templatePatchSchema>;
+
+const listIndex = z.number().int().min(0).optional();
+
+/** Copies a library task into a day (the pool, or straight to a member). */
+export const dayTaskCreateSchema = z.object({
+  templateId: z.string().min(1),
+  memberId: z.string().min(1).optional(),
+  index: listIndex,
+});
+export type DayTaskCreateInput = z.infer<typeof dayTaskCreateSchema>;
+
+/** Moves a day task to a member, or back to the pool (null). */
+export const dayTaskMoveSchema = z.object({
+  memberId: z.string().min(1).nullable(),
+  index: listIndex,
+});
+export type DayTaskMoveInput = z.infer<typeof dayTaskMoveSchema>;
+
+export const doneSchema = z.object({ done: z.boolean() });
+export type DoneInput = z.infer<typeof doneSchema>;
+
+/** Scheduled hours on one day, in quarter hours; 0 = off. */
+export const scheduleSchema = z.object({
+  hours: z
+    .number()
+    .min(0)
+    .max(24)
+    .refine((h) => Number.isInteger(h * 4), 'Use quarter hours'),
+});
+export type ScheduleInput = z.infer<typeof scheduleSchema>;
+
+/** `settings.teamLevels`: percent of the possible points for silver and gold. */
+export const teamLevelsSchema = z
+  .object({ silver: z.number().int().min(1).max(100), gold: z.number().int().min(1).max(100) })
+  .refine((l) => l.silver < l.gold, { message: 'Silver must be below gold', path: ['silver'] });
+export type TeamLevelsInput = z.infer<typeof teamLevelsSchema>;
+
+/** Drops the entries of an array that don't parse, instead of failing the whole backup. */
+const lenientList = <T>(item: z.ZodType<T>) =>
+  z
+    .array(z.unknown())
+    .catch([])
+    .transform((list) =>
+      list.flatMap((x) => {
+        const r = item.safeParse(x);
+        return r.success ? [r.data] : [];
+      }),
+    );
+const special = z.literal(true).optional().catch(undefined);
+const taskFields = {
+  id: z.string().min(1),
+  title: z.string().catch(''),
+  description: z.string().catch(''),
+  minutes: z.number().finite().min(0).catch(0),
+  points: z.number().finite().min(0).catch(0),
+  special,
+};
+const teamMember: z.ZodType<TeamMember> = z.object({
+  id: z.string().min(1),
+  name: z.string().catch(''),
+  archived: z.literal(true).optional().catch(undefined),
+});
+const taskTemplate: z.ZodType<TaskTemplate> = z.object(taskFields);
+const dayTask: z.ZodType<TeamDayTask> = z.object({
+  ...taskFields,
+  templateId: z.string().optional().catch(undefined),
+  memberId: z.string().optional().catch(undefined),
+  doneAt: z.string().optional().catch(undefined),
+});
+
+/** The team part of a backup: lenient like the settings part (bad entries are dropped). */
+export const teamSchema: z.ZodType<TeamData> = z.object({
+  members: lenientList(teamMember),
+  templates: lenientList(taskTemplate),
+  days: z.record(dateSchema, lenientList(dayTask)).catch({}),
+  schedule: z.record(z.string(), z.record(dateSchema, z.number().finite()).catch({})).catch({}),
+});
 
 // ---- Backups ----
 

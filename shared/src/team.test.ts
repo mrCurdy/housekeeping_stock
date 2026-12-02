@@ -1,0 +1,199 @@
+import { describe, expect, it } from 'vitest';
+import { addDays, formatDate, parseDateLocal } from './dates';
+import { teamLevelsSchema, teamSchema, templateSchema } from './schemas';
+import {
+  dayProgress,
+  levelFor,
+  memberDay,
+  memberLoad,
+  monthScore,
+  normalizeTeam,
+  pruneTeam,
+  suggestPoints,
+  TEAM_HISTORY_DAYS,
+  unassigned,
+  type TeamDayTask,
+  type TeamData,
+} from './team';
+
+const shift = (d: string, n: number) => formatDate(addDays(parseDateLocal(d), n));
+
+const task = (id: string, extra: Partial<TeamDayTask> = {}): TeamDayTask => ({
+  id,
+  title: id,
+  description: '',
+  minutes: 30,
+  points: 30,
+  ...extra,
+});
+
+const emptyTeam = (): TeamData => ({ members: [], templates: [], days: {}, schedule: {} });
+
+describe('suggestPoints', () => {
+  it('35 min regular → 35, special → 53', () => {
+    expect(suggestPoints(35, false)).toBe(35);
+    expect(suggestPoints(35, true)).toBe(53);
+  });
+});
+
+describe('dayProgress', () => {
+  it('percent by minutes, stars count done specials, allDone false for no tasks', () => {
+    const tasks = [
+      task('a', { minutes: 30, points: 30, doneAt: '2026-12-01T10:00:00Z' }),
+      task('b', { minutes: 60, points: 90, special: true, doneAt: '2026-12-01T11:00:00Z' }),
+      task('c', { minutes: 10, points: 15, special: true }),
+    ];
+    expect(dayProgress(tasks)).toEqual({
+      totalMinutes: 100,
+      doneMinutes: 90,
+      percent: 90,
+      points: 120,
+      stars: 1,
+      allDone: false,
+    });
+    expect(dayProgress([])).toEqual({
+      totalMinutes: 0,
+      doneMinutes: 0,
+      percent: 0,
+      points: 0,
+      stars: 0,
+      allDone: false,
+    });
+    expect(dayProgress([task('a', { doneAt: 'x' })]).allDone).toBe(true);
+  });
+});
+
+describe('memberDay / unassigned', () => {
+  it('splits a day by member in order', () => {
+    const team = emptyTeam();
+    team.days['2026-12-01'] = [
+      task('a', { memberId: 'm1' }),
+      task('b'),
+      task('c', { memberId: 'm1' }),
+      task('d', { memberId: 'm2' }),
+    ];
+    expect(memberDay(team, '2026-12-01', 'm1').map((t) => t.id)).toEqual(['a', 'c']);
+    expect(unassigned(team, '2026-12-01').map((t) => t.id)).toEqual(['b']);
+    expect(memberDay(team, '2026-12-02', 'm1')).toEqual([]);
+  });
+});
+
+describe('memberLoad', () => {
+  it('over when minutes > hours × 60', () => {
+    const team = emptyTeam();
+    team.schedule = { m1: { '2026-12-01': 1 } };
+    team.days['2026-12-01'] = [task('a', { memberId: 'm1', minutes: 60 })];
+    expect(memberLoad(team, '2026-12-01', 'm1')).toEqual({ minutes: 60, hours: 1, over: false });
+    team.days['2026-12-01'].push(task('b', { memberId: 'm1', minutes: 1 }));
+    expect(memberLoad(team, '2026-12-01', 'm1')).toEqual({ minutes: 61, hours: 1, over: true });
+    expect(memberLoad(team, '2026-12-02', 'm1')).toEqual({ minutes: 0, hours: 0, over: false });
+  });
+});
+
+describe('monthScore', () => {
+  it('only this month, only done tasks, possible counts scheduled days up to today', () => {
+    const team = emptyTeam();
+    team.schedule = {
+      m1: { '2026-11-30': 8, '2026-12-01': 2, '2026-12-02': 1, '2026-12-03': 8 },
+      m2: { '2026-12-01': 8 },
+    };
+    const done = { memberId: 'm1', doneAt: '2026-12-01T10:00:00Z' };
+    team.days = {
+      '2026-11-30': [task('old', { ...done, points: 500 })],
+      '2026-12-01': [
+        task('a', { ...done, points: 60 }),
+        task('b', { ...done, points: 30, special: true }),
+        task('c', { memberId: 'm1', points: 40 }),
+        task('d', { memberId: 'm2', points: 40, doneAt: 'x' }),
+      ],
+    };
+    expect(monthScore(team, 'm1', '2026-12-02')).toEqual({
+      points: 90,
+      stars: 1,
+      possible: 180,
+      ratio: 0.5,
+      level: 'bronze',
+    });
+    expect(monthScore(team, 'm3', '2026-12-02')).toEqual({
+      points: 0,
+      stars: 0,
+      possible: 0,
+      ratio: 0,
+      level: 'bronze',
+    });
+  });
+
+  it('caps the ratio at 1', () => {
+    const team = emptyTeam();
+    team.schedule = { m1: { '2026-12-01': 1 } };
+    team.days['2026-12-01'] = [task('a', { memberId: 'm1', points: 500, doneAt: 'x' })];
+    expect(monthScore(team, 'm1', '2026-12-01')).toMatchObject({ ratio: 1, level: 'gold' });
+  });
+});
+
+describe('levelFor', () => {
+  it('0.59 bronze, 0.6 silver, 0.85 gold, custom thresholds', () => {
+    expect(levelFor(0)).toBe('bronze');
+    expect(levelFor(0.59)).toBe('bronze');
+    expect(levelFor(0.6)).toBe('silver');
+    expect(levelFor(0.85)).toBe('gold');
+    expect(levelFor(0.6, { silver: 70, gold: 90 })).toBe('bronze');
+    expect(levelFor(0.9, { silver: 70, gold: 90 })).toBe('gold');
+  });
+});
+
+describe('normalizeTeam', () => {
+  it('drops empty days and 0 hours', () => {
+    const team = {
+      members: [{ id: 'm1', name: 'A', archived: false }],
+      templates: [{ id: 't', title: 'T', description: '', minutes: 5, points: 5, special: false }],
+      days: { '2026-12-01': [], '2026-12-02': [task('a', { special: false } as never)] },
+      schedule: { m1: { '2026-12-01': 0, '2026-12-02': 8, '2026-12-03': -1 }, m2: { x: 0 } },
+    } as unknown as TeamData;
+    expect(normalizeTeam(team)).toEqual({
+      members: [{ id: 'm1', name: 'A' }],
+      templates: [{ id: 't', title: 'T', description: '', minutes: 5, points: 5 }],
+      days: { '2026-12-02': [task('a')] },
+      schedule: { m1: { '2026-12-02': 8 } },
+    });
+  });
+});
+
+describe('pruneTeam', () => {
+  it('keeps 400 days', () => {
+    const today = '2026-12-02';
+    const keep = shift(today, -TEAM_HISTORY_DAYS);
+    const old = shift(keep, -1);
+    const team = emptyTeam();
+    team.days = { [old]: [task('a')], [keep]: [task('b')] };
+    team.schedule = { m1: { [old]: 8, [keep]: 8 } };
+    const pruned = pruneTeam(team, today);
+    expect(Object.keys(pruned.days)).toEqual([keep]);
+    expect(pruned.schedule).toEqual({ m1: { [keep]: 8 } });
+    expect(TEAM_HISTORY_DAYS).toBe(400);
+  });
+});
+
+describe('team schemas', () => {
+  it('templateSchema rejects 0 minutes', () => {
+    expect(templateSchema.safeParse({ title: 'T', minutes: 0, points: 0 }).success).toBe(false);
+    expect(templateSchema.parse({ title: 'T', minutes: 5, points: 5 })).toMatchObject({
+      description: '',
+    });
+  });
+
+  it('teamLevelsSchema rejects silver ≥ gold', () => {
+    expect(teamLevelsSchema.safeParse({ silver: 85, gold: 85 }).success).toBe(false);
+    expect(teamLevelsSchema.safeParse({ silver: 60, gold: 85 }).success).toBe(true);
+  });
+
+  it('teamSchema is lenient for backups', () => {
+    const parsed = teamSchema.parse({ members: [{ id: 'm', name: 'A' }], days: 'junk' });
+    expect(parsed).toEqual({
+      members: [{ id: 'm', name: 'A' }],
+      templates: [],
+      days: {},
+      schedule: {},
+    });
+  });
+});

@@ -18,7 +18,7 @@ fixes code itself, so its context stays small and every fix starts cold.
 
 - **Split by root cause**, one issue per root cause, sized to one agent session (~40 tool calls).
   A request bigger than ~3 issues or spanning a new area becomes a `docs/plan-<topic>.md` for the
-  `run-stage` skill instead: say so and ask.
+  `run-stage` skill, or a numbered issue series when the user asks for an issue list.
 - **Dedupe** against `docs/ISSUES.md` (both tables) and the open `docs/plan-*.md` steps.
 - **Research only enough to plan:** the "Where to change X" table in `docs/structure.md`, the one
   section of `docs/behaviour.md` the issue touches, the area skill, and a `grep -n` for `file:line`

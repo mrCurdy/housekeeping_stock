@@ -56,7 +56,7 @@ When the user writes a new issue (bug, feature, change, screenshot), don't code 
 2. **Fix** each issue with a **fresh `issue-fixer` agent**, one at a time, test first, one commit each. Stop the agent (`TaskStop`) as soon as it reports; never reuse it for the next issue.
 3. **Manual test** after the last fix (`manual-test`): the script in `docs/manual-test.md` and the session on http://localhost:5174, for the user to check by hand.
 
-A request too big for ~3 issues becomes a `docs/plan-<topic>.md` run with `run-stage` instead. Delete a plan once all its steps are done (git keeps it).
+A request too big for ~3 issues becomes a numbered issue series (one stage) or a `docs/plan-<topic>.md` run with `run-stage`. Delete a plan once all its steps are done (git keeps it).
 
 ## Architecture
 

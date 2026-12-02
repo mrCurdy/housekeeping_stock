@@ -8,10 +8,24 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| ID  | Title                                                            | Type    | Sev | Area   | Status | Depends on |
+| --- | ---------------------------------------------------------------- | ------- | --- | ------ | ------ | ---------- |
+| 002 | Team storage: tables, Db methods, backups, /data for admins only | feature | P1  | db     | open   | 001        |
+| 003 | Member profiles and personal PIN login (server)                  | feature | P1  | auth   | open   | 002        |
+| 004 | Planning API: templates, day tasks, schedule                     | feature | P1  | server | open   | 003        |
+| 005 | Member API: my day and done/undo                                 | feature | P1  | server | open   | 004        |
+| 006 | Team page shell + Profiles tab                                   | feature | P1  | ui     | open   | 005        |
+| 007 | Task library column (task generator/editor)                      | feature | P1  | ui     | open   | 006        |
+| 008 | Planning board: day pool, member columns, drag and drop          | feature | P1  | ui     | open   | 007        |
+| 009 | Schedule tab: monthly hours per member                           | feature | P1  | ui     | open   | 006        |
+| 010 | My day page (mobile) for a member                                | feature | P1  | ui     | open   | 005, 006   |
+| 011 | Game layer: animations, levels, celebration, level thresholds    | feature | P2  | ui     | open   | 010        |
+| 012 | Per-player fireworks (admin sets them)                           | feature | P2  | ui     | open   | 011        |
+| 013 | Demo seed for the Team stage                                     | change  | P2  | server | open   | 012, 014   |
+| 014 | Players choose their own app theme colour                        | feature | P2  | ui     | open   | 010        |
 
 ## Closed
 
-| ID  | Title | Type | Status | Manual check |
-| --- | ----- | ---- | ------ | ------------ |
+| ID  | Title                         | Type    | Status | Manual check        |
+| --- | ----------------------------- | ------- | ------ | ------------------- |
+| 001 | Team rules and types (shared) | feature | fixed  | Nothing visible yet |
