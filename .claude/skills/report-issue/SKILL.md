@@ -26,7 +26,7 @@ fixes code itself, so its context stays small and every fix starts cold.
 - **Questions only the user can answer** (behaviour choices, wording, who may do it): collect them
   all, ask once with AskUserQuestion, then plan. Don't ask what the code or the CLAUDE.md rules
   already decide.
-- Next ID = highest ID in `docs/ISSUES.md` + 1. Copy `docs/issues/_TEMPLATE.md` to
+- Next ID = highest ID in `docs/ISSUES.md` + 1, never below the floor its intro names (fixed issues get cleared). Copy `docs/issues/_TEMPLATE.md` to
   `docs/issues/NNN-short-slug.md` and fill every section. The plan follows the CLAUDE.md layer
   order; "Tests first" names the exact failing tests; "Manual check" says what the user will try.
 - **Keep issue files short (~40 lines):** the user's words in one quote, the decisions, `file:line`
