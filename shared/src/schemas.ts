@@ -393,6 +393,10 @@ export const teamSchema: z.ZodType<TeamData> = z.object({
   templates: lenientList(taskTemplate),
   days: z.record(dateSchema, lenientList(dayTask)).catch({}),
   schedule: z.record(z.string(), z.record(dateSchema, z.number().finite()).catch({})).catch({}),
+  plans: lenientList(
+    z.object({ from: dateSchema, templateIds: z.array(z.string().min(1)) }),
+  ).optional(),
+  daysFilled: lenientList(dateSchema).optional(),
 });
 
 // ---- Backups ----

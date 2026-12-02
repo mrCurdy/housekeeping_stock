@@ -141,6 +141,13 @@ export function createSqliteDb(
     for (const table of ['team_day_tasks', 'team_schedule'])
       if (get(`SELECT 1 FROM ${table} WHERE date < ? LIMIT 1`, keepFrom))
         run(`DELETE FROM ${table} WHERE date < ?`, keepFrom);
+    run('DELETE FROM team_days_filled WHERE date < ?', keepFrom);
+    // plan versions before keepFrom, except the one still in effect then
+    run(
+      `DELETE FROM team_plans WHERE from_date < (SELECT MAX(from_date) FROM team_plans
+       WHERE from_date <= ?)`,
+      keepFrom,
+    );
   };
 
   /** The same 30-day rule as pruneChecklist(), as SQL deletes plus pruneTasks(); then the stock. */
@@ -207,7 +214,7 @@ export function createSqliteDb(
     logger.info(`Imported ${path} into ${filePath}`);
   };
 
-  const ctx: Ctx = { all, get, run, prepare, transaction, write };
+  const ctx: Ctx = { all, get, run, prepare, transaction, write, today };
 
   return {
     driver: 'sqlite',

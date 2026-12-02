@@ -32,7 +32,8 @@ import { validateBody } from '../middleware/validate';
  * The Team stage (mounted with `allow('team')`). Members: POST /members { name, pin } ·
  * PATCH /members/:id { name?, archived? } · PUT /members/:id/pin { pin } · DELETE /members/:id ·
  * PUT /members/order { ids }. Library: POST /templates · PATCH /templates/:id · DELETE
- * /templates/:id · PUT /templates/order { ids }. Days: POST /days/:date/tasks (`count` → an array of copies) · PATCH
+ * /templates/:id · PUT /templates/order { ids }. Days: POST /days/:date/open (fills it from the daily
+ * plan once) · POST /days/:date/tasks (`count` → an array of copies) · PATCH
  * /days/:date/tasks/:id { memberId, index? } | { roomId } · PUT /days/:date/tasks/:id/done { done } · DELETE
  * /days/:date/tasks/:id. Schedule: PUT /schedule/:memberId/:date { hours }.
  */
@@ -118,6 +119,12 @@ export function teamRouter({ db }: AppContext) {
   });
 
   // A day's tasks (copies of templates), in the pool or with a member.
+
+  /** The board opens a day: an unfilled day (today or later) gets its daily plan → the day's tasks. */
+  r.post('/days/:date/open', async (req, res) => {
+    res.json(await db.team.openDay(dateParam(req)));
+  });
+
   r.post('/days/:date/tasks', validateBody(dayTaskCreateSchema), async (req, res) => {
     const date = dateParam(req);
     const { templateId, memberId, index, count } = req.body as DayTaskCreateInput;

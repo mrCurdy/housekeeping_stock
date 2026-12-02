@@ -150,6 +150,8 @@ TeamData {
   templates: { id, title, description, minutes, points, special?: true, single?: true, kind?: 'cleaning' }[]   // the task library; single = one per card (issue 036); kind = the built-in General cleaning (issue 037)
   days: { [YYYY-MM-DD]: TeamDayTask[] }                    // copies of templates; empty day not stored
   schedule: { [memberId]: { [YYYY-MM-DD]: hours } }        // missing = off
+  plans?: { from: YYYY-MM-DD, templateIds: string[] }[]   // the daily plan, versioned by date, sorted (issue 039)
+  daysFilled?: YYYY-MM-DD[]                                // days filled from the plan or edited (never refilled)
 }
 TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), doneAt? (ISO time), roomId? (cleaning tasks only) }
 ```
@@ -198,6 +200,15 @@ lastCleaned?, notes }` (`TaskRoom`: the latest cleaning other than the task's ow
   never grouped (`groupDayTasks`/`groupMemberTasks`/`myDayGroups` give each its own card) and their
   cards have no stepper. Off by default ("several copies allowed"). Migration 15 (`single` INT 0/1
   on `team_templates` and `team_day_tasks`).
+- **Daily plan** (issue 039, server side; board in 040): one entity versioned by date; the plan
+  for day D = the version with the latest `from` ≤ D (`planFor`). Adding, removing or reordering a
+  day's tasks (D ≥ today; assigning doesn't) saves version `from = D` = its distinct templates in
+  Day order (`planFromDay`); earlier and later versions stay. A day (≥ today) never filled or
+  edited gets one unassigned copy of each plan task (×1, deleted templates skipped, the cleaning
+  task without a room) on its first read: `POST /team/days/:date/open` (the board) or `GET /me/day`
+  (today). Any admin edit marks the day filled, so a cleared day stays empty. Storage: migration 17
+  `team_plans(from_date, template_ids JSON)`, `team_days_filled(date)` (days planned before it count
+  as filled); pruned with the team history, keeping the version in effect.
 - Permission `team` is admin-only (not a staff permission).
 - **Storage** (migration 11): `team_members`, `team_templates`, `team_day_tasks` (`pos` numbered per
   day; an `index` puts a task at that place among its owner's tasks: the member's list or the pool),

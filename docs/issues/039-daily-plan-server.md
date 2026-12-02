@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area                 | Size | Status | Depends on | Reported        |
 | ------- | -------- | -------------------- | ---- | ------ | ---------- | --------------- |
-| feature | P1       | shared · db · server | M    | open   | 038        | user 2026-12-02 |
+| feature | P1       | shared · db · server | M    | fixed  | 038        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 039 (docs/issues/039-daily-plan-server.md) using the fix-issue skill.`
 
@@ -67,4 +67,7 @@ In 040.
 
 ## Resolution
 
-_(filled by the fixer)_
+- `TeamData.plans?`/`daysFilled?` + `planFor`/`planFromDay` (shared, normalized/pruned, in backups); migration 17 `team_plans`, `team_days_filled` (days with tasks before it count as filled).
+- Repo: add/copy, remove and reorder save the plan version from that day (≥ today) and mark it filled; `openDay` fills an unfilled day once; `POST /team/days/:date/open` (`allow('team')` via the router), `GET /me/day` fills today.
+- Decision: assigning/unassigning (a move to another owner) marks the day filled but doesn't resave the plan; a reorder within the same list does. A day with no plan isn't marked filled by opening it.
+- Tests: `shared/src/team.test.ts` (3 new), `server/tests/team.plan.test.ts` (9), failed first.

@@ -241,6 +241,13 @@ export interface TeamRepo {
     memberId?: string,
     index?: number,
   ): Promise<TeamDayTask[] | undefined>;
+  /**
+   * The day's tasks, first filling a day (today or later) never filled or edited with one
+   * unassigned copy of each task of its daily plan (`planFor`; deleted templates skipped). Adding,
+   * removing or reordering a day's tasks saves its list as the plan version from that day
+   * (today or later; assigning doesn't) and marks it filled.
+   */
+  openDay(date: string): Promise<TeamDayTask[]>;
   /** To a member or the pool (null), at `index` of that list (default: last). null = not found. */
   moveDayTask(
     date: string,

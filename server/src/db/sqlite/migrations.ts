@@ -236,4 +236,15 @@ export const migrations: { id: number; name: string; sql: string }[] = [
         VALUES ('tpl-general-cleaning', '', '', 60, 60, 0, 1, 'cleaning', 0);
     `,
   },
+  {
+    // The daily plan, versioned by date (template ids as a JSON array, in Day order), and the days
+    // already filled from it or edited (never refilled; days planned before this count as filled)
+    id: 17,
+    name: 'team daily plan',
+    sql: `
+      CREATE TABLE team_plans (from_date TEXT PRIMARY KEY, template_ids TEXT NOT NULL);
+      CREATE TABLE team_days_filled (date TEXT PRIMARY KEY);
+      INSERT INTO team_days_filled (date) SELECT DISTINCT date FROM team_day_tasks;
+    `,
+  },
 ];
