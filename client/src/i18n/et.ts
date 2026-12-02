@@ -573,8 +573,7 @@ export const et: Messages = {
     each: (text) => `${text} / tk`,
     groupDone: (done, total) => `${done}/${total} tehtud`,
     empty: 'Täna pole sulle veel ülesandeid',
-    levelUp: 'Uus tase!',
-    tapToContinue: 'Puuduta, et jätkata',
+    levelUpTo: (level: string) => `Uus tase: ${level}`,
     nextLevel: (percent) => `järgmine tase ${percent} % juures`,
   },
 

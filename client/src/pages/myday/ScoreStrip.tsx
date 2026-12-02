@@ -12,7 +12,8 @@ import { BADGE_PULSE_MS, COUNT_UP_MS } from './motionTiming';
  * and turning primary while they rise; down plainly) and ⭐ stars, then today's level badge, today's %
  * and the next level's threshold. `inFlight` stars are still flying here (not counted yet); each
  * landing bumps `pop`, which pops the ⭐ total. `starRef` is the flights' target. `badgeRef` is where
- * the level-up overlay flies to; each bump of `pulse` makes the badge beat twice.
+ * the level-up badge flies to; until it lands `level` keeps the old level on the badge. Each bump of
+ * `pulse` makes the badge beat once; `highlight` (reduced motion) rings it without moving.
  */
 export function ScoreStrip({
   today,
@@ -23,6 +24,8 @@ export function ScoreStrip({
   starRef,
   pulse = 0,
   badgeRef,
+  level = today.level,
+  highlight = false,
 }: {
   today: DayScore;
   month: MonthScore;
@@ -32,6 +35,8 @@ export function ScoreStrip({
   starRef?: Ref<SVGSVGElement>;
   pulse?: number;
   badgeRef?: Ref<HTMLSpanElement>;
+  level?: DayScore['level'];
+  highlight?: boolean;
 }) {
   const { t } = useI18n();
   const tx = t.myDay;
@@ -75,11 +80,15 @@ export function ScoreStrip({
         ref={badgeRef}
         className={cn(
           'inline-flex rounded-full',
-          pulse > 0 && ['motion-safe:animate-level-pulse', LEVEL_TONES[today.level]],
+          pulse > 0 && ['motion-safe:animate-level-pulse', LEVEL_TONES[level]],
+          highlight && [
+            'ring-2 ring-offset-2 ring-offset-primary-soft ring-current',
+            LEVEL_TONES[level],
+          ],
         )}
         style={pulse > 0 ? { animationDuration: `${BADGE_PULSE_MS}ms` } : undefined}
       >
-        <LevelBadge level={today.level} />
+        <LevelBadge level={level} />
       </span>
       <span className="text-fg-muted">{tx.todayPercent(Math.round(today.ratio * 100))}</span>
       {next && <span className="text-fg-muted">{tx.nextLevel(next.percent)}</span>}

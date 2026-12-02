@@ -585,8 +585,7 @@ export const ru: Messages = {
     each: (text) => `по ${text}`,
     groupDone: (done, total) => `${done}/${total} выполнено`,
     empty: 'На сегодня задач для вас пока нет',
-    levelUp: 'Новый уровень!',
-    tapToContinue: 'Нажмите, чтобы продолжить',
+    levelUpTo: (level: string) => `Новый уровень: ${level}`,
     nextLevel: (percent) => `следующий уровень с ${percent} %`,
   },
 

@@ -10,7 +10,7 @@ import { useStock } from '@/context/StockContext';
 import { formatLongDate } from '@/lib/format';
 import { groupStatus } from '@/lib/taskGroups';
 import { prefersReducedMotion } from '@/lib/motion';
-import { LevelUpOverlay } from './myday/LevelUpOverlay';
+import { LevelFlight } from './myday/LevelFlight';
 import { ProgressScale } from './myday/ProgressScale';
 import { myDayGroups } from './myday/order';
 import { ScoreStrip } from './myday/ScoreStrip';
@@ -40,8 +40,9 @@ const partOfDay = (hour: number) => (hour < 12 ? 'morning' : hour < 18 ? 'aftern
 /**
  * A member's own day (phone first): greeting, the month score, today's scale and task cards with
  * Done / Undo. Only member sessions reach it (`needsMember` in NAV). The scale is sticky under the
- * top bar. A Done that crosses a level
- * shows the `LevelUpOverlay`, which then flies into the strip's badge and makes it pulse; the last Done of the day fires the `Salute` (not with reduced
+ * top bar. A Done that crosses a level sends the new level's badge flying from the tapped button into
+ * the strip's badge (`LevelFlight`, nothing covered or blocked), which then switches and pulses (reduced
+ * motion: it switches at once with a static highlight); an `aria-live` line says "Level up: …". The last Done of the day fires the `Salute` (not with reduced
  * motion) with the member's own text/colours set by the admin, or none when they're off.
  * Identical copies show as one card ("1/12 done"; Done ticks the next open copy, Undo the last done
  * one). Cards show open tasks first, done ones after (`myDayGroups`, display only) and slide to their new
@@ -64,9 +65,13 @@ export default function MyDay() {
   const [pop, setPop] = useState(0);
   const badge = useRef<HTMLSpanElement>(null);
   const [pulse, setPulse] = useState(0);
+  /** Where the last Done was tapped and where the strip's badge was then: a level flight's path. */
+  const [levelPath, setLevelPath] = useState<{ from: Point; to: Point }>();
+  const reduced = prefersReducedMotion();
   useFlip(list);
 
-  const tick = (taskId: string, done: boolean, star?: Point) => {
+  const tick = (taskId: string, done: boolean, star?: Point, tap?: Point) => {
+    if (done && tap) setLevelPath({ from: tap, to: flightTarget(badge.current, tap) });
     if (!done) setFlights((all) => all.filter((f) => f.taskId !== taskId));
     else if (star) {
       const flight = {
@@ -122,6 +127,8 @@ export default function MyDay() {
             starRef={total}
             pulse={pulse}
             badgeRef={badge}
+            level={levelUp && !reduced && levelPath ? levelUp.from : day.today.level}
+            highlight={!!levelUp && reduced}
           />
           {day.tasks.length === 0 ? (
             <EmptyState icon={<ClipboardCheck />} title={tx.empty} />
@@ -135,9 +142,9 @@ export default function MyDay() {
                     <TaskCard
                       task={first}
                       copies={copies}
-                      onDone={(done, star) => {
+                      onDone={(done, star, tap) => {
                         const target = done ? status.nextOpen : status.lastDone;
-                        if (target) tick(target.id, done, star);
+                        if (target) tick(target.id, done, star, tap);
                       }}
                     />
                   </div>
@@ -150,15 +157,20 @@ export default function MyDay() {
       {flights.map((f) => (
         <StarFlight key={f.key} id={f.key} from={f.from} to={f.to} onLand={land} />
       ))}
-      {levelUp && (
-        <LevelUpOverlay
+      {levelUp && (reduced || levelPath) && (
+        <LevelFlight
           key={`${levelUp.from}-${levelUp.to}`}
-          levelUp={levelUp}
-          target={badge}
-          onClose={levelLanded}
+          level={levelUp.to}
+          from={levelPath?.from ?? { x: 0, y: 0 }}
+          to={levelPath?.to ?? { x: 0, y: 0 }}
+          reduced={reduced}
+          onLand={levelLanded}
         />
       )}
-      {celebrate && !salute?.off && !prefersReducedMotion() && (
+      <p aria-live="polite" className="sr-only">
+        {levelUp ? tx.levelUpTo(tx.levels[levelUp.to]) : ''}
+      </p>
+      {celebrate && !salute?.off && !reduced && (
         <Salute
           text={salute?.text || data.settings.saluteText || DEFAULT_SALUTE_TEXT}
           colors={salutePalette(salute?.colors)}

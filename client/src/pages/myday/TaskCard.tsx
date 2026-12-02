@@ -17,7 +17,8 @@ const BURST_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
  * floats "+points" (and ⭐) up from the card, a special one also bursts stars (not with reduced
  * motion; Undo never floats). They play in a fixed layer on `body` where the card was at the tap,
  * so the card can slide away underneath (`useFlip`) without hiding them. A special Done also passes the centre of the card's ⭐ to `onDone`,
- * where the page starts its star flight (not with reduced motion).
+ * where the page starts its star flight (not with reduced motion), and every Done passes the centre of
+ * the tapped button (`tap`), where a level-up badge starts its flight.
  * With several identical `copies` (`task` = the first) it is one card: "35 min each", "1/12 done"
  * with a segmented bar, Done for the next open copy and Undo for the last done one (the page picks
  * the ids); it counts as done only when every copy is.
@@ -29,7 +30,7 @@ export function TaskCard({
 }: {
   task: TeamDayTask;
   copies?: TeamDayTask[];
-  onDone: (done: boolean, star?: Point) => void;
+  onDone: (done: boolean, star?: Point, tap?: Point) => void;
 }) {
   const { t } = useI18n();
   const tx = t.myDay;
@@ -48,12 +49,17 @@ export function TaskCard({
     return () => clearTimeout(timer);
   }, [cheer]);
 
-  const tick = (value: boolean) => {
+  const tick = (value: boolean, button?: Element) => {
     const motion = value && !prefersReducedMotion();
     const card = cardRef.current;
     setCheer(motion && card ? { at: Date.now(), rect: card.getBoundingClientRect() } : undefined);
     const rect = motion && task.special ? starRef.current?.getBoundingClientRect() : undefined;
-    onDone(value, rect && { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+    const tap = button?.getBoundingClientRect();
+    onDone(
+      value,
+      rect && { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+      tap && { x: tap.left + tap.width / 2, y: tap.top + tap.height / 2 },
+    );
   };
 
   return (
@@ -158,7 +164,7 @@ export function TaskCard({
             size="lg"
             className="flex-1"
             leftIcon={<Check className="h-5 w-5" />}
-            onClick={() => tick(true)}
+            onClick={(e) => tick(true, e.currentTarget)}
           >
             {tx.done}
           </Button>
@@ -174,7 +180,12 @@ export function TaskCard({
           {tx.undo}
         </Button>
       ) : (
-        <Button size="lg" block leftIcon={<Check className="h-5 w-5" />} onClick={() => tick(true)}>
+        <Button
+          size="lg"
+          block
+          leftIcon={<Check className="h-5 w-5" />}
+          onClick={(e) => tick(true, e.currentTarget)}
+        >
           {tx.done}
         </Button>
       )}

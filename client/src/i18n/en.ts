@@ -574,9 +574,8 @@ export const en = {
     each: (text: string) => `${text} each`,
     groupDone: (done: number, total: number) => `${done}/${total} done`,
     empty: 'No tasks for you today yet',
-    /** The overlay shown when a Done crosses one of today's level thresholds */
-    levelUp: 'Level up!',
-    tapToContinue: 'Tap to continue',
+    /** Screen readers, when a Done crosses one of today's level thresholds: "Level up: Silver brush" */
+    levelUpTo: (level: string) => `Level up: ${level}`,
     nextLevel: (percent: number) => `next level at ${percent} %`,
   },
 

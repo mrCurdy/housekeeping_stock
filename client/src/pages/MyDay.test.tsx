@@ -80,8 +80,8 @@ const scale = () => screen.findByRole('progressbar', { name: "Today's progress" 
 const titles = () =>
   screen.getAllByRole('article').map((a) => within(a).getByRole('heading').textContent);
 
-/** A fake Web Animations API: returns the star flights started so far (finish() lands one). */
-const stubAnimate = () => {
+/** A fake Web Animations API: returns the flights (`sel`) started so far (finish() lands one). */
+const stubAnimate = (sel = '[data-star-flight]') => {
   const started: { el: Element; finish: () => void }[] = [];
   // jsdom has no Element.animate
   Element.prototype.animate = vi.fn(function (this: Element) {
@@ -95,7 +95,7 @@ const stubAnimate = () => {
     started.push({ el: this, finish: () => anim.finish() });
     return anim as unknown as Animation;
   });
-  return () => started.filter((a) => a.el.closest('[data-star-flight]'));
+  return () => started.filter((a) => a.el.closest(sel));
 };
 
 beforeEach(() => {
@@ -216,41 +216,56 @@ describe('My day', () => {
     expect(screen.queryByText(/This month/)).toBeNull();
   });
 
-  it('crossing 60 % shows the level-up overlay with the new level, tap closes it', async () => {
+  it('crossing 60 % renders a flying level badge (no dialog/backdrop) and the badge shows Silver after it lands', async () => {
+    const flights = stubAnimate('[data-level-flight]');
     await open([
       task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
       task('t2', 'Bins', 30),
     ]);
     const bins = await screen.findByRole('article', { name: 'Bins' });
-    expect(document.querySelector('[data-level-up]')).toBeNull();
+    expect(document.querySelector('[data-level-flight]')).toBeNull();
     await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
-    const overlay = (await waitFor(() => {
-      const el = document.querySelector('[data-level-up]');
+    const flight = (await waitFor(() => {
+      const el = document.querySelector('[data-level-flight]');
       expect(el).not.toBeNull();
       return el;
     })) as HTMLElement;
-    expect(within(overlay).getByText('Level up!')).toBeInTheDocument();
-    const badge = within(overlay).getByText('Silver brush').closest('[data-level]');
-    expect(badge).toHaveAttribute('data-level', 'silver');
-    expect(badge).toHaveAttribute('data-size', 'lg');
-    expect(within(overlay).getByRole('status')).toHaveTextContent('Level up! Silver brush');
-    await userEvent.click(within(overlay).getByRole('button', { name: /Tap to continue/ }));
-    await waitFor(() => expect(document.querySelector('[data-level-up]')).toBeNull());
+    expect(within(flight).getByText('Silver brush').closest('[data-level]')).toHaveAttribute(
+      'data-level',
+      'silver',
+    );
+    expect(document.querySelector('[data-level-up]')).toBeNull();
+    const strip = screen.getByRole('region', { name: 'My month' });
+    expect(within(strip).getByText('Bronze brush')).toBeInTheDocument();
+    await waitFor(() => expect(flights().length).toBeGreaterThan(0));
+    act(() => flights().forEach((a) => a.finish()));
+    await waitFor(() => expect(document.querySelector('[data-level-flight]')).toBeNull());
+    expect(within(strip).getByText('Silver brush')).toBeInTheDocument();
+    expect(strip.querySelector('[class*="animate-level-pulse"]')).not.toBeNull();
   });
 
-  it('Escape closes the level-up overlay', async () => {
+  it("the flying level badge doesn't block taps (pointer-events none, no dialog)", async () => {
+    stubAnimate();
     await open([
       task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
       task('t2', 'Bins', 30),
+      task('t3', 'Desk', 10),
     ]);
     const bins = await screen.findByRole('article', { name: 'Bins' });
     await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
-    await screen.findByText('Level up!');
-    await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(document.querySelector('[data-level-up]')).toBeNull());
+    const flight = (await waitFor(() => {
+      const el = document.querySelector('[data-level-flight]');
+      expect(el).not.toBeNull();
+      return el;
+    })) as HTMLElement;
+    expect(flight.className).toContain('pointer-events-none');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const desk = screen.getByRole('article', { name: 'Desk' });
+    await userEvent.click(within(desk).getByRole('button', { name: 'Done' }));
+    expect(await within(desk).findByRole('button', { name: 'Undo' })).toBeInTheDocument();
   });
 
-  it('Undo below the threshold shows no overlay', async () => {
+  it('Undo below the threshold shows no level flight', async () => {
     await open([
       task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
       task('t2', 'Bins', 30, { doneAt: '2026-01-01T09:00:00.000Z' }),
@@ -259,30 +274,24 @@ describe('My day', () => {
     expect(screen.getByText('Silver brush')).toBeInTheDocument();
     await userEvent.click(within(bins).getByRole('button', { name: 'Undo' }));
     expect(await screen.findByText('Bronze brush')).toBeInTheDocument();
-    expect(document.querySelector('[data-level-up]')).toBeNull();
-    expect(screen.queryByText('Level up!')).toBeNull();
+    expect(document.querySelector('[data-level-flight]')).toBeNull();
+    expect(screen.queryByText(/Level up/)).toBeNull();
   });
 
-  it('reduced motion: overlay is static and closes after 3 s', async () => {
+  it('reduced motion: no flight, badge switches at once, aria-live text present', async () => {
     stubMotion(true);
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      await open([
-        task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
-        task('t2', 'Bins', 30),
-      ]);
-      const bins = await screen.findByRole('article', { name: 'Bins' });
-      await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
-      await screen.findByText('Level up!');
-      const overlay = document.querySelector('[data-level-up]')!;
-      expect(overlay.querySelector('[class*="animate-"]')).toBeNull();
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(3100);
-      });
-      expect(document.querySelector('[data-level-up]')).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    stubAnimate();
+    await open([
+      task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
+      task('t2', 'Bins', 30),
+    ]);
+    const bins = await screen.findByRole('article', { name: 'Bins' });
+    await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
+    const strip = screen.getByRole('region', { name: 'My month' });
+    expect(await within(strip).findByText('Silver brush')).toBeInTheDocument();
+    expect(document.querySelector('[data-level-flight]')).toBeNull();
+    const live = screen.getByText('Level up: Silver brush');
+    expect(live.closest('[aria-live]')).not.toBeNull();
   });
 
   it('100 % renders Salute', async () => {
