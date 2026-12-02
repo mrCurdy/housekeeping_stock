@@ -8,8 +8,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| ID  | Title                                           | Type    | Sev | Area        | Status | Depends on |
+| --- | ----------------------------------------------- | ------- | --- | ----------- | ------ | ---------- |
+| 022 | Add several copies of a task to the day at once | feature | P1  | server · ui | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -42,3 +43,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 016 | PINs of members that no longer exist stay "taken"                             | bug     | fixed  | None (covered by the test)                                                                                                                                                                                                                 |
 | 013 | Demo seed for the Team stage                                                  | change  | fixed  | `session.sh start --fresh`: Team board has tasks; Anna (2001) and Maria (2002) log in                                                                                                                                                      |
 | 020 | My day: progress bar sticks under the top bar; remove the "My colours" button | change  | fixed  | Phone as Maria: no "My colours" button; progress bar right under the top bar and stays while scrolling; Done still animates it; top-bar palette/theme toggles still work                                                                   |
+| 021 | My day: bigger stars that fly to the total; done tasks fall to the bottom     | change  | fixed  | Phone as Anna: bigger stars; special Done → "+N"/burst stay where tapped, star flies to the total, total pops and counts up; done card slides to the bottom after a beat, Undo slides it back; reduced motion → nothing flies or slides    |

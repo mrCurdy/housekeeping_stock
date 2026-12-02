@@ -1,6 +1,6 @@
 import type { TeamDayTask } from '@app/shared';
 import { dayProgress, levelFor } from '@app/shared';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockApp, stockFixture, today } from '@/test/fixtures';
@@ -80,6 +80,28 @@ async function open(initial: TeamDayTask[]) {
 
 const scale = () => screen.findByRole('progressbar', { name: "Today's progress" });
 
+/** The task cards' titles in screen order. */
+const titles = () =>
+  screen.getAllByRole('article').map((a) => within(a).getByRole('heading').textContent);
+
+/** A fake Web Animations API: returns the star flights started so far (finish() lands one). */
+const stubAnimate = () => {
+  const started: { el: Element; finish: () => void }[] = [];
+  // jsdom has no Element.animate
+  Element.prototype.animate = vi.fn(function (this: Element) {
+    const anim = {
+      onfinish: null as null | (() => void),
+      cancel() {},
+      finish() {
+        anim.onfinish?.();
+      },
+    };
+    started.push({ el: this, finish: () => anim.finish() });
+    return anim as unknown as Animation;
+  });
+  return () => started.filter((a) => a.el.closest('[data-star-flight]'));
+};
+
 beforeEach(() => {
   member = ANNA;
   // jsdom has no <dialog> methods
@@ -94,6 +116,7 @@ beforeEach(() => {
   vi.resetModules();
 });
 afterEach(() => {
+  delete (Element.prototype as Partial<Element>).animate;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -155,13 +178,26 @@ describe('My day', () => {
     await open([task('t1', 'Beds', 35), task('t2', 'Bins', 30, { special: true, points: 45 })]);
     const beds = await screen.findByRole('article', { name: 'Beds' });
     await userEvent.click(within(beds).getByRole('button', { name: 'Done' }));
-    expect(await within(beds).findByText('+35')).toBeInTheDocument();
+    expect(await screen.findByText('+35')).toBeInTheDocument();
     const bins = screen.getByRole('article', { name: 'Bins' });
     await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
-    expect(await within(bins).findByText('+45 ⭐')).toBeInTheDocument();
-    expect(bins.querySelector('[data-star-burst]')).not.toBeNull();
+    expect(await screen.findByText('+45 ⭐')).toBeInTheDocument();
+    expect(document.querySelector('[data-star-burst]')).not.toBeNull();
     await userEvent.click(await within(beds).findByRole('button', { name: 'Undo' }));
-    await waitFor(() => expect(within(beds).queryByText('+35')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('+35')).toBeNull());
+  });
+
+  it('float and burst play in the overlay layer, not inside the sliding card', async () => {
+    await open([task('t1', 'Bins', 30, { special: true, points: 45 }), task('t2', 'Beds', 30)]);
+    const bins = await screen.findByRole('article', { name: 'Bins' });
+    await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
+    const float = await screen.findByText('+45 ⭐');
+    const burst = document.querySelector('[data-star-burst]')!;
+    expect(burst).not.toBeNull();
+    const card = screen.getByRole('article', { name: 'Bins' });
+    expect(card.contains(float)).toBe(false);
+    expect(card.contains(burst)).toBe(false);
+    expect(float.closest('[data-cheer-layer]')).not.toBeNull();
   });
 
   it('shows the level badge and the next level hint', async () => {
@@ -201,7 +237,7 @@ describe('My day', () => {
     await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
     expect(await screen.findByText('All done · 1 h · 100 %')).toBeInTheDocument();
     expect(document.body.querySelector('.salute')).toBeNull();
-    expect(within(bins).queryByText('+30')).toBeNull();
+    expect(screen.queryByText('+30')).toBeNull();
   });
 
   it('off → no Salute at 100 %', async () => {
@@ -249,6 +285,49 @@ describe('My day', () => {
     await open([task('t1', 'Beds', 30)]);
     await screen.findByRole('article', { name: 'Beds' });
     expect(screen.queryByRole('button', { name: 'My colours' })).not.toBeInTheDocument();
+  });
+
+  it('Done moves the card after the open ones', async () => {
+    await open([task('t1', 'Beds', 30), task('t2', 'Bins', 30), task('t3', 'Desk', 30)]);
+    const beds = await screen.findByRole('article', { name: 'Beds' });
+    await userEvent.click(within(beds).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(titles()).toEqual(['Bins', 'Desk', 'Beds']));
+  });
+
+  it('Undo moves it back', async () => {
+    await open([
+      task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
+      task('t2', 'Bins', 30),
+    ]);
+    const beds = await screen.findByRole('article', { name: 'Beds' });
+    expect(titles()).toEqual(['Bins', 'Beds']);
+    await userEvent.click(within(beds).getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(titles()).toEqual(['Beds', 'Bins']));
+  });
+
+  it('special Done renders a flying star and the total updates after it lands', async () => {
+    const flights = stubAnimate();
+    await open([task('t1', 'Bins', 30, { special: true })]);
+    const bins = await screen.findByRole('article', { name: 'Bins' });
+    expect(await screen.findByRole('img', { name: 'Stars: 2' })).toBeInTheDocument();
+    await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(document.querySelector('[data-star-flight]')).not.toBeNull());
+    await within(bins).findByRole('button', { name: 'Undo' });
+    expect(screen.getByRole('img', { name: 'Stars: 2' })).toBeInTheDocument();
+    act(() => flights().forEach((a) => a.finish()));
+    expect(await screen.findByRole('img', { name: 'Stars: 3' })).toBeInTheDocument();
+    expect(document.querySelector('[data-star-flight]')).toBeNull();
+  });
+
+  it('reduced motion: no flying star, total updates at once', async () => {
+    stubMotion(true);
+    stubAnimate();
+    await open([task('t1', 'Bins', 30, { special: true })]);
+    const bins = await screen.findByRole('article', { name: 'Bins' });
+    await screen.findByRole('img', { name: 'Stars: 2' });
+    await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
+    expect(await screen.findByRole('img', { name: 'Stars: 3' })).toBeInTheDocument();
+    expect(document.querySelector('[data-star-flight]')).toBeNull();
   });
 
   it('progress bar comes before the greeting and is sticky', async () => {
