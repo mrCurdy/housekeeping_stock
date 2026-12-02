@@ -57,7 +57,7 @@ export function createAuth({ get, all, run, transaction }: Ctx): AuthRepo {
     async memberPins() {
       return all<{ memberId: string; hash: string; archived: number | null }>(
         `SELECT p.member_id AS memberId, p.hash, m.archived FROM member_pins p
-         LEFT JOIN team_members m ON m.id = p.member_id`,
+         JOIN team_members m ON m.id = p.member_id`, // a PIN whose member is gone is ignored
       ).map((r) => ({ memberId: r.memberId, hash: r.hash, archived: r.archived !== 0 }));
     },
     async setMemberPinHash(memberId, hash) {

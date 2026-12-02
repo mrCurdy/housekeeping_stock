@@ -214,4 +214,15 @@ describe('Team members and personal PINs', () => {
         .send({ salute: { off: true } })
         .expect(403);
   });
+
+  it('after restoring a backup without member X, X’s PIN is free for a new member', async () => {
+    const x = await addMember('Xena', '4321');
+    const backup = (await env.api().get('/api/data').expect(200)).body;
+    const withoutX = { ...backup, team: { ...backup.team, members: [] } };
+    await env.api().post('/api/restore').send(withoutX).expect(200);
+    expect(x.id).toBeTruthy();
+    const mari = await addMember('Mari', '4321');
+    const agent = await env.login('4321');
+    expect((await agent.get('/api/auth/me').expect(200)).body.member.id).toBe(mari.id);
+  });
 });

@@ -63,7 +63,7 @@ A new kind of action gets a new `Permission`.
   archived or deleted makes its sessions count as logged out (401). Archiving, a member PIN change
   and deleting a member delete their sessions; a shared housekeeper PIN change doesn't
   (`deleteSessions` only touches `member_id IS NULL AND link_id IS NULL`). All PINs — the three
-  role PINs and every member's, archived included — differ: `pinTakenBy`/`assertPinFree` → 400
+  role PINs and every member's, archived included, but not PINs of members that no longer exist (`memberPins()` joins `team_members`; `fill()` with `team` and `init()` delete orphan `member_pins` and their sessions) — differ: `pinTakenBy`/`assertPinFree` → 400
   with `details.pinTakenBy` (`admin`/`housekeeper`/`reception`/`member`), also on `PUT /auth/pins`.
   Tests: `tests/team.members.test.ts`.
 - Member-only routes (`/me/*`, `routes/me.ts`) have no `allow(perm)`: a router guard answers 403 unless

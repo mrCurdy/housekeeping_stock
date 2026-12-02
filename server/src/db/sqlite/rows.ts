@@ -241,6 +241,14 @@ export const TEAM_TABLES = [
   'team_schedule',
 ] as const;
 
+/** Drops the PINs and sessions of members that no longer exist. */
+export const deleteOrphanMemberAuth = (run: Ctx['run']) => {
+  run(
+    'DELETE FROM sessions WHERE member_id IS NOT NULL AND member_id NOT IN (SELECT id FROM team_members)',
+  );
+  run('DELETE FROM member_pins WHERE member_id NOT IN (SELECT id FROM team_members)');
+};
+
 /** Tables holding the dataset (not the auth tables), in the order `replace()` fills them. */
 export const DATA_TABLES = [
   'items',
@@ -575,7 +583,10 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
   const fill = (data: StockData) => {
     const team = new Set<string>(TEAM_TABLES);
     for (const table of DATA_TABLES) if (!team.has(table)) run(`DELETE FROM ${table}`);
-    if (data.team) writeTeam(data.team);
+    if (data.team) {
+      writeTeam(data.team);
+      deleteOrphanMemberAuth(run);
+    }
     const named = (table: NamedTable, rows: (NamedRow & { names?: LocalizedNames })[]) => {
       if (LOCALIZED_TABLES.has(table)) {
         const stmt = prepare(`INSERT INTO ${table} (id, name, names, pos) VALUES (?, ?, ?, ?)`);

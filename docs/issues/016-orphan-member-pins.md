@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported                 |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ------------------------ |
-| bug  | P2       | auth | S    | open   | 003        | fixer of 003, 2026-12-02 |
+| bug  | P2       | auth | S    | fixed  | 003        | fixer of 003, 2026-12-02 |
 
 **Kickoff:** `Fix issue 016 (docs/issues/016-orphan-member-pins.md) using the fix-issue skill.`
 
@@ -44,4 +44,4 @@ None (covered by the test).
 
 ## Resolution
 
-_(filled by the fixer)_
+`memberPins()` now inner-joins `team_members`, so orphan PINs are ignored by `pinTakenBy` and login. `deleteOrphanMemberAuth` (rows.ts) deletes orphan `member_pins` and their sessions in `fill()` when `data.team` is set, and in `init()` on start. Test added in `server/tests/team.members.test.ts` (failed first: 400 on reusing the PIN). `auth` skill updated.

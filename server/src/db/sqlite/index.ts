@@ -39,7 +39,7 @@ import {
   createRoomUnitGroups,
   createRoomUnits,
 } from './rooms';
-import { CLEANING_ORDER, type Ctx, createRows, DATA_TABLES } from './rows';
+import { CLEANING_ORDER, type Ctx, createRows, DATA_TABLES, deleteOrphanMemberAuth } from './rows';
 import { createSettings, createStockCards } from './settings';
 import { createTaskGroups, createTasks } from './tasks';
 import { createTeam } from './team';
@@ -226,7 +226,10 @@ export function createSqliteDb(
         })();
       }
       if (importFrom && existsSync(importFrom) && isEmpty()) importJson(importFrom);
-      sql.transaction(prune)();
+      sql.transaction(() => {
+        prune();
+        deleteOrphanMemberAuth(run);
+      })();
     },
 
     async close() {
