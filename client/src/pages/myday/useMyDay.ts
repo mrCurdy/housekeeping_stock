@@ -2,6 +2,7 @@ import {
   dayProgress,
   type DayProgress,
   levelFor,
+  type MemberSalute,
   type MonthScore,
   TEAM_LEVELS,
   type TeamDayTask,
@@ -15,7 +16,7 @@ import { api, apiErrorMessage } from '@/lib/api';
 
 /** The `/me/day` answer (also the answer of a done/undo). */
 export interface MyDayData {
-  member: { id: string; name: string };
+  member: { id: string; name: string; salute?: MemberSalute };
   date: string;
   tasks: TeamDayTask[];
   progress: DayProgress;

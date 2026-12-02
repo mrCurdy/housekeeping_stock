@@ -165,4 +165,53 @@ describe('Team members and personal PINs', () => {
     }
     await member.post('/api/team/members').send({ name: 'X', pin: '8642' }).expect(403);
   });
+
+  it('PATCH salute stored and in /me/day; housekeeper can’t PATCH (403)', async () => {
+    const anna = await addMember('Anna', '4321');
+    const res = await env
+      .api()
+      .patch(`/api/team/members/${anna.id}`)
+      .send({ salute: { text: ' Super, Anna! ', colors: 'gold', off: false } })
+      .expect(200);
+    expect(res.body).toEqual({
+      id: anna.id,
+      name: 'Anna',
+      salute: { text: 'Super, Anna!', colors: 'gold' },
+    });
+    // a rename keeps the salute
+    await env.api().patch(`/api/team/members/${anna.id}`).send({ name: 'Anna K' }).expect(200);
+    const member = await env.login('4321');
+    expect((await member.get('/api/me/day').expect(200)).body.member).toEqual({
+      id: anna.id,
+      name: 'Anna K',
+      salute: { text: 'Super, Anna!', colors: 'gold' },
+    });
+    // backups carry it
+    const data = (await env.api().get('/api/data').expect(200)).body;
+    expect(data.team.members[0].salute).toEqual({ text: 'Super, Anna!', colors: 'gold' });
+    // text too long / unknown colour set → 400
+    await env
+      .api()
+      .patch(`/api/team/members/${anna.id}`)
+      .send({ salute: { text: 'x'.repeat(13) } })
+      .expect(400);
+    await env
+      .api()
+      .patch(`/api/team/members/${anna.id}`)
+      .send({ salute: { colors: 'neon' } })
+      .expect(400);
+    // theme + empty text clears it
+    const cleared = await env
+      .api()
+      .patch(`/api/team/members/${anna.id}`)
+      .send({ salute: { text: '', colors: 'theme' } })
+      .expect(200);
+    expect(cleared.body).toEqual({ id: anna.id, name: 'Anna K' });
+    // housekeeper (shared PIN) and the member themselves can't
+    for (const w of [await env.login(HOUSEKEEPER_PIN), member])
+      await w
+        .patch(`/api/team/members/${anna.id}`)
+        .send({ salute: { off: true } })
+        .expect(403);
+  });
 });

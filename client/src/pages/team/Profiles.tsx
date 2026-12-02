@@ -1,5 +1,13 @@
 import { pinSchema, type TeamMember } from '@app/shared';
-import { Archive, ArchiveRestore, GripVertical, KeyRound, Trash2, Users } from 'lucide-react';
+import {
+  Archive,
+  ArchiveRestore,
+  GripVertical,
+  KeyRound,
+  Sparkles,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import {
   Alert,
@@ -25,6 +33,7 @@ import { ApiError, apiErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useDragSort } from '@/lib/useDragSort';
 import { GRIP } from '../settings/UnitGroups';
+import { FireworksDialog } from './FireworksDialog';
 
 type Taken = keyof Messages['team']['profiles']['takenBy'];
 
@@ -153,6 +162,7 @@ function PinDialog({ member, onClose }: { member: TeamMember; onClose: () => voi
 
 /**
  * The Profiles tab: every member in display order (drag the grip), rename in place, a new PIN,
+ * their 100 % fireworks (text, colours, on/off, preview),
  * archive / unarchive and delete (both confirmed; a member with task history can't be deleted),
  * and the add form.
  */
@@ -165,6 +175,7 @@ export function Profiles() {
   const members = data.team?.members ?? [];
   const sort = useDragSort(members.length, moveMember);
   const [pinFor, setPinFor] = useState<TeamMember>();
+  const [fireworksFor, setFireworksFor] = useState<TeamMember>();
 
   const archive = async (m: TeamMember) => {
     const on = !m.archived;
@@ -237,6 +248,16 @@ export function Profiles() {
                 <Button
                   variant="ghost"
                   size="icon-sm"
+                  onClick={() => setFireworksFor(m)}
+                  aria-label={tx.fireworks(m.name)}
+                  title={tx.fireworks(m.name)}
+                  className={cn(m.salute?.off && 'text-fg-muted opacity-60')}
+                >
+                  <Sparkles className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => setPinFor(m)}
                   aria-label={tx.changePin(m.name)}
                   title={tx.changePin(m.name)}
@@ -272,6 +293,9 @@ export function Profiles() {
         <AddMemberForm />
       </CardBody>
       {pinFor && <PinDialog member={pinFor} onClose={() => setPinFor(undefined)} />}
+      {fireworksFor && (
+        <FireworksDialog member={fireworksFor} onClose={() => setFireworksFor(undefined)} />
+      )}
     </Card>
   );
 }

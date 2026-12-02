@@ -201,4 +201,10 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       ALTER TABLE sessions ADD COLUMN member_id TEXT;
     `,
   },
+  {
+    // A member's own 100 % fireworks as JSON ({ text?, colors?, off? }); NULL = the defaults
+    id: 13,
+    name: 'member salute',
+    sql: `ALTER TABLE team_members ADD COLUMN salute TEXT;`,
+  },
 ];

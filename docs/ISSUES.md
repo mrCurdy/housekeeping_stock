@@ -10,7 +10,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                                             | Type    | Sev | Area   | Status | Depends on |
 | --- | ------------------------------------------------- | ------- | --- | ------ | ------ | ---------- |
-| 012 | Per-player fireworks (admin sets them)            | feature | P2  | ui     | open   | 011        |
 | 013 | Demo seed for the Team stage                      | change  | P2  | server | open   | 012, 014   |
 | 014 | Players choose their own app theme colour         | feature | P2  | ui     | open   | 010        |
 | 016 | PINs of members that no longer exist stay "taken" | bug     | P2  | auth   | open   | 003        |
@@ -41,3 +40,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 008 | Planning board: day pool, member columns, drag and drop               | feature | fixed  | Team → Plan: schedule Anna 8 h / Maria 6 h; drag library → Day → Anna/Maria, between them and back; overfill Maria → red; tomorrow; tick one                                                                                               |
 | 011 | Game layer: animations, levels, celebration, level thresholds         | feature | fixed  | Phone as Anna: Done → scale glides, "+35" floats, special bursts stars, "Level up" when crossing; last task → fireworks + glowing total; OS reduced motion → nothing moves. Admin: Settings → Team levels 50/80; board headers show badges |
 | 019 | Plan board layout: library with search · today · employee tabs        | change  | fixed  | Desktop admin, 3 scheduled: search "clean"; Today totals; drag onto Maria's tab label (tab stays, time grows); hover label → opens; drag back; columns scroll alone, no sideways scroll at 1280 px                                         |
+| 012 | Per-player fireworks (admin sets them)                                | feature | fixed  | Admin → Team → Profiles ✨: Anna "Super, Anna!" Gold, Maria Rainbow, a third off; Preview each. Phone as Anna/Maria: finish the day → their fireworks; the third → none                                                                    |

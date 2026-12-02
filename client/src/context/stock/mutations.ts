@@ -17,9 +17,11 @@ import {
   type ItemPatchInput,
   type Localized,
   type Location,
+  type MemberSalute,
   moveTaskTo,
   moveUnitTo,
   type NameLang,
+  normalizeSalute,
   placeDayTask,
   type RecordPatchInput,
   removeRoomIn,
@@ -176,6 +178,8 @@ export interface StockMutations {
   addMember(name: string, pin: string): Promise<TeamMember>;
   renameMember(id: string, name: string): void;
   setMemberArchived(id: string, archived: boolean): void;
+  /** The member's 100 % fireworks; one with no real values clears them. */
+  setMemberSalute(id: string, salute: MemberSalute): void;
   setMemberPin(id: string, pin: string): Promise<void>;
   removeMember(id: string): Promise<void>;
   moveMember(from: number, to: number): void;
@@ -710,6 +714,14 @@ function teamMutations({ edit, send, data }: Deps) {
         else delete m.archived;
       });
       void send(() => api.patch(`/team/members/${id}`, { archived }));
+    },
+    setMemberSalute: (id: string, salute: MemberSalute) => {
+      const s = normalizeSalute(salute);
+      member(id, (m) => {
+        if (s) m.salute = s;
+        else delete m.salute;
+      });
+      void send(() => api.patch(`/team/members/${id}`, { salute: s ?? {} }));
     },
     setMemberPin: async (id: string, pin: string) => {
       await send(() => api.put(`/team/members/${id}/pin`, { pin }), { rethrow: true });

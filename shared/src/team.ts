@@ -1,11 +1,60 @@
 // The Team stage: members, the task library, day tasks, the schedule, and the score rules (pure).
 import { addDays, formatDate, parseDateLocal } from './dates';
+import { SALUTE_TEXT_MAX } from './types';
+
+/** The colour sets a member's fireworks can use; `theme` = the app's theme colours. */
+export const SALUTE_COLOR_SETS = ['theme', 'gold', 'rainbow', 'pink', 'ocean', 'forest'] as const;
+export type SaluteColors = (typeof SALUTE_COLOR_SETS)[number];
+
+/** Fixed spark colours of each set but `theme` (canvas colours, the same in light and dark). */
+export const SALUTE_PALETTES: Readonly<Record<Exclude<SaluteColors, 'theme'>, readonly string[]>> =
+  {
+    gold: ['#f5c542', '#ffd966', '#e6a817', '#fff2b3', '#c98a0b'],
+    rainbow: ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6'],
+    pink: ['#ec4899', '#f472b6', '#f9a8d4', '#db2777', '#fbcfe8'],
+    ocean: ['#0ea5e9', '#38bdf8', '#06b6d4', '#2563eb', '#a5f3fc'],
+    forest: ['#16a34a', '#22c55e', '#84cc16', '#15803d', '#bef264'],
+  };
+
+/** The spark colours of a set; undefined for `theme` / unset (the Salute reads the theme). */
+export const salutePalette = (set: SaluteColors | undefined): readonly string[] | undefined =>
+  set && set !== 'theme' ? SALUTE_PALETTES[set] : undefined;
+
+/**
+ * A member's own 100 % fireworks (set by the admin). Unset parts = the app's salute text and the
+ * theme colours; `off` = no fireworks. Never stored empty, with `theme` or with `off: false`.
+ */
+export interface MemberSalute {
+  text?: string;
+  colors?: SaluteColors;
+  off?: true;
+}
+
+/** The salute with only real values (trimmed text ≤ SALUTE_TEXT_MAX), or undefined when empty. */
+export function normalizeSalute(s: {
+  text?: unknown;
+  colors?: unknown;
+  off?: unknown;
+}): MemberSalute | undefined {
+  const out: MemberSalute = {};
+  const text = typeof s.text === 'string' ? s.text.trim().slice(0, SALUTE_TEXT_MAX) : '';
+  if (text) out.text = text;
+  if (
+    typeof s.colors === 'string' &&
+    s.colors !== 'theme' &&
+    (SALUTE_COLOR_SETS as readonly string[]).includes(s.colors)
+  )
+    out.colors = s.colors as SaluteColors;
+  if (s.off === true) out.off = true;
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 
 /** A housekeeper's personal profile (own PIN). Array order = display order. */
 export interface TeamMember {
   id: string;
   name: string;
   archived?: true;
+  salute?: MemberSalute;
 }
 
 /** A task in the library. Planning a day copies it into a `TeamDayTask`. */
@@ -222,9 +271,10 @@ export function normalizeTeam(team: TeamData): TeamData {
     if (Object.keys(kept).length > 0) schedule[memberId] = kept;
   }
   return {
-    members: team.members.map(({ archived, ...m }) =>
-      archived === true ? { ...m, archived: true } : m,
-    ),
+    members: team.members.map(({ archived, salute, ...m }) => {
+      const s = salute && normalizeSalute(salute);
+      return { ...m, ...(archived === true && { archived: true }), ...(s && { salute: s }) };
+    }),
     templates: team.templates.map(flag),
     days,
     schedule,

@@ -19,12 +19,14 @@ const task = (id: string, title: string, minutes: number, extra: Partial<TeamDay
   }) as TeamDayTask;
 
 /** The `/me/day` answer for these tasks: 120 points earlier this month of 300 possible. */
+let member: { id: string; name: string; salute?: object } = ANNA;
+
 const day = (tasks: TeamDayTask[]) => {
   const done = tasks.filter((t) => t.doneAt);
   const points = 120 + done.reduce((s, t) => s + t.points, 0);
   const ratio = Math.min(1, points / 300);
   return {
-    member: ANNA,
+    member,
     date: today,
     tasks,
     progress: dayProgress(tasks),
@@ -78,6 +80,7 @@ async function open(initial: TeamDayTask[]) {
 const scale = () => screen.findByRole('progressbar', { name: "Today's progress" });
 
 beforeEach(() => {
+  member = ANNA;
   stubMotion(false);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   vi.resetModules();
@@ -191,6 +194,42 @@ describe('My day', () => {
     expect(await screen.findByText('All done · 1 h · 100 %')).toBeInTheDocument();
     expect(document.body.querySelector('.salute')).toBeNull();
     expect(within(bins).queryByText('+30')).toBeNull();
+  });
+
+  it('off → no Salute at 100 %', async () => {
+    member = { ...ANNA, salute: { off: true } };
+    await open([
+      task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
+      task('t2', 'Bins', 30),
+    ]);
+    const bins = await screen.findByRole('article', { name: 'Bins' });
+    await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
+    expect(await screen.findByText('All done · 1 h · 100 %')).toBeInTheDocument();
+    expect(document.body.querySelector('.salute')).toBeNull();
+  });
+
+  it('member text passed to Salute', async () => {
+    member = { ...ANNA, salute: { text: 'Super, Anna!', colors: 'gold' } };
+    const { SALUTE_PALETTES } = await import('@app/shared');
+    const seen: { text: string; colors?: readonly string[] }[] = [];
+    vi.doMock('@/components/Salute', () => ({
+      Salute: (props: { text: string; colors?: readonly string[] }) => {
+        seen.push(props);
+        return <canvas className="salute" />;
+      },
+    }));
+    try {
+      await open([
+        task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
+        task('t2', 'Bins', 30),
+      ]);
+      const bins = await screen.findByRole('article', { name: 'Bins' });
+      await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
+      await waitFor(() => expect(seen.length).toBeGreaterThan(0));
+      expect(seen.at(-1)).toMatchObject({ text: 'Super, Anna!', colors: SALUTE_PALETTES.gold });
+    } finally {
+      vi.doUnmock('@/components/Salute');
+    }
   });
 
   it('empty state', async () => {

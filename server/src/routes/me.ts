@@ -33,7 +33,7 @@ export function meRouter({ db }: AppContext) {
     const month = await db.team.memberMonth(memberId, date.slice(0, 7));
     const levels = teamLevels(await db.settings.read());
     return {
-      member: { id: member.id, name: member.name },
+      member: { id: member.id, name: member.name, ...(member.salute && { salute: member.salute }) },
       date,
       tasks,
       progress: dayProgress(tasks),

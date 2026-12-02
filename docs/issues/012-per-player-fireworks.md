@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | ui   | M    | open   | 011        | user 2026-12-02 |
+| feature | P2       | ui   | M    | fixed  | 011        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 012 (docs/issues/012-per-player-fireworks.md) using the fix-issue skill.`
 
@@ -54,4 +54,20 @@ Admin: Anna "Super, Anna!" gold, Maria rainbow, a third member off; Preview each
 
 ## Resolution
 
-_(filled by the fixer)_
+- **Shared** (`team.ts`): `SALUTE_COLOR_SETS`, `SaluteColors`, `SALUTE_PALETTES` (fixed hex palettes), `MemberSalute`,
+  `normalizeSalute` (trim, ≤ 12, drops `theme` / empty / `off: false`), `salutePalette(set)`; `TeamMember.salute`;
+  `normalizeTeam` normalizes it. `memberSaluteSchema` in `memberPatchSchema`; the backup `teamSchema` reads it leniently.
+- **Server**: migration 13 `team_members.salute` JSON (NULL = defaults; `saluteJson`/`toTeamMember` in `rows.ts`, also
+  written on restore); `patchMember` takes `salute` (replaces it; all defaults → NULL); `/me/day` `member.salute`.
+- **Client**: `Salute` optional `colors` (default theme unchanged, other users untouched); `setMemberSalute` mutation
+  (optimistic, `PATCH { salute }`, `{}` clears); new `pages/team/FireworksDialog.tsx` opened by a ✨ button per member in
+  Profiles (text with the app text as placeholder, colour chips with swatches, "Fireworks on" checkbox, Preview plays
+  `Salute` inside the dialog, Save); My day uses the member's text (else `settings.saluteText`, else "Tubli!") and palette,
+  nothing when off. Text in en/et/ru.
+- **Tests** (all seen failing first): `shared/src/team.test.ts` "normalize drops theme/empty salute" + lenient backup salute;
+  `server/tests/team.members.test.ts` "PATCH salute stored and in /me/day; housekeeper can't PATCH (403)" (also: rename
+  keeps it, in `/data`, 400 for long text / unknown set, theme+empty clears, member can't PATCH);
+  `client/src/pages/team/Profiles.test.tsx` "fireworks editor saves text and colours" (+ Preview renders) and "turning the
+  fireworks off sends off: true"; `MyDay.test.tsx` "off → no Salute at 100 %", "member text passed to Salute".
+- **Differs from the plan**: `/auth/me` `member` stays `{ id, name }` (My day reads the salute from `/me/day`). Preview
+  works even while "off" is ticked so the admin can still see the chosen look.

@@ -6,6 +6,7 @@ import { roomStatusList, unitGroupList, unitGroupOf } from './rooms';
 import {
   isDefaultTeamLevels,
   normalizeTeam,
+  SALUTE_COLOR_SETS,
   type TaskTemplate,
   type TeamData,
   type TeamDayTask,
@@ -242,9 +243,18 @@ const memberName = z.string().trim().min(1).max(40);
 export const memberCreateSchema = z.object({ name: memberName, pin: pinSchema });
 export type MemberCreateInput = z.infer<typeof memberCreateSchema>;
 
+/** A member's fireworks; empty text / `theme` / `off: false` (or `{}`) mean the defaults. */
+export const memberSaluteSchema = z.object({
+  text: z.string().trim().max(SALUTE_TEXT_MAX).optional(),
+  colors: z.enum(SALUTE_COLOR_SETS).optional(),
+  off: z.boolean().optional(),
+});
+export type MemberSaluteInput = z.infer<typeof memberSaluteSchema>;
+
 export const memberPatchSchema = z.object({
   name: memberName.optional(),
   archived: z.boolean().optional(),
+  salute: memberSaluteSchema.optional(),
 });
 export type MemberPatchInput = z.infer<typeof memberPatchSchema>;
 
@@ -321,6 +331,14 @@ const teamMember: z.ZodType<TeamMember> = z.object({
   id: z.string().min(1),
   name: z.string().catch(''),
   archived: z.literal(true).optional().catch(undefined),
+  salute: z
+    .object({
+      text: z.string().max(SALUTE_TEXT_MAX).optional().catch(undefined),
+      colors: z.enum(SALUTE_COLOR_SETS).optional().catch(undefined),
+      off: z.literal(true).optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
 });
 const taskTemplate: z.ZodType<TaskTemplate> = z.object(taskFields);
 const dayTask: z.ZodType<TeamDayTask> = z.object({

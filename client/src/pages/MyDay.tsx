@@ -1,4 +1,4 @@
-import { DEFAULT_SALUTE_TEXT } from '@app/shared';
+import { DEFAULT_SALUTE_TEXT, salutePalette } from '@app/shared';
 import { ClipboardCheck, Paintbrush } from 'lucide-react';
 import { useEffect } from 'react';
 import { Salute } from '@/components/Salute';
@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert, Button, EmptyState, LEVEL_TONES, Spinner } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
+import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
 import { formatLongDate } from '@/lib/format';
 import { prefersReducedMotion } from '@/lib/motion';
@@ -24,7 +25,7 @@ const LEVEL_UP_MS = 3000;
  * A member's own day (phone first): greeting, the month score, today's scale and task cards with
  * Done / Undo. Only member sessions reach it (`needsMember` in NAV). A Done that crosses a level
  * shows "Level up" for a moment; the last Done of the day fires the `Salute` (not with reduced
- * motion).
+ * motion) with the member's own text/colours set by the admin, or none when they're off.
  */
 export default function MyDay() {
   const { t, locale } = useI18n();
@@ -32,7 +33,9 @@ export default function MyDay() {
   const { member } = useAuth();
   const { day, loading, loadError, reload, setDone, levelUp, endLevelUp, celebrate, endCelebrate } =
     useMyDay();
+  const { data } = useStock();
   const name = member?.name ?? day?.member.name ?? '';
+  const salute = day?.member.salute;
 
   useEffect(() => {
     if (!levelUp) return;
@@ -90,8 +93,12 @@ export default function MyDay() {
           )}
         </>
       )}
-      {celebrate && !prefersReducedMotion() && (
-        <Salute text={DEFAULT_SALUTE_TEXT} onDone={endCelebrate} />
+      {celebrate && !salute?.off && !prefersReducedMotion() && (
+        <Salute
+          text={salute?.text || data.settings.saluteText || DEFAULT_SALUTE_TEXT}
+          colors={salutePalette(salute?.colors)}
+          onDone={endCelebrate}
+        />
       )}
     </div>
   );

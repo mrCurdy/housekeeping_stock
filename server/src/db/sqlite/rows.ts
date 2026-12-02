@@ -27,6 +27,7 @@ import {
   type TaskTemplate,
   type TeamData,
   type TeamDayTask,
+  normalizeSalute,
   type TeamMember,
 } from '@app/shared';
 import type { NamedRepo, SnapshotOptions } from '../types';
@@ -149,6 +150,8 @@ export interface TeamMemberRow {
   id: string;
   name: string;
   archived: number;
+  /** `MemberSalute` as JSON; NULL = the defaults. */
+  salute: string | null;
   pos: number;
 }
 export interface TeamTemplateRow {
@@ -167,11 +170,29 @@ export interface TeamDayTaskRow extends Omit<TeamTemplateRow, 'pos'> {
   done_at: string | null;
   pos: number;
 }
-export const toTeamMember = (r: TeamMemberRow): TeamMember => ({
-  id: r.id,
-  name: r.name,
-  ...(r.archived ? { archived: true as const } : {}),
-});
+/** The stored salute JSON, normalized (bad JSON reads as none). */
+const readSalute = (json: string | null) => {
+  if (!json) return undefined;
+  try {
+    return normalizeSalute(JSON.parse(json) as Record<string, unknown>);
+  } catch {
+    return undefined;
+  }
+};
+/** A salute as stored: NULL when it has no real values. */
+export const saluteJson = (s: Parameters<typeof normalizeSalute>[0] | undefined): string | null => {
+  const n = s && normalizeSalute(s);
+  return n ? JSON.stringify(n) : null;
+};
+export const toTeamMember = (r: TeamMemberRow): TeamMember => {
+  const salute = readSalute(r.salute);
+  return {
+    id: r.id,
+    name: r.name,
+    ...(r.archived ? { archived: true as const } : {}),
+    ...(salute && { salute }),
+  };
+};
 export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
   id: r.id,
   title: r.title,
@@ -446,10 +467,11 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
     );
   const insertMember = (m: TeamMember, pos: number) =>
     run(
-      'INSERT INTO team_members (id, name, archived, pos) VALUES (?, ?, ?, ?)',
+      'INSERT INTO team_members (id, name, archived, salute, pos) VALUES (?, ?, ?, ?, ?)',
       m.id,
       m.name,
       m.archived ? 1 : 0,
+      saluteJson(m.salute),
       pos,
     );
   /** Replaces the team tables with `team`. */

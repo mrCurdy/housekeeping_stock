@@ -7,8 +7,10 @@ import {
   memberDay,
   memberLoad,
   monthScore,
+  normalizeSalute,
   normalizeTeam,
   placeDayTask,
+  SALUTE_PALETTES,
   pruneTeam,
   suggestPoints,
   TEAM_HISTORY_DAYS,
@@ -157,6 +159,45 @@ describe('normalizeTeam', () => {
       days: { '2026-12-02': [task('a')] },
       schedule: { m1: { '2026-12-02': 8 } },
     });
+  });
+});
+
+describe('normalizeSalute', () => {
+  it('normalize drops theme/empty salute', () => {
+    expect(normalizeSalute({ text: '  ', colors: 'theme', off: false } as never)).toBeUndefined();
+    expect(normalizeSalute({})).toBeUndefined();
+    expect(normalizeSalute({ text: ' Super, Anna! ', colors: 'gold' })).toEqual({
+      text: 'Super, Anna!',
+      colors: 'gold',
+    });
+    expect(normalizeSalute({ off: true, colors: 'junk' } as never)).toEqual({ off: true });
+    const team = {
+      members: [
+        { id: 'a', name: 'A', salute: { text: '', colors: 'theme' } },
+        { id: 'b', name: 'B', salute: { colors: 'rainbow' } },
+      ],
+      templates: [],
+      days: {},
+      schedule: {},
+    } as unknown as TeamData;
+    expect(normalizeTeam(team).members).toEqual([
+      { id: 'a', name: 'A' },
+      { id: 'b', name: 'B', salute: { colors: 'rainbow' } },
+    ]);
+    expect(SALUTE_PALETTES.gold.length).toBeGreaterThan(1);
+  });
+
+  it('teamSchema keeps a valid salute and drops a bad one', () => {
+    const parsed = teamSchema.parse({
+      members: [
+        { id: 'a', name: 'A', salute: { text: 'Hi', colors: 'pink', off: true } },
+        { id: 'b', name: 'B', salute: 'junk' },
+      ],
+    });
+    expect(parsed.members).toEqual([
+      { id: 'a', name: 'A', salute: { text: 'Hi', colors: 'pink', off: true } },
+      { id: 'b', name: 'B' },
+    ]);
   });
 });
 

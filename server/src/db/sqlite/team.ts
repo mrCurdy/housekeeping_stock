@@ -8,6 +8,7 @@ import {
   type TeamDayTaskRow,
   type TeamMemberRow,
   type TeamTemplateRow,
+  saluteJson,
   toDayTask,
   toTeamMember,
   toTemplate,
@@ -71,14 +72,15 @@ export function createTeam(ctx: Ctx): TeamRepo {
       });
     },
 
-    async patchMember(id, { name, archived }) {
+    async patchMember(id, { name, archived, salute }) {
       return write(() => {
         const old = readMember(id);
         if (!old) return null;
         run(
-          'UPDATE team_members SET name = ?, archived = ? WHERE id = ?',
+          'UPDATE team_members SET name = ?, archived = ?, salute = ? WHERE id = ?',
           name ?? old.name,
           (archived ?? !!old.archived) ? 1 : 0,
+          saluteJson(salute ?? old.salute),
           id,
         );
         return readMember(id);

@@ -1,5 +1,6 @@
 import type {
   AppSettings,
+  MemberSaluteInput,
   Cleaning,
   CleaningInput,
   DayChecks,
@@ -185,7 +186,11 @@ export interface TeamRepo {
   member(id: string): Promise<TeamMember | null>;
   addMember(name: string): Promise<TeamMember>;
   /** `archived: false` clears the flag. null = no such member. */
-  patchMember(id: string, patch: { name?: string; archived?: boolean }): Promise<TeamMember | null>;
+  /** `salute` replaces the member's fireworks (one with no real values clears them). */
+  patchMember(
+    id: string,
+    patch: { name?: string; archived?: boolean; salute?: MemberSaluteInput },
+  ): Promise<TeamMember | null>;
   /** 'notEmpty' (nothing deleted) while the member has any day task; also drops their schedule. */
   removeMember(id: string): Promise<boolean | 'notEmpty'>;
   /** The listed ids first, in that order; returns every member. */
