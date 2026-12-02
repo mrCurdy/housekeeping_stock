@@ -61,10 +61,12 @@ describe('ScoreStrip points label', () => {
     });
     expect(num().className).toContain('points-glow');
     expect(num().className).toContain('z-10');
+    expect(num().className).toContain('rounded-full');
     act(() => {
       vi.advanceTimersByTime(COUNT_UP_MS + 100);
     });
     expect(num().className).not.toContain('points-glow');
+    expect(num().className).toContain('rounded-full');
     rerender(strip(300));
     act(() => {
       vi.advanceTimersByTime(100);

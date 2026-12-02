@@ -408,10 +408,11 @@
 
 /* My day: the month points while they count up, a soft pill with a glow that covers the word it overlaps */
 @utility points-glow {
+  border-radius: 9999px;
   background-color: var(--primary-soft);
   box-shadow:
-    0 0 0 4px var(--primary-soft),
-    0 0 14px 4px var(--primary);
+    0 0 0 6px var(--primary-soft),
+    0 0 18px 6px var(--primary);
 }
 
 /* Range thumb for <Slider> (pseudo-elements can't be targeted with utilities cleanly) */

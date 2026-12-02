@@ -55,10 +55,10 @@ export function ScoreStrip({
           data-counting={rising || undefined}
           style={{ minWidth: `${String(month.points).length}ch` }}
           className={cn(
-            'relative inline-block origin-left text-right tabular-nums transition-[transform,color,background-color,box-shadow] duration-300',
+            'relative inline-block origin-left rounded-full text-right tabular-nums transition-[transform,color,background-color,box-shadow] duration-300',
             rising
               ? 'z-10 scale-[1.3] text-primary points-glow'
-              : 'bg-transparent text-fg shadow-[0_0_0_4px_transparent,0_0_14px_4px_transparent]',
+              : 'bg-transparent text-fg shadow-[0_0_0_6px_transparent,0_0_18px_6px_transparent]',
           )}
         >
           {points}
