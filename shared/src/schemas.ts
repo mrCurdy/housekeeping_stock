@@ -6,7 +6,9 @@ import { roomStatusList, unitGroupList, unitGroupOf } from './rooms';
 import {
   isDefaultTeamLevels,
   normalizeTeam,
+  PALETTES,
   SALUTE_COLOR_SETS,
+  THEME_PREFERENCES,
   type TaskTemplate,
   type TeamData,
   type TeamDayTask,
@@ -251,6 +253,13 @@ export const memberSaluteSchema = z.object({
 });
 export type MemberSaluteInput = z.infer<typeof memberSaluteSchema>;
 
+/** `PUT /me/look`: the member's own colours; a missing field keeps its value. */
+export const memberLookSchema = z.object({
+  palette: z.enum(PALETTES).optional(),
+  theme: z.enum(THEME_PREFERENCES).optional(),
+});
+export type MemberLookInput = z.infer<typeof memberLookSchema>;
+
 export const memberPatchSchema = z.object({
   name: memberName.optional(),
   archived: z.boolean().optional(),
@@ -336,6 +345,13 @@ const teamMember: z.ZodType<TeamMember> = z.object({
       text: z.string().max(SALUTE_TEXT_MAX).optional().catch(undefined),
       colors: z.enum(SALUTE_COLOR_SETS).optional().catch(undefined),
       off: z.literal(true).optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
+  look: z
+    .object({
+      palette: z.enum(PALETTES).optional().catch(undefined),
+      theme: z.enum(THEME_PREFERENCES).optional().catch(undefined),
     })
     .optional()
     .catch(undefined),

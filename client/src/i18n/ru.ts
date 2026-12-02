@@ -63,7 +63,7 @@ export const ru: Messages = {
   },
 
   palette: {
-    names: { violet: 'Фиолетовая', ocean: 'Океан', berry: 'Ягода' },
+    names: { violet: 'Фиолетовая', ocean: 'Океан', berry: 'Ягода', forest: 'Лес', sunset: 'Закат' },
     current: (name) => `Цвета: ${name}`,
     switchTo: (name) => `Сменить цвета: ${name}`,
   },
@@ -570,6 +570,14 @@ export const ru: Messages = {
     stars: (n) => `Звёзд: ${n}`,
     levels: { bronze: 'Бронзовая щётка', silver: 'Серебряная щётка', gold: 'Золотая щётка' },
     monthPercent: (n) => `За месяц: ${n} %`,
+    look: {
+      open: 'Мои цвета',
+      title: 'Мои цвета',
+      description: 'Ваши цвета будут с вами на любом телефоне, где вы войдёте.',
+      palette: 'Цвета',
+      theme: 'Светлая или тёмная',
+      themes: { light: 'Светлая', dark: 'Тёмная', system: 'Как на телефоне' },
+    },
     progress: 'Прогресс за сегодня',
     progressText: (done, total, percent) => `${done} / ${total} мин · ${percent} %`,
     allDone: (duration) => `Всё сделано · ${duration} · 100 %`,

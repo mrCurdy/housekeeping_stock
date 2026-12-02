@@ -58,6 +58,7 @@ async function open(initial: TeamDayTask[]) {
     stockFixture(),
     (method, path, body) => {
       if (method === 'GET' && path === '/me/day') return { status: 200, body: day(tasks) };
+      if (method === 'PUT' && path === '/me/look') return { status: 200, body: body as object };
       const m = /^\/me\/tasks\/(.+)\/done$/.exec(path);
       if (method === 'PUT' && m) {
         const { done } = body as { done: boolean };
@@ -81,6 +82,13 @@ const scale = () => screen.findByRole('progressbar', { name: "Today's progress" 
 
 beforeEach(() => {
   member = ANNA;
+  // jsdom has no <dialog> methods
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.open = false;
+  };
   stubMotion(false);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   vi.resetModules();
@@ -235,5 +243,21 @@ describe('My day', () => {
   it('empty state', async () => {
     await open([]);
     expect(await screen.findByText('No tasks for you today yet')).toBeInTheDocument();
+  });
+
+  it('My colours sheet picks forest', async () => {
+    const fetch = await open([task('t1', 'Beds', 30)]);
+    await userEvent.click(await screen.findByRole('button', { name: 'My colours' }));
+    const sheet = await screen.findByRole('dialog');
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Forest' }));
+    await waitFor(() => expect(document.documentElement.dataset.palette).toBe('forest'));
+    expect(within(sheet).getByRole('radio', { name: 'Forest' })).toBeChecked();
+    await userEvent.click(within(sheet).getByRole('radio', { name: 'Dark' }));
+    const sent = fetch.mock.calls
+      .filter(([url, init]) => String(url).endsWith('/me/look') && init?.method === 'PUT')
+      .map(([, init]) => JSON.parse(String(init!.body)));
+    expect(sent).toEqual([{ palette: 'forest' }, { theme: 'dark' }]);
+    expect(localStorage.getItem('palette')).toBeNull();
+    delete document.documentElement.dataset.palette;
   });
 });

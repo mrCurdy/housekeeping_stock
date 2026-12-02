@@ -1,4 +1,4 @@
-import { can as roleCan, type Permission, type Role } from '@app/shared';
+import { can as roleCan, type MemberLook, type Permission, type Role } from '@app/shared';
 import {
   createContext,
   use,
@@ -12,12 +12,16 @@ import { Spinner } from '@/components/ui';
 import { ApiError, api, apiErrorMessage, AUTH_EXPIRED } from '@/lib/api';
 import Login from '@/pages/Login';
 import { useI18n } from './I18nContext';
+import { useBindMemberLook } from './ThemeContext';
+import { useOptionalToast } from './ToastContext';
 import { PermissionsContext } from './PermissionsContext';
 
 /** A personal-PIN login (a team member): it adds the My day page. */
 export interface SessionMember {
   id: string;
   name: string;
+  /** Their own app colours (ThemeContext uses them while they're logged in). */
+  look?: MemberLook;
 }
 
 interface Me {
@@ -122,6 +126,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setMe(null);
     }
   }, []);
+
+  const bindMember = useBindMemberLook();
+  const toast = useOptionalToast();
+  const member = me?.member;
+  useEffect(() => {
+    if (!member) {
+      bindMember(null);
+      return;
+    }
+    bindMember({
+      look: member.look ?? {},
+      // Shown at once by ThemeContext; the answer (or the old look, on failure) re-binds it
+      save: (change) => {
+        api
+          .put<MemberLook>('/me/look', change)
+          .then((look) => setMe((m) => (m?.member ? { ...m, member: { ...m.member, look } } : m)))
+          .catch((err: unknown) => {
+            toast?.error(t.common.notSaved, apiErrorMessage(err, t));
+            setMe((m) => (m?.member ? { ...m, member: { ...m.member } } : m));
+          });
+      },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-bind only when the member changes
+  }, [member]);
 
   const value = useMemo(() => (me ? { ...me, logout } : null), [me, logout]);
 

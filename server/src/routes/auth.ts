@@ -59,10 +59,15 @@ export function authRouter({ config, db }: AppContext) {
     res.json({ role: 'housekeeper' });
   });
 
-  /** `{ role, member?: { id, name } }`; the member's name is read live, so a rename shows. */
+  /**
+   * `{ role, member?: { id, name, look? } }`; the member is read live, so a rename shows, and their
+   * own colours (`look`) follow them to any device.
+   */
   r.get('/me', requireAuth, async (req, res) => {
     const found = req.sessionHash ? await db.auth.session(req.sessionHash) : null;
-    res.json(found?.member ? { role: req.role, member: found.member } : { role: req.role });
+    if (!found?.member) return void res.json({ role: req.role });
+    const look = (await db.team.member(found.member.id))?.look;
+    res.json({ role: req.role, member: { ...found.member, ...(look && { look }) } });
   });
 
   r.post('/logout', async (req, res) => {

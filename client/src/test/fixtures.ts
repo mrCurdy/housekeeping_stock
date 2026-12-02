@@ -42,7 +42,7 @@ export function mockApp(
   role: string,
   data: StockData = stockFixture(),
   route?: Route,
-  member?: { id: string; name: string },
+  member?: { id: string; name: string; look?: object },
 ) {
   return mockApi((method, path, body) => {
     if (path === '/auth/me') return { status: 200, body: member ? { role, member } : { role } };

@@ -69,7 +69,7 @@ export const en = {
   },
 
   palette: {
-    names: { violet: 'Violet', ocean: 'Ocean', berry: 'Berry' },
+    names: { violet: 'Violet', ocean: 'Ocean', berry: 'Berry', forest: 'Forest', sunset: 'Sunset' },
     current: (name: string) => `Colours: ${name}`,
     switchTo: (name: string) => `Switch colours to ${name}`,
   },
@@ -553,6 +553,15 @@ export const en = {
     stars: (n: number) => `Stars: ${n}`,
     levels: { bronze: 'Bronze brush', silver: 'Silver brush', gold: 'Golden brush' },
     monthPercent: (n: number) => `This month: ${n} %`,
+    /** The member's own app colours (a sheet from the greeting) */
+    look: {
+      open: 'My colours',
+      title: 'My colours',
+      description: 'Your colours follow you to any phone you log in on.',
+      palette: 'Colours',
+      theme: 'Light or dark',
+      themes: { light: 'Light', dark: 'Dark', system: 'Like the phone' },
+    },
     progress: "Today's progress",
     progressText: (done: number, total: number, percent: number) =>
       `${done} / ${total} min · ${percent} %`,

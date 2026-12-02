@@ -94,7 +94,7 @@ Conventions: a create answers 201 with the entity, a delete 204, an update the e
 - **`auth`:**
   - Login and sessions:
     - `POST /auth/login` `{ pin }` is rate-limited to 10 wrong PINs per 15 min. Role PINs first, then the PINs of non-archived members (a `housekeeper` session with `sessions.member_id`).
-    - `GET /me` → `{ role, member?: { id, name } }` (name read live). `POST /logout`.
+    - `GET /me` → `{ role, member?: { id, name, look? } }` (read live; `look` = the member's own colours). `POST /logout`.
     - `PUT /pins` `{ role, pin }` is admin-only. The PIN must differ from every other role's and every member's (400, `details.pinTakenBy`), and it logs out that role's other shared-PIN sessions (QR and member sessions stay).
   - QR (admin-only):
     - `GET`, `POST` and `DELETE /qr`.
@@ -105,7 +105,7 @@ Conventions: a create answers 201 with the entity, a delete 204, an update the e
   - `/team/templates`: `POST` `{ title, description?, minutes, points, special? }` → 201; `PATCH /:id` (partial; `special: false` clears the star); `DELETE /:id` → 204 (day copies stay); `PUT /order` `{ ids }`.
   - `/team/days/:date/tasks`: `POST` `{ templateId, memberId?, index? }` → 201 the copy (404 unknown template, 400 unknown/archived member); `PATCH /:id` `{ memberId: string | null, index? }` → the task (assign, move, unassign, reorder; 400 unknown/archived member); `PUT /:id/done` `{ done }` → the task (`doneAt` set/cleared, any day); `DELETE /:id` → 204. A bad `:date` → 400.
   - `/team/schedule/:memberId/:date`: `PUT` `{ hours }` (quarter hours, 0–24; 0 = off, removed) → `{ memberId, date, hours }`; 404 unknown member.
-- **`me`** (member sessions only; the shared housekeeper, QR, reception and admin → 403): `GET /me/day` → `{ member: { id, name, salute? }, date (today), tasks (own, in order), progress, month, levels }`; `PUT /me/tasks/:id/done` `{ done }` → the same shape; 404 for another member's task or another day's.
+- **`me`** (member sessions only; the shared housekeeper, QR, reception and admin → 403): `GET /me/day` → `{ member: { id, name, salute? }, date (today), tasks (own, in order), progress, month, levels }`; `PUT /me/look` `{ palette?, theme? }` (a missing field keeps its value; bad value → 400) → the stored look (`{}` = defaults); `PUT /me/tasks/:id/done` `{ done }` → the same shape; 404 for another member's task or another day's.
 - **`checklist`:**
   - `/tasks`: `POST` (with `from`, optional `group`) and `PATCH /:id` (with `from`), `DELETE /:id/:date`, `PUT /order` `{ ids, move?: { id, group } }`.
   - `/task-groups` (`tasks` permission): `POST`, `PATCH /:id` `{ name }`, `PUT /order` `{ ids }`, `DELETE /:id` (its tasks move to the group above, or below for the first; the last group → 409).
@@ -142,7 +142,7 @@ Conventions: a create answers 201 with the entity, a delete 204, an update the e
   - `stock/mutations.ts`: every mutation, grouped by area (setup, daily figures, checklist, settings, room cards, the rooms' master setup), built by `createMutations({ edit, send, data })` (`useMutations` memoizes it; a hook, so the React lint allows passing it `send`, which touches refs). `editData(prev, key, fn)` copies only the top-level key(s) an edit names; the rest is shared with the old dataset. `mutations.test.ts`.
   - `DateContext.tsx`: the selected day (−30…+7).
   - `I18nContext.tsx`: `useI18n()` → `{ t, locale, lang, setLang }`.
-  - `ConfirmContext.tsx`: `useConfirm()`. `ToastContext.tsx`: `useToast()`. `ThemeContext.tsx`: light/dark and palettes.
+  - `ConfirmContext.tsx`: `useConfirm()`. `ToastContext.tsx`: `useToast()`. `ThemeContext.tsx`: light/dark and palettes (per device in `localStorage`, or the logged-in member's `look` bound by `AuthContext` via `bindMember`; `PALETTES` come from shared).
 - `components/ui/`: the UI kit (barrel `index.ts`; props are listed in the `ui` skill), including `LevelBadge` (a month level: brush + name in the `level-*` tokens; `LEVEL_TONES`), `AddForm` (a "new name" field + Add button) and `ClearableInput` (a `CommitInput` with × to clear a manual value). `ui.test.tsx`.
 - `components/`:
   - `Salute.tsx`: the fireworks (a canvas over the page): a rocket rises from the bottom centre, bursts in the middle and its sparks spell a word. Optional `colors` (else the theme colours). Skipped with reduced motion.
@@ -155,7 +155,7 @@ Conventions: a create answers 201 with the entity, a delete 204, an update the e
   - `Checklist.tsx` + `checklist/`: `TaskGroupCard`, `TaskList`, `TaskEditor`, `ShiftNotes`, `NoteEditor`, `TaskNote`, `noteText.ts` (instructions format).
   - `Rooms.tsx` + `rooms/`: `RoomCard`, `RoomTile`, `WhoDialog`, `CleaningHistory`, `RoomSearch`, `LevelFilter`, `RoomFilters`, `useRoomView`, `roomText.ts`, `roomView.ts` (pure view rules, also for `/cleaning`).
   - `Cleaning.tsx` + `cleaning/`: `CleaningTile`, `CleaningFilters`, `useCleaningView`, `CleaningDialog`, `RoomNotes`.
-  - `MyDay.tsx` (+ test) + `myday/`: `useMyDay` (`/me/day`, poll + focus, optimistic done/undo and month score, `levelUp`/`celebrate` moments), `ScoreStrip` (count-up points, `LevelBadge`, next level), `ProgressScale` (colour steps, shine, glowing all-done card), `TaskCard` (+points float, star burst).
+  - `MyDay.tsx` (+ test) + `myday/`: `useMyDay` (`/me/day`, poll + focus, optimistic done/undo and month score, `levelUp`/`celebrate` moments), `ScoreStrip` (count-up points, `LevelBadge`, next level), `ProgressScale` (colour steps, shine, glowing all-done card), `TaskCard` (+points float, star burst), `LookSheet` (My colours: palette swatches + light/dark/system).
   - `Team.tsx` + `team/`: `PlanBoard`, `Board` (+ test) + `DayColumn`, `MemberTabs`, `MemberPanel`, `TaskCard`, `useDropTarget`, `Library` (+ test) + `TemplateDialog`, `Schedule` (+ test) + `ScheduleCell`, `Profiles` (+ test) + `FireworksDialog`.
   - `Settings.tsx` + `settings/`: `PinForm`, `RolesCard`, `QrCard`, `DataCard`, `SaluteCard`, `TeamLevelsCard`, `RoomSetupCard` (+ `RoomDialog`, `UnitGroups`, `MasterList`, `CleaningThresholds`).
   - `Login.tsx` (PIN keypad), `NotFound.tsx`.
@@ -175,7 +175,7 @@ Conventions: a create answers 201 with the entity, a delete 204, an update the e
   - `excel.ts` (the Excel export) and `qr.ts` (the QR code as SVG, PNG download and print): always dynamically imported, since ExcelJS alone is a ~1 MB chunk.
 - `i18n/`: `en.ts` (the source; its shape is the `Messages` type), `et.ts`, `ru.ts`, `plural.ts`, `i18n.test.tsx`.
 - `styles/index.css`: tokens (incl. the 10 room status colours `--status-<colour>` and `-soft`, light and dark), iOS 16px fields, and the `val-*` / `no-spin` utilities.
-- `test/`: `setup.ts` (cleanup), `fetch.ts` (`mockApi`, `unauthorized`) and `fixtures.ts` (`stockFixture(extra)`: a small `StockData` with two items, three tasks and yesterday's note; `mockApp(role, data, route)`: `/auth/me` + `/data` + your routes; `today`, `yesterday`). Other tests sit next to their code: `src/CounterSalute.test.tsx` (the Counter's fireworks in the whole `App`), `src/Roles.test.tsx` (NAV, home page and redirects per role, `/stock` only with `daily`, the notice for a role with no page; `vi.resetModules()` gives each test a fresh router), `context/AuthContext.test.tsx`, `context/StockContext.test.tsx`, `context/localizedNames.test.tsx`, `pages/*.test.tsx` (incl. `MissingNames.test.tsx`: the admin's untranslated marks), `pages/settings/UnitGroups.test.tsx`.
+- `test/`: `setup.ts` (cleanup), `fetch.ts` (`mockApi`, `unauthorized`) and `fixtures.ts` (`stockFixture(extra)`: a small `StockData` with two items, three tasks and yesterday's note; `mockApp(role, data, route, member?)`: `/auth/me` (with `member`, incl. its `look`) + `/data` + your routes; `today`, `yesterday`). Other tests sit next to their code: `src/CounterSalute.test.tsx` (the Counter's fireworks in the whole `App`), `src/Roles.test.tsx` (NAV, home page and redirects per role, `/stock` only with `daily`, the notice for a role with no page; `vi.resetModules()` gives each test a fresh router), `context/AuthContext.test.tsx`, `context/ThemeContext.test.tsx` (a member's look over the device one), `context/StockContext.test.tsx`, `context/localizedNames.test.tsx`, `pages/*.test.tsx` (incl. `MissingNames.test.tsx`: the admin's untranslated marks), `pages/settings/UnitGroups.test.tsx`.
 
 ### Root
 

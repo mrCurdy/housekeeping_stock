@@ -207,4 +207,10 @@ export const migrations: { id: number; name: string; sql: string }[] = [
     name: 'member salute',
     sql: `ALTER TABLE team_members ADD COLUMN salute TEXT;`,
   },
+  {
+    // A member's own app colours as JSON ({ palette?, theme? }); NULL = the defaults
+    id: 14,
+    name: 'member look',
+    sql: `ALTER TABLE team_members ADD COLUMN look TEXT;`,
+  },
 ];

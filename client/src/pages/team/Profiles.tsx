@@ -235,6 +235,13 @@ export function Profiles() {
                     <GripVertical className="h-4 w-4" />
                   </button>
                 )}
+                <span
+                  data-swatch={m.look?.palette ?? 'violet'}
+                  role="img"
+                  aria-label={t.palette.current(t.palette.names[m.look?.palette ?? 'violet'])}
+                  title={t.palette.current(t.palette.names[m.look?.palette ?? 'violet'])}
+                  className="ml-1 h-3 w-3 shrink-0 rounded-full"
+                />
                 <CommitInput
                   value={m.name}
                   maxLength={40}

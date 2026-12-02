@@ -49,12 +49,45 @@ export function normalizeSalute(s: {
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/**
+ * The app's colour schemes (styles/index.css `[data-palette]`); `violet` is the default. Not the
+ * fireworks sets above (`SALUTE_COLOR_SETS`), which are separate.
+ */
+export const PALETTES = ['violet', 'ocean', 'berry', 'forest', 'sunset'] as const;
+export type Palette = (typeof PALETTES)[number];
+export const THEME_PREFERENCES = ['light', 'dark', 'system'] as const;
+export type ThemePreference = (typeof THEME_PREFERENCES)[number];
+
+/**
+ * A member's own app colours (they pick them on My day; they follow them to any device). Unset =
+ * the default (`violet`, `system`); never stored with a default or empty.
+ */
+export interface MemberLook {
+  palette?: Palette;
+  theme?: ThemePreference;
+}
+
+/** The look with only real values, or undefined when it's all defaults. */
+export function normalizeLook(l: { palette?: unknown; theme?: unknown }): MemberLook | undefined {
+  const out: MemberLook = {};
+  if (
+    typeof l.palette === 'string' &&
+    l.palette !== 'violet' &&
+    (PALETTES as readonly string[]).includes(l.palette)
+  )
+    out.palette = l.palette as Palette;
+  if (typeof l.theme === 'string' && (l.theme === 'light' || l.theme === 'dark'))
+    out.theme = l.theme;
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 /** A housekeeper's personal profile (own PIN). Array order = display order. */
 export interface TeamMember {
   id: string;
   name: string;
   archived?: true;
   salute?: MemberSalute;
+  look?: MemberLook;
 }
 
 /** A task in the library. Planning a day copies it into a `TeamDayTask`. */
@@ -271,9 +304,15 @@ export function normalizeTeam(team: TeamData): TeamData {
     if (Object.keys(kept).length > 0) schedule[memberId] = kept;
   }
   return {
-    members: team.members.map(({ archived, salute, ...m }) => {
+    members: team.members.map(({ archived, salute, look, ...m }) => {
       const s = salute && normalizeSalute(salute);
-      return { ...m, ...(archived === true && { archived: true }), ...(s && { salute: s }) };
+      const l = look && normalizeLook(look);
+      return {
+        ...m,
+        ...(archived === true && { archived: true }),
+        ...(s && { salute: s }),
+        ...(l && { look: l }),
+      };
     }),
     templates: team.templates.map(flag),
     days,

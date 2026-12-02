@@ -156,4 +156,37 @@ describe('Member API: my day', () => {
     }
     await env.request().get('/api/me/day').expect(401);
   });
+
+  it('PUT /me/look stores palette and theme; /auth/me returns it; non-member → 403; bad palette → 400', async () => {
+    const mari = await addMember('Mari', '4321');
+    const agent = await env.login('4321');
+    expect((await agent.get('/api/auth/me').expect(200)).body.member).toEqual({
+      id: mari.id,
+      name: 'Mari',
+    });
+    expect(
+      (await agent.put('/api/me/look').send({ palette: 'sunset', theme: 'dark' }).expect(200)).body,
+    ).toEqual({ palette: 'sunset', theme: 'dark' });
+    // A missing field keeps its value; the defaults (violet, system) aren't stored
+    expect((await agent.put('/api/me/look').send({ palette: 'forest' }).expect(200)).body).toEqual({
+      palette: 'forest',
+      theme: 'dark',
+    });
+    expect((await agent.get('/api/auth/me').expect(200)).body.member).toEqual({
+      id: mari.id,
+      name: 'Mari',
+      look: { palette: 'forest', theme: 'dark' },
+    });
+    expect(
+      (await agent.put('/api/me/look').send({ palette: 'violet', theme: 'system' }).expect(200))
+        .body,
+    ).toEqual({});
+    expect((await agent.get('/api/auth/me').expect(200)).body.member).not.toHaveProperty('look');
+    await agent.put('/api/me/look').send({ palette: 'neon' }).expect(400);
+    await agent.put('/api/me/look').send({ theme: 'dim' }).expect(400);
+    for (const pin of [HOUSEKEEPER_PIN, RECEPTION_PIN]) {
+      await (await env.login(pin)).put('/api/me/look').send({ palette: 'forest' }).expect(403);
+    }
+    await env.api().put('/api/me/look').send({ palette: 'forest' }).expect(403);
+  });
 });

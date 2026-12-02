@@ -27,6 +27,7 @@ import {
   type TaskTemplate,
   type TeamData,
   type TeamDayTask,
+  normalizeLook,
   normalizeSalute,
   type TeamMember,
 } from '@app/shared';
@@ -152,6 +153,7 @@ export interface TeamMemberRow {
   archived: number;
   /** `MemberSalute` as JSON; NULL = the defaults. */
   salute: string | null;
+  look: string | null;
   pos: number;
 }
 export interface TeamTemplateRow {
@@ -184,13 +186,29 @@ export const saluteJson = (s: Parameters<typeof normalizeSalute>[0] | undefined)
   const n = s && normalizeSalute(s);
   return n ? JSON.stringify(n) : null;
 };
+/** The stored look JSON, normalized (bad JSON reads as none). */
+const readLook = (json: string | null) => {
+  if (!json) return undefined;
+  try {
+    return normalizeLook(JSON.parse(json) as Record<string, unknown>);
+  } catch {
+    return undefined;
+  }
+};
+/** A look as stored: NULL when it's all defaults. */
+export const lookJson = (l: Parameters<typeof normalizeLook>[0] | undefined): string | null => {
+  const n = l && normalizeLook(l);
+  return n ? JSON.stringify(n) : null;
+};
 export const toTeamMember = (r: TeamMemberRow): TeamMember => {
   const salute = readSalute(r.salute);
+  const look = readLook(r.look);
   return {
     id: r.id,
     name: r.name,
     ...(r.archived ? { archived: true as const } : {}),
     ...(salute && { salute }),
+    ...(look && { look }),
   };
 };
 export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
@@ -467,11 +485,12 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
     );
   const insertMember = (m: TeamMember, pos: number) =>
     run(
-      'INSERT INTO team_members (id, name, archived, salute, pos) VALUES (?, ?, ?, ?, ?)',
+      'INSERT INTO team_members (id, name, archived, salute, look, pos) VALUES (?, ?, ?, ?, ?, ?)',
       m.id,
       m.name,
       m.archived ? 1 : 0,
       saluteJson(m.salute),
+      lookJson(m.look),
       pos,
     );
   /** Replaces the team tables with `team`. */

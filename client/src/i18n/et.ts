@@ -63,7 +63,13 @@ export const et: Messages = {
   },
 
   palette: {
-    names: { violet: 'Violetne', ocean: 'Ookean', berry: 'Mari' },
+    names: {
+      violet: 'Violetne',
+      ocean: 'Ookean',
+      berry: 'Mari',
+      forest: 'Mets',
+      sunset: 'Päikeseloojang',
+    },
     current: (name) => `Värvid: ${name}`,
     switchTo: (name) => `Vaheta värvid: ${name}`,
   },
@@ -549,6 +555,14 @@ export const et: Messages = {
     stars: (n) => `Tähti: ${n}`,
     levels: { bronze: 'Pronkshari', silver: 'Hõbehari', gold: 'Kuldhari' },
     monthPercent: (n) => `See kuu: ${n} %`,
+    look: {
+      open: 'Minu värvid',
+      title: 'Minu värvid',
+      description: 'Sinu värvid on sinuga igas telefonis, kuhu sisse logid.',
+      palette: 'Värvid',
+      theme: 'Hele või tume',
+      themes: { light: 'Hele', dark: 'Tume', system: 'Nagu telefonis' },
+    },
     progress: 'Tänane edenemine',
     progressText: (done, total, percent) => `${done} / ${total} min · ${percent} %`,
     allDone: (duration) => `Kõik tehtud · ${duration} · 100 %`,

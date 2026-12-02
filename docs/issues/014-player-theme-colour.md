@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | ui   | M    | open   | 010        | user 2026-12-02 |
+| feature | P2       | ui   | M    | fixed  | 010        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 014 (docs/issues/014-player-theme-colour.md) using the fix-issue skill.`
 
@@ -65,4 +65,8 @@ Anna on another browser → her sunset/dark again. Check sunset/forest readable 
 
 ## Resolution
 
-_(filled by the fixer)_
+- **Shared:** `PALETTES` (violet · ocean · berry · forest · sunset), `THEME_PREFERENCES`, `MemberLook`, `normalizeLook` (violet/system/unknown dropped) in `team.ts`; `TeamMember.look`; `memberLookSchema` and the backup schema's `look` in `schemas.ts`; `normalizeTeam` keeps it.
+- **Server:** migration 14 `team_members.look` (JSON, NULL = defaults); `lookJson`/`readLook` in `rows.ts` (insert + read, so backups carry it); `patchMember` takes `look` and **merges** it into the stored one. `PUT /me/look` (member sessions only, via the `/me` guard; zod enums → 400) → the stored look, `{}` for defaults. `/auth/me` adds `member.look` (read live via `db.team.member`). The admin's `PATCH /team/members/:id` schema doesn't accept `look`.
+- **Client:** `ThemeContext` takes `PALETTES` from shared and has `bindMember(binding | null)`: while bound, theme/palette come from the member's look and the toggles call `binding.save(change)` (no `localStorage`). `AuthContext` binds `me.member.look` (save = `PUT /me/look`, the answer re-binds; failure → toast + the old look) and unbinds on logout. `useBindMemberLook`/`useOptionalToast` are no-op/null outside their providers, because several tests render `AuthProvider` bare. My day: "My colours" button in the header → `myday/LookSheet.tsx` (radio palettes with a `data-swatch` dot + name, Light · Dark · Like the phone). Profiles: a read-only `data-swatch` dot before each name. CSS: forest (hue 170, chroma 0.12) and sunset (hue 45, chroma 0.16) plus `[data-swatch]` dots; texts in en/et/ru.
+- **Tests (seen failing first):** `server/tests/team.me.test.ts` "PUT /me/look stores palette and theme; /auth/me returns it; non-member → 403; bad palette → 400"; `client/src/context/ThemeContext.test.tsx` (member look over localStorage + logout restores; toggles send PUT and leave localStorage; a shared session still uses localStorage); `client/src/pages/MyDay.test.tsx` "My colours sheet picks forest".
+- **Differs from the plan:** `PUT /me/look` merges (a missing field keeps its value) so a single toggle sends only what changed; contrast of the new palettes is by the same lightness rules as the others (not measured in a browser), so check them by hand.

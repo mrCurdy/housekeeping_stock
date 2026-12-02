@@ -3,6 +3,8 @@ import {
   type DoneInput,
   dayProgress,
   doneSchema,
+  type MemberLookInput,
+  memberLookSchema,
   formatDate,
   monthScore,
   teamLevels,
@@ -44,6 +46,13 @@ export function meRouter({ db }: AppContext) {
 
   r.get('/day', async (req, res) => {
     res.json(await dayFor(req.memberId!));
+  });
+
+  /** The member's own app colours (merged; defaults aren't stored) → the stored look (`{}` = defaults). */
+  r.put('/look', validateBody(memberLookSchema), async (req, res) => {
+    const look = req.body as MemberLookInput;
+    const member = found(await db.team.patchMember(req.memberId!, { look }), 'Member');
+    res.json(member.look ?? {});
   });
 
   r.put('/tasks/:id/done', validateBody(doneSchema), async (req, res) => {
