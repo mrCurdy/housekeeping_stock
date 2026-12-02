@@ -621,7 +621,7 @@ export const en = {
       members: 'Team members',
       nobody: 'Nobody scheduled — set hours in',
       memberEmpty: 'Drag tasks here',
-      total: (duration: string) => `Total: ${duration}`,
+      left: (duration: string) => `Left: ${duration}`,
       /** The Day column footer: every task of the day, assigned or not. */
       wholeDay: (duration: string) => `Whole day: ${duration} planned`,
       /** "6 h 50 min / 8 h" */

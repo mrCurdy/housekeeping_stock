@@ -106,7 +106,7 @@ export function DayColumn({ date, tasks, all, members, everyone, onDrop }: Props
         )}
       </CardBody>
       <div className="border-t border-border px-5 py-3">
-        <p className="font-medium">{tx.total(t.myDay.duration(dayProgress(tasks).totalMinutes))}</p>
+        <p className="font-medium">{tx.left(t.myDay.duration(dayProgress(tasks).totalMinutes))}</p>
         <p className="text-sm text-fg-muted">{tx.wholeDay(t.myDay.duration(wholeMinutes))}</p>
       </div>
     </Card>

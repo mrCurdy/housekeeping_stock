@@ -628,7 +628,7 @@ export const ru: Messages = {
       members: 'Сотрудники',
       nobody: 'Никто не запланирован — задайте часы во вкладке',
       memberEmpty: 'Перетащите задачи сюда',
-      total: (duration) => `Всего: ${duration}`,
+      left: (duration) => `Осталось: ${duration}`,
       wholeDay: (duration) => `Весь день: запланировано ${duration}`,
       load: (planned, scheduled) => `${planned} / ${scheduled}`,
       loadLabel: (name) => `${name}: запланированное время`,

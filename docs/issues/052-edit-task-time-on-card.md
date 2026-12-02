@@ -1,9 +1,8 @@
 # 052 — Change a card's time on the board (points follow)
 
-| Type    | Severity | Area                          | Size | Status | Depends on | Reported        |
-| ------- | -------- | ----------------------------- | ---- | ------ | ---------- | --------------- |
+| Type    | Severity | Area                             | Size | Status | Depends on | Reported        |
+| ------- | -------- | -------------------------------- | ---- | ------ | ---------- | --------------- |
 | feature | P2       | shared · db · server · ui · i18n | M    | fixed  | –          | user 2026-12-02 |
-
 
 **Kickoff:** `Fix issue 052 (docs/issues/052-edit-task-time-on-card.md) using the fix-issue skill.`
 

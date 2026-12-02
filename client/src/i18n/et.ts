@@ -615,7 +615,7 @@ export const et: Messages = {
       members: 'Meeskonnaliikmed',
       nobody: 'Keegi pole graafikus — määra tunnid vaates',
       memberEmpty: 'Lohista ülesanded siia',
-      total: (duration) => `Kokku: ${duration}`,
+      left: (duration) => `Jäänud: ${duration}`,
       wholeDay: (duration) => `Terve päev: planeeritud ${duration}`,
       load: (planned, scheduled) => `${planned} / ${scheduled}`,
       loadLabel: (name) => `${name}: planeeritud aeg`,

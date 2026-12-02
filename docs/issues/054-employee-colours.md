@@ -4,7 +4,6 @@
 | ------- | -------- | -------------------------------- | ---- | ------ | ---------- | --------------- |
 | feature | P2       | shared · db · server · ui · i18n | M    | open   | 053        | user 2026-12-02 |
 
-
 **Kickoff:** `Fix issue 054 (docs/issues/054-employee-colours.md) using the fix-issue skill.`
 
 ## Problem / request
