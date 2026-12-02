@@ -767,8 +767,10 @@ function teamMutations({ edit, send, data }: Deps) {
       edit('team', (d) => {
         const tpl = d.team?.templates.find((x) => x.id === id);
         if (!tpl) return;
-        const { special, single, ...rest } = patch;
+        const { special, single, color, ...rest } = patch;
         Object.assign(tpl, rest);
+        if (color) tpl.color = color;
+        else if (color === null) delete tpl.color;
         if (special) tpl.special = true;
         else if (special === false) delete tpl.special;
         if (single) tpl.single = true;

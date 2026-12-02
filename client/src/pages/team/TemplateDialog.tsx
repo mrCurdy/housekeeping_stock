@@ -1,7 +1,16 @@
-import { suggestPoints, type TaskTemplate } from '@app/shared';
+import { suggestPoints, type RoomColor, type TaskTemplate } from '@app/shared';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Modal, Switch, Textarea } from '@/components/ui';
+import {
+  Alert,
+  Button,
+  ColorSwatches,
+  FormField,
+  Input,
+  Modal,
+  Switch,
+  Textarea,
+} from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { apiErrorMessage } from '@/lib/api';
@@ -16,6 +25,7 @@ const whole = (v: string, min: number, max: number) => {
  * special)` until the admin types their own; then a "Suggested: N" line offers to go back. When
  * editing, ↑/↓ move the task in the library at once. "One per card" (`single`, off by default)
  * keeps every copy its own card, without a stepper (on and locked for the built-in General cleaning).
+ * The colour (optional, #053) tints every board card of the task.
  */
 export function TemplateDialog({
   template,
@@ -33,6 +43,7 @@ export function TemplateDialog({
   const [minutes, setMinutes] = useState(template ? String(template.minutes) : '');
   const [special, setSpecial] = useState(!!template?.special);
   const [single, setSingle] = useState(!!template?.single);
+  const [color, setColor] = useState<RoomColor | undefined>(template?.color);
   /** The built-in General cleaning task: always one per card. */
   const builtIn = template?.kind === 'cleaning';
   const [ownPoints, setOwnPoints] = useState<string | undefined>(() =>
@@ -73,12 +84,12 @@ export function TemplateDialog({
       single,
     };
     if (template) {
-      editTemplate(template.id, input);
+      editTemplate(template.id, { ...input, color: color ?? null });
       return onClose();
     }
     setBusy(true);
     try {
-      await addTemplate(input);
+      await addTemplate({ ...input, ...(color && { color }) });
       onClose();
     } catch (err) {
       setErrors({ server: apiErrorMessage(err, t) });
@@ -182,6 +193,16 @@ export function TemplateDialog({
             disabled={builtIn}
           />
           <p className="text-sm text-fg-muted">{tx.singleHint}</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">{tx.color}</span>
+          <ColorSwatches
+            value={color}
+            onChange={setColor}
+            label={tx.color}
+            names={t.settings.rooms.colors}
+            noneLabel={tx.noColor}
+          />
         </div>
         {errors.server && <Alert tone="danger">{errors.server}</Alert>}
       </form>

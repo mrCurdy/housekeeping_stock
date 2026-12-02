@@ -1,7 +1,7 @@
 // The Team stage: members, the task library, day tasks, the schedule, and the score rules (pure).
 import { addDays, formatDate, parseDateLocal } from './dates';
 import { NAME_LANGS, type NameLang } from './names';
-import { type RoomNote, SALUTE_TEXT_MAX } from './types';
+import { type RoomColor, type RoomNote, SALUTE_TEXT_MAX } from './types';
 
 /** The colour sets a member's fireworks can use; `theme` = the app's theme colours. */
 export const SALUTE_COLOR_SETS = ['theme', 'gold', 'rainbow', 'pink', 'ocean', 'forest'] as const;
@@ -111,6 +111,8 @@ export interface TaskTemplate {
   single?: true;
   /** `'cleaning'` = the built-in General cleaning task (one, can't be deleted, always `single`). */
   kind?: TaskKind;
+  /** #053: the board cards of this task (library, Day, members) show it. Missing = no colour. */
+  color?: RoomColor;
 }
 
 /** A built-in task's kind. Missing = an ordinary task. */

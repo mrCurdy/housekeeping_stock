@@ -16,6 +16,7 @@ import { useSelectedDate } from '@/context/DateContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
+import { ROOM_COLOR_CLASSES } from '@/lib/roomColors';
 import { matchesText } from '@/lib/search';
 import { TemplateDialog } from './TemplateDialog';
 
@@ -123,6 +124,11 @@ export function Library() {
                 onDrop={(e) => drop(e, i)}
                 className={cn(
                   'flex cursor-grab items-start gap-2 rounded-md border border-border bg-surface p-3',
+                  tpl.color && [
+                    'border-l-4',
+                    ROOM_COLOR_CLASSES[tpl.color].stripe,
+                    ROOM_COLOR_CLASSES[tpl.color].soft,
+                  ],
                   over === i && 'ring-2 ring-primary',
                 )}
               >

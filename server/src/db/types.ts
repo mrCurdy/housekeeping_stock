@@ -211,12 +211,13 @@ export interface TeamRepo {
   addTemplate(
     t: Omit<TaskTemplate, 'id' | 'special' | 'single'> & { special?: boolean; single?: boolean },
   ): Promise<TaskTemplate>;
-  /** `special` / `single: false` clears the flag. Planned day tasks keep their copy. null = no such template. */
+  /** `special` / `single: false` and `color: null` clear. Planned day tasks keep their copy. null = no such template. */
   patchTemplate(
     id: string,
-    patch: Partial<Omit<TaskTemplate, 'id' | 'special' | 'single'>> & {
+    patch: Partial<Omit<TaskTemplate, 'id' | 'special' | 'single' | 'color'>> & {
       special?: boolean;
       single?: boolean;
+      color?: TaskTemplate['color'] | null;
     },
   ): Promise<TaskTemplate | null>;
   /** Day tasks copied from it stay. 'builtIn' (nothing deleted) = the General cleaning template. */

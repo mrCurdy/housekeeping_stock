@@ -114,7 +114,7 @@ React 19, Vite, Tailwind 4, React Router 7.
   - `StockContext.tsx`: the dataset (`data` with names in the UI language via `localizeNames`; `rawData` with all versions, for Backup), polling (`POLL_MS`, all of `GET /api/data` every 15 s on purpose), `send()` and `edit(key, fn)` (`useStock()`; `ui` skill). Its test: optimistic edit, failure → toast + reload, stale poll can't overwrite an edit (`version`), no poll while typing, `setCount` rethrows.
   - `stock/mutations.ts`: every mutation by area, built by `createMutations({ edit, send, data })` (`useMutations` memoizes); `editData(prev, key, fn)` copies only the named top-level keys.
   - `DateContext.tsx` (selected day, −30…+7), `I18nContext.tsx` (`useI18n()` → `{ t, locale, lang, setLang }`), `ConfirmContext.tsx`, `ToastContext.tsx`, `ThemeContext.tsx` (light/dark + palettes: `localStorage` per device, or the member's `look` via `bindMember`).
-- `components/ui/`: the UI kit (barrel `index.ts`; props in the `ui` skill), incl. `LevelBadge` (`LEVEL_TONES`), `AddForm`, `ClearableInput`; `ui.test.tsx`. `components/Salute.tsx`: fireworks canvas (optional `colors`; skipped with reduced motion).
+- `components/ui/`: the UI kit (barrel `index.ts`; props in the `ui` skill), incl. `LevelBadge` (`LEVEL_TONES`), `AddForm`, `ClearableInput`, `ColorSwatches` (colour radio row + none); `ui.test.tsx`. `components/Salute.tsx`: fireworks canvas (optional `colors`; skipped with reduced motion).
 - `components/layout/`: `AppShell.tsx` (hamburger toggles the desktop sidebar, remembered in localStorage `fomka.sidebar`, link click keeps it; phone: overlay drawer with an X, `NAV` with each entry's `perm`, full-width top bar with ☰ + brand + switchers, role redirect: a page the role can't open and `/` go to its home: admin `/stock`, housekeeper `/counter`, reception `/checklist`; none → `NoPages`; pages never redirect themselves), `PageHeader`, `DateSwitcher`, `LanguageSwitcher`, `ThemeToggle`, `PaletteToggle`.
 - `pages/` (page + folder of parts):
   - `Stock.tsx` + `stock/`; `Counter.tsx` + `counter/`; `Checklist.tsx` + `checklist/` (incl. `noteText.ts`); `Rooms.tsx` + `rooms/` (`roomView.ts` pure view rules, also for `/cleaning`); `Cleaning.tsx` + `cleaning/`; `MyDay.tsx` + `myday/` (`order.ts` `myDayGroups`, `motionTiming.ts`); `Team.tsx` + `team/`; `Settings.tsx` + `settings/`; `Login.tsx`, `NotFound.tsx`.
@@ -125,7 +125,7 @@ React 19, Vite, Tailwind 4, React Router 7.
   - `motion.ts`: `prefersReducedMotion()`, `useCountUp(value)`.
   - `taskGroups.ts`: identical day-task copies as one display group: `groupDayTasks` (Day column), `groupMemberTasks` (My day, member panel), `groupStatus`, `planStepper`.
   - `useDragSort.ts`: grip (or ↑/↓) reordering, vertical or `free` rows. `useListsDragSort.ts`: the same across several lists (tasks in groups, units in groups).
-  - `roomColors.ts`: status colour id → `dot`/`text`/`soft`/`border` classes (test checks every colour has tokens).
+  - `roomColors.ts`: status colour id → `dot`/`text`/`soft`/`border`/`stripe` classes (test checks every colour has tokens).
   - `backup.ts`: `hasData(data)`, `backupCounts(data)` (Restore confirmation).
   - `untranslated.ts`: `useUntranslated()` → `(entity) => { className, title }` marking `nameMissing` names, admin only.
   - `excelRows.ts`: `hasExcelData`, `cleaningSheet` (testable without ExcelJS). `excel.ts`, `qr.ts`: only via dynamic `import()` (ExcelJS ~1 MB).

@@ -688,6 +688,8 @@ export const ru: Messages = {
       moveUp: 'Выше',
       moveDown: 'Ниже',
       drag: 'Перетащите для порядка или на день',
+      color: 'Цвет',
+      noColor: 'Без цвета',
     },
     schedule: {
       title: 'График',

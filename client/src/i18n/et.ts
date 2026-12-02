@@ -675,6 +675,8 @@ export const et: Messages = {
       moveUp: 'Liiguta üles',
       moveDown: 'Liiguta alla',
       drag: 'Lohista järjestamiseks või päevale',
+      color: 'Värv',
+      noColor: 'Värvita',
     },
     schedule: {
       title: 'Graafik',

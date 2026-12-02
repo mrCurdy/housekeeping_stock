@@ -77,7 +77,7 @@ export function createTeam(ctx: Ctx): TeamRepo {
   ) => {
     const template = readTemplate(templateId);
     if (!template) return undefined;
-    const { id: _id, ...fields } = template;
+    const { id: _id, color: _color, ...fields } = template;
     return Array.from({ length: count }, (_, i) => {
       const task: TeamDayTask = {
         id: randomUUID(),
@@ -140,11 +140,12 @@ export function createTeam(ctx: Ctx): TeamRepo {
       );
     },
 
-    async addTemplate({ special, single, ...fields }) {
+    async addTemplate({ special, single, color, ...fields }) {
       return write(() => {
         const template: TaskTemplate = {
           id: randomUUID(),
           ...fields,
+          ...(color && { color }),
           ...(special && { special: true as const }),
           ...(single && { single: true as const }),
         };
@@ -160,13 +161,14 @@ export function createTeam(ctx: Ctx): TeamRepo {
         const next = { ...old, ...patch };
         run(
           `UPDATE team_templates SET title = ?, description = ?, minutes = ?, points = ?,
-           special = ?, single = ? WHERE id = ?`,
+           special = ?, single = ?, color = ? WHERE id = ?`,
           next.title,
           next.description,
           next.minutes,
           next.points,
           next.special ? 1 : 0,
           next.single || old.kind === 'cleaning' ? 1 : 0,
+          next.color ?? null,
           id,
         );
         return readTemplate(id);

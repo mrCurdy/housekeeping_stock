@@ -281,11 +281,15 @@ export const templateSchema = z.object({
   special: z.boolean().optional(),
   /** One per card (never merged into ×n). */
   single: z.boolean().optional(),
+  /** #053: the colour of its board cards. */
+  color: z.enum(ROOM_COLORS).optional(),
 });
 export type TemplateInput = z.infer<typeof templateSchema>;
 
 export const templatePatchSchema = templateSchema.partial().extend({
   description: z.string().trim().max(300).optional(),
+  /** null = no colour. */
+  color: z.enum(ROOM_COLORS).nullable().optional(),
 });
 export type TemplatePatchInput = z.infer<typeof templatePatchSchema>;
 
@@ -387,7 +391,10 @@ const teamMember: z.ZodType<TeamMember> = z.object({
     .optional()
     .catch(undefined),
 });
-const taskTemplate: z.ZodType<TaskTemplate> = z.object(taskFields);
+const taskTemplate: z.ZodType<TaskTemplate> = z.object({
+  ...taskFields,
+  color: z.enum(ROOM_COLORS).optional().catch(undefined),
+});
 const dayTask: z.ZodType<TeamDayTask> = z.object({
   ...taskFields,
   templateId: z.string().optional().catch(undefined),

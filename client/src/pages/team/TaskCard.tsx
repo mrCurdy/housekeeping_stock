@@ -6,6 +6,7 @@ import { useConfirm } from '@/context/ConfirmContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
+import { ROOM_COLOR_CLASSES } from '@/lib/roomColors';
 import { groupStatus } from '@/lib/taskGroups';
 import { DaysSince } from '../cleaning/DaysSince';
 import { cleaningText } from '../rooms/roomText';
@@ -60,7 +61,10 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
   /** "General cleaning · 305" once a room is set. */
   const heading = room ? t.team.cleaningTask.withRoom(task.title, room.number) : task.title;
   const templateId = task.templateId;
-  const canCopy = !!templateId && !!data.team?.templates.some((x) => x.id === templateId);
+  const template = templateId ? data.team?.templates.find((x) => x.id === templateId) : undefined;
+  const canCopy = !!template;
+  /** #053: the library task's colour (read live, so a change shows on every copy). */
+  const colour = template?.color && ROOM_COLOR_CLASSES[template.color];
 
   /** One more copy of the same template, same owner, right after this one (or its group). */
   const addAnother = () => {
@@ -121,6 +125,7 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
       {...drop.props}
       className={cn(
         'flex cursor-grab flex-col gap-1 rounded-md border border-border bg-surface p-3',
+        colour && ['border-l-4', colour.stripe, colour.soft],
         status.allDone && 'bg-success-soft',
         drop.over && 'ring-2 ring-primary',
       )}

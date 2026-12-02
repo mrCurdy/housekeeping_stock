@@ -868,3 +868,24 @@ describe("Editing a card's time", () => {
     });
   });
 });
+
+describe('Task colours (#053)', () => {
+  it("a coloured task's Day card shows its colour", async () => {
+    await open({
+      ...TEAM,
+      templates: [{ ...TEAM.templates[0]!, color: 'green' }],
+      days: {
+        [today]: [{ ...task('d1', 'Windows', 30), templateId: 't1' }, task('d2', 'Lobby', 20)],
+      },
+    });
+    const card = within(column('Day')).getByText('Windows').closest('li')!;
+    expect(card.className).toMatch(/status-green/);
+    expect(within(column('Day')).getByText('Lobby').closest('li')!.className).not.toMatch(
+      /status-/,
+    );
+    const lib = screen.getByRole('list', { name: 'Library' });
+    expect(within(lib).getByText('Reception cleaning').closest('li')!.className).toMatch(
+      /status-green/,
+    );
+  });
+});

@@ -689,6 +689,8 @@ export const en = {
       moveUp: 'Move up',
       moveDown: 'Move down',
       drag: 'Drag to reorder or onto a day',
+      color: 'Colour',
+      noColor: 'No colour',
     },
     schedule: {
       title: 'Schedule',

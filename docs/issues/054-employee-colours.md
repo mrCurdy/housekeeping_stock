@@ -2,9 +2,8 @@
 
 | Type    | Severity | Area                             | Size | Status | Depends on | Reported        |
 | ------- | -------- | -------------------------------- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | shared · db · server · ui · i18n | M    | hold   | 053        | user 2026-12-02 |
+| feature | P2       | shared · db · server · ui · i18n | M    | open   | 053        | user 2026-12-02 |
 
-**On hold:** the user asked to log it and do it later; dispatch only on their go.
 
 **Kickoff:** `Fix issue 054 (docs/issues/054-employee-colours.md) using the fix-issue skill.`
 

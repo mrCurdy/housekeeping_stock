@@ -2,9 +2,7 @@
 
 | Type    | Severity | Area                             | Size | Status | Depends on | Reported        |
 | ------- | -------- | -------------------------------- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | shared · db · server · ui · i18n | M    | hold   | –          | user 2026-12-02 |
-
-**On hold:** the user asked to log it and do it later; dispatch only on their go.
+| feature | P2       | shared · db · server · ui · i18n | M    | fixed  | –          | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 053 (docs/issues/053-task-card-colours.md) using the fix-issue skill.`
 
@@ -57,4 +55,7 @@ Library: give Room check-in green, Corridor vacuum blue → their cards in Day a
 
 ## Resolution
 
-_(filled by the fixer)_
+- `color?: RoomColor` on `TaskTemplate` (create/patch schemas; patch `color: null` clears; restore drops invalid). Migration 19 `team_templates.color`; day copies don't store it.
+- Reusable `components/ui/ColorSwatches.tsx` (radio row + "No colour") in `TemplateDialog`; `ROOM_COLOR_CLASSES` gained `stripe`.
+- Library card and `TaskCard` (Day + member cards) show `border-l-4` stripe + soft tint, read live from the template; a done group keeps its green.
+- Tests: `server/tests/team.colors.test.ts` (keep/patch/clear, 400, restore), `Board.test.tsx` "a coloured task's Day card shows its colour", `ui.test.tsx` ColorSwatches.

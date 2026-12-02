@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
   type AppSettings,
+  ROOM_COLORS,
+  type RoomColor,
   createdName,
   cleanRecord,
   type DayChecks,
@@ -166,9 +168,10 @@ export interface TeamTemplateRow {
   special: number;
   single: number;
   kind: string | null;
+  color: string | null;
   pos: number;
 }
-export interface TeamDayTaskRow extends Omit<TeamTemplateRow, 'pos'> {
+export interface TeamDayTaskRow extends Omit<TeamTemplateRow, 'pos' | 'color'> {
   date: string;
   room_id: string | null;
   template_id: string | null;
@@ -215,6 +218,8 @@ export const toTeamMember = (r: TeamMemberRow): TeamMember => {
     ...(look && { look }),
   };
 };
+const isRoomColor = (c: string | null): c is RoomColor =>
+  !!c && (ROOM_COLORS as readonly string[]).includes(c);
 export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
   id: r.id,
   title: r.title,
@@ -224,6 +229,7 @@ export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
   ...(r.special ? { special: true as const } : {}),
   ...(r.single ? { single: true as const } : {}),
   ...(r.kind === 'cleaning' && { kind: 'cleaning' as const }),
+  ...(isRoomColor(r.color) && { color: r.color }),
 });
 export const toDayTask = (r: TeamDayTaskRow): TeamDayTask => ({
   id: r.id,
@@ -496,8 +502,8 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
     );
   const insertTemplate = (t: TaskTemplate, pos: number) =>
     run(
-      `INSERT INTO team_templates (id, title, description, minutes, points, special, single, kind, pos)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO team_templates (id, title, description, minutes, points, special, single, kind,
+       color, pos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       t.id,
       t.title,
       t.description,
@@ -506,6 +512,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
       t.special ? 1 : 0,
       t.single ? 1 : 0,
       t.kind ?? null,
+      t.color ?? null,
       pos,
     );
   const insertMember = (m: TeamMember, pos: number) =>

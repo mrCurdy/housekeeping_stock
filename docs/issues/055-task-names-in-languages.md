@@ -2,9 +2,8 @@
 
 | Type    | Severity | Area                             | Size | Status | Depends on | Reported        |
 | ------- | -------- | -------------------------------- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | shared · db · server · ui · i18n | M    | hold   | –          | user 2026-12-02 |
+| feature | P2       | shared · db · server · ui · i18n | M    | open   | –          | user 2026-12-02 |
 
-**On hold:** the user asked to log it and wait for their go.
 
 **Kickoff:** `Fix issue 055 (docs/issues/055-task-names-in-languages.md) using the fix-issue skill.`
 

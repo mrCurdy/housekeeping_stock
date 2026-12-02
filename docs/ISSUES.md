@@ -8,11 +8,10 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                        | Type    | Sev | Area                             | Status               | Depends on |
-| --- | ------------------------------------------------------------ | ------- | --- | -------------------------------- | -------------------- | ---------- |
-| 053 | Colour for library tasks, shown on their board cards         | feature | P2  | shared · db · server · ui · i18n | hold (wait for user) | –          |
-| 054 | Colour per employee on the admin board (tabs and grey cards) | feature | P2  | shared · db · server · ui · i18n | hold (wait for user) | 053        |
-| 055 | Task titles (and descriptions) in several languages          | feature | P2  | shared · db · server · ui · i18n | hold (wait for user) | –          |
+| ID  | Title                                                        | Type    | Sev | Area                             | Status | Depends on |
+| --- | ------------------------------------------------------------ | ------- | --- | -------------------------------- | ------ | ---------- |
+| 054 | Colour per employee on the admin board (tabs and grey cards) | feature | P2  | shared · db · server · ui · i18n | open   | 053        |
+| 055 | Task titles (and descriptions) in several languages          | feature | P2  | shared · db · server · ui · i18n | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -79,3 +78,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 052 | Change a card's time on the board (points follow)                                      | feature | fixed  | Plan: Room check-in x5 to Maria, click "30 min", 35, Enter: card "35 min 35 pts", her load +25 min; library still 30; phone as Maria 35 min                                                                                                |
 | 056 | Plan board uses the free width on wide screens; library titles not cut                 | change  | fixed  | Desktop 1920 px: Plan columns fill the width, Russian library titles up to 2 lines; Stock/Settings and Schedule still 1280 px; phone unchanged                                                                                             |
 | 057 | Team: tabs and the date switcher on one row                                            | change  | fixed  | Team → Plan: tabs left, date switcher right on one row, columns reach the window bottom without page scroll; Schedule/Profiles unchanged; phone wraps                                                                                      |
+| 053 | Colour for library tasks, shown on their board cards                                   | feature | fixed  | Library: Room check-in green, Corridor vacuum blue → their library, Day and employee cards show stripe + tint; recolour updates all; light and dark mode                                                                                   |

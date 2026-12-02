@@ -1,7 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { AddForm, Button, ClearableInput, FormField, Input, LevelBadge, Switch } from '.';
+import {
+  AddForm,
+  Button,
+  ClearableInput,
+  ColorSwatches,
+  FormField,
+  Input,
+  LevelBadge,
+  Switch,
+} from '.';
 
 describe('UI components', () => {
   it.each([
@@ -38,6 +47,27 @@ describe('UI components', () => {
     const input = screen.getByLabelText('Email');
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(input).toHaveAccessibleDescription('Required');
+  });
+
+  it('ColorSwatches picks a colour or none', async () => {
+    const onChange = vi.fn();
+    const names = { green: 'Green', blue: 'Blue' } as Record<string, string>;
+    render(
+      <ColorSwatches
+        value="green"
+        onChange={onChange}
+        label="Colour"
+        names={new Proxy(names, { get: (o, k: string) => o[k] ?? k }) as never}
+        noneLabel="No colour"
+      />,
+    );
+    const group = screen.getByRole('radiogroup', { name: 'Colour' });
+    expect(screen.getByRole('radio', { name: 'Green' })).toHaveAttribute('aria-checked', 'true');
+    expect(group.children).toHaveLength(11);
+    await userEvent.click(screen.getByRole('radio', { name: 'Blue' }));
+    expect(onChange).toHaveBeenLastCalledWith('blue');
+    await userEvent.click(screen.getByRole('radio', { name: 'No colour' }));
+    expect(onChange).toHaveBeenLastCalledWith(undefined);
   });
 
   it('Switch toggles', async () => {
