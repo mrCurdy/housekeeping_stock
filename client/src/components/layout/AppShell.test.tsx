@@ -55,3 +55,17 @@ describe('AppShell desktop sidebar', () => {
     expect(brand()).toBe(before);
   });
 });
+
+describe('AppShell content width', () => {
+  const box = () => screen.getByRole('main').firstElementChild as HTMLElement;
+  it('the Team plan page is not capped at max-w-7xl; Stock is', async () => {
+    await start();
+    expect(box().className).toContain('max-w-7xl');
+    fireEvent.click(teamLink()!);
+    await waitFor(() => expect(window.location.pathname).toBe('/team'));
+    await waitFor(() => expect(box().className).not.toContain('max-w-7xl'));
+    fireEvent.click(await screen.findByRole('tab', { name: /schedule/i }));
+    await waitFor(() => expect(window.location.pathname).toBe('/team/schedule'));
+    await waitFor(() => expect(box().className).toContain('max-w-7xl'));
+  });
+});

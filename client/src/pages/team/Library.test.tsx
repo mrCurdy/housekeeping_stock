@@ -58,6 +58,13 @@ describe('Task library', () => {
     expect(screen.getByRole('button', { name: 'New task' })).toBeInTheDocument();
   });
 
+  it('a long library title wraps (line-clamp-2, not truncate)', async () => {
+    await open([{ ...RECEPTION, title: 'A very long library task title that must wrap' }]);
+    const title = await screen.findByText('A very long library task title that must wrap');
+    expect(title.className).toContain('line-clamp-2');
+    expect(title.className).not.toContain('truncate');
+  });
+
   it('shows cards in order, draggable with the template id', async () => {
     await open([
       RECEPTION,
