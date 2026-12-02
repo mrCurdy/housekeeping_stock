@@ -49,14 +49,19 @@ export function ScoreStrip({
       aria-label={tx.month}
       className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-border bg-primary-soft px-4 py-3 text-sm"
     >
-      <span
-        data-counting={rising || undefined}
-        className={cn(
-          'inline-block origin-left text-lg font-semibold tabular-nums transition-[transform,color] duration-300',
-          rising ? 'scale-[1.3] text-primary' : 'text-fg',
-        )}
-      >
-        {tx.points(points)}
+      <span className="inline-flex items-baseline gap-1 text-lg font-semibold">
+        <span
+          data-testid="points-number"
+          data-counting={rising || undefined}
+          style={{ minWidth: `${String(month.points).length}ch` }}
+          className={cn(
+            'inline-block origin-left text-right tabular-nums transition-[transform,color] duration-300',
+            rising ? 'scale-[1.3] text-primary' : 'text-fg',
+          )}
+        >
+          {points}
+        </span>
+        <span data-testid="points-word">{tx.pointsWord(month.points)}</span>
       </span>
       <span
         role="img"

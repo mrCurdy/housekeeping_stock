@@ -553,6 +553,8 @@ export const en = {
     /** The score strip at the top */
     month: 'My month',
     points: (n: number) => p(n, { one: 'point', other: 'points' }),
+    /** Just the word, for the counting score (the number sits in its own box) */
+    pointsWord: (n: number) => p(n, { one: 'point', other: 'points' }).slice(String(n).length + 1),
     stars: (n: number) => `Stars: ${n}`,
     levels: { bronze: 'Bronze brush', silver: 'Silver brush', gold: 'Golden brush' },
     todayPercent: (n: number) => `Today: ${n} %`,

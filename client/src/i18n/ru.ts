@@ -567,6 +567,9 @@ export const ru: Messages = {
     },
     month: 'Мой месяц',
     points: (n) => p(n, { one: 'очко', few: 'очка', many: 'очков', other: 'очка' }),
+    /** Just the word, for the counting score (the number sits in its own box) */
+    pointsWord: (n) =>
+      p(n, { one: 'очко', few: 'очка', many: 'очков', other: 'очка' }).slice(String(n).length + 1),
     stars: (n) => `Звёзд: ${n}`,
     levels: { bronze: 'Бронзовая щётка', silver: 'Серебряная щётка', gold: 'Золотая щётка' },
     todayPercent: (n) => `Сегодня: ${n} %`,

@@ -555,6 +555,8 @@ export const et: Messages = {
     },
     month: 'Minu kuu',
     points: (n) => p(n, { one: 'punkt', other: 'punkti' }),
+    /** Just the word, for the counting score (the number sits in its own box) */
+    pointsWord: (n) => p(n, { one: 'punkt', other: 'punkti' }).slice(String(n).length + 1),
     stars: (n) => `Tähti: ${n}`,
     levels: { bronze: 'Pronkshari', silver: 'Hõbehari', gold: 'Kuldhari' },
     todayPercent: (n) => `Täna: ${n} %`,

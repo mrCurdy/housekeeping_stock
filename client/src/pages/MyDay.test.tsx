@@ -123,7 +123,8 @@ describe('My day', () => {
     expect(
       await screen.findByRole('heading', { name: /^Good (morning|afternoon|evening), Anna$/ }),
     ).toBeInTheDocument();
-    expect(await screen.findByText('120 points')).toBeInTheDocument();
+    expect(await screen.findByTestId('points-number')).toHaveTextContent('120');
+    expect(screen.getByTestId('points-word')).toHaveTextContent('points');
     expect(screen.getByText('Bronze brush')).toBeInTheDocument();
     expect(screen.getByText('Beds')).toBeInTheDocument();
   });
@@ -212,7 +213,7 @@ describe('My day', () => {
     expect(await screen.findByText('Silver brush')).toBeInTheDocument();
     expect(screen.getByText('Today: 70 %')).toBeInTheDocument();
     expect(screen.getByText('next level at 85 %')).toBeInTheDocument();
-    expect(screen.getByText('190 points')).toBeInTheDocument();
+    expect(screen.getByTestId('points-number')).toHaveTextContent('190');
     expect(screen.queryByText(/This month/)).toBeNull();
   });
 
