@@ -12,7 +12,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | --- | ---------------------------------------------------------------------------- | ------- | --- | ----------- | ------ | ---------- |
 | 022 | Add several copies of a task to the day at once                              | feature | P1  | server · ui | open   | –          |
 | 023 | My day: bigger, slower points animation and a clearly visible brush level-up | change  | P1  | ui          | open   |
-| 024 |
 
 ## Roadmap (next stage)
 
