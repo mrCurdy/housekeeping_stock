@@ -1,15 +1,18 @@
 import { type DayScore, type MonthScore, nextLevel, type TeamLevels } from '@app/shared';
 import { Star } from 'lucide-react';
 import type { Ref } from 'react';
-import { LevelBadge } from '@/components/ui';
+import { LEVEL_TONES, LevelBadge } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
 import { useCountUp } from '@/lib/motion';
+import { BADGE_PULSE_MS, COUNT_UP_MS } from './motionTiming';
 
 /**
- * The score strip at the top of My day: the month's points (counting up/down) and ⭐ stars, then
- * today's level badge, today's % and the next level's threshold. `inFlight` stars are still flying here (not counted
- * yet); each landing bumps `pop`, which pops the ⭐ total. `starRef` is the flights' target.
+ * The score strip at the top of My day: the month's points (counting up over `COUNT_UP_MS`, growing
+ * and turning primary while they rise; down plainly) and ⭐ stars, then today's level badge, today's %
+ * and the next level's threshold. `inFlight` stars are still flying here (not counted yet); each
+ * landing bumps `pop`, which pops the ⭐ total. `starRef` is the flights' target. `badgeRef` is where
+ * the level-up overlay flies to; each bump of `pulse` makes the badge beat twice.
  */
 export function ScoreStrip({
   today,
@@ -18,6 +21,8 @@ export function ScoreStrip({
   inFlight = 0,
   pop = 0,
   starRef,
+  pulse = 0,
+  badgeRef,
 }: {
   today: DayScore;
   month: MonthScore;
@@ -25,10 +30,13 @@ export function ScoreStrip({
   inFlight?: number;
   pop?: number;
   starRef?: Ref<SVGSVGElement>;
+  pulse?: number;
+  badgeRef?: Ref<HTMLSpanElement>;
 }) {
   const { t } = useI18n();
   const tx = t.myDay;
-  const points = useCountUp(month.points);
+  const points = useCountUp(month.points, COUNT_UP_MS);
+  const rising = points < month.points;
   const next = nextLevel(today.level, levels);
   const stars = Math.max(0, month.stars - inFlight);
   return (
@@ -36,7 +44,15 @@ export function ScoreStrip({
       aria-label={tx.month}
       className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-border bg-primary-soft px-4 py-3 text-sm"
     >
-      <span className="text-lg font-semibold tabular-nums text-primary">{tx.points(points)}</span>
+      <span
+        data-counting={rising || undefined}
+        className={cn(
+          'inline-block origin-left text-lg font-semibold tabular-nums transition-[transform,color] duration-300',
+          rising ? 'scale-[1.3] text-primary' : 'text-fg',
+        )}
+      >
+        {tx.points(points)}
+      </span>
       <span
         role="img"
         aria-label={tx.stars(stars)}
@@ -54,7 +70,17 @@ export function ScoreStrip({
         />
         {stars}
       </span>
-      <LevelBadge level={today.level} />
+      <span
+        key={pulse}
+        ref={badgeRef}
+        className={cn(
+          'inline-flex rounded-full',
+          pulse > 0 && ['motion-safe:animate-level-pulse', LEVEL_TONES[today.level]],
+        )}
+        style={pulse > 0 ? { animationDuration: `${BADGE_PULSE_MS}ms` } : undefined}
+      >
+        <LevelBadge level={today.level} />
+      </span>
       <span className="text-fg-muted">{tx.todayPercent(Math.round(today.ratio * 100))}</span>
       {next && <span className="text-fg-muted">{tx.nextLevel(next.percent)}</span>}
     </section>

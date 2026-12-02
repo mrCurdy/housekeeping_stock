@@ -568,7 +568,8 @@ export const et: Messages = {
     done: 'Tehtud',
     undo: 'Võta tagasi',
     empty: 'Täna pole sulle veel ülesandeid',
-    levelUp: (level) => `Uus tase: ${level}!`,
+    levelUp: 'Uus tase!',
+    tapToContinue: 'Puuduta, et jätkata',
     nextLevel: (percent) => `järgmine tase ${percent} % juures`,
   },
 

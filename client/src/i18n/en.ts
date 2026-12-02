@@ -568,8 +568,9 @@ export const en = {
     done: 'Done',
     undo: 'Undo',
     empty: 'No tasks for you today yet',
-    /** Shown for a moment when a Done crosses a level threshold */
-    levelUp: (level: string) => `Level up: ${level}!`,
+    /** The overlay shown when a Done crosses one of today's level thresholds */
+    levelUp: 'Level up!',
+    tapToContinue: 'Tap to continue',
     nextLevel: (percent: number) => `next level at ${percent} %`,
   },
 

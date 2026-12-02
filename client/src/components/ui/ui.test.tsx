@@ -15,6 +15,13 @@ describe('UI components', () => {
     expect(badge?.className).toContain(`text-level-${level}`);
   });
 
+  it('LevelBadge size="lg" has a big brush and name', () => {
+    render(<LevelBadge level="silver" size="lg" />);
+    const badge = screen.getByText('Silver brush').closest('[data-level]');
+    expect(badge).toHaveAttribute('data-size', 'lg');
+    expect(badge?.querySelector('svg')?.getAttribute('class')).toContain('h-24');
+  });
+
   it('Button shows a spinner and is disabled while loading', () => {
     render(<Button loading>Save</Button>);
     const btn = screen.getByRole('button', { name: /save/i });

@@ -174,7 +174,9 @@ describe('My day', () => {
     await open([task('t1', 'Beds', 35), task('t2', 'Bins', 30, { special: true, points: 45 })]);
     const beds = await screen.findByRole('article', { name: 'Beds' });
     await userEvent.click(within(beds).getByRole('button', { name: 'Done' }));
-    expect(await screen.findByText('+35')).toBeInTheDocument();
+    const float = await screen.findByText('+35');
+    expect(float.className).toContain('text-3xl');
+    expect(float.className).toContain('animate-float-up');
     const bins = screen.getByRole('article', { name: 'Bins' });
     await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
     expect(await screen.findByText('+45 ⭐')).toBeInTheDocument();
@@ -214,15 +216,73 @@ describe('My day', () => {
     expect(screen.queryByText(/This month/)).toBeNull();
   });
 
-  it('crossing 60 % of today shows level up', async () => {
+  it('crossing 60 % shows the level-up overlay with the new level, tap closes it', async () => {
     await open([
       task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
       task('t2', 'Bins', 30),
     ]);
     const bins = await screen.findByRole('article', { name: 'Bins' });
-    expect(screen.queryByText('Level up: Silver brush!')).toBeNull();
+    expect(document.querySelector('[data-level-up]')).toBeNull();
     await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
-    expect(await screen.findByText('Level up: Silver brush!')).toBeInTheDocument();
+    const overlay = (await waitFor(() => {
+      const el = document.querySelector('[data-level-up]');
+      expect(el).not.toBeNull();
+      return el;
+    })) as HTMLElement;
+    expect(within(overlay).getByText('Level up!')).toBeInTheDocument();
+    const badge = within(overlay).getByText('Silver brush').closest('[data-level]');
+    expect(badge).toHaveAttribute('data-level', 'silver');
+    expect(badge).toHaveAttribute('data-size', 'lg');
+    expect(within(overlay).getByRole('status')).toHaveTextContent('Level up! Silver brush');
+    await userEvent.click(within(overlay).getByRole('button', { name: /Tap to continue/ }));
+    await waitFor(() => expect(document.querySelector('[data-level-up]')).toBeNull());
+  });
+
+  it('Escape closes the level-up overlay', async () => {
+    await open([
+      task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
+      task('t2', 'Bins', 30),
+    ]);
+    const bins = await screen.findByRole('article', { name: 'Bins' });
+    await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
+    await screen.findByText('Level up!');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(document.querySelector('[data-level-up]')).toBeNull());
+  });
+
+  it('Undo below the threshold shows no overlay', async () => {
+    await open([
+      task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
+      task('t2', 'Bins', 30, { doneAt: '2026-01-01T09:00:00.000Z' }),
+    ]);
+    const bins = await screen.findByRole('article', { name: 'Bins' });
+    expect(screen.getByText('Silver brush')).toBeInTheDocument();
+    await userEvent.click(within(bins).getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Bronze brush')).toBeInTheDocument();
+    expect(document.querySelector('[data-level-up]')).toBeNull();
+    expect(screen.queryByText('Level up!')).toBeNull();
+  });
+
+  it('reduced motion: overlay is static and closes after 3 s', async () => {
+    stubMotion(true);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await open([
+        task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
+        task('t2', 'Bins', 30),
+      ]);
+      const bins = await screen.findByRole('article', { name: 'Bins' });
+      await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
+      await screen.findByText('Level up!');
+      const overlay = document.querySelector('[data-level-up]')!;
+      expect(overlay.querySelector('[class*="animate-"]')).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3100);
+      });
+      expect(document.querySelector('[data-level-up]')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('100 % renders Salute', async () => {

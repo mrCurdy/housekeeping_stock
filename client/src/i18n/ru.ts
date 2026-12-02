@@ -583,7 +583,8 @@ export const ru: Messages = {
     done: 'Готово',
     undo: 'Отменить',
     empty: 'На сегодня задач для вас пока нет',
-    levelUp: (level) => `Новый уровень: ${level}!`,
+    levelUp: 'Новый уровень!',
+    tapToContinue: 'Нажмите, чтобы продолжить',
     nextLevel: (percent) => `следующий уровень с ${percent} %`,
   },
 

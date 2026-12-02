@@ -6,10 +6,9 @@ import { Button, Card } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
 import { prefersReducedMotion } from '@/lib/motion';
+import { BURST_MS, FLOAT_MS } from './motionTiming';
 import type { Point } from './StarFlight';
 
-/** How long the "+35" float and the star burst stay mounted (a bit longer than their animation). */
-const FLOAT_MS = 1300;
 const BURST_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
 
 /**
@@ -37,7 +36,7 @@ export function TaskCard({
 
   useEffect(() => {
     if (!cheer) return;
-    const timer = setTimeout(() => setCheer(undefined), FLOAT_MS);
+    const timer = setTimeout(() => setCheer(undefined), FLOAT_MS + 100);
     return () => clearTimeout(timer);
   }, [cheer]);
 
@@ -73,7 +72,10 @@ export function TaskCard({
               height: cheer.rect.height,
             }}
           >
-            <span className="absolute right-4 top-2 text-lg font-bold text-primary animate-float-up">
+            <span
+              className="absolute right-4 top-0 whitespace-nowrap text-3xl font-extrabold text-primary drop-shadow-md animate-float-up"
+              style={{ animationDuration: `${FLOAT_MS}ms` }}
+            >
               {task.special ? `+${task.points} ⭐` : `+${task.points}`}
             </span>
             {task.special && (
@@ -82,7 +84,10 @@ export function TaskCard({
                   <Star
                     key={angle}
                     className="absolute h-4 w-4 fill-warning text-warning animate-star-burst"
-                    style={{ ['--burst-angle' as string]: `${angle}deg` }}
+                    style={{
+                      ['--burst-angle' as string]: `${angle}deg`,
+                      animationDuration: `${BURST_MS}ms`,
+                    }}
                   />
                 ))}
               </span>

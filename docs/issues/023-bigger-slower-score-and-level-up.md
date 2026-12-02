@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported                      |
 | ------ | -------- | ---- | ---- | ------ | ---------- | ----------------------------- |
-| change | P1       | ui   | S    | open   | 021        | user 2026-12-02 (manual test) |
+| change | P1       | ui   | S    | fixed  | 021        | user 2026-12-02 (manual test) |
 
 **Kickoff:** `Fix issue 023 (docs/issues/023-bigger-slower-score-and-level-up.md) using the fix-issue skill.`
 
@@ -69,4 +69,19 @@ score card; "+N" is large and slow enough to read; the points count up visibly. 
 
 ## Resolution
 
-_(filled by the fixer)_
+- **Timings** in `client/src/pages/myday/motionTiming.ts` (`FLOAT_MS` 1800, `BURST_MS` 900, `FLIGHT_MS`/`FLIGHT_DELAY_MS`
+  moved there from `StarFlight`, `COUNT_UP_MS` 1200, `LEVEL_UP_MS` 3000, `LEVEL_FLY_MS` 600, `BADGE_PULSE_MS` 600). The float, burst
+  and pulse durations are set inline (`animationDuration`) from these constants, so the TS file is the one place to change.
+- **Float:** `text-3xl font-extrabold text-primary drop-shadow-md`, new `float-up` keyframes (pop in, rise to −80 px, hold, fade); it
+  stays in 021's fixed `data-cheer-layer` portal; unmounted after `FLOAT_MS + 100`.
+- **Count-up:** `ScoreStrip` counts over `COUNT_UP_MS`; while rising the number is `scale-[1.3] text-primary` (transition back to
+  1 / `text-fg` when done); counting down has no scale. Note: the resting colour is now `text-fg` (was primary) so the primary flash shows.
+- **Level-up:** new `LevelUpOverlay.tsx` (portal, dimmed `bg-bg/80` backdrop, "Level up!" + `LevelBadge size="lg"` in `role="status"`,
+  the old level's brush flips out over it (`level-out`/`level-in`), glow ring (`level-ring`, currentColor = level colour), star sparkle;
+  after 3 s / tap / Escape it flies (WAAPI) into the score strip's badge (`badgeRef`), which then pulses twice (`level-pulse`).
+  Reduced motion: no animation classes, closes on tap/Escape/3 s, no flight. `useMyDay.levelUp` is now `{ from, to }`. The old text line
+  is gone; `myDay.levelUp` is now plain "Level up!" plus `myDay.tapToContinue` (en/et/ru).
+- `LevelBadge` gets `size="md" | "lg"` (`data-size`; lg = 96 px brush over the name).
+- Tests: `MyDay.test.tsx` overlay shows the new level and tap closes it; Escape closes it; Undo below the threshold shows no overlay;
+  reduced motion: static overlay closes after 3 s (fake timers); "+35" has `text-3xl`. `ui.test.tsx`: `LevelBadge size="lg"`. All
+  failed first.

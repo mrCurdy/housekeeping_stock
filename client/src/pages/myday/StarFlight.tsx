@@ -1,10 +1,8 @@
 import { Star } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { FLIGHT_DELAY_MS, FLIGHT_MS } from './motionTiming';
 
-/** The flight itself and its wait for the card's star burst (011) to play first. */
-export const FLIGHT_MS = 700;
-export const FLIGHT_DELAY_MS = 600;
 /** The flying star's size: the card's star (h-7 w-7). */
 const SIZE = 28;
 

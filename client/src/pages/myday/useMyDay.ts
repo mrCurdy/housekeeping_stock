@@ -48,12 +48,18 @@ function applyDone(d: MyDayData, id: string, done: boolean): MyDayData {
   return { ...d, tasks, progress: dayProgress(tasks), today, month: move(d.month) };
 }
 
+/** A level rise of today's level (only up: going down just switches the badge). */
+export interface LevelUp {
+  from: TeamLevel;
+  to: TeamLevel;
+}
+
 const rank = (level: TeamLevel) => TEAM_LEVELS.indexOf(level);
 
 /**
  * The member's own day from `/me/day`, refreshed every `POLL_MS` and on focus (not while a
  * done/undo is on its way). `setDone` ticks at once, then the server's answer replaces the state;
- * a failure shows a toast and reloads. A Done that crosses one of today's level thresholds sets `levelUp`; one
+ * a failure shows a toast and reloads. A Done that crosses one of today's level thresholds sets `levelUp` (`{ from, to }`); one
  * that finishes the day sets `celebrate` (both cleared by the page).
  */
 export function useMyDay() {
@@ -61,7 +67,7 @@ export function useMyDay() {
   const toast = useToast();
   const [day, setDay] = useState<MyDayData>();
   const [loadError, setLoadError] = useState<string>();
-  const [levelUp, setLevelUp] = useState<TeamLevel>();
+  const [levelUp, setLevelUp] = useState<LevelUp>();
   const [celebrate, setCelebrate] = useState(false);
   const current = useRef<MyDayData>(undefined);
   useEffect(() => {
@@ -105,7 +111,7 @@ export function useMyDay() {
         current.current = after;
         setDay(after);
         if (done && rank(after.today.level) > rank(before.today.level)) {
-          setLevelUp(after.today.level);
+          setLevelUp({ from: before.today.level, to: after.today.level });
         }
         if (done && after.progress.allDone && !before.progress.allDone) setCelebrate(true);
       }
