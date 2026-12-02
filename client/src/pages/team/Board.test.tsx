@@ -736,35 +736,17 @@ describe('General cleaning card', () => {
   });
 });
 
-describe('daily plan on the board', () => {
+describe('Day column (no automatic daily plan, #048)', () => {
   const tomorrow = formatDate(addDays(parseDateLocal(today), 1));
-  const yesterday = formatDate(addDays(parseDateLocal(today), -1));
-  const opened = (fetch: ReturnType<typeof mockApp>, date: string) =>
-    sent(fetch, 'POST', `/team/days/${date}/open`);
 
-  it('opening tomorrow calls open and shows its plan tasks ×1', async () => {
-    const planned = { ...task('p1', 'Reception cleaning', 15), templateId: 't1' };
-    const fetch = await open(TEAM, (method, path) => {
-      if (method === 'POST' && path === `/team/days/${tomorrow}/open`)
-        return { status: 200, body: [planned] };
-      if (method === 'POST' && path === `/team/days/${today}/open`)
-        return { status: 200, body: TEAM.days[today] };
-    });
-    await waitFor(() => expect(opened(fetch, today)).toBeDefined());
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Next day' }));
-    await waitFor(() => expect(opened(fetch, tomorrow)).toBeDefined());
-    const day = column('Day');
-    expect(
-      await within(day).findByRole('heading', { name: 'Reception cleaning' }),
-    ).toBeInTheDocument();
-    expect(within(day).queryByText('×1')).not.toBeInTheDocument();
-  });
-
-  it("a past day doesn't call open", async () => {
+  it('tomorrow starts empty: no fill request, no "Repeats" line', async () => {
     const fetch = await open();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Previous day' }));
-    await waitFor(() => expect(opened(fetch, today)).toBeDefined());
-    expect(opened(fetch, yesterday)).toBeUndefined();
+    expect(within(column('Day')).queryByText('Repeats on the next days')).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Next day' }));
+    expect(
+      await within(column('Day')).findByText('No tasks for this day yet.'),
+    ).toBeInTheDocument();
+    expect(sent(fetch, 'POST', `/team/days/${tomorrow}/open`)).toBeUndefined();
   });
 
   const copies = Array.from({ length: 4 }, (_, i) => ({
@@ -796,15 +778,5 @@ describe('daily plan on the board', () => {
     ).not.toBeInTheDocument();
     expect(grey('Reception cleaning ×4 · Maria')).toBeInTheDocument();
     expect(within(column('Day')).getByText('Total: 30 min')).toBeInTheDocument();
-  });
-
-  it('the Day header says it repeats on the next days', async () => {
-    await open();
-    expect(within(column('Day')).getByText('Repeats on the next days')).toBeInTheDocument();
-    expect(
-      within(column('Day')).getByText(
-        'Tomorrow and later start with this list, each task once. Changing a day changes the following days, never the earlier ones.',
-      ),
-    ).toBeInTheDocument();
   });
 });

@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area                             | Size | Status | Depends on | Reported        |
 | ------ | -------- | -------------------------------- | ---- | ------ | ---------- | --------------- |
-| change | P2       | shared · db · server · ui · i18n | M    | open   | –          | user 2026-12-02 |
+| change | P2       | shared · db · server · ui · i18n | M    | fixed  | –          | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 048 (docs/issues/048-no-auto-daily-plan.md) using the fix-issue skill.`
 
@@ -52,4 +52,7 @@ Plan today with 3 tasks; switch to tomorrow and the day after: both empty. Phone
 
 ## Resolution
 
-_(filled by the fixer)_
+- Removed the daily plan everywhere: `planFor`/`planFromDay`/`TeamPlan`, `plans`/`daysFilled` in `TeamData` (zod strips them from old backups), `openDay` (Db, sqlite, `POST /team/days/:date/open`, `/me/day`, `StockContext`, `Board`), `edited()` plan saving.
+- Migration 18 drops `team_plans` and `team_days_filled` (17 untouched).
+- Day column: "Repeats on the next days" line + tooltip and its en/et/ru keys gone; `DayColumn` lost its `plan` prop (`dayEntries` keeps its optional `plan` arg, unused).
+- Tests: `server/tests/team.plan.test.ts` rewritten (future day stays empty incl. `/me/day`, `/open` → 404; old backup with plans/daysFilled restores) — failed first; `Board.test.tsx` "tomorrow starts empty, no Repeats line"; plan tests removed from `shared/src/team.test.ts`.

@@ -1,7 +1,7 @@
-import { dayProgress, formatDate, type TeamDayTask, type TeamMember } from '@app/shared';
-import { CalendarCheck, Info } from 'lucide-react';
+import { dayProgress, type TeamDayTask, type TeamMember } from '@app/shared';
+import { CalendarCheck } from 'lucide-react';
 import type { DragEvent } from 'react';
-import { Card, CardBody, CardHeader, CardTitle, EmptyState, Tooltip } from '@/components/ui';
+import { Card, CardBody, CardHeader, CardTitle, EmptyState } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
 import { dayEntries } from '@/lib/taskGroups';
@@ -15,8 +15,6 @@ interface Props {
   tasks: TeamDayTask[];
   /** Every task of the day (assigned or not), in Day order: the list and the footer's whole day. */
   all: TeamDayTask[];
-  /** The day's plan (template ids in order), for the list's order. */
-  plan: string[];
   /** Assign targets for the cards' menus. */
   members: TeamMember[];
   /** Every member, for the grey cards' names. */
@@ -29,10 +27,10 @@ interface Props {
  * The day pool: the day's unassigned tasks, identical copies as one card with a quantity
  * stepper (`groupDayTasks`, display only), and for the copies assigned to members a grey card per
  * task + member (`dayEntries`: not draggable, no stepper), so the day's list keeps every task in
- * plan order. Scrolls on its own; the footer stays visible with the pool's total and the whole
- * day's planned time. The header says the list repeats on the next days (today or later).
+ * Day order. Scrolls on its own; the footer stays visible with the pool's total and the whole
+ * day's planned time.
  */
-export function DayColumn({ date, tasks, all, plan, members, everyone, onDrop }: Props) {
+export function DayColumn({ date, tasks, all, members, everyone, onDrop }: Props) {
   const { t } = useI18n();
   const tx = t.team.plan;
   const drop = useDropTarget(BOARD_DRAGS, (e) => onDrop(e));
@@ -47,23 +45,13 @@ export function DayColumn({ date, tasks, all, plan, members, everyone, onDrop }:
     >
       <CardHeader>
         <CardTitle>{tx.day}</CardTitle>
-        {all.length > 0 && date >= formatDate(new Date()) && (
-          <p className="flex items-center gap-1 text-xs text-fg-muted">
-            {tx.repeats}
-            <Tooltip content={tx.repeatsHint} side="bottom" align="end">
-              <span tabIndex={0} aria-label={tx.repeatsHint} className="inline-flex">
-                <Info className="h-3.5 w-3.5" aria-hidden />
-              </span>
-            </Tooltip>
-          </p>
-        )}
       </CardHeader>
       <CardBody className="min-h-0 flex-1 overflow-y-auto">
         {all.length === 0 ? (
           <EmptyState icon={<CalendarCheck />} title={tx.dayEmpty} />
         ) : (
           <ul aria-label={tx.day} className="flex flex-col gap-2">
-            {dayEntries(all, plan).map(({ copies, memberId }) =>
+            {dayEntries(all).map(({ copies, memberId }) =>
               memberId ? (
                 <AssignedCard key={copies[0]!.id} copies={copies} name={nameOf(memberId)} />
               ) : (

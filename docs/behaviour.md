@@ -139,7 +139,7 @@ Admin only (`team`). Tabs Plan · Schedule · Profiles in the URL (`/team`, `/te
 **Plan** (`PlanBoard.tsx`): the selected day in columns Library · Day · Team members (desktop 1 · 1 · 1.4, each scrolls; phones stack).
 
 - **Library** (`Library.tsx`, `TemplateDialog.tsx`): search (`lib/search.ts`; no drag-reorder while searching); ✎ Edit, Delete (day copies stay), "+" or a drag adds a copy to the Day. Dialog: title, description, minutes (1–600), points (0–10000; "Use suggested"), special, "One per card". Reorder by drag or ↑/↓ → `PUT /team/templates/order`. Adding waits for the server.
-- **Day** (`DayColumn.tsx`): unassigned tasks. A group card of identical copies has a stepper (no ×n badge, the input shows the count) (`TaskGroupCard.tsx`): + adds a copy, − removes the last (stops at 1; ⋮ "Remove from day" removes the task), typing 1–50 adds (`POST`s of ≤ 20) or removes the difference; a drag moves its first copy. Footer: column total and "Whole day: … planned". Fully assigned jobs stay as a grey card per member. "Repeats on the next days" (ⓘ) on days ≥ today (`dayEntries`).
+- **Day** (`DayColumn.tsx`): unassigned tasks. A group card of identical copies has a stepper (no ×n badge, the input shows the count) (`TaskGroupCard.tsx`): + adds a copy, − removes the last (stops at 1; ⋮ "Remove from day" removes the task), typing 1–50 adds (`POST`s of ≤ 20) or removes the difference; a drag moves its first copy. Footer: column total and "Whole day: … planned". Fully assigned jobs stay as a grey card per member. Order: Day order (`dayEntries`).
 - **Team members** (`MemberTabs.tsx`, `MemberPanel.tsx`): a tab per non-archived member scheduled that day, plus anyone with tasks ("Not scheduled"); label "6 h 50 min / 8 h" (red when over), a drop target (hover ~600 ms opens it). Panel: `LevelBadge`, load bar, "Overloaded" (allowed), "Done N %", tasks. Group cards: drag, Assign, Unassign, Remove take one copy, the menu has the "all" versions. The stepper (`planStepper`) uses the Day as the pool: + takes an open unassigned copy or creates one, − sends the last open copy back (never below max(1, done)).
 - **Copy / move** (`Board.tsx`, HTML5 DnD): a library card dropped on Day, a panel or a tab → a copy (`POST /team/days/:date/tasks`, waits for the id); a day task (`application/x-team-task`) dropped on another column → assign/move/unassign (`PATCH … { memberId, index }`, at once; on a card = before it, on the column = last, `placeDayTask`).
 - **Task card** (`TaskCard.tsx`): no done tick (Done is only on My day), ⋮ menu (Assign to, Unassign, Add another, Remove from day; Day groups also the "all" versions, confirmed).
@@ -176,8 +176,6 @@ TeamData {
   templates: { id, title, description, minutes, points, special?: true, single?: true, kind?: 'cleaning' }[]  // the task library
   days: { [YYYY-MM-DD]: TeamDayTask[] }                    // copies of templates; empty day not stored
   schedule: { [memberId]: { [YYYY-MM-DD]: hours } }        // missing = off
-  plans?: { from: YYYY-MM-DD, templateIds: string[] }[]    // daily plan, versioned by date, sorted
-  daysFilled?: YYYY-MM-DD[]                                // days filled from the plan or edited (never refilled)
 }
 TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), doneAt? (ISO time), roomId? (cleaning only) }
 ```
@@ -196,10 +194,7 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
   - `/me/day` gives each cleaning task with a room `room: { id, number, type?, lastCleaned?, notes }` (latest cleaning other than its own, last 20 notes); `POST /me/tasks/:id/note` adds a room note once done. A DB with only the built-in counts as empty.
   - Board card: room field ("Choose a room" / "Room 305" + days-since badge; done = read-only), picker disables rooms already on a cleaning card that day. Library card first with 🧹, no delete.
   - My day: "Room 305" + badge; no room → "Room not chosen yet" (removed → "Room removed — ask the admin"), Done disabled; Done opens the notes window (room notes, a note ≤ 500).
-- **Daily plan:** versioned by date; the plan for day D = the version with the latest `from` ≤ D (`planFor`).
-  - Adding, removing or reordering a day's tasks (D ≥ today; assigning doesn't) saves `from = D` = its distinct templates in Day order (`planFromDay`); other versions stay.
-  - A day ≥ today never filled or edited gets one unassigned copy per plan task on its first read (deleted templates skipped, cleaning without room): `POST /team/days/:date/open` (board, `openDay` in `StockContext`, shown only if the day is still empty on screen) or `GET /me/day`. Any admin edit marks the day filled, so a cleared day stays empty.
-  - Storage: migration 17 `team_plans`, `team_days_filled` (days planned before it count as filled); pruned with history, keeping the version in effect.
+- **No daily plan** (#048): a new day starts empty on the board and in My day; nothing is copied from other days. Old backups' `plans`/`daysFilled` are ignored (migration 18 dropped `team_plans`, `team_days_filled`).
 - Permission `team` is admin-only.
 - **Storage** (migration 11): `team_members`, `team_templates`, `team_day_tasks` (`pos` per day), `team_schedule` (hours 0 = row deleted). A member with any day task can't be removed (`'notEmpty'`); removing one drops their schedule.
 - **Backups:** `StockData.team` is in the daily snapshot and Backup (`GET /data?full=1`). A restore without `team` keeps the stored team; with it, replaces it. `seed -- --force` empties it.
@@ -210,7 +205,6 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
 
 - A done General cleaning task's `lastCleaned` can vanish: once the task's cleaning exists, the room's older cleanings past `HISTORY_DAYS` are pruned (`pruneCleanings` keeps only the latest), and Undo doesn't bring them back.
 - **`StockContext`:** any change re-renders every page that uses `useStock()`.
-- A future day keeps the plan it got when first opened; later plan changes don't reach it.
 - The built-in task's title is fixed to one language once saved in the editor (empty = shown translated).
 - The admin's tick on a cleaning card without a room isn't disabled (409 toast "Room not chosen yet").
 - A failed save reloads the dataset and loses unsaved typing.

@@ -120,11 +120,6 @@ export function teamRouter({ db }: AppContext) {
 
   // A day's tasks (copies of templates), in the pool or with a member.
 
-  /** The board opens a day: an unfilled day (today or later) gets its daily plan → the day's tasks. */
-  r.post('/days/:date/open', async (req, res) => {
-    res.json(await db.team.openDay(dateParam(req)));
-  });
-
   r.post('/days/:date/tasks', validateBody(dayTaskCreateSchema), async (req, res) => {
     const date = dateParam(req);
     const { templateId, memberId, index, count } = req.body as DayTaskCreateInput;

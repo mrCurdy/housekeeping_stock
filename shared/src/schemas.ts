@@ -387,16 +387,15 @@ const dayTask: z.ZodType<TeamDayTask> = z.object({
   roomId: z.string().min(1).optional().catch(undefined),
 });
 
-/** The team part of a backup: lenient like the settings part (bad entries are dropped). */
+/**
+ * The team part of a backup: lenient like the settings part (bad entries are dropped). Old
+ * `plans`/`daysFilled` (#048) are stripped like any unknown key.
+ */
 export const teamSchema: z.ZodType<TeamData> = z.object({
   members: lenientList(teamMember),
   templates: lenientList(taskTemplate),
   days: z.record(dateSchema, lenientList(dayTask)).catch({}),
   schedule: z.record(z.string(), z.record(dateSchema, z.number().finite()).catch({})).catch({}),
-  plans: lenientList(
-    z.object({ from: dateSchema, templateIds: z.array(z.string().min(1)) }),
-  ).optional(),
-  daysFilled: lenientList(dateSchema).optional(),
 });
 
 // ---- Backups ----

@@ -1,12 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import {
-  emptyTeam,
-  planFor,
-  planFromDay,
-  type TaskTemplate,
-  type TeamDayTask,
-  type TeamMember,
-} from '@app/shared';
+import { emptyTeam, type TaskTemplate, type TeamDayTask, type TeamMember } from '@app/shared';
 import type { TeamRepo } from '../types';
 import {
   type Ctx,
@@ -24,9 +17,8 @@ import {
 
 /** Team members, the task library, day tasks and the schedule. */
 export function createTeam(ctx: Ctx): TeamRepo {
-  const { all, get, run, write, today } = ctx;
-  const { reorderRows, insertDayTask, insertTemplate, insertMember, readPlans, writePlan } =
-    createRows(ctx);
+  const { all, get, run, write } = ctx;
+  const { reorderRows, insertDayTask, insertTemplate, insertMember } = createRows(ctx);
 
   const nextPos = (table: 'team_members' | 'team_templates') =>
     get<{ n: number }>(`SELECT COALESCE(MAX(pos) + 1, 0) AS n FROM ${table}`)!.n;
@@ -67,23 +59,6 @@ export function createTeam(ctx: Ctx): TeamRepo {
     ids.forEach((taskId, pos) =>
       run('UPDATE team_day_tasks SET pos = ? WHERE date = ? AND id = ?', pos, date, taskId),
     );
-  };
-
-  const readDay = (date: string) =>
-    all<TeamDayTaskRow>(`SELECT * FROM team_day_tasks WHERE date = ? ${DAY_TASK_ORDER}`, date).map(
-      toDayTask,
-    );
-  const isFilled = (date: string) => !!get('SELECT 1 FROM team_days_filled WHERE date = ?', date);
-  const markFilled = (date: string) =>
-    run('INSERT OR IGNORE INTO team_days_filled (date) VALUES (?)', date);
-
-  /**
-   * After an admin edit of `date`: the day counts as filled (never refilled) and, with `savePlan`
-   * on today or later, its task list becomes the plan version from `date` (later versions stay).
-   */
-  const edited = (date: string, savePlan: boolean) => {
-    markFilled(date);
-    if (savePlan && date >= today()) writePlan(date, planFromDay(readDay(date)));
   };
 
   /** `count` copies of a template, placed one after another from `index`; undefined = no template. */
@@ -206,7 +181,6 @@ export function createTeam(ctx: Ctx): TeamRepo {
     async addDayTask(date, templateId, memberId, index) {
       return write(() => {
         const task = copyTemplate(date, templateId, 1, memberId, index)?.[0];
-        if (task) edited(date, true);
         return task;
       });
     },
@@ -214,24 +188,7 @@ export function createTeam(ctx: Ctx): TeamRepo {
     async addDayTasks(date, templateId, count, memberId, index) {
       return write(() => {
         const tasks = copyTemplate(date, templateId, count, memberId, index);
-        if (tasks) edited(date, true);
         return tasks;
-      });
-    },
-
-    async openDay(date) {
-      const tasks = readDay(date);
-      if (date < today() || isFilled(date)) return tasks;
-      if (tasks.length > 0) {
-        write(() => markFilled(date));
-        return tasks;
-      }
-      const ids = planFor(readPlans(), date).filter((id) => readTemplate(id));
-      if (ids.length === 0) return tasks;
-      return write(() => {
-        for (const id of ids) copyTemplate(date, id, 1, undefined, undefined);
-        markFilled(date);
-        return readDay(date);
       });
     },
 
@@ -247,7 +204,6 @@ export function createTeam(ctx: Ctx): TeamRepo {
         );
         place(date, id, memberId ?? undefined, index);
         // a reorder within one list changes the plan's order; assigning doesn't change the plan
-        edited(date, (old.memberId ?? null) === memberId);
         return readDayTask(date, id);
       });
     },
@@ -313,7 +269,6 @@ export function createTeam(ctx: Ctx): TeamRepo {
       return write(() => {
         if (run('DELETE FROM team_day_tasks WHERE date = ? AND id = ?', date, id).changes === 0)
           return false;
-        edited(date, true);
         return true;
       });
     },

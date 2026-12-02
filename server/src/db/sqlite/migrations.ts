@@ -247,4 +247,13 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       INSERT INTO team_days_filled (date) SELECT DISTINCT date FROM team_day_tasks;
     `,
   },
+  {
+    // #048: no automatic daily plan any more (a new day starts empty)
+    id: 18,
+    name: 'drop team daily plan',
+    sql: `
+      DROP TABLE team_plans;
+      DROP TABLE team_days_filled;
+    `,
+  },
 ];

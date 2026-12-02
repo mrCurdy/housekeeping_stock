@@ -8,8 +8,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| ID  | Title                                         | Type    | Sev | Area                    | Status | Depends on |
+| --- | --------------------------------------------- | ------- | --- | ----------------------- | ------ | ---------- |
+| 049 | "Apply for tomorrow" button on the Day column | feature | P2  | db · server · ui · i18n | open   | 048        |
 
 ## Roadmap (next stage)
 
@@ -66,6 +67,7 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 042 | Flaky client test: "after logout the device lang is back"                              | bug     | fixed  | Nothing in the app; rerun the client suite                                                                                                                                                                                                 |
 | 043 | Trim the Team parts of docs/behaviour.md (remove overlap)                              | chore   | fixed  | Nothing in the app; skim behaviour.md Team and /team, /my-day                                                                                                                                                                              |
 | 044 | Board: no done ticks (Day column and employee panels)                                  | change  | fixed  | Plan: no card in Day or in an employee tab has a checkbox; employee cards still show "×n · 3/12 done"; grey assigned cards keep "✓ n done"                                                                                                 |
-| 045 | Desktop: side menu becomes a hamburger menu opened by click | change  | fixed  | Desktop as admin:  hamburger hides/shows the sidebar and the content widens; links keep it open; phone unchanged |
-| 046 | Menu button before the Fomka logo; the logo doesn't move | change  | fixed  | Desktop as admin: ☰ left of the Fomka logo; toggling the menu never moves or changes the logo. Phone: ☰ + logo in the top bar, drawer has only an X |
-| 047 | Board cards: drop the ×n badge (the stepper already shows the count) | change | fixed | Desktop Team → Plan: a Day/member card with 2+ copies shows only the title (full width) and "− [n] +"; grey "×3 · Maria" cards unchanged |
+| 045 | Desktop: side menu becomes a hamburger menu opened by click                            | change  | fixed  | Desktop as admin: hamburger hides/shows the sidebar and the content widens; links keep it open; phone unchanged                                                                                                                            |
+| 046 | Menu button before the Fomka logo; the logo doesn't move                               | change  | fixed  | Desktop as admin: ☰ left of the Fomka logo; toggling the menu never moves or changes the logo. Phone: ☰ + logo in the top bar, drawer has only an X                                                                                      |
+| 047 | Board cards: drop the ×n badge (the stepper already shows the count)                   | change  | fixed  | Desktop Team → Plan: a Day/member card with 2+ copies shows only the title (full width) and "− [n] +"; grey "×3 · Maria" cards unchanged                                                                                                   |
+| 048 | Stop filling future days from the daily plan automatically                             | change  | fixed  | Plan today with 3 tasks; tomorrow and the day after are empty; phone as Maria tomorrow: no tasks; no "Repeats on the next days" line                                                                                                       |

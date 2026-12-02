@@ -30,7 +30,6 @@ import {
   normalizeLook,
   normalizeSalute,
   type TeamMember,
-  type TeamPlan,
   withCleaningTemplate,
 } from '@app/shared';
 import type { NamedRepo, SnapshotOptions } from '../types';
@@ -249,8 +248,6 @@ export const TEAM_TABLES = [
   'team_templates',
   'team_day_tasks',
   'team_schedule',
-  'team_plans',
-  'team_days_filled',
 ] as const;
 
 /** Drops the PINs and sessions of members that no longer exist. */
@@ -475,28 +472,8 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
       'SELECT * FROM team_schedule ORDER BY member_id, date',
     ))
       (team.schedule[r.member_id] ??= {})[r.date] = r.hours;
-    const plans = readPlans();
-    if (plans.length > 0) team.plans = plans;
-    const filled = all<{ date: string }>(
-      `SELECT date FROM team_days_filled ${teamFrom ? 'WHERE date >= ?' : ''} ORDER BY date`,
-      ...(teamFrom ? [teamFrom] : []),
-    ).map((r) => r.date);
-    if (filled.length > 0) team.daysFilled = filled;
     return team;
   };
-  /** Every daily plan version, oldest first. */
-  const readPlans = (): TeamPlan[] =>
-    all<{ from_date: string; template_ids: string }>(
-      'SELECT * FROM team_plans ORDER BY from_date',
-    ).map((r) => ({ from: r.from_date, templateIds: JSON.parse(r.template_ids) as string[] }));
-  /** Stores the plan version from `from` (replacing one of that date). */
-  const writePlan = (from: string, templateIds: string[]) =>
-    run(
-      `INSERT INTO team_plans (from_date, template_ids) VALUES (?, ?)
-       ON CONFLICT (from_date) DO UPDATE SET template_ids = excluded.template_ids`,
-      from,
-      JSON.stringify(templateIds),
-    );
   const insertDayTask = (date: string, t: TeamDayTask, pos: number) =>
     run(
       `INSERT INTO team_day_tasks (id, date, template_id, title, description, minutes, points,
@@ -551,8 +528,6 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
     const hours = prepare('INSERT INTO team_schedule (member_id, date, hours) VALUES (?, ?, ?)');
     for (const [memberId, byDate] of Object.entries(team.schedule))
       for (const [date, h] of Object.entries(byDate)) hours.run(memberId, date, h);
-    for (const p of team.plans ?? []) writePlan(p.from, p.templateIds);
-    for (const d of team.daysFilled ?? []) run('INSERT INTO team_days_filled (date) VALUES (?)', d);
   };
 
   const snapshot = ({ teamFrom }: SnapshotOptions = {}): StockData => {
@@ -745,8 +720,6 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
     hasItem,
     readItem,
     readTeam,
-    readPlans,
-    writePlan,
     insertDayTask,
     insertTemplate,
     insertMember,
