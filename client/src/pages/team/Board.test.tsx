@@ -504,6 +504,31 @@ describe('member panel groups identical copies', () => {
   });
 });
 
+describe('one per card (single)', () => {
+  it('two copies of a one-per-card task show as two cards without a stepper', async () => {
+    const bar = (id: string, memberId?: string) => ({
+      ...task(id, 'Minibar', 10, memberId),
+      templateId: 't1',
+      single: true as const,
+    });
+    await open({
+      ...TEAM,
+      days: { [today]: [bar('s1'), bar('s2'), bar('s3', 'm2'), bar('s4', 'm2')] },
+    });
+    const day = column('Day');
+    expect(within(day).getAllByRole('heading', { name: 'Minibar' })).toHaveLength(2);
+    expect(within(day).queryByText('×2')).not.toBeInTheDocument();
+    expect(within(day).queryByRole('button', { name: 'One more Minibar' })).not.toBeInTheDocument();
+    expect(within(day).queryByRole('spinbutton')).not.toBeInTheDocument();
+    await userEvent.setup().click(tab('Maria'));
+    const maria = column('Maria');
+    expect(within(maria).getAllByRole('heading', { name: 'Minibar' })).toHaveLength(2);
+    expect(
+      within(maria).queryByRole('button', { name: 'One more Minibar for Maria' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe('member stepper moves copies from and to the Day pool', () => {
   const pool = Array.from({ length: 10 }, (_, i) => ({
     ...task(`c${i + 1}`, 'Reception cleaning', 15),

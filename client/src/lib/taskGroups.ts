@@ -1,15 +1,20 @@
 import type { TeamDayTask } from '@app/shared';
 
-/** What makes two day tasks the same job: template, title, minutes, points, special (and done). */
+/**
+ * What makes two day tasks the same job: template, title, minutes, points, special (and done).
+ * A `single` (one per card) copy is only ever its own job.
+ */
 const keyOf = (t: TeamDayTask, byDone: boolean) =>
-  JSON.stringify([
-    t.templateId ?? '',
-    t.title,
-    t.minutes,
-    t.points,
-    !!t.special,
-    byDone && !!t.doneAt,
-  ]);
+  t.single
+    ? `single:${t.id}`
+    : JSON.stringify([
+        t.templateId ?? '',
+        t.title,
+        t.minutes,
+        t.points,
+        !!t.special,
+        byDone && !!t.doneAt,
+      ]);
 
 function groupBy(tasks: readonly TeamDayTask[], byDone: boolean): TeamDayTask[][] {
   const groups = new Map<string, TeamDayTask[]>();
@@ -24,8 +29,8 @@ function groupBy(tasks: readonly TeamDayTask[], byDone: boolean): TeamDayTask[][
 
 /**
  * The Day column's display groups: identical copies (same template, title, minutes, points,
- * special flag and done state) as one list, in the order of each group's first copy. Display only:
- * the stored data stays one row per copy.
+ * special flag and done state) as one list, in the order of each group's first copy; a `single`
+ * copy is always a group of its own. Display only: the stored data stays one row per copy.
  */
 export const groupDayTasks = (tasks: readonly TeamDayTask[]) => groupBy(tasks, true);
 

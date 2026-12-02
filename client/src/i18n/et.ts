@@ -631,6 +631,8 @@ export const et: Messages = {
       points: 'Punktid',
       special: 'Eriülesanne ⭐',
       specialHint: 'Eriülesanne annab 50 % rohkem punkte.',
+      single: 'Üks kaardi kohta',
+      singleHint: 'Iga koopia on eraldi kaart, ×n puudub.',
       suggested: (n: number) => `Soovitus: ${n}`,
       useSuggested: 'Kasuta soovitust',
       min: (n: number) => `${n} min`,

@@ -394,6 +394,13 @@ describe('My day', () => {
       expect(within(card()).getByText('35 min each')).toBeInTheDocument();
     });
 
+    it('two single copies are two cards', async () => {
+      await open(copies(2).map((t) => ({ ...t, single: true as const })));
+      await screen.findAllByRole('article', { name: 'Check-in' });
+      expect(screen.getAllByRole('article', { name: 'Check-in' })).toHaveLength(2);
+      expect(screen.queryByText('0/2 done')).not.toBeInTheDocument();
+    });
+
     it('Done ticks one copy → 1/12 and sends PUT for the first open id', async () => {
       const fetch = await open(copies(12, { 1: '2026-01-01T08:00:00.000Z' }));
       await screen.findByRole('article', { name: 'Check-in' });

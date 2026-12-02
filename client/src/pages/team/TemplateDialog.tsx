@@ -14,7 +14,8 @@ const whole = (v: string, min: number, max: number) => {
 /**
  * Create (`template` missing) or edit one library task. Points follow `suggestPoints(minutes,
  * special)` until the admin types their own; then a "Suggested: N" line offers to go back. When
- * editing, ↑/↓ move the task in the library at once.
+ * editing, ↑/↓ move the task in the library at once. "One per card" (`single`, off by default)
+ * keeps every copy its own card, without ×n or a stepper.
  */
 export function TemplateDialog({
   template,
@@ -31,6 +32,7 @@ export function TemplateDialog({
   const [description, setDescription] = useState(template?.description ?? '');
   const [minutes, setMinutes] = useState(template ? String(template.minutes) : '');
   const [special, setSpecial] = useState(!!template?.special);
+  const [single, setSingle] = useState(!!template?.single);
   const [ownPoints, setOwnPoints] = useState<string | undefined>(() =>
     template && template.points !== suggestPoints(template.minutes, !!template.special)
       ? String(template.points)
@@ -66,6 +68,7 @@ export function TemplateDialog({
       minutes: m!,
       points: p!,
       special,
+      single,
     };
     if (template) {
       editTemplate(template.id, input);
@@ -168,6 +171,10 @@ export function TemplateDialog({
         <div className="flex flex-col gap-1">
           <Switch checked={special} onCheckedChange={setSpecial} label={tx.special} />
           <p className="text-sm text-fg-muted">{tx.specialHint}</p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <Switch checked={single} onCheckedChange={setSingle} label={tx.single} />
+          <p className="text-sm text-fg-muted">{tx.singleHint}</p>
         </div>
         {errors.server && <Alert tone="danger">{errors.server}</Alert>}
       </form>

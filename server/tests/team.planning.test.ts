@@ -57,6 +57,34 @@ describe('Team planning API: templates, day tasks, schedule', () => {
     expect(order.map((t) => t.title)).toEqual(['Bins', 'Mop']);
   });
 
+  it('template single is stored, copied into day tasks, and survives backup/restore', async () => {
+    const bar = (
+      await env
+        .api()
+        .post('/api/team/templates')
+        .send({ title: 'Minibar', minutes: 10, points: 10, single: true })
+        .expect(201)
+    ).body as TaskTemplate;
+    expect(bar.single).toBe(true);
+    const copies = (
+      await env.api().post(`/api/team/days/${D}/tasks`).send({ templateId: bar.id, count: 2 })
+    ).body as TeamDayTask[];
+    expect(copies.map((t) => t.single)).toEqual([true, true]);
+    // switching it off later doesn't change the planned copies
+    const off = (
+      await env.api().patch(`/api/team/templates/${bar.id}`).send({ single: false }).expect(200)
+    ).body as TaskTemplate;
+    expect(off.single).toBeUndefined();
+    expect((await day()).map((t) => t.single)).toEqual([true, true]);
+    await env.api().patch(`/api/team/templates/${bar.id}`).send({ single: true }).expect(200);
+
+    const backup = (await env.api().get('/api/data?full=1').expect(200)).body;
+    await env.api().post('/api/restore').send(backup).expect(200);
+    const again = (await env.api().get('/api/data?full=1').expect(200)).body;
+    expect(again.team.templates[0].single).toBe(true);
+    expect(again.team.days[D].map((t: TeamDayTask) => t.single)).toEqual([true, true]);
+  });
+
   it('copy a template into a day twice gives two tasks', async () => {
     const mop = await addTemplate('Mop');
     const a = await addTask({ templateId: mop.id });

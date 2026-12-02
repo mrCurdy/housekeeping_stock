@@ -163,6 +163,7 @@ export interface TeamTemplateRow {
   minutes: number;
   points: number;
   special: number;
+  single: number;
   pos: number;
 }
 export interface TeamDayTaskRow extends Omit<TeamTemplateRow, 'pos'> {
@@ -218,6 +219,7 @@ export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
   minutes: r.minutes,
   points: r.points,
   ...(r.special ? { special: true as const } : {}),
+  ...(r.single ? { single: true as const } : {}),
 });
 export const toDayTask = (r: TeamDayTaskRow): TeamDayTask => ({
   id: r.id,
@@ -227,6 +229,7 @@ export const toDayTask = (r: TeamDayTaskRow): TeamDayTask => ({
   minutes: r.minutes,
   points: r.points,
   ...(r.special ? { special: true as const } : {}),
+  ...(r.single ? { single: true as const } : {}),
   ...(r.member_id && { memberId: r.member_id }),
   ...(r.done_at && { doneAt: r.done_at }),
 });
@@ -466,7 +469,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
   const insertDayTask = (date: string, t: TeamDayTask, pos: number) =>
     run(
       `INSERT INTO team_day_tasks (id, date, template_id, title, description, minutes, points,
-       special, member_id, done_at, pos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       special, single, member_id, done_at, pos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       t.id,
       date,
       t.templateId ?? null,
@@ -475,20 +478,22 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
       t.minutes,
       t.points,
       t.special ? 1 : 0,
+      t.single ? 1 : 0,
       t.memberId ?? null,
       t.doneAt ?? null,
       pos,
     );
   const insertTemplate = (t: TaskTemplate, pos: number) =>
     run(
-      `INSERT INTO team_templates (id, title, description, minutes, points, special, pos)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO team_templates (id, title, description, minutes, points, special, single, pos)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       t.id,
       t.title,
       t.description,
       t.minutes,
       t.points,
       t.special ? 1 : 0,
+      t.single ? 1 : 0,
       pos,
     );
   const insertMember = (m: TeamMember, pos: number) =>

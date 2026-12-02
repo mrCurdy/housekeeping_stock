@@ -133,12 +133,13 @@ export function createTeam(ctx: Ctx): TeamRepo {
       );
     },
 
-    async addTemplate({ special, ...fields }) {
+    async addTemplate({ special, single, ...fields }) {
       return write(() => {
         const template: TaskTemplate = {
           id: randomUUID(),
           ...fields,
           ...(special && { special: true as const }),
+          ...(single && { single: true as const }),
         };
         insertTemplate(template, nextPos('team_templates'));
         return template;
@@ -152,12 +153,13 @@ export function createTeam(ctx: Ctx): TeamRepo {
         const next = { ...old, ...patch };
         run(
           `UPDATE team_templates SET title = ?, description = ?, minutes = ?, points = ?,
-           special = ? WHERE id = ?`,
+           special = ?, single = ? WHERE id = ?`,
           next.title,
           next.description,
           next.minutes,
           next.points,
           next.special ? 1 : 0,
+          next.single ? 1 : 0,
           id,
         );
         return readTemplate(id);

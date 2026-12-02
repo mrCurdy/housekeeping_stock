@@ -639,6 +639,8 @@ export const en = {
       points: 'Points',
       special: 'Special task ⭐',
       specialHint: 'Special tasks give 50 % more points.',
+      single: 'One per card',
+      singleHint: 'Each copy is its own card; no ×n.',
       suggested: (n: number) => `Suggested: ${n}`,
       useSuggested: 'Use suggested',
       min: (n: number) => `${n} min`,

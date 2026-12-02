@@ -644,6 +644,8 @@ export const ru: Messages = {
       points: 'Очки',
       special: 'Особая задача ⭐',
       specialHint: 'Особая задача даёт на 50 % больше очков.',
+      single: 'Одна на карточку',
+      singleHint: 'Каждая копия — отдельная карточка, без ×n.',
       suggested: (n: number) => `Предлагается: ${n}`,
       useSuggested: 'Взять предложенное',
       min: (n: number) => `${n} мин`,

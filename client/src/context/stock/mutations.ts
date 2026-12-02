@@ -758,10 +758,12 @@ function teamMutations({ edit, send, data }: Deps) {
       edit('team', (d) => {
         const tpl = d.team?.templates.find((x) => x.id === id);
         if (!tpl) return;
-        const { special, ...rest } = patch;
+        const { special, single, ...rest } = patch;
         Object.assign(tpl, rest);
         if (special) tpl.special = true;
         else if (special === false) delete tpl.special;
+        if (single) tpl.single = true;
+        else if (single === false) delete tpl.single;
       });
       void send(() => api.patch(`/team/templates/${id}`, patch));
     },

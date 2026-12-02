@@ -213,4 +213,13 @@ export const migrations: { id: number; name: string; sql: string }[] = [
     name: 'member look',
     sql: `ALTER TABLE team_members ADD COLUMN look TEXT;`,
   },
+  {
+    // One per card: a task whose copies are never merged into "×n" (copied into each day task)
+    id: 15,
+    name: 'task single',
+    sql: `
+      ALTER TABLE team_templates ADD COLUMN single INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE team_day_tasks ADD COLUMN single INTEGER NOT NULL DEFAULT 0;
+    `,
+  },
 ];

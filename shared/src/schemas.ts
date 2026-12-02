@@ -279,6 +279,8 @@ export const templateSchema = z.object({
   minutes: z.number().int().min(1).max(600),
   points: z.number().int().min(0).max(10000),
   special: z.boolean().optional(),
+  /** One per card (never merged into ×n). */
+  single: z.boolean().optional(),
 });
 export type TemplateInput = z.infer<typeof templateSchema>;
 
@@ -338,6 +340,7 @@ const taskFields = {
   minutes: z.number().finite().min(0).catch(0),
   points: z.number().finite().min(0).catch(0),
   special,
+  single: special,
 };
 const teamMember: z.ZodType<TeamMember> = z.object({
   id: z.string().min(1),

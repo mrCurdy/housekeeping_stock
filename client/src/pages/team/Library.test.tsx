@@ -161,7 +161,38 @@ describe('Task library', () => {
       minutes: 35,
       points: 35,
       special: false,
+      single: false,
     });
+  });
+
+  it('the toggle saves single', async () => {
+    const fetch = await open([], (method, path) =>
+      method === 'POST' && path === '/team/templates'
+        ? {
+            status: 201,
+            body: {
+              id: 't9',
+              title: 'Minibar',
+              description: '',
+              minutes: 10,
+              points: 10,
+              single: true,
+            },
+          }
+        : undefined,
+    );
+    const dialog = await newTask();
+    const user = userEvent.setup();
+    await user.type(within(dialog).getByLabelText('Title'), 'Minibar');
+    await user.clear(within(dialog).getByLabelText('Minutes'));
+    await user.type(within(dialog).getByLabelText('Minutes'), '10');
+    const toggle = within(dialog).getByRole('switch', { name: 'One per card' });
+    expect(toggle).not.toBeChecked();
+    expect(within(dialog).getByText('Each copy is its own card; no ×n.')).toBeInTheDocument();
+    await user.click(toggle);
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await screen.findByRole('heading', { name: 'Minibar' });
+    expect(bodyOf(sent(fetch, 'POST', '/team/templates'))).toMatchObject({ single: true });
   });
 
   it('edit and delete (confirm) send PATCH/DELETE', async () => {

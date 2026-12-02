@@ -31,6 +31,8 @@ interface Props {
  * same job (`planStepper`), or creates one for the member when there is none; − sends the last open
  * copy back to the pool (never below max(1, done copies)); typing moves the difference. Up to 50;
  * without the template, + only takes from the pool.
+ *
+ * A `single` (one per card) task is always one copy per card and has no stepper.
  */
 export function TaskGroupCard({ date, copies, members, member, onDrop }: Props) {
   const { t } = useI18n();
@@ -88,6 +90,9 @@ export function TaskGroupCard({ date, copies, members, member, onDrop }: Props) 
     setDraft(undefined);
     if (n !== count) void setCount(n);
   };
+
+  if (first.single)
+    return <TaskCard date={date} task={first} copies={copies} members={members} onDrop={onDrop} />;
 
   return (
     <TaskCard date={date} task={first} copies={copies} members={members} onDrop={onDrop}>

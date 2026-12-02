@@ -107,6 +107,8 @@ export interface TaskTemplate {
   points: number;
   /** ⭐: a 50 % points bonus is suggested. */
   special?: true;
+  /** One per card: its copies are never merged into a "×n" card or stepped. */
+  single?: true;
 }
 
 /** A copy of a template planned on one day (editing the library never rewrites it). */
@@ -118,6 +120,8 @@ export interface TeamDayTask {
   minutes: number;
   points: number;
   special?: true;
+  /** Copied from the template: this copy is always its own card. */
+  single?: true;
   /** Missing = in the day pool (unassigned). */
   memberId?: string;
   /** ISO time it was marked done. */
@@ -314,11 +318,15 @@ export function monthScore(team: TeamData, memberId: string, today: string): Mon
 const validHours = (h: unknown): h is number =>
   typeof h === 'number' && Number.isFinite(h) && h > 0 && h <= 24;
 
-/** Only real values: no empty days, no 0/invalid hours, no `archived: false` / `special: false`. */
+/** Only real values: no empty days, no 0/invalid hours, no `archived` / `special` / `single: false`. */
 export function normalizeTeam(team: TeamData): TeamData {
-  const flag = <T extends { special?: unknown }>(x: T): T => {
-    const { special, ...rest } = x;
-    return (special === true ? { ...rest, special: true } : rest) as T;
+  const flag = <T extends { special?: unknown; single?: unknown }>(x: T): T => {
+    const { special, single, ...rest } = x;
+    return {
+      ...rest,
+      ...(special === true && { special: true }),
+      ...(single === true && { single: true }),
+    } as T;
   };
   const days: TeamData['days'] = {};
   for (const [date, tasks] of Object.entries(team.days))

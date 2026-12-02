@@ -42,6 +42,18 @@ describe('groupDayTasks', () => {
   });
 });
 
+describe('single (one per card)', () => {
+  it('single copies are never grouped', () => {
+    const a = copy('a', { single: true });
+    const b = copy('b', { single: true });
+    const c = copy('c');
+    const d = copy('d');
+    expect(groupDayTasks([a, b, c, d])).toEqual([[a], [b], [c, d]]);
+    expect(groupMemberTasks([a, b, c, d])).toEqual([[a], [b], [c, d]]);
+    expect(poolCopiesOf([a, b], a)).toEqual([a]);
+  });
+});
+
 describe('groupMemberTasks / groupStatus', () => {
   const AT = (h: number) => `2026-12-02T${String(h).padStart(2, '0')}:00:00.000Z`;
 

@@ -203,12 +203,15 @@ export interface TeamRepo {
   /** The listed ids first, in that order; returns every member. */
   orderMembers(ids: string[]): Promise<TeamMember[]>;
   addTemplate(
-    t: Omit<TaskTemplate, 'id' | 'special'> & { special?: boolean },
+    t: Omit<TaskTemplate, 'id' | 'special' | 'single'> & { special?: boolean; single?: boolean },
   ): Promise<TaskTemplate>;
-  /** `special: false` clears the star. Planned day tasks keep their copy. null = no such template. */
+  /** `special` / `single: false` clears the flag. Planned day tasks keep their copy. null = no such template. */
   patchTemplate(
     id: string,
-    patch: Partial<Omit<TaskTemplate, 'id' | 'special'>> & { special?: boolean },
+    patch: Partial<Omit<TaskTemplate, 'id' | 'special' | 'single'>> & {
+      special?: boolean;
+      single?: boolean;
+    },
   ): Promise<TaskTemplate | null>;
   /** Day tasks copied from it stay. */
   removeTemplate(id: string): Promise<boolean>;

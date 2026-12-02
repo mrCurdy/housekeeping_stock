@@ -201,6 +201,25 @@ describe('normalizeTeam', () => {
       schedule: { m1: { '2026-12-02': 8 } },
     });
   });
+
+  it('normalizeTeam keeps single only when true', () => {
+    const tpl = { id: 't', title: 'T', description: '', minutes: 5, points: 5 };
+    const team = {
+      members: [],
+      templates: [
+        { ...tpl, single: false },
+        { ...tpl, id: 'u', single: true },
+      ],
+      days: { '2026-12-02': [task('a', { single: false } as never), task('b', { single: true })] },
+      schedule: {},
+    } as unknown as TeamData;
+    const n = normalizeTeam(team);
+    expect(n.templates).toEqual([tpl, { ...tpl, id: 'u', single: true }]);
+    expect(n.days['2026-12-02']).toEqual([task('a'), task('b', { single: true })]);
+    expect(
+      teamSchema.parse({ ...team, templates: [{ ...tpl, single: 'yes' }] }).templates[0]!.single,
+    ).toBeUndefined();
+  });
 });
 
 describe('normalizeSalute', () => {

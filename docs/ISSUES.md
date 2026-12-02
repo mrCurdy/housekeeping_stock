@@ -8,8 +8,10 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| ID  | Title                                                                                  | Type    | Sev | Area                 | Status | Depends on |
+| --- | -------------------------------------------------------------------------------------- | ------- | --- | -------------------- | ------ | ---------- |
+| 037 | Built-in "General cleaning" task: a room per card, Done records the room's cleaning    | feature | P1  | shared · db · server | open   | 036        |
+| 038 | General cleaning task on the board and My day: room picker, blocked Done, notes window | feature | P1  | ui                   | open   | 037        |
 
 ## Roadmap (next stage)
 
@@ -57,3 +59,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 033 | My day: a rounder glow behind the points number                                    | change  | fixed  | Phone, light and dark, as Maria: tap Done: the glow behind the growing number is round (pill / circle), not a box; nothing moves                                                                                                           |
 | 034 | My day: the progress line shows hours and minutes                                  | change  | fixed  | Phone as Maria in en/et/ru: the line under the bar reads "1 h 35 min / 8 h · 20 %" style; after Done it updates                                                                                                                            |
 | 035 | A member's language is saved in their profile, like their colours                  | change  | fixed  | Phone as Maria: switch to Русский, log out, log in as Anna (device language back); Maria in another browser → Russian. Admin: Eesti, reload → still Eesti                                                                                  |
+| 036 | Library toggle: "Several copies allowed" / "One per card"                          | feature | fixed  | Plan: new "Minibar refill" with One per card on, "+" three times → three separate cards in Day, no ×3, no stepper; drag one to Maria → one card; ordinary tasks still merge                                                                |
