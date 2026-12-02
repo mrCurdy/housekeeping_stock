@@ -76,7 +76,8 @@ describe('Language: a member’s own language', () => {
     await waitFor(() => expect(html.lang).toBe('ru'));
     await userEvent.click(await screen.findByRole('button', { name: 'Выйти' }));
     await screen.findByText('Enter your PIN');
-    expect(html.lang).toBe('en');
+    // <html lang> is set in an effect, so it can trail the PIN screen under load
+    await waitFor(() => expect(html.lang).toBe('en'));
   });
 
   it('a member without a saved lang sees the device’s language', async () => {

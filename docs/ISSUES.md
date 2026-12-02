@@ -8,9 +8,8 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                     | Type | Sev | Area | Status | Depends on |
-| --- | --------------------------------------------------------- | ---- | --- | ---- | ------ | ---------- |
-| 042 | Flaky client test: "after logout the device lang is back" | bug  | P3  | ui   | open   | —          |
+| ID  | Title | Type | Sev | Area | Status | Depends on |
+| --- | ----- | ---- | --- | ---- | ------ | ---------- |
 
 ## Roadmap (next stage)
 
@@ -64,3 +63,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 039 | Daily plan: the Day list repeats on future days                                        | feature | fixed  | In 040 (server only: `POST /team/days/:date/open` fills a day from the plan)                                                                                                                                                               |
 | 040 | Daily plan on the board: Day fills from the plan; assigned tasks stay in Day, grey     | feature | fixed  | Plan today: drag 3 cleanings to Maria → Day ×7 + grey "×3 · Maria"; tomorrow starts with each task ×1 in the same order; a cleared day stays empty                                                                                         |
 | 041 | Trim docs/behaviour.md and docs/structure.md so agents read less                       | chore   | fixed  | Nothing in the app; skim both docs                                                                                                                                                                                                         |
+| 042 | Flaky client test: "after logout the device lang is back"                              | bug     | fixed  | Nothing in the app; rerun the client suite                                                                                                                                                                                                 |

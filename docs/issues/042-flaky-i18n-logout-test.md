@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported         |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ---------------- |
-| bug  | P3       | ui   | S    | open   | —          | fixer 2026-12-02 |
+| bug  | P3       | ui   | S    | fixed  | —          | fixer 2026-12-02 |
 
 ## Problem
 
@@ -18,4 +18,6 @@ before the session state flips, then run the file repeatedly under load.
 
 ## Resolution
 
-_(filled by the fixer)_
+`<html lang>` is set in an effect, so it can trail the PIN screen under load. The test now
+awaits it with `waitFor`. No shared state found leaking (localStorage is reset each test).
+I18nContext.test.tsx ran 5 times green, plus the full check.
