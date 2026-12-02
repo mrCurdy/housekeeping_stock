@@ -284,17 +284,19 @@ describe('Planning board', () => {
     );
   });
 
-  it('ticks a task done and removes one from the day', async () => {
+  it('removes one from the day', async () => {
     const fetch = await open();
     await userEvent.setup().click(tab('Maria'));
-    await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Done: Bathrooms' }));
-    expect(within(column('Maria')).getByText('Done 100 %')).toBeInTheDocument();
-    expect(bodyOf(sent(fetch, 'PUT', `/team/days/${today}/tasks/d3/done`))).toEqual({
-      done: true,
-    });
     await menu('Windows', 'Remove from day');
     expect(screen.queryByText('Windows')).not.toBeInTheDocument();
     await waitFor(() => expect(sent(fetch, 'DELETE', `/team/days/${today}/tasks/d1`)).toBeTruthy());
+  });
+
+  it('no board card (Day or member panel) has a done checkbox', async () => {
+    await open();
+    expect(within(column('Day')).queryByRole('checkbox')).not.toBeInTheDocument();
+    await userEvent.setup().click(tab('Maria'));
+    expect(within(column('Maria')).queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
   it('nobody scheduled shows a hint with a link to Schedule', async () => {
@@ -460,22 +462,14 @@ describe('member panel groups identical copies', () => {
     );
 
   it('member panel groups copies with 1/12 done', async () => {
-    const fetch = await open(GROUPED);
+    await open(GROUPED);
     await userEvent.setup().click(tab('Maria'));
     expect(
       within(column('Maria')).getAllByRole('heading', { name: 'Reception cleaning' }),
     ).toHaveLength(1);
     expect(within(card()).getByText('×12')).toBeInTheDocument();
     expect(within(card()).getByText('1/12 done')).toBeInTheDocument();
-    await userEvent
-      .setup()
-      .click(within(card()).getByRole('checkbox', { name: 'Done: Reception cleaning' }));
-    expect(within(card()).getByText('2/12 done')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(bodyOf(sent(fetch, 'PUT', `/team/days/${today}/tasks/c2/done`))).toEqual({
-        done: true,
-      }),
-    );
+    expect(within(card()).queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
   it("dragging the member's group to Day moves one copy", async () => {
