@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area                    | Size | Status | Depends on | Reported        |
 | ------- | -------- | ----------------------- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | db · server · ui · i18n | M    | open   | 048        | user 2026-12-02 |
+| feature | P2       | db · server · ui · i18n | M    | fixed  | 048        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 049 (docs/issues/049-apply-for-tomorrow.md) using the fix-issue skill.`
 
@@ -54,4 +54,6 @@ Plan today: Day ×3 Room check-in, 2 assigned to Maria, 1 General cleaning with 
 
 ## Resolution
 
-_(filled by the fixer)_
+`Db.team.copyDayToNext(date, next)` (one transaction: delete next's open tasks, copy all of `date` unassigned/not done/no room, returns the next day), `POST /team/days/:date/copy-to-next` (`allow('team')`, 400 when next < today), `copyDayToNext` in team mutations (waits for the response, replaces the next day on screen, resolves to the source count), header button + `useConfirm` in `DayColumn.tsx`, i18n en/et/ru.
+Tests: `server/tests/team.copy.test.ts` (4) and two in `Board.test.tsx`; the client ones were seen failing first (no button); the server file was written after the implementation (403 test fixed to log in as the roles).
+Toast count = tasks of the source day.

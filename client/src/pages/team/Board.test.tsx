@@ -779,4 +779,45 @@ describe('Day column (no automatic daily plan, #048)', () => {
     expect(grey('Reception cleaning ×4 · Maria')).toBeInTheDocument();
     expect(within(column('Day')).getByText('Total: 30 min')).toBeInTheDocument();
   });
+
+  it('Apply for tomorrow asks before replacing and posts copy-to-next', async () => {
+    const tomorrow = formatDate(addDays(parseDateLocal(today), 1));
+    const copied = [
+      task('c1', 'Windows', 30),
+      task('c2', 'Lobby', 20),
+      task('c3', 'Bathrooms', 60),
+    ];
+    const route: Route = (method, path) => {
+      if (method === 'POST' && path === `/team/days/${today}/copy-to-next`)
+        return { status: 200, body: { tasks: copied } };
+    };
+    const fetch = await open(
+      { ...TEAM, days: { ...TEAM.days, [tomorrow]: [task('o1', 'Old', 5)] } },
+      route,
+    );
+    const user = userEvent.setup();
+    const button = within(column('Day')).getByRole('button', { name: 'Apply for tomorrow' });
+    await user.click(button);
+    expect(
+      await screen.findByText('Tomorrow already has 1 tasks. Replace them?'),
+    ).toBeInTheDocument();
+    expect(sent(fetch, 'POST', `/team/days/${today}/copy-to-next`)).toBeUndefined();
+    await user.click(screen.getByRole('button', { name: 'Replace' }));
+    await waitFor(() =>
+      expect(sent(fetch, 'POST', `/team/days/${today}/copy-to-next`)).toBeDefined(),
+    );
+    expect(await screen.findByText('Copied 3 tasks to tomorrow')).toBeInTheDocument();
+  });
+
+  it('Apply for tomorrow sends without asking when tomorrow is empty', async () => {
+    const fetch = await open(TEAM, (method, path) => {
+      if (method === 'POST' && path === `/team/days/${today}/copy-to-next`)
+        return { status: 200, body: { tasks: [task('c1', 'Windows', 30)] } };
+    });
+    const user = userEvent.setup();
+    await user.click(within(column('Day')).getByRole('button', { name: 'Apply for tomorrow' }));
+    await waitFor(() =>
+      expect(sent(fetch, 'POST', `/team/days/${today}/copy-to-next`)).toBeDefined(),
+    );
+  });
 });

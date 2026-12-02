@@ -241,6 +241,11 @@ export interface TeamRepo {
     memberId?: string,
     index?: number,
   ): Promise<TeamDayTask[] | undefined>;
+  /**
+   * Copies every task of `date` (unassigned, not done, cleaning without a room) to `next`, after
+   * deleting the open tasks there (done ones stay). Returns the whole of `next`.
+   */
+  copyDayToNext(date: string, next: string): Promise<TeamDayTask[]>;
   /** To a member or the pool (null), at `index` of that list (default: last). null = not found. */
   moveDayTask(
     date: string,

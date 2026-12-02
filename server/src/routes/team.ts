@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import {
+  addDays,
+  formatDate,
+  parseDateLocal,
+  todayLocal,
   type DayTaskCreateInput,
   dayTaskCreateSchema,
   type DayTaskMoveInput,
@@ -32,8 +36,7 @@ import { validateBody } from '../middleware/validate';
  * The Team stage (mounted with `allow('team')`). Members: POST /members { name, pin } ·
  * PATCH /members/:id { name?, archived? } · PUT /members/:id/pin { pin } · DELETE /members/:id ·
  * PUT /members/order { ids }. Library: POST /templates · PATCH /templates/:id · DELETE
- * /templates/:id · PUT /templates/order { ids }. Days: POST /days/:date/open (fills it from the daily
- * plan once) · POST /days/:date/tasks (`count` → an array of copies) · PATCH
+ * /templates/:id · PUT /templates/order { ids }. Days: POST /days/:date/copy-to-next (the day's tasks → the next day, unassigned) · POST /days/:date/tasks (`count` → an array of copies) · PATCH
  * /days/:date/tasks/:id { memberId, index? } | { roomId } · PUT /days/:date/tasks/:id/done { done } · DELETE
  * /days/:date/tasks/:id. Schedule: PUT /schedule/:memberId/:date { hours }.
  */
@@ -131,6 +134,14 @@ export function teamRouter({ db }: AppContext) {
     }
     const task = await db.team.addDayTask(date, templateId, memberId, index);
     res.status(201).json(found(task ?? null, 'Template'));
+  });
+
+  /** Copies the day's tasks to the next day, unassigned (replacing its open tasks) → its tasks. */
+  r.post('/days/:date/copy-to-next', async (req, res) => {
+    const date = dateParam(req);
+    const next = formatDate(addDays(parseDateLocal(date), 1));
+    if (next < formatDate(todayLocal())) throw HttpError.badRequest('That day is in the past');
+    res.json({ tasks: await db.team.copyDayToNext(date, next) });
   });
 
   /**

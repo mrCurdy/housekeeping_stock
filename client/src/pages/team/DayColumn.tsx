@@ -1,8 +1,18 @@
-import { dayProgress, type TeamDayTask, type TeamMember } from '@app/shared';
+import {
+  addDays,
+  dayProgress,
+  formatDate,
+  parseDateLocal,
+  type TeamDayTask,
+  type TeamMember,
+} from '@app/shared';
 import { CalendarCheck } from 'lucide-react';
 import type { DragEvent } from 'react';
-import { Card, CardBody, CardHeader, CardTitle, EmptyState } from '@/components/ui';
+import { Button, Card, CardBody, CardHeader, CardTitle, EmptyState } from '@/components/ui';
+import { useConfirm } from '@/context/ConfirmContext';
 import { useI18n } from '@/context/I18nContext';
+import { useStock } from '@/context/StockContext';
+import { useToast } from '@/context/ToastContext';
 import { cn } from '@/lib/cn';
 import { dayEntries } from '@/lib/taskGroups';
 import { BOARD_DRAGS } from './TaskCard';
@@ -33,6 +43,24 @@ interface Props {
 export function DayColumn({ date, tasks, all, members, everyone, onDrop }: Props) {
   const { t } = useI18n();
   const tx = t.team.plan;
+  const confirm = useConfirm();
+  const toast = useToast();
+  const { data, copyDayToNext } = useStock();
+  const past = date < formatDate(new Date());
+  const tomorrowCount = (data.team?.days[formatDate(addDays(parseDateLocal(date), 1))] ?? [])
+    .length;
+  const apply = async () => {
+    if (tomorrowCount > 0) {
+      const ok = await confirm({
+        title: tx.applyTitle,
+        description: tx.applyText(tomorrowCount),
+        confirmLabel: tx.applyConfirm,
+      });
+      if (!ok) return;
+    }
+    const n = await copyDayToNext(date);
+    if (n !== undefined) toast.success(tx.applied(n));
+  };
   const drop = useDropTarget(BOARD_DRAGS, (e) => onDrop(e));
   const nameOf = (id: string) => everyone.find((m) => m.id === id)?.name ?? '?';
   const wholeMinutes = all.reduce((sum, x) => sum + x.minutes, 0);
@@ -43,8 +71,18 @@ export function DayColumn({ date, tasks, all, members, everyone, onDrop }: Props
       {...drop.props}
       className={cn('flex min-h-0 min-w-0 flex-col', drop.over && 'ring-2 ring-primary')}
     >
-      <CardHeader>
+      <CardHeader className="flex-row items-center justify-between gap-2">
         <CardTitle>{tx.day}</CardTitle>
+        {!past && (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={all.length === 0}
+            onClick={() => void apply()}
+          >
+            {tx.applyTomorrow}
+          </Button>
+        )}
       </CardHeader>
       <CardBody className="min-h-0 flex-1 overflow-y-auto">
         {all.length === 0 ? (

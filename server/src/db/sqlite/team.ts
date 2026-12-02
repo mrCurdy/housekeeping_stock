@@ -192,6 +192,28 @@ export function createTeam(ctx: Ctx): TeamRepo {
       });
     },
 
+    async copyDayToNext(date, next) {
+      return write(() => {
+        const source = all<TeamDayTaskRow>(
+          `SELECT * FROM team_day_tasks WHERE date = ? ${DAY_TASK_ORDER}`,
+          date,
+        ).map(toDayTask);
+        run('DELETE FROM team_day_tasks WHERE date = ? AND done_at IS NULL', next);
+        const kept = get<{ n: number }>(
+          'SELECT COALESCE(MAX(pos) + 1, 0) AS n FROM team_day_tasks WHERE date = ?',
+          next,
+        )!.n;
+        source.forEach((t, i) => {
+          const { memberId: _m, doneAt: _d, roomId: _r, ...fields } = t;
+          insertDayTask(next, { ...fields, id: randomUUID() }, kept + i);
+        });
+        return all<TeamDayTaskRow>(
+          `SELECT * FROM team_day_tasks WHERE date = ? ${DAY_TASK_ORDER}`,
+          next,
+        ).map(toDayTask);
+      });
+    },
+
     async moveDayTask(date, id, memberId, index) {
       return write(() => {
         const old = readDayTask(date, id);

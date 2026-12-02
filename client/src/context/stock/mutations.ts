@@ -2,6 +2,7 @@ import {
   applyTaskMove,
   applyUnitMove,
   type Cleaning,
+  addDays,
   createdName,
   type DayChecks,
   type DayCounts,
@@ -12,6 +13,7 @@ import {
   type Group,
   isDefaultRolePermissions,
   isDefaultTeamLevels,
+  parseDateLocal,
   type Item,
   itemCheckKey,
   type ItemPatchInput,
@@ -211,6 +213,8 @@ export interface StockMutations {
     memberId?: string,
     index?: number,
   ): Promise<void>;
+  /** Copies the day's tasks to the next day (replacing its open ones); resolves to how many. */
+  copyDayToNext(date: string): Promise<number | undefined>;
   moveDayTask(date: string, id: string, memberId: string | null, index?: number): void;
   setDayTaskDone(date: string, id: string, done: boolean): void;
   /** A General cleaning card's room (null clears it). */
@@ -827,6 +831,15 @@ function teamMutations({ edit, send, data }: Deps) {
             tasks,
           ),
         );
+    },
+    copyDayToNext: async (date: string) => {
+      const next = formatDate(addDays(parseDateLocal(date), 1));
+      const res = await send(() =>
+        api.post<{ tasks: TeamDayTask[] }>(`/team/days/${date}/copy-to-next`, {}),
+      );
+      if (!res) return undefined;
+      day(next, () => res.tasks);
+      return (data.team?.days[date] ?? []).length;
     },
     moveDayTask: (date: string, id: string, memberId: string | null, index?: number) => {
       edit('team', (d) => {
