@@ -36,7 +36,6 @@ export function meRouter({ db }: AppContext) {
   const dayFor = async (memberId: string) => {
     const member = found(await db.team.member(memberId), 'Member');
     const date = formatDate(todayLocal());
-    await db.team.openDay(date); // today's first read fills it from the daily plan
     const tasks: MyDayTask[] = await db.team.memberDayTasks(date, memberId);
     for (const task of tasks) {
       if (task.kind !== 'cleaning' || !task.roomId) continue;

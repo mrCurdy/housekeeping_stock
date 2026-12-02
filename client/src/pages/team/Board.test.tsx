@@ -212,7 +212,7 @@ describe('Planning board', () => {
           .map((h) => h.textContent),
       ).toEqual(['Reception cleaning', 'Windows']),
     );
-    expect(within(column('Anna')).getByText('×2')).toBeInTheDocument();
+    expect(within(column('Anna')).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(2);
     expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({
       templateId: 't1',
       memberId: 'm1',
@@ -325,13 +325,17 @@ describe('Day column groups identical copies', () => {
       .filter(([, init]) => init?.method === 'DELETE')
       .map(([url]) => String(url).split('/').pop());
 
-  it('ten copies show as one card ×10', async () => {
+  it('ten copies show as one card with the stepper at 10 and no ×10 badge', async () => {
     await open(GROUPED);
     expect(within(day()).getAllByRole('heading', { name: 'Reception cleaning' })).toHaveLength(1);
-    expect(within(card()).getByText('×10')).toBeInTheDocument();
     expect(
       within(card()).getByRole('spinbutton', { name: 'Number of Reception cleaning' }),
     ).toHaveValue(10);
+    expect(within(card()).queryByText('×10')).not.toBeInTheDocument();
+    // The title uses the full width (clamped to 2 lines), not a one-line truncate.
+    const title = within(card()).getByRole('heading', { name: 'Reception cleaning' });
+    expect(title).toHaveClass('line-clamp-2');
+    expect(title).not.toHaveClass('truncate');
   });
 
   it('a single Day card shows only +', async () => {
@@ -343,12 +347,24 @@ describe('Day column groups identical copies', () => {
     expect(within(windows).queryByText('×1')).not.toBeInTheDocument();
   });
 
+  it("the stepper sits in a right-aligned wrapper at the card's bottom", async () => {
+    await open(GROUPED);
+    const windows = within(day()).getByRole('heading', { name: 'Windows' }).closest('li')!;
+    const title = within(windows).getByRole('heading', { name: 'Windows' });
+    const plus = within(windows).getByRole('button', { name: 'One more Windows' });
+    const wrapper = plus.parentElement!;
+    expect(wrapper).toHaveClass('ml-auto');
+    expect(title.parentElement!.contains(wrapper)).toBe(false);
+  });
+
   it('+ adds a copy and then − and the number appear', async () => {
     const one = { ...task('r1', 'Reception cleaning', 15), templateId: 't1' };
     const fetch = await open({ ...TEAM, days: { [today]: [one] } });
     const user = userEvent.setup();
     await user.click(within(card()).getByRole('button', { name: 'One more Reception cleaning' }));
-    await waitFor(() => expect(within(card()).getByText('×2')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(card()).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(2),
+    );
     expect(
       within(card()).getByRole('spinbutton', { name: 'Number of Reception cleaning' }),
     ).toHaveValue(2);
@@ -383,13 +399,15 @@ describe('Day column groups identical copies', () => {
     const fetch = await open(GROUPED);
     const user = userEvent.setup();
     await user.click(within(card()).getByRole('button', { name: 'One more Reception cleaning' }));
-    await waitFor(() => expect(within(card()).getByText('×11')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(card()).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(11),
+    );
     expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({
       templateId: 't1',
       index: 11,
     });
     await user.click(within(card()).getByRole('button', { name: 'One fewer Reception cleaning' }));
-    expect(within(card()).getByText('×10')).toBeInTheDocument();
+    expect(within(card()).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(10);
     await waitFor(() => expect(deleted(fetch)).toEqual(['n1']));
   });
 
@@ -399,22 +417,28 @@ describe('Day column groups identical copies', () => {
     const input = within(card()).getByRole('spinbutton', { name: 'Number of Reception cleaning' });
     await user.clear(input);
     await user.type(input, '4{Enter}');
-    expect(within(card()).getByText('×4')).toBeInTheDocument();
+    expect(within(card()).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(4);
     await waitFor(() => expect(deleted(fetch)).toEqual(['c5', 'c6', 'c7', 'c8', 'c9', 'c10']));
   });
 
-  it('dragging the group to an employee moves one copy, the badge shows ×9', async () => {
+  it('dragging the ×10 group to an employee assigns all 10', async () => {
     const fetch = await open(GROUPED);
+    const ids = Array.from({ length: 10 }, (_, i) => `c${i + 1}`).join(',');
     const setData = vi.fn();
     fireEvent.dragStart(card(), { dataTransfer: { setData } });
-    expect(setData).toHaveBeenCalledWith('application/x-team-task', 'c1');
-    fireEvent.drop(column('Anna'), { dataTransfer: taskDrag('c1') });
-    expect(within(card()).getByText('×9')).toBeInTheDocument();
-    expect(within(column('Anna')).getAllByText('Reception cleaning')).toHaveLength(1);
+    expect(setData).toHaveBeenCalledWith('application/x-team-task', ids);
+    fireEvent.drop(column('Anna'), { dataTransfer: taskDrag(ids) });
+    expect(
+      within(day()).queryByRole('heading', { name: 'Reception cleaning' }),
+    ).not.toBeInTheDocument();
     await waitFor(() =>
-      expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/c1`))).toEqual({
-        memberId: 'm1',
-      }),
+      expect(
+        fetch.mock.calls.filter(
+          ([, init]) =>
+            init?.method === 'PATCH' &&
+            (init.body as string) === JSON.stringify({ memberId: 'm1' }),
+        ),
+      ).toHaveLength(10),
     );
   });
 
@@ -467,24 +491,24 @@ describe('member panel groups identical copies', () => {
     expect(
       within(column('Maria')).getAllByRole('heading', { name: 'Reception cleaning' }),
     ).toHaveLength(1);
-    expect(within(card()).getByText('×12')).toBeInTheDocument();
+    expect(within(card()).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(12);
     expect(within(card()).getByText('1/12 done')).toBeInTheDocument();
     expect(within(card()).queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
-  it("dragging the member's group to Day moves one copy", async () => {
+  it("dragging the member's group to Day moves all open copies (done stay)", async () => {
     const fetch = await open(GROUPED);
     await userEvent.setup().click(tab('Maria'));
+    const ids = Array.from({ length: 11 }, (_, i) => `c${i + 2}`).join(',');
     const setData = vi.fn();
     fireEvent.dragStart(card(), { dataTransfer: { setData } });
-    expect(setData).toHaveBeenCalledWith('application/x-team-task', 'c12');
-    fireEvent.drop(column('Day'), { dataTransfer: taskDrag('c12') });
-    expect(within(card()).getByText('×11')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/c12`))).toEqual({
-        memberId: null,
-      }),
-    );
+    expect(setData).toHaveBeenCalledWith('application/x-team-task', ids);
+    fireEvent.drop(column('Day'), { dataTransfer: taskDrag(ids) });
+    expect(
+      within(column('Maria')).getAllByRole('heading', { name: 'Reception cleaning' }),
+    ).toHaveLength(1);
+    expect(within(card()).queryByRole('spinbutton')).not.toBeInTheDocument();
+    await waitFor(() => expect(patches(fetch, null)).toHaveLength(11));
   });
 
   it('Unassign all moves every copy back to Day', async () => {
@@ -549,8 +573,10 @@ describe('member stepper moves copies from and to the Day pool', () => {
         name: 'One more Reception cleaning for Maria',
       }),
     );
-    expect(within(cardIn('Maria')!).getByText('×2')).toBeInTheDocument();
-    expect(within(cardIn('Day')!).getByText('×9')).toBeInTheDocument();
+    expect(within(cardIn('Maria')!).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(
+      2,
+    );
+    expect(within(cardIn('Day')!).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(9);
     await waitFor(() => expect(moved(fetch, 'm2')).toEqual(['c10']));
     expect(sent(fetch, 'POST', `/team/days/${today}/tasks`)).toBeUndefined();
   });
@@ -565,7 +591,7 @@ describe('member stepper moves copies from and to the Day pool', () => {
         name: 'One fewer Reception cleaning for Maria',
       }),
     );
-    expect(within(cardIn('Day')!).getByText('×11')).toBeInTheDocument();
+    expect(within(cardIn('Day')!).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(11);
     expect(within(cardIn('Maria')!).queryByText('×2')).not.toBeInTheDocument();
     await waitFor(() => expect(moved(fetch, null)).toEqual(['k2']));
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
@@ -591,7 +617,7 @@ describe('member stepper moves copies from and to the Day pool', () => {
     await user.type(input, '0{Enter}');
     expect(cardIn('Maria')).toBeTruthy();
     expect(within(maria()).queryByRole('spinbutton')).not.toBeInTheDocument();
-    expect(within(cardIn('Day')!).getByText('×10')).toBeInTheDocument();
+    expect(within(cardIn('Day')!).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(10);
     await waitFor(() => expect(moved(fetch, null)).toHaveLength(1));
   });
 
@@ -604,7 +630,11 @@ describe('member stepper moves copies from and to the Day pool', () => {
         name: 'One more Reception cleaning for Maria',
       }),
     );
-    await waitFor(() => expect(within(cardIn('Maria')!).getByText('×2')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(within(cardIn('Maria')!).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(
+        2,
+      ),
+    );
     expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toMatchObject({
       templateId: 't1',
       memberId: 'm2',
@@ -622,8 +652,10 @@ describe('member stepper moves copies from and to the Day pool', () => {
     });
     await user.clear(input);
     await user.type(input, '5{Enter}');
-    expect(within(cardIn('Maria')!).getByText('×5')).toBeInTheDocument();
-    expect(within(cardIn('Day')!).getByText('×7')).toBeInTheDocument();
+    expect(within(cardIn('Maria')!).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(
+      5,
+    );
+    expect(within(cardIn('Day')!).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(7);
     expect(tab('Maria')).toHaveTextContent('Maria 2 h 15 min / 30 min');
     await waitFor(() => expect(moved(fetch, 'm2')).toEqual(['c8', 'c9', 'c10']));
   });
@@ -720,35 +752,17 @@ describe('General cleaning card', () => {
   });
 });
 
-describe('daily plan on the board', () => {
+describe('Day column (no automatic daily plan, #048)', () => {
   const tomorrow = formatDate(addDays(parseDateLocal(today), 1));
-  const yesterday = formatDate(addDays(parseDateLocal(today), -1));
-  const opened = (fetch: ReturnType<typeof mockApp>, date: string) =>
-    sent(fetch, 'POST', `/team/days/${date}/open`);
 
-  it('opening tomorrow calls open and shows its plan tasks ×1', async () => {
-    const planned = { ...task('p1', 'Reception cleaning', 15), templateId: 't1' };
-    const fetch = await open(TEAM, (method, path) => {
-      if (method === 'POST' && path === `/team/days/${tomorrow}/open`)
-        return { status: 200, body: [planned] };
-      if (method === 'POST' && path === `/team/days/${today}/open`)
-        return { status: 200, body: TEAM.days[today] };
-    });
-    await waitFor(() => expect(opened(fetch, today)).toBeDefined());
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Next day' }));
-    await waitFor(() => expect(opened(fetch, tomorrow)).toBeDefined());
-    const day = column('Day');
-    expect(
-      await within(day).findByRole('heading', { name: 'Reception cleaning' }),
-    ).toBeInTheDocument();
-    expect(within(day).queryByText('×1')).not.toBeInTheDocument();
-  });
-
-  it("a past day doesn't call open", async () => {
+  it('tomorrow starts empty: no fill request, no "Repeats" line', async () => {
     const fetch = await open();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Previous day' }));
-    await waitFor(() => expect(opened(fetch, today)).toBeDefined());
-    expect(opened(fetch, yesterday)).toBeUndefined();
+    expect(within(column('Day')).queryByText('Repeats on the next days')).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Next day' }));
+    expect(
+      await within(column('Day')).findByText('No tasks for this day yet.'),
+    ).toBeInTheDocument();
+    expect(sent(fetch, 'POST', `/team/days/${tomorrow}/open`)).toBeUndefined();
   });
 
   const copies = Array.from({ length: 4 }, (_, i) => ({
@@ -769,7 +783,7 @@ describe('daily plan on the board', () => {
     const pool = within(column('Day'))
       .getByRole('heading', { name: 'Reception cleaning' })
       .closest('li')!;
-    expect(within(pool).getByText('×3')).toBeInTheDocument();
+    expect(within(pool).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(3);
   });
 
   it('a task fully assigned still shows in Day (grey)', async () => {
@@ -782,13 +796,75 @@ describe('daily plan on the board', () => {
     expect(within(column('Day')).getByText('Total: 30 min')).toBeInTheDocument();
   });
 
-  it('the Day header says it repeats on the next days', async () => {
-    await open();
-    expect(within(column('Day')).getByText('Repeats on the next days')).toBeInTheDocument();
+  it('Apply for tomorrow asks before replacing and posts copy-to-next', async () => {
+    const tomorrow = formatDate(addDays(parseDateLocal(today), 1));
+    const copied = [
+      task('c1', 'Windows', 30),
+      task('c2', 'Lobby', 20),
+      task('c3', 'Bathrooms', 60),
+    ];
+    const route: Route = (method, path) => {
+      if (method === 'POST' && path === `/team/days/${today}/copy-to-next`)
+        return { status: 200, body: { tasks: copied } };
+    };
+    const fetch = await open(
+      { ...TEAM, days: { ...TEAM.days, [tomorrow]: [task('o1', 'Old', 5)] } },
+      route,
+    );
+    const user = userEvent.setup();
+    const button = within(column('Day')).getByRole('button', { name: 'Apply for tomorrow' });
+    await user.click(button);
     expect(
-      within(column('Day')).getByText(
-        'Tomorrow and later start with this list, each task once. Changing a day changes the following days, never the earlier ones.',
-      ),
+      await screen.findByText('Tomorrow already has 1 tasks. Replace them?'),
     ).toBeInTheDocument();
+    expect(sent(fetch, 'POST', `/team/days/${today}/copy-to-next`)).toBeUndefined();
+    await user.click(screen.getByRole('button', { name: 'Replace' }));
+    await waitFor(() =>
+      expect(sent(fetch, 'POST', `/team/days/${today}/copy-to-next`)).toBeDefined(),
+    );
+    expect(await screen.findByText('Copied 3 tasks to tomorrow')).toBeInTheDocument();
+  });
+
+  it('Apply for tomorrow sends without asking when tomorrow is empty', async () => {
+    const fetch = await open(TEAM, (method, path) => {
+      if (method === 'POST' && path === `/team/days/${today}/copy-to-next`)
+        return { status: 200, body: { tasks: [task('c1', 'Windows', 30)] } };
+    });
+    const user = userEvent.setup();
+    await user.click(within(column('Day')).getByRole('button', { name: 'Apply for tomorrow' }));
+    await waitFor(() =>
+      expect(sent(fetch, 'POST', `/team/days/${today}/copy-to-next`)).toBeDefined(),
+    );
+  });
+});
+
+describe("Editing a card's time", () => {
+  const copies = Array.from({ length: 5 }, (_, i) => ({
+    ...task(`e${i + 1}`, 'Reception cleaning', 30, 'm2'),
+    templateId: 't1',
+  }));
+  const EDIT: TeamData = { ...TEAM, days: { [today]: copies } };
+
+  it("editing Maria's ×5 card to 35 min updates the card and her load", async () => {
+    const fetch = await open(EDIT);
+    const user = userEvent.setup();
+    await user.click(tab('Maria'));
+    const card = within(column('Maria'))
+      .getByRole('heading', { name: 'Reception cleaning' })
+      .closest('li')!;
+    await user.click(within(card).getByRole('button', { name: '30 min' }));
+    const input = within(card).getByRole('spinbutton', { name: 'Time per task, minutes' });
+    await user.clear(input);
+    await user.type(input, '35{Enter}');
+    expect(within(card).getByText('35 min')).toBeInTheDocument();
+    expect(within(card).getByText('35 pts')).toBeInTheDocument();
+    expect(tab('Maria')).toHaveTextContent('2 h 55 min');
+    await waitFor(() =>
+      expect(sent(fetch, 'PATCH', `/team/days/${today}/tasks/minutes`)).toBeTruthy(),
+    );
+    expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/minutes`))).toEqual({
+      ids: ['e1', 'e2', 'e3', 'e4', 'e5'],
+      minutes: 35,
+    });
   });
 });

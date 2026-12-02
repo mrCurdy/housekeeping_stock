@@ -58,6 +58,13 @@ describe('Task library', () => {
     expect(screen.getByRole('button', { name: 'New task' })).toBeInTheDocument();
   });
 
+  it('a long library title wraps (line-clamp-2, not truncate)', async () => {
+    await open([{ ...RECEPTION, title: 'A very long library task title that must wrap' }]);
+    const title = await screen.findByText('A very long library task title that must wrap');
+    expect(title.className).toContain('line-clamp-2');
+    expect(title.className).not.toContain('truncate');
+  });
+
   it('shows cards in order, draggable with the template id', async () => {
     await open([
       RECEPTION,
@@ -188,7 +195,7 @@ describe('Task library', () => {
     await user.type(within(dialog).getByLabelText('Minutes'), '10');
     const toggle = within(dialog).getByRole('switch', { name: 'One per card' });
     expect(toggle).not.toBeChecked();
-    expect(within(dialog).getByText('Each copy is its own card; no ×n.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Each copy is its own card, no quantity.')).toBeInTheDocument();
     await user.click(toggle);
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await screen.findByRole('heading', { name: 'Minibar' });

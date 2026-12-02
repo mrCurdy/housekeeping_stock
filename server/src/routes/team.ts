@@ -1,9 +1,15 @@
 import { Router } from 'express';
 import {
+  addDays,
+  formatDate,
+  parseDateLocal,
+  todayLocal,
   type DayTaskCreateInput,
   dayTaskCreateSchema,
+  type DayTaskMinutesInput,
   type DayTaskMoveInput,
   type DayTaskPatchInput,
+  dayTaskMinutesSchema,
   dayTaskPatchSchema,
   type DoneInput,
   doneSchema,
@@ -32,8 +38,7 @@ import { validateBody } from '../middleware/validate';
  * The Team stage (mounted with `allow('team')`). Members: POST /members { name, pin } ·
  * PATCH /members/:id { name?, archived? } · PUT /members/:id/pin { pin } · DELETE /members/:id ·
  * PUT /members/order { ids }. Library: POST /templates · PATCH /templates/:id · DELETE
- * /templates/:id · PUT /templates/order { ids }. Days: POST /days/:date/open (fills it from the daily
- * plan once) · POST /days/:date/tasks (`count` → an array of copies) · PATCH
+ * /templates/:id · PUT /templates/order { ids }. Days: POST /days/:date/copy-to-next (the day's tasks → the next day, unassigned) · POST /days/:date/tasks (`count` → an array of copies) · PATCH
  * /days/:date/tasks/:id { memberId, index? } | { roomId } · PUT /days/:date/tasks/:id/done { done } · DELETE
  * /days/:date/tasks/:id. Schedule: PUT /schedule/:memberId/:date { hours }.
  */
@@ -120,11 +125,6 @@ export function teamRouter({ db }: AppContext) {
 
   // A day's tasks (copies of templates), in the pool or with a member.
 
-  /** The board opens a day: an unfilled day (today or later) gets its daily plan → the day's tasks. */
-  r.post('/days/:date/open', async (req, res) => {
-    res.json(await db.team.openDay(dateParam(req)));
-  });
-
   r.post('/days/:date/tasks', validateBody(dayTaskCreateSchema), async (req, res) => {
     const date = dateParam(req);
     const { templateId, memberId, index, count } = req.body as DayTaskCreateInput;
@@ -136,6 +136,22 @@ export function teamRouter({ db }: AppContext) {
     }
     const task = await db.team.addDayTask(date, templateId, memberId, index);
     res.status(201).json(found(task ?? null, 'Template'));
+  });
+
+  /** Copies the day's tasks to the next day, unassigned (replacing its open tasks) → its tasks. */
+  r.post('/days/:date/copy-to-next', async (req, res) => {
+    const date = dateParam(req);
+    const next = formatDate(addDays(parseDateLocal(date), 1));
+    if (next < formatDate(todayLocal())) throw HttpError.badRequest('That day is in the past');
+    res.json({ tasks: await db.team.copyDayToNext(date, next) });
+  });
+
+  /** One card's time: every copy in `ids` gets `minutes`, points scale with it. */
+  r.patch('/days/:date/tasks/minutes', validateBody(dayTaskMinutesSchema), async (req, res) => {
+    const { ids, minutes } = req.body as DayTaskMinutesInput;
+    const tasks = await db.team.setDayTaskMinutes(dateParam(req), ids, minutes);
+    if (!tasks) throw HttpError.notFound('Task not found');
+    res.json(tasks);
   });
 
   /**

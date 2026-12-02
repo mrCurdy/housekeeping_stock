@@ -15,7 +15,7 @@ const whole = (v: string, min: number, max: number) => {
  * Create (`template` missing) or edit one library task. Points follow `suggestPoints(minutes,
  * special)` until the admin types their own; then a "Suggested: N" line offers to go back. When
  * editing, ↑/↓ move the task in the library at once. "One per card" (`single`, off by default)
- * keeps every copy its own card, without ×n or a stepper (on and locked for the built-in General cleaning).
+ * keeps every copy its own card, without a stepper (on and locked for the built-in General cleaning).
  */
 export function TemplateDialog({
   template,

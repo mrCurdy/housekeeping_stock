@@ -14,10 +14,9 @@ import {
   normalizeSalute,
   normalizeTeam,
   placeDayTask,
-  planFor,
-  planFromDay,
   SALUTE_PALETTES,
   pruneTeam,
+  scalePoints,
   suggestPoints,
   TEAM_HISTORY_DAYS,
   unassigned,
@@ -392,73 +391,11 @@ describe('placeDayTask', () => {
   });
 });
 
-describe('daily plan', () => {
-  it('planFor picks the latest version on or before the day', () => {
-    const plans = [
-      { from: '2026-12-01', templateIds: ['a', 'b'] },
-      { from: '2026-12-05', templateIds: ['c'] },
-      { from: '2026-12-08', templateIds: [] },
-    ];
-    expect(planFor(plans, '2026-11-30')).toEqual([]);
-    expect(planFor(plans, '2026-12-01')).toEqual(['a', 'b']);
-    expect(planFor(plans, '2026-12-04')).toEqual(['a', 'b']);
-    expect(planFor(plans, '2026-12-05')).toEqual(['c']);
-    expect(planFor(plans, '2026-12-20')).toEqual([]);
-    expect(planFor(undefined, '2026-12-20')).toEqual([]);
-    // order in the list doesn't matter
-    expect(planFor([...plans].reverse(), '2026-12-06')).toEqual(['c']);
-  });
-
-  it('planFromDay = distinct templates in Day order', () => {
-    const t = (id: string, templateId?: string, memberId?: string): TeamDayTask => ({
-      id,
-      ...(templateId && { templateId }),
-      title: id,
-      description: '',
-      minutes: 1,
-      points: 1,
-      ...(memberId && { memberId }),
-    });
-    expect(
-      planFromDay([t('1', 'b'), t('2', 'a', 'm1'), t('3', 'b'), t('4'), t('5', 'c'), t('6', 'a')]),
-    ).toEqual(['b', 'a', 'c']);
-    expect(planFromDay([])).toEqual([]);
-  });
-
-  it('normalizeTeam keeps plans sorted and drops bad ones; pruneTeam keeps the one in effect', () => {
-    const team: TeamData = {
-      members: [],
-      templates: [],
-      days: {},
-      schedule: {},
-      plans: [
-        { from: '2026-12-05', templateIds: ['c'] },
-        { from: '2026-12-01', templateIds: ['a', 'a', 'b'] },
-      ],
-      daysFilled: ['2026-12-03', '2026-12-01', '2026-12-03'],
-    };
-    const n = normalizeTeam(team);
-    expect(n.plans).toEqual([
-      { from: '2026-12-01', templateIds: ['a', 'b'] },
-      { from: '2026-12-05', templateIds: ['c'] },
-    ]);
-    expect(n.daysFilled).toEqual(['2026-12-01', '2026-12-03']);
-    const empty = normalizeTeam({ members: [], templates: [], days: {}, schedule: {} });
-    expect(empty.plans).toBeUndefined();
-    expect(empty.daysFilled).toBeUndefined();
-    const keepFrom = '2026-12-03';
-    const today = formatDate(addDays(parseDateLocal(keepFrom), TEAM_HISTORY_DAYS));
-    const pruned = pruneTeam(n, today);
-    expect(pruned.plans).toEqual([
-      { from: '2026-12-01', templateIds: ['a', 'b'] },
-      { from: '2026-12-05', templateIds: ['c'] },
-    ]);
-    expect(pruned.daysFilled).toEqual(['2026-12-03']);
-    const later = pruneTeam(
-      n,
-      formatDate(addDays(parseDateLocal('2026-12-06'), TEAM_HISTORY_DAYS)),
-    );
-    expect(later.plans).toEqual([{ from: '2026-12-05', templateIds: ['c'] }]);
-    expect(later.daysFilled).toBeUndefined();
+describe('scalePoints', () => {
+  it('30→35 gives 35; never below 1', () => {
+    expect(scalePoints(30, 30, 35)).toBe(35);
+    expect(scalePoints(10, 30, 35)).toBe(12);
+    expect(scalePoints(1, 30, 1)).toBe(1);
+    expect(scalePoints(0, 30, 35)).toBe(1);
   });
 });

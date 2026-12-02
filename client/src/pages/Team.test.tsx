@@ -68,6 +68,19 @@ describe('Team page', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/team/schedule'));
   });
 
+  it('Plan: the date switcher shares the row with the tabs; Schedule has none', async () => {
+    await open('/team');
+    const tablist = screen.getByRole('tablist');
+    const row = tablist.parentElement!;
+    expect(within(row).getByRole('button', { name: 'Today' })).toBeInTheDocument();
+    expect(row.contains(screen.getByRole('tabpanel'))).toBe(false);
+    expect(
+      within(screen.getByRole('tabpanel')).queryByRole('button', { name: 'Today' }),
+    ).toBeNull();
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Schedule' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Today' })).toBeNull());
+  });
+
   it('opens the tab the URL names', async () => {
     await open('/team/schedule');
     expect(screen.getByRole('tab', { name: 'Schedule' })).toHaveAttribute('aria-selected', 'true');

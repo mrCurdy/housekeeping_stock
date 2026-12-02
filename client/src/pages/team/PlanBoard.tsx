@@ -1,4 +1,3 @@
-import { DateSwitcher } from '@/components/layout/DateSwitcher';
 import { Board } from './Board';
 import { Library } from './Library';
 
@@ -9,14 +8,9 @@ import { Library } from './Library';
  */
 export function PlanBoard() {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-end">
-        <DateSwitcher />
-      </div>
-      <div className="grid grid-cols-1 gap-4 lg:h-[calc(100dvh-12rem)] lg:min-h-[28rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
-        <Library />
-        <Board />
-      </div>
+    <div className="grid grid-cols-1 gap-4 lg:h-[calc(100dvh-9.5rem)] lg:min-h-[28rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
+      <Library />
+      <Board />
     </div>
   );
 }

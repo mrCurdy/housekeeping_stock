@@ -144,32 +144,7 @@ export interface TeamData {
   days: Record<string, TeamDayTask[]>;
   /** Scheduled hours by member id, then date. Missing = off. */
   schedule: Record<string, Record<string, number>>;
-  /**
-   * The daily plan, versioned by date (sorted by `from`): the plan for day D is the version with
-   * the latest `from` ≤ D. Missing = no plan (old backups).
-   */
-  plans?: TeamPlan[];
-  /** Days already filled from the plan or edited by the admin (never refilled), sorted. */
-  daysFilled?: string[];
 }
-
-/** One version of the daily plan: each task once, in Day order, from `from` on. */
-export interface TeamPlan {
-  from: string;
-  templateIds: string[];
-}
-
-/** The plan's task list for `date` ([] = no plan, or an emptied one). */
-export function planFor(plans: readonly TeamPlan[] | undefined, date: string): string[] {
-  let best: TeamPlan | undefined;
-  for (const p of plans ?? []) if (p.from <= date && (!best || p.from > best.from)) best = p;
-  return best ? [...best.templateIds] : [];
-}
-
-/** A day's plan: the distinct templates of its tasks in Day order (no-template tasks skipped). */
-export const planFromDay = (tasks: readonly TeamDayTask[]): string[] => [
-  ...new Set(tasks.flatMap((t) => (t.templateId ? [t.templateId] : []))),
-];
 
 export const TEAM_LEVELS = ['bronze', 'silver', 'gold'] as const;
 export type TeamLevel = (typeof TEAM_LEVELS)[number];
@@ -269,6 +244,11 @@ export interface DayProgress {
   stars: number;
   /** At least one task and all done. */
   allDone: boolean;
+}
+
+/** Points after a card's minutes change from `oldMinutes` to `newMinutes`: proportional, at least 1. */
+export function scalePoints(points: number, oldMinutes: number, newMinutes: number): number {
+  return Math.max(1, Math.round((points * newMinutes) / oldMinutes));
 }
 
 export function dayProgress(tasks: readonly TeamDayTask[]): DayProgress {
@@ -441,28 +421,10 @@ export function normalizeTeam(team: TeamData): TeamData {
     templates: withCleaningTemplate(team.templates.map(flag)),
     days,
     schedule,
-    ...normalizePlans(team),
   };
 }
 
-/** `plans` one per date, sorted, each task once; `daysFilled` sorted and distinct; empty → missing. */
-function normalizePlans({ plans, daysFilled }: Pick<TeamData, 'plans' | 'daysFilled'>) {
-  const byDate = new Map<string, string[]>();
-  for (const p of plans ?? []) byDate.set(p.from, [...new Set(p.templateIds)]);
-  const sorted = [...byDate].sort(([a], [b]) => a.localeCompare(b));
-  const filled = [...new Set(daysFilled ?? [])].sort();
-  return {
-    ...(sorted.length > 0 && {
-      plans: sorted.map(([from, templateIds]) => ({ from, templateIds })),
-    }),
-    ...(filled.length > 0 && { daysFilled: filled }),
-  };
-}
-
-/**
- * Drops days, schedule entries and filled marks older than `TEAM_HISTORY_DAYS` before `today`,
- * and plan versions before then except the one still in effect.
- */
+/** Drops days and schedule entries older than `TEAM_HISTORY_DAYS` before `today`. */
 export function pruneTeam(team: TeamData, today: string): TeamData {
   const keepFrom = formatDate(addDays(parseDateLocal(today), -TEAM_HISTORY_DAYS));
   const days = Object.fromEntries(Object.entries(team.days).filter(([d]) => d >= keepFrom));
@@ -471,16 +433,5 @@ export function pruneTeam(team: TeamData, today: string): TeamData {
     const kept = Object.fromEntries(Object.entries(byDate).filter(([d]) => d >= keepFrom));
     if (Object.keys(kept).length > 0) schedule[memberId] = kept;
   }
-  const plans = (team.plans ?? []).filter(
-    (p) => p.from >= keepFrom || !team.plans!.some((q) => q.from > p.from && q.from <= keepFrom),
-  );
-  const filled = (team.daysFilled ?? []).filter((d) => d >= keepFrom);
-  const { plans: _p, daysFilled: _f, ...rest } = team;
-  return {
-    ...rest,
-    days,
-    schedule,
-    ...(plans.length > 0 && { plans }),
-    ...(filled.length > 0 && { daysFilled: filled }),
-  };
+  return { ...team, days, schedule };
 }

@@ -131,7 +131,9 @@ export function Library() {
                     {tpl.kind === 'cleaning' && (
                       <Broom aria-hidden className="h-4 w-4 shrink-0 text-fg-muted" />
                     )}
-                    <span className="truncate">{tpl.special ? `${tpl.title} ⭐` : tpl.title}</span>
+                    <span className="line-clamp-2 min-w-0">
+                      {tpl.special ? `${tpl.title} ⭐` : tpl.title}
+                    </span>
                   </h4>
                   <div className="flex gap-3 text-sm text-fg-muted">
                     <span>{tx.min(tpl.minutes)}</span>

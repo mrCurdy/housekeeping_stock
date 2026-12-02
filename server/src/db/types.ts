@@ -242,12 +242,10 @@ export interface TeamRepo {
     index?: number,
   ): Promise<TeamDayTask[] | undefined>;
   /**
-   * The day's tasks, first filling a day (today or later) never filled or edited with one
-   * unassigned copy of each task of its daily plan (`planFor`; deleted templates skipped). Adding,
-   * removing or reordering a day's tasks saves its list as the plan version from that day
-   * (today or later; assigning doesn't) and marks it filled.
+   * Copies every task of `date` (unassigned, not done, cleaning without a room) to `next`, after
+   * deleting the open tasks there (done ones stay). Returns the whole of `next`.
    */
-  openDay(date: string): Promise<TeamDayTask[]>;
+  copyDayToNext(date: string, next: string): Promise<TeamDayTask[]>;
   /** To a member or the pool (null), at `index` of that list (default: last). null = not found. */
   moveDayTask(
     date: string,
@@ -271,6 +269,15 @@ export interface TeamRepo {
     id: string,
     roomId: string | null,
   ): Promise<TeamDayTask | null | 'notCleaning' | 'noRoom' | 'duplicate' | 'done'>;
+  /**
+   * Sets the minutes of the given copies (done ones too) and scales each one's points
+   * (`scalePoints`), in one transaction. undefined = an id is missing (nothing changed).
+   */
+  setDayTaskMinutes(
+    date: string,
+    ids: string[],
+    minutes: number,
+  ): Promise<TeamDayTask[] | undefined>;
   removeDayTask(date: string, id: string): Promise<boolean>;
   /** 0 (or less) deletes the day (= off). */
   setHours(memberId: string, date: string, hours: number): Promise<void>;

@@ -1,7 +1,7 @@
 import { formatDate, type TeamDayTask, type TeamMember } from '@app/shared';
 import { MoreVertical } from 'lucide-react';
 import { useState, type DragEvent, type ReactNode } from 'react';
-import { Badge, Button, Dropdown, type DropdownItem } from '@/components/ui';
+import { Button, Dropdown, type DropdownItem } from '@/components/ui';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
@@ -33,19 +33,19 @@ interface Props {
    * "Unassign all".
    */
   copies?: TeamDayTask[];
-  /** The card's bottom-right corner, under the ⋮ menu (the quantity stepper). */
+  /** The card's bottom row, right of minutes and points (the quantity stepper); wraps below when narrow. */
   children?: ReactNode;
 }
 
 /**
  * One day task on the board: title (⭐), minutes, points, and a menu (assign,
- * unassign, add another copy when its template still exists, remove) for keyboard and touch. Draggable with `TASK_DRAG`; a drop target too.
- * With several `copies` it shows a ×n badge and the menu acts on the group (see `copies`).
+ * unassign, add another copy when its template still exists, remove) for keyboard and touch. Draggable with `TASK_DRAG` (comma-joined ids: every open copy); a drop target too.
+ * With several `copies` the menu acts on the group (see `copies`).
  */
 export function TaskCard({ date, task, members, onDrop, copies = [task], children }: Props) {
   const { t } = useI18n();
   const tx = t.team.plan;
-  const { data, addDayTask, moveDayTask, removeDayTask } = useStock();
+  const { data, addDayTask, moveDayTask, removeDayTask, setDayTaskMinutes } = useStock();
   const confirm = useConfirm();
   const many = copies.length > 1;
   const last = copies[copies.length - 1]!;
@@ -114,57 +114,72 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
       draggable
       title={tx.drag}
       onDragStart={(e) => {
-        e.dataTransfer.setData(TASK_DRAG, one.id);
+        const open = copies.filter((x) => !x.doneAt);
+        e.dataTransfer.setData(TASK_DRAG, (open.length ? open : [one]).map((x) => x.id).join(','));
         e.dataTransfer.effectAllowed = 'move';
       }}
       {...drop.props}
       className={cn(
-        'flex cursor-grab items-start gap-2 rounded-md border border-border bg-surface p-3',
+        'flex cursor-grab flex-col gap-1 rounded-md border border-border bg-surface p-3',
         status.allDone && 'bg-success-soft',
         drop.over && 'ring-2 ring-primary',
       )}
     >
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
           <h4
-            className={cn('truncate font-medium', status.allDone && 'text-fg-muted line-through')}
+            className={cn(
+              'line-clamp-2 break-words font-medium',
+              status.allDone && 'text-fg-muted line-through',
+            )}
           >
             {task.special ? `${heading} ⭐` : heading}
           </h4>
-          {many && <Badge>{tx.times(copies.length)}</Badge>}
+          {cleaning && (
+            <RoomField
+              date={date}
+              task={task}
+              room={room}
+              readOnly={status.allDone}
+              onPick={() => setPicking(true)}
+            />
+          )}
+          {memberGroup && (
+            <p className="text-sm font-medium">{t.myDay.groupDone(status.done, status.total)}</p>
+          )}
         </div>
-        {cleaning && (
-          <RoomField
-            date={date}
-            task={task}
-            room={room}
-            readOnly={status.allDone}
-            onPick={() => setPicking(true)}
+        <div className="shrink-0">
+          <Dropdown
+            items={items}
+            trigger={(props) => (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={tx.actions(task.title)}
+                title={tx.actions(task.title)}
+                {...props}
+              >
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            )}
           />
-        )}
-        {memberGroup && (
-          <p className="text-sm font-medium">{t.myDay.groupDone(status.done, status.total)}</p>
-        )}
-        <div className="flex gap-3 text-sm text-fg-muted">
-          <span>{t.team.library.min(task.minutes)}</span>
-          <span>{t.team.library.pts(task.points)}</span>
         </div>
       </div>
-      <div className="flex flex-col items-end justify-between gap-1 self-stretch">
-        <Dropdown
-          items={items}
-          trigger={(props) => (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={tx.actions(task.title)}
-              title={tx.actions(task.title)}
-              {...props}
-            >
-              <MoreVertical className="h-4 w-4" />
-            </Button>
-          )}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="flex gap-3 text-sm text-fg-muted">
+          <MinutesField
+            value={task.minutes}
+            label={tx.minutesLabel}
+            onSave={(m) =>
+              setDayTaskMinutes(
+                date,
+                copies.map((x) => x.id),
+                m,
+              )
+            }
+          />
+          <span>{t.team.library.pts(task.points)}</span>
+        </div>
         {children}
       </div>
       {picking && (
@@ -176,6 +191,54 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
         />
       )}
     </li>
+  );
+}
+
+/** "30 min" as a button; click turns it into a number input (Enter/blur saves, Esc cancels). */
+function MinutesField({
+  value,
+  label,
+  onSave,
+}: {
+  value: number;
+  label: string;
+  onSave: (minutes: number) => void;
+}) {
+  const { t } = useI18n();
+  const [text, setText] = useState<string | null>(null);
+  const finish = (save: boolean) => {
+    const n = Number(text);
+    setText(null);
+    if (save && Number.isInteger(n) && n >= 1 && n <= 600 && n !== value) onSave(n);
+  };
+  if (text === null)
+    return (
+      <button
+        type="button"
+        draggable={false}
+        onClick={() => setText(String(value))}
+        className="focus-ring cursor-pointer rounded-sm hover:underline"
+      >
+        {t.team.library.min(value)}
+      </button>
+    );
+  return (
+    <input
+      type="number"
+      autoFocus
+      draggable={false}
+      min={1}
+      max={600}
+      aria-label={label}
+      value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => finish(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') finish(true);
+        if (e.key === 'Escape') finish(false);
+      }}
+      className="focus-ring w-16 rounded-sm border border-border bg-surface px-1 text-fg"
+    />
   );
 }
 

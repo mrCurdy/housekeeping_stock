@@ -613,6 +613,11 @@ export const en = {
       libraryEmpty: 'No tasks in the library yet.',
       day: 'Day',
       dayEmpty: 'No tasks for this day yet.',
+      applyTomorrow: 'Apply for tomorrow',
+      applyTitle: "Replace tomorrow's tasks?",
+      applyText: (n: number) => `Tomorrow already has ${n} tasks. Replace them?`,
+      applyConfirm: 'Replace',
+      applied: (n: number) => `Copied ${n} tasks to tomorrow`,
       members: 'Team members',
       nobody: 'Nobody scheduled — set hours in',
       memberEmpty: 'Drag tasks here',
@@ -626,6 +631,7 @@ export const en = {
       notScheduled: 'Not scheduled',
       donePercent: (n: number) => `Done ${n} %`,
       actions: (title: string) => `Actions for ${title}`,
+      minutesLabel: 'Time per task, minutes',
       assignTo: (name: string) => `Assign to ${name}`,
       unassign: 'Unassign',
       unassignAll: 'Unassign all',
@@ -634,11 +640,6 @@ export const en = {
       addToDay: (title: string) => `Add ${title} to day`,
       addAnother: 'Add another',
       /** The Day column's quantity of identical copies. */
-      times: (n: number) => `×${n}`,
-      /** The Day header line (the day's list is the plan for the next days). */
-      repeats: 'Repeats on the next days',
-      repeatsHint:
-        'Tomorrow and later start with this list, each task once. Changing a day changes the following days, never the earlier ones.',
       /** A grey Day card of copies assigned to a member: "Room cleaning ×3 · Maria". */
       assignedCard: (title: string, n: number, name: string) =>
         n > 1 ? `${title} ×${n} · ${name}` : `${title} · ${name}`,
@@ -672,7 +673,7 @@ export const en = {
       special: 'Special task ⭐',
       specialHint: 'Special tasks give 50 % more points.',
       single: 'One per card',
-      singleHint: 'Each copy is its own card; no ×n.',
+      singleHint: 'Each copy is its own card, no quantity.',
       suggested: (n: number) => `Suggested: ${n}`,
       useSuggested: 'Use suggested',
       min: (n: number) => `${n} min`,
