@@ -10,6 +10,7 @@ import {
   Menu,
   Package,
   Settings,
+  Users,
   X,
 } from 'lucide-react';
 import { useState, type ComponentType } from 'react';
@@ -38,6 +39,7 @@ const NAV: NavItem[] = [
   { to: '/checklist', label: (t) => t.nav.checklist, icon: ListChecks, perm: 'checklist' },
   { to: '/rooms', label: (t) => t.nav.rooms, icon: DoorOpen, perm: 'setup' },
   { to: '/cleaning', label: (t) => t.nav.cleaning, icon: Broom, perm: 'cleaning' },
+  { to: '/team', label: (t) => t.nav.team, icon: Users, perm: 'team' },
   { to: '/settings', label: (t) => t.nav.settings, icon: Settings, perm: 'pins' },
 ];
 

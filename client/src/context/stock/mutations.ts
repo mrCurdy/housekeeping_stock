@@ -1,4 +1,6 @@
 import {
+  emptyTeam,
+  type TeamMember,
   editTask,
   formatDate,
   removeRoomIn,
@@ -158,6 +160,18 @@ export interface StockMutations {
   /** Its units go back to the first status. The last status is never removed. */
   removeRoomStatus(id: string): void;
   moveRoomStatus(from: number, to: number): void;
+
+  /**
+   * Team member profiles (admin). Adding and a new PIN wait for the server and throw on failure
+   * (a taken PIN: 400 with `details.pinTakenBy`), so the form shows its own error. Removing waits
+   * too and throws (409 while the member has task history); the rest are optimistic.
+   */
+  addMember(name: string, pin: string): Promise<TeamMember>;
+  renameMember(id: string, name: string): void;
+  setMemberArchived(id: string, archived: boolean): void;
+  setMemberPin(id: string, pin: string): Promise<void>;
+  removeMember(id: string): Promise<void>;
+  moveMember(from: number, to: number): void;
 }
 
 interface Deps {
@@ -629,6 +643,51 @@ function roomSetupMutations(deps: Deps) {
   };
 }
 
+/** The Team page's member profiles (`d.team` comes in `/data` for the admin only). */
+function teamMutations({ edit, send, data }: Deps) {
+  /** Changes one member on screen (nothing when the team or the member isn't loaded). */
+  const member = (id: string, fn: (m: TeamMember) => void) =>
+    edit('team', (d) => {
+      const m = d.team?.members.find((x) => x.id === id);
+      if (m) fn(m);
+    });
+  return {
+    addMember: async (name: string, pin: string) => {
+      const row = (await send(() => api.post<TeamMember>('/team/members', { name, pin }), {
+        rethrow: true,
+      }))!;
+      edit('team', (d) => void (d.team ??= emptyTeam()).members.push(row));
+      return row;
+    },
+    renameMember: (id: string, name: string) => {
+      member(id, (m) => void (m.name = name));
+      void send(() => api.patch(`/team/members/${id}`, { name }));
+    },
+    setMemberArchived: (id: string, archived: boolean) => {
+      member(id, (m) => {
+        if (archived) m.archived = true;
+        else delete m.archived;
+      });
+      void send(() => api.patch(`/team/members/${id}`, { archived }));
+    },
+    setMemberPin: async (id: string, pin: string) => {
+      await send(() => api.put(`/team/members/${id}/pin`, { pin }), { rethrow: true });
+    },
+    removeMember: async (id: string) => {
+      await send(() => api.delete(`/team/members/${id}`), { rethrow: true });
+      edit('team', (d) => {
+        if (d.team) d.team.members = d.team.members.filter((m) => m.id !== id);
+      });
+    },
+    moveMember: (from: number, to: number) => {
+      const next = moved(data.team?.members ?? [], from, to);
+      if (!next) return;
+      edit('team', (d) => void (d.team!.members = next));
+      void send(() => api.put('/team/members/order', { ids: next.map((m) => m.id) }));
+    },
+  };
+}
+
 /**
  * Every change to the dataset, grouped by area. Each one updates the screen at once (`edit`, which
  * copies only the parts it names) and sends one small request (`send`).
@@ -641,6 +700,7 @@ export function createMutations(deps: Deps): StockMutations {
     ...settingsMutations(deps),
     ...roomMutations(deps),
     ...roomSetupMutations(deps),
+    ...teamMutations(deps),
   };
 }
 

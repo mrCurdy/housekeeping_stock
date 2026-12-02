@@ -27,7 +27,15 @@ async function open(role: string, path: string, data = stockFixture()) {
   await screen.findAllByRole('link', { name: 'Fomka' });
 }
 
-const PAGES = ['Stock', 'Inventory count', 'Checklist', 'Room statuses', 'Cleaning', 'Settings'];
+const PAGES = [
+  'Stock',
+  'Inventory count',
+  'Checklist',
+  'Room statuses',
+  'Cleaning',
+  'Team',
+  'Settings',
+];
 /** The NAV entries shown (the desktop sidebar; the drawer is closed). */
 const nav = () => PAGES.filter((name) => screen.queryAllByRole('link', { name }).length > 0);
 
@@ -54,6 +62,12 @@ describe('pages per role', () => {
   ])('%s opening %s is sent to %s', async (role, path, home) => {
     await open(role, path);
     await waitFor(() => expect(window.location.pathname).toBe(home));
+  });
+
+  it('Team NAV only for admin; housekeeper redirected from /team', async () => {
+    await open('housekeeper', '/team');
+    expect(nav()).not.toContain('Team');
+    await waitFor(() => expect(window.location.pathname).toBe('/counter'));
   });
 
   it('a role left no page sees a notice instead of a redirect loop', async () => {

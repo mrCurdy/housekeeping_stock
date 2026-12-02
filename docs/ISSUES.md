@@ -10,7 +10,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                                                         | Type    | Sev | Area   | Status | Depends on |
 | --- | ------------------------------------------------------------- | ------- | --- | ------ | ------ | ---------- |
-| 006 | Team page shell + Profiles tab                                | feature | P1  | ui     | open   | 005        |
 | 007 | Task library column (task generator/editor)                   | feature | P1  | ui     | open   | 006        |
 | 008 | Planning board: day pool, member columns, drag and drop       | feature | P1  | ui     | open   | 007        |
 | 009 | Schedule tab: monthly hours per member                        | feature | P1  | ui     | open   | 006        |
@@ -31,11 +30,12 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 
 ## Closed
 
-| ID  | Title                                                            | Type    | Status | Manual check                                                        |
-| --- | ---------------------------------------------------------------- | ------- | ------ | ------------------------------------------------------------------- |
-| 001 | Team rules and types (shared)                                    | feature | fixed  | Nothing visible yet                                                 |
-| 002 | Team storage: tables, Db methods, backups, /data for admins only | feature | fixed  | Nothing visible yet (old backups restore without touching the team) |
-| 003 | Member profiles and personal PIN login (server)                  | feature | fixed  | Nothing visible yet (API only)                                      |
-| 004 | Planning API: templates, day tasks, schedule                     | feature | fixed  | Nothing visible yet (API only)                                      |
-| 017 | Client tests fail at random under high machine load              | bug     | fixed  | None                                                                |
-| 005 | Member API: my day and done/undo                                 | feature | fixed  | Nothing visible yet (API only)                                      |
+| ID  | Title                                                            | Type    | Status | Manual check                                                                                                                   |
+| --- | ---------------------------------------------------------------- | ------- | ------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| 001 | Team rules and types (shared)                                    | feature | fixed  | Nothing visible yet                                                                                                            |
+| 002 | Team storage: tables, Db methods, backups, /data for admins only | feature | fixed  | Nothing visible yet (old backups restore without touching the team)                                                            |
+| 003 | Member profiles and personal PIN login (server)                  | feature | fixed  | Nothing visible yet (API only)                                                                                                 |
+| 004 | Planning API: templates, day tasks, schedule                     | feature | fixed  | Nothing visible yet (API only)                                                                                                 |
+| 017 | Client tests fail at random under high machine load              | bug     | fixed  | None                                                                                                                           |
+| 005 | Member API: my day and done/undo                                 | feature | fixed  | Nothing visible yet (API only)                                                                                                 |
+| 006 | Team page shell + Profiles tab                                   | feature | fixed  | Team → Profiles: add Anna 2001 / Maria 2002, PIN 1111 says housekeeper, rename, archive, unarchive, reload keeps tab, en/et/ru |

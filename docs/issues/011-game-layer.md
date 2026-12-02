@@ -32,6 +32,7 @@ badge (Bronze → Silver → Golden brush) and a celebration at 100 %. The admin
 
 ## Plan
 
+0. `server/src/routes/me.ts` returns `levels: DEFAULT_TEAM_LEVELS` with a comment (issue 005): read `settings.teamLevels` there and pass it to `monthScore`.
 1. Server: `teamLevels` in the settings body/repo (`sqlite-db` skill for the key), test.
 2. CSS keyframes/utilities in `styles/index.css` (`ui` skill), `LevelBadge` in `components/ui/` (used on two pages), My day wiring.
 3. Settings card; texts.

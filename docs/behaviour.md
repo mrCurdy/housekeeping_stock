@@ -114,6 +114,10 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // notes left wit
   - Tapping a tile opens `CleaningDialog`: room number and type, the latest cleaning ("Cleaned 12 days ago · Anna" / "No general cleaning yet"), the last 10 cleanings, a required "Your name" (prefilled from `localStorage['rooms.who']`), an optional "Note" under it (up to 500 characters) with an "Add note" button below it, and Cancel / Choose date / Cleaned today (on phones Cancel hides, the × closes, and the two share one row). Cleaned today: `POST /rooms/:id/cleanings` with today's date (and the note), then the fireworks play (`Salute`, the Settings text). Choose date: "When was room N cleaned?" with a date field (yesterday preset, `max` today) and Back / Mark cleaned: that day is sent (fireworks only if it is today); an earlier day goes behind any later cleaning, so the latest stays the latest. Back keeps the typed note. Cancel and Back send nothing.
   - A note is saved with a cleaning, dated that cleaning's day with its name, or on its own with "Add note" (needs the name and a note): `POST /rooms/:id/notes`, dated today, no cleaning, no fireworks; the field clears, a "Note saved" toast shows and the dialog stays open. Below the buttons, "Notes" lists all of the room's notes, newest first ("date · who", then the text; a scroll box). Notes are kept forever (not pruned with cleanings), go with backups, and are deleted with their room card. The admin (`setup`) has ✎ (edit in place, Save / Cancel; saving it blank deletes it) and 🗑 (confirmed) on each; the housekeeper only reads them.
   - No rooms: the admin gets an "Open Settings" link, the housekeeper "Ask the admin to set this up."
+- **`/team`** "Team" (admin only, `team`; others are redirected to their home page): tabs Plan · Schedule · Profiles, the tab in the URL (`/team`, `/team/schedule`, `/team/profiles`) so a reload keeps it.
+  - **Plan**: three columns Library · Day · Team members (headings and empty states only so far).
+  - **Schedule**: an empty frame so far.
+  - **Profiles** (`pages/team/Profiles.tsx`): the members in display order (drag the grip: `PUT /team/members/order`), the name renamed in place, an "Archived" badge, and per member Change PIN (a dialog: `PUT /team/members/:id/pin`, their devices are logged out), Archive / Unarchive (confirmed, `PATCH { archived }`) and Delete (confirmed; a member with task history answers 409 → a toast "… has task history. Archive the profile instead.", the member stays). Below: Add member (name + 4-digit PIN, `POST /team/members`). A taken PIN (400 `details.pinTakenBy`) shows who has it: the admin, the housekeeper, reception or another team member. Adding, a new PIN and deleting wait for the server; rename, archive and reorder show at once.
 - **`/settings`** (admin only, `pins`; others are redirected to their home page):
   - The admin, housekeeper and reception PINs (each new PIN typed twice; another role's PIN → "Another role already has this PIN").
   - **Roles** (`RolesCard`): what housekeeper and reception may do (daily stock, checklist, inventory count, general cleaning), one checkbox per role; saved at once (`PATCH /settings { rolePermissions }`), Reset to defaults (disabled while they are the defaults). The NAV, redirects and server guards follow it.
@@ -128,7 +132,7 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // notes left wit
 ## Team
 
 Personal housekeeper profiles, a task game, a planning board and a schedule (stage issues 001–014).
-So far: the shared layer (`shared/src/team.ts`) and the storage (`db/sqlite/team.ts`, `Db.team`); no route or page yet.
+So far: the shared layer (`shared/src/team.ts`), the storage (`db/sqlite/team.ts`, `Db.team`), the `/team/*` routes and the admin's **Team** page with its Profiles tab (`/team`, see Pages).
 
 ```ts
 TeamData {

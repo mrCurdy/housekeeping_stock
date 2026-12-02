@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P1       | ui   | M    | open   | 005        | user 2026-12-02 |
+| feature | P1       | ui   | M    | fixed  | 005        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 006 (docs/issues/006-team-page-and-profiles.md) using the fix-issue skill.`
 
@@ -58,4 +58,15 @@ rename, archive, unarchive; reload keeps the tab; all three languages.
 
 ## Resolution
 
-_(filled by the fixer)_
+- NAV **Team** (`/team`, `perm: 'team'`, `Users` icon) after Cleaning; route `team/:tab?` in `App.tsx`.
+- `pages/Team.tsx`: `Tabs` Plan · Schedule · Profiles, the tab from the URL (`/team` = Plan); unknown tab → Plan.
+  `pages/team/PlanBoard.tsx`: the 3-column frame (Library · Day · Team members) with empty states; Schedule is an empty state.
+- `pages/team/Profiles.tsx`: list (grip reorder, rename in place, "Archived" badge), Change PIN dialog, Archive/Unarchive
+  (neutral confirm), Delete (red confirm; 409 → toast "… has task history. Archive the profile instead."), Add member form.
+  A 400 with `details.pinTakenBy` → `team.profiles.takenBy[admin|housekeeper|reception|member]`.
+- `teamMutations` (`addMember`, `renameMember`, `setMemberArchived`, `setMemberPin`, `removeMember`, `moveMember`).
+- Texts `nav.team`, `team.*` in en/et/ru.
+- Tests (seen failing first): `pages/Team.test.tsx` (6: tabs by URL ×2, add, PIN taken, delete 409, archive),
+  `Roles.test.tsx` (Team in the admin NAV; housekeeper redirected from /team), `mutations.test.ts` (2 team cases).
+- Differs from the plan: `removeMember` is not optimistic: it waits for the server (a 409 is expected for members with
+  history), then removes the row; it throws so the page shows the archive hint. `addMember` also waits (it needs the PIN check).
