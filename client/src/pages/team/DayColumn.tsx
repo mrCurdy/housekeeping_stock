@@ -3,6 +3,7 @@ import {
   dayProgress,
   formatDate,
   parseDateLocal,
+  type RoomColor,
   type TeamDayTask,
   type TeamMember,
 } from '@app/shared';
@@ -14,6 +15,7 @@ import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { useToast } from '@/context/ToastContext';
 import { cn } from '@/lib/cn';
+import { ROOM_COLOR_CLASSES } from '@/lib/roomColors';
 import { dayEntries } from '@/lib/taskGroups';
 import { BOARD_DRAGS } from './TaskCard';
 import { TaskGroupCard } from './TaskGroupCard';
@@ -91,7 +93,12 @@ export function DayColumn({ date, tasks, all, members, everyone, onDrop }: Props
           <ul aria-label={tx.day} className="flex flex-col gap-2">
             {dayEntries(all).map(({ copies, memberId }) =>
               memberId ? (
-                <AssignedCard key={copies[0]!.id} copies={copies} name={nameOf(memberId)} />
+                <AssignedCard
+                  key={copies[0]!.id}
+                  copies={copies}
+                  name={nameOf(memberId)}
+                  color={everyone.find((m) => m.id === memberId)?.color}
+                />
               ) : (
                 <TaskGroupCard
                   key={copies[0]!.id}
@@ -113,15 +120,29 @@ export function DayColumn({ date, tasks, all, members, everyone, onDrop }: Props
   );
 }
 
-/** A grey Day card: a member's copies of one task ("Room cleaning ×3 · Maria", ✓ done count). */
-function AssignedCard({ copies, name }: { copies: TeamDayTask[]; name: string }) {
+/**
+ * A grey Day card: a member's copies of one task ("Room cleaning ×3 · Maria", ✓ done count). The
+ * member's board colour (#054) is a left stripe; the card stays muted.
+ */
+function AssignedCard({
+  copies,
+  name,
+  color,
+}: {
+  copies: TeamDayTask[];
+  name: string;
+  color?: RoomColor;
+}) {
   const { t } = useI18n();
   const tx = t.team.plan;
   const done = copies.filter((x) => x.doneAt).length;
   return (
     <li
       title={tx.assignedTo(name)}
-      className="flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm text-fg-muted"
+      className={cn(
+        'flex items-center justify-between gap-2 rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm text-fg-muted',
+        color && ['border-l-4', ROOM_COLOR_CLASSES[color].stripe],
+      )}
     >
       <span className="min-w-0 truncate">
         {tx.assignedCard(copies[0]!.title, copies.length, name)}

@@ -262,4 +262,10 @@ export const migrations: { id: number; name: string; sql: string }[] = [
     name: 'team template colour',
     sql: `ALTER TABLE team_templates ADD COLUMN color TEXT;`,
   },
+  {
+    // #054: a member's board colour (a `RoomColor`; NULL = none), admin only
+    id: 20,
+    name: 'team member colour',
+    sql: `ALTER TABLE team_members ADD COLUMN color TEXT;`,
+  },
 ];

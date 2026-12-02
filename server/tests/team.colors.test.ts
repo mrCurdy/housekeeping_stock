@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { type TaskTemplate, type TeamDayTask } from '@app/shared';
+import { type TaskTemplate, type TeamDayTask, type TeamMember } from '@app/shared';
 import { setup, type TestEnv } from './helpers';
 
 describe('Team: library task colours', () => {
@@ -79,5 +79,49 @@ describe('Team: library task colours', () => {
     const after = await templates();
     expect('color' in after.find((x) => x.id === tpl.id)!).toBe(false);
     expect('color' in after.find((x) => x.id === 'bad')!).toBe(false);
+  });
+});
+
+describe('Team: member board colours (#054)', () => {
+  let env: TestEnv;
+
+  beforeEach(async () => {
+    env = await setup();
+  });
+  afterEach(async () => {
+    await env.cleanup();
+  });
+
+  const members = async () =>
+    ((await env.api().get('/api/data').expect(200)).body.team.members ?? []) as TeamMember[];
+
+  it("a member keeps the admin's board colour", async () => {
+    const m = (
+      await env.api().post('/api/team/members').send({ name: 'Maria', pin: '4321' }).expect(201)
+    ).body as TeamMember;
+    const patched = (
+      await env.api().patch(`/api/team/members/${m.id}`).send({ color: 'pink' }).expect(200)
+    ).body as TeamMember;
+    expect(patched.color).toBe('pink');
+    expect((await members()).find((x) => x.id === m.id)?.color).toBe('pink');
+
+    // Other fields keep it
+    await env.api().patch(`/api/team/members/${m.id}`).send({ name: 'Maria K' }).expect(200);
+    expect((await members()).find((x) => x.id === m.id)?.color).toBe('pink');
+
+    // Survives a backup round trip
+    const backup = (await env.api().get('/api/data').expect(200)).body;
+    await env.api().post('/api/restore').send(backup).expect(200);
+    expect((await members()).find((x) => x.id === m.id)?.color).toBe('pink');
+
+    // The member's own day never carries it
+    const day = (await (await env.login('4321')).get('/api/me/day').expect(200)).body;
+    expect(JSON.stringify(day)).not.toContain('pink');
+    expect('color' in day.member).toBe(false);
+
+    // Invalid → 400, null clears
+    await env.api().patch(`/api/team/members/${m.id}`).send({ color: 'magenta' }).expect(400);
+    await env.api().patch(`/api/team/members/${m.id}`).send({ color: null }).expect(200);
+    expect('color' in (await members()).find((x) => x.id === m.id)!).toBe(false);
   });
 });

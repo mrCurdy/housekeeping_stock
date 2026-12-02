@@ -157,6 +157,7 @@ export interface TeamMemberRow {
   /** `MemberSalute` as JSON; NULL = the defaults. */
   salute: string | null;
   look: string | null;
+  color: string | null;
   pos: number;
 }
 export interface TeamTemplateRow {
@@ -207,6 +208,8 @@ export const lookJson = (l: Parameters<typeof normalizeLook>[0] | undefined): st
   const n = l && normalizeLook(l);
   return n ? JSON.stringify(n) : null;
 };
+const isRoomColor = (c: string | null): c is RoomColor =>
+  !!c && (ROOM_COLORS as readonly string[]).includes(c);
 export const toTeamMember = (r: TeamMemberRow): TeamMember => {
   const salute = readSalute(r.salute);
   const look = readLook(r.look);
@@ -216,10 +219,9 @@ export const toTeamMember = (r: TeamMemberRow): TeamMember => {
     ...(r.archived ? { archived: true as const } : {}),
     ...(salute && { salute }),
     ...(look && { look }),
+    ...(isRoomColor(r.color) && { color: r.color }),
   };
 };
-const isRoomColor = (c: string | null): c is RoomColor =>
-  !!c && (ROOM_COLORS as readonly string[]).includes(c);
 export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
   id: r.id,
   title: r.title,
@@ -517,12 +519,14 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
     );
   const insertMember = (m: TeamMember, pos: number) =>
     run(
-      'INSERT INTO team_members (id, name, archived, salute, look, pos) VALUES (?, ?, ?, ?, ?, ?)',
+      `INSERT INTO team_members (id, name, archived, salute, look, color, pos)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       m.id,
       m.name,
       m.archived ? 1 : 0,
       saluteJson(m.salute),
       lookJson(m.look),
+      m.color ?? null,
       pos,
     );
   /** Replaces the team tables with `team`. */

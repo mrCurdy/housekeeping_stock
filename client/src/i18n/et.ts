@@ -727,6 +727,10 @@ export const et: Messages = {
       removeText: 'Profiil ja selle PIN kustutatakse jäädavalt.',
       removeConfirm: 'Kustuta',
       hasHistory: (name) => `${name}: on ülesannete ajalugu. Arhiveeri profiil hoopis.`,
+      boardColor: 'Tahvli värv',
+      boardColorOf: (name) => `${name}: tahvli värv`,
+      boardColorText:
+        'Märgib tema vahekaardi ja ülesanded plaanitahvlil. Näevad ainult administraatorid.',
       fireworks: (name) => `${name}: ilutulestik`,
       fireworksTitle: (name) => `${name}: ilutulestik`,
       fireworksHint: 'Mida ta näeb, kui päev on tehtud. Tühi = rakenduse saluuditekst.',

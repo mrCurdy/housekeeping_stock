@@ -96,6 +96,8 @@ export interface TeamMember {
   archived?: true;
   salute?: MemberSalute;
   look?: MemberLook;
+  /** #054: the admin's board colour (Plan tab, grey Day cards). Never sent to the member's own app. */
+  color?: RoomColor;
 }
 
 /** A task in the library. Planning a day copies it into a `TeamDayTask`. */

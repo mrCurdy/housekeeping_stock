@@ -265,6 +265,8 @@ export const memberPatchSchema = z.object({
   name: memberName.optional(),
   archived: z.boolean().optional(),
   salute: memberSaluteSchema.optional(),
+  /** #054: the board colour; null = none. */
+  color: z.enum(ROOM_COLORS).nullable().optional(),
 });
 export type MemberPatchInput = z.infer<typeof memberPatchSchema>;
 
@@ -390,6 +392,7 @@ const teamMember: z.ZodType<TeamMember> = z.object({
     })
     .optional()
     .catch(undefined),
+  color: z.enum(ROOM_COLORS).optional().catch(undefined),
 });
 const taskTemplate: z.ZodType<TaskTemplate> = z.object({
   ...taskFields,

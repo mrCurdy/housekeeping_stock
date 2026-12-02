@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area                             | Size | Status | Depends on | Reported        |
 | ------- | -------- | -------------------------------- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | shared · db · server · ui · i18n | M    | open   | 053        | user 2026-12-02 |
+| feature | P2       | shared · db · server · ui · i18n | M    | fixed  | 053        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 054 (docs/issues/054-employee-colours.md) using the fix-issue skill.`
 
@@ -56,4 +56,7 @@ Profiles: Maria pink, Anna blue → Plan tabs coloured; assign tasks → grey Da
 
 ## Resolution
 
-_(filled by the fixer)_
+- `TeamMember.color?: RoomColor` (shared schemas, lenient in backups); `team_members.color` (migration 20); `PATCH /team/members/:id { color }` (null clears). `/me/day` builds its own `member` object, so the colour never reaches the member.
+- Profiles: a palette button per row (a dot once set) opens a "Board colour" dialog with #053's `ColorSwatches`, saved at once (`setMemberColor`).
+- Plan: a coloured dot before the tab's name + soft tint on the open tab; grey Day cards get the member's colour as a left stripe (still muted). Task colours (#053) stay on the cards themselves.
+- Tests: `server/tests/team.colors.test.ts` ("a member keeps the admin's board colour", incl. `/me/day` without it), `Board.test.tsx` ("Maria's tab and grey card use her colour"); both seen failing first.

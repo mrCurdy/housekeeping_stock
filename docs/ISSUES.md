@@ -8,10 +8,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                        | Type    | Sev | Area                             | Status | Depends on |
-| --- | ------------------------------------------------------------ | ------- | --- | -------------------------------- | ------ | ---------- |
-| 054 | Colour per employee on the admin board (tabs and grey cards) | feature | P2  | shared · db · server · ui · i18n | open   | 053        |
-| 055 | Task titles (and descriptions) in several languages          | feature | P2  | shared · db · server · ui · i18n | open   | –          |
+| ID  | Title                                               | Type    | Sev | Area                             | Status | Depends on |
+| --- | --------------------------------------------------- | ------- | --- | -------------------------------- | ------ | ---------- |
+| 055 | Task titles (and descriptions) in several languages | feature | P2  | shared · db · server · ui · i18n | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -80,3 +79,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 057 | Team: tabs and the date switcher on one row                                            | change  | fixed  | Team → Plan: tabs left, date switcher right on one row, columns reach the window bottom without page scroll; Schedule/Profiles unchanged; phone wraps                                                                                      |
 | 058 | Day column footer: "Left" instead of "Total"                                           | change  | fixed  | Plan in ru/en/et: Day footer reads "Осталось / Left / Jäänud: …"; assigning a task lowers it                                                                                                                                               |
 | 053 | Colour for library tasks, shown on their board cards                                   | feature | fixed  | Library: Room check-in green, Corridor vacuum blue → their library, Day and employee cards show stripe + tint; recolour updates all; light and dark mode                                                                                   |
+| 054 | Colour per employee on the admin board (tabs and grey cards)                           | feature | fixed  | Profiles: Maria pink, Anna blue → Plan tabs show a dot (open tab tinted), their grey Day cards a stripe; phone as Maria shows nothing new; light and dark                                                                                  |

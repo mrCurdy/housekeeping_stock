@@ -741,6 +741,10 @@ export const ru: Messages = {
       removeText: 'Профиль и его PIN будут удалены навсегда.',
       removeConfirm: 'Удалить',
       hasHistory: (name) => `У «${name}» есть история задач. Отправьте профиль в архив.`,
+      boardColor: 'Цвет на доске',
+      boardColorOf: (name) => `Цвет на доске: ${name}`,
+      boardColorText:
+        'Отмечает вкладку и задачи сотрудника на доске плана. Видят только администраторы.',
       fireworks: (name) => `Салют: ${name}`,
       fireworksTitle: (name) => `Салют: ${name}`,
       fireworksHint: 'Что увидит сотрудник, закончив день. Пусто = текст салюта приложения.',

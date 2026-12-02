@@ -889,3 +889,22 @@ describe('Task colours (#053)', () => {
     );
   });
 });
+
+describe('Member colours (#054)', () => {
+  it("Maria's tab and grey card use her colour", async () => {
+    await open({
+      ...TEAM,
+      members: TEAM.members.map((m) => (m.id === 'm2' ? { ...m, color: 'pink' } : m)),
+    });
+    const tab = screen.getByRole('tab', { name: /Maria/ });
+    expect(tab.innerHTML).toMatch(/status-pink/);
+    expect(screen.getByRole('tab', { name: /Anna/ }).innerHTML).not.toMatch(/status-/);
+    const grey = within(column('Day'))
+      .getByText(/Bathrooms/)
+      .closest('li')!;
+    expect(grey.className).toMatch(/status-pink/);
+    expect(within(column('Day')).getByText(/Lobby/).closest('li')!.className).not.toMatch(
+      /status-/,
+    );
+  });
+});

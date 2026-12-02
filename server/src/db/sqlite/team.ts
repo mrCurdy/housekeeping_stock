@@ -104,16 +104,18 @@ export function createTeam(ctx: Ctx): TeamRepo {
       });
     },
 
-    async patchMember(id, { name, archived, salute, look }) {
+    async patchMember(id, { name, archived, salute, look, color }) {
       return write(() => {
         const old = readMember(id);
         if (!old) return null;
         run(
-          'UPDATE team_members SET name = ?, archived = ?, salute = ?, look = ? WHERE id = ?',
+          `UPDATE team_members SET name = ?, archived = ?, salute = ?, look = ?, color = ?
+           WHERE id = ?`,
           name ?? old.name,
           (archived ?? !!old.archived) ? 1 : 0,
           saluteJson(salute ?? old.salute),
           lookJson(look ? { ...old.look, ...look } : old.look),
+          color === undefined ? (old.color ?? null) : color,
           id,
         );
         return readMember(id);

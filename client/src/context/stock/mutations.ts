@@ -183,6 +183,8 @@ export interface StockMutations {
   setMemberArchived(id: string, archived: boolean): void;
   /** The member's 100 % fireworks; one with no real values clears them. */
   setMemberSalute(id: string, salute: MemberSalute): void;
+  /** #054: the member's board colour (admin only); undefined = none. */
+  setMemberColor(id: string, color: RoomColor | undefined): void;
   setMemberPin(id: string, pin: string): Promise<void>;
   removeMember(id: string): Promise<void>;
   moveMember(from: number, to: number): void;
@@ -739,6 +741,13 @@ function teamMutations({ edit, send, data }: Deps) {
         else delete m.salute;
       });
       void send(() => api.patch(`/team/members/${id}`, { salute: s ?? {} }));
+    },
+    setMemberColor: (id: string, color: RoomColor | undefined) => {
+      member(id, (m) => {
+        if (color) m.color = color;
+        else delete m.color;
+      });
+      void send(() => api.patch(`/team/members/${id}`, { color: color ?? null }));
     },
     setMemberPin: async (id: string, pin: string) => {
       await send(() => api.put(`/team/members/${id}/pin`, { pin }), { rethrow: true });

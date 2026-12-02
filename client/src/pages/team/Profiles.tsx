@@ -4,6 +4,7 @@ import {
   ArchiveRestore,
   GripVertical,
   KeyRound,
+  Palette,
   Sparkles,
   Trash2,
   Users,
@@ -18,6 +19,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  ColorSwatches,
   CommitInput,
   EmptyState,
   FormField,
@@ -31,6 +33,7 @@ import { useToast } from '@/context/ToastContext';
 import type { Messages } from '@/i18n/en';
 import { ApiError, apiErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { ROOM_COLOR_CLASSES } from '@/lib/roomColors';
 import { useDragSort } from '@/lib/useDragSort';
 import { GRIP } from '../settings/UnitGroups';
 import { FireworksDialog } from './FireworksDialog';
@@ -53,6 +56,35 @@ const PIN_FIELD = {
   maxLength: 4,
   className: 'w-32 tracking-[0.3em]',
 } as const;
+
+/**
+ * #054: the member's board colour (admin only: Plan tab, grey Day cards). A swatch saves at once;
+ * the member's own app never shows it.
+ */
+function BoardColorDialog({ member, onClose }: { member: TeamMember; onClose: () => void }) {
+  const { t } = useI18n();
+  const tx = t.team.profiles;
+  const { data, setMemberColor } = useStock();
+  const color = data.team?.members.find((x) => x.id === member.id)?.color;
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={tx.boardColorOf(member.name)}
+      description={tx.boardColorText}
+      size="sm"
+      footer={<Button onClick={onClose}>{t.common.close}</Button>}
+    >
+      <ColorSwatches
+        value={color}
+        onChange={(c) => setMemberColor(member.id, c)}
+        label={tx.boardColor}
+        names={t.settings.rooms.colors}
+        noneLabel={t.team.library.noColor}
+      />
+    </Modal>
+  );
+}
 
 /** Name + 4-digit PIN → a new profile. Errors (a taken PIN) show under the form. */
 function AddMemberForm() {
@@ -162,7 +194,7 @@ function PinDialog({ member, onClose }: { member: TeamMember; onClose: () => voi
 
 /**
  * The Profiles tab: every member in display order (drag the grip), rename in place, a new PIN,
- * their 100 % fireworks (text, colours, on/off, preview),
+ * their 100 % fireworks (text, colours, on/off, preview), the admin's board colour (#054),
  * archive / unarchive and delete (both confirmed; a member with task history can't be deleted),
  * and the add form.
  */
@@ -176,6 +208,7 @@ export function Profiles() {
   const sort = useDragSort(members.length, moveMember);
   const [pinFor, setPinFor] = useState<TeamMember>();
   const [fireworksFor, setFireworksFor] = useState<TeamMember>();
+  const [colorFor, setColorFor] = useState<TeamMember>();
 
   const archive = async (m: TeamMember) => {
     const on = !m.archived;
@@ -265,6 +298,22 @@ export function Profiles() {
                 <Button
                   variant="ghost"
                   size="icon-sm"
+                  onClick={() => setColorFor(m)}
+                  aria-label={tx.boardColorOf(m.name)}
+                  title={tx.boardColorOf(m.name)}
+                >
+                  {m.color ? (
+                    <span
+                      aria-hidden
+                      className={cn('h-3.5 w-3.5 rounded-full', ROOM_COLOR_CLASSES[m.color].dot)}
+                    />
+                  ) : (
+                    <Palette className="h-4 w-4" />
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => setPinFor(m)}
                   aria-label={tx.changePin(m.name)}
                   title={tx.changePin(m.name)}
@@ -300,6 +349,7 @@ export function Profiles() {
         <AddMemberForm />
       </CardBody>
       {pinFor && <PinDialog member={pinFor} onClose={() => setPinFor(undefined)} />}
+      {colorFor && <BoardColorDialog member={colorFor} onClose={() => setColorFor(undefined)} />}
       {fireworksFor && (
         <FireworksDialog member={fireworksFor} onClose={() => setFireworksFor(undefined)} />
       )}
