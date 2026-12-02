@@ -6,6 +6,21 @@ with a screenshot plus one sentence; it becomes an issue in `docs/ISSUES.md`.
 
 Note each pass in **Passed** (date). Rows passed in an older round are removed.
 
+## Round 2026-12-02 (c) — quantities, groups, level-up badge
+
+Reload the page first.
+
+| ID  | Issue     | Do                                                                          | Expect                                                                                                                                                                                                   | Passed |
+| --- | --------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| Q1  | #029      | Desktop Plan: press "+" on a library card.                                  | One copy appears in Day at once, no popup.                                                                                                                                                               |        |
+| Q2  | #025 #029 | On that Day card press "+" a few times, type 10, press "−" down to 1.       | One card "×n" with "− [n] +" bottom-right under ⋮ from 2 copies; at 1 only "+"; "−" never removes. Day total follows.                                                                                    |        |
+| Q3  | #025      | Drag the ×10 card to Anna three times; ⋮ → Assign all to Maria.             | Each drag moves one copy (×9, ×8, ×7); Assign all moves the rest.                                                                                                                                        |        |
+| Q4  | #028 #029 | On Maria's tab: "+" three times, "−" once, type 6; empty Day and press "+". | "+" takes copies from Day (Day count drops), "−" gives back, stops at 1 (or her done count); with Day empty "+" creates a new one. Tab time and load bar follow.                                         |        |
+| Q5  | #026      | Maria's tab: tick the card twice; ⋮ → Unassign all.                         | "×n · 2/n done"; Unassign all sends the open copies back to Day.                                                                                                                                         |        |
+| Q6  | #026      | Phone as Maria with several copies of one task.                             | One card "35 min each · 0/n done" with a segmented bar; Done → 1/n with "+35"; Undo → back; the card slides down only when all are done.                                                                 |        |
+| Q7  | #030      | Phone as Maria: tap Done until she crosses 60 % today (and 85 %).           | A small "Silver brush" badge pops from the button, grows, shrinks and flies into the level badge (~1.4 s); nothing darkens; you can keep tapping. Reduced motion: badge just switches with a short ring. |        |
+| Q8  | #027      | Menu and page title in en/et/ru, on a phone too.                            | "General cleaning" / "Suurpuhastus" / "Генеральная уборка"; the menu still fits.                                                                                                                         |        |
+
 ## Round 2026-12-02 (b) — fixes from your first look
 
 Reload the page first (the session is still running; no restart needed).
