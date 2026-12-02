@@ -134,75 +134,70 @@ export function AppShell() {
   );
 
   return (
-    <div className="flex h-full overflow-x-clip">
-      {/* Desktop sidebar */}
-      {sidebarOpen && (
-        <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-surface md:flex">
-          <Brand home={home} />
-          {sidebar}
-        </aside>
-      )}
-
-      {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <div
-            className="absolute inset-0 animate-fade-in bg-black/40"
-            onClick={() => setMobileOpen(false)}
-          />
-          <aside className="absolute inset-y-0 left-0 w-64 animate-slide-up border-r border-border bg-surface">
-            <div className="flex items-center justify-between pr-2">
-              <Brand home={home} />
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t.nav.closeMenu}
-                onClick={() => setMobileOpen(false)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
+    <div className="flex h-full flex-col overflow-x-clip">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={menuShown ? t.nav.closeMenu : t.nav.openMenu}
+          aria-expanded={menuShown}
+          onClick={() => (desktop ? toggleSidebar() : setMobileOpen(!mobileOpen))}
+        >
+          <Menu className="h-5 w-5" />
+        </Button>
+        <Brand home={home} />
+        <div className="flex-1" />
+        <LanguageSwitcher />
+        <PaletteToggle />
+        <ThemeToggle />
+        <Button
+          variant="ghost"
+          size="icon"
+          title={t.nav.logout}
+          aria-label={t.nav.logout}
+          onClick={logout}
+        >
+          <LogOut className="h-5 w-5" />
+        </Button>
+      </header>
+      <div className="flex min-h-0 flex-1">
+        {/* Desktop sidebar */}
+        {sidebarOpen && (
+          <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-surface md:flex">
             {sidebar}
           </aside>
-        </div>
-      )}
+        )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={menuShown ? t.nav.closeMenu : t.nav.openMenu}
-            aria-expanded={menuShown}
-            onClick={() => (desktop ? toggleSidebar() : setMobileOpen(!mobileOpen))}
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
-          <NavLink
-            to={home ?? '/'}
-            className={cn('focus-ring rounded-md font-semibold', sidebarOpen && 'md:hidden')}
-          >
-            {t.appName}
-          </NavLink>
-          <div className="flex-1" />
-          <LanguageSwitcher />
-          <PaletteToggle />
-          <ThemeToggle />
-          <Button
-            variant="ghost"
-            size="icon"
-            title={t.nav.logout}
-            aria-label={t.nav.logout}
-            onClick={logout}
-          >
-            <LogOut className="h-5 w-5" />
-          </Button>
-        </header>
-        <main className="flex-1 overflow-y-auto scrollbar-thin">
-          <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-            {blocked ? <NoPages /> : <Outlet />}
+        {/* Mobile drawer */}
+        {mobileOpen && (
+          <div className="fixed inset-0 z-40 md:hidden">
+            <div
+              className="absolute inset-0 animate-fade-in bg-black/40"
+              onClick={() => setMobileOpen(false)}
+            />
+            <aside className="absolute inset-y-0 left-0 w-64 animate-slide-up border-r border-border bg-surface">
+              <div className="flex items-center justify-end p-2 pb-0">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t.nav.closeMenu}
+                  onClick={() => setMobileOpen(false)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+              {sidebar}
+            </aside>
           </div>
-        </main>
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main className="flex-1 overflow-y-auto scrollbar-thin">
+            <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+              {blocked ? <NoPages /> : <Outlet />}
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   );
@@ -211,10 +206,7 @@ export function AppShell() {
 function Brand({ home = '/' }: { home?: string }) {
   const { t } = useI18n();
   return (
-    <NavLink
-      to={home}
-      className="flex h-14 items-center gap-2 border-b border-border px-5 font-semibold"
-    >
+    <NavLink to={home} className="focus-ring flex items-center gap-2 rounded-md font-semibold">
       <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-fg">
         <Boxes className="h-4 w-4" />
       </span>

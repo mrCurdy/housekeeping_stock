@@ -43,4 +43,15 @@ describe('AppShell desktop sidebar', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/team'));
     expect(teamLink()).not.toBeNull();
   });
+
+  it('the brand link stays in the header when the sidebar is hidden', async () => {
+    await start();
+    const brand = () => screen.getByRole('link', { name: 'Fomka' });
+    const before = brand();
+    const menu = screen.getByRole('button', { name: 'Close menu' });
+    expect(menu.compareDocumentPosition(before) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(menu);
+    expect(screen.getAllByRole('link', { name: 'Fomka' })).toHaveLength(1);
+    expect(brand()).toBe(before);
+  });
 });
