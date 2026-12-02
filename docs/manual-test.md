@@ -6,16 +6,22 @@ with a screenshot plus one sentence; it becomes an issue in `docs/ISSUES.md`.
 
 Note each pass in **Passed** (date). Rows passed in an older round are removed.
 
-## Round 2026-12-02 (d) — desktop menu button
+## Round 2026-12-03 — menu, Plan board cards, Apply for tomorrow
 
-Reload the page first.
+Reload the page first. Desktop as admin (1234) unless a row says otherwise.
 
-| ID  | Issue | Do                                                                           | Expect                                                                                                                 | Passed |
-| --- | ----- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------ |
-| M1  | #045  | Desktop as admin (1234): click the menu button (☰) top-left.                | Sidebar disappears, pages widen to the full width, the app name shows in the header.                                   |        |
-| M2  | #045  | Click ☰ again, then pick Team, then Settings.                               | Sidebar is back as before (part of the layout, not over the page) and stays open while you switch pages.               |        |
-| M3  | #045  | Hide the sidebar, reload the page; log out and in as reception (0000).       | Still hidden after reload; reception also has the button and sees only its pages. Light and dark mode both look right. |        |
-| M4  | #045  | Phone width (~390 px): tap ☰, pick a page; open again and tap the dim area. | Slide-in menu over the page as before; it closes after picking a page or tapping outside.                              |        |
+| ID  | Issue     | Do                                                                                                          | Expect                                                                                                                                                                                                             | Passed |
+| --- | --------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| N1  | #045 #046 | Click ☰ a few times; open Team, then Settings.                                                             | Top-left always reads "☰ [logo] Fomka", the logo never moves. Side menu shows/hides as part of the layout and stays open while switching pages.                                                                   |        |
+| N2  | #045      | Hide the menu, reload; log in as reception (0000).                                                          | Still hidden after reload; reception has the button too.                                                                                                                                                           |        |
+| N3  | #045 #046 | Phone width (~390 px): tap ☰, pick a page; open again, tap the dim area.                                   | Slide-in menu with an X; closes after a pick or a tap outside. Top bar shows ☰ + logo.                                                                                                                            |        |
+| N4  | #056 #057 | Team → Plan on a wide window (1920 px), menu hidden and shown.                                              | Columns fill the width; tabs left and the date switcher right on one row; columns reach the window bottom. Long (Russian) library titles show on up to 2 lines. Stock and Team → Schedule stay in the centred box. |        |
+| N5  | #047 #050 | Plan: a Day card with one copy, then press "+" to make 3; same on an employee tab; also a narrow window.    | No ×n badge. Title uses the full width up to ⋮ (2 lines max). "+" sits in the bottom-right corner; "− [n] +" ends there too, wrapping to its own right-aligned row when tight.                                     |        |
+| N6  | #051      | Make a Day card ×10, drag it onto an employee tab label, then onto another employee, then back to Day.      | All 10 move each time (done copies stay with the employee). The "−/+" stepper still moves one at a time.                                                                                                           |        |
+| N7  | #052      | Assign a 30-min task ×5 to Maria; click "30 min" on her card, type 35, Enter. Try Esc on another card.      | Card "35 min 35 pts", her load +25 min; Day cards editable the same way; library still 30 min; Esc cancels. Phone as Maria (2002): 35 min.                                                                         |        |
+| N8  | #048      | Plan today with a few tasks; go to tomorrow and the day after.                                              | Both empty; no "Repeats on the next days" line. Phone as Maria tomorrow: no tasks.                                                                                                                                 |        |
+| N9  | #049      | Today → "Apply for tomorrow" (with a General cleaning with a room and some tasks assigned).                 | Toast "Copied N tasks"; tomorrow has all of them in Day, unassigned, cleaning without room.                                                                                                                        |        |
+| N10 | #049      | Tomorrow: add a task, mark one done as Maria on her phone; back to today → Apply again. Look at a past day. | Asks "Tomorrow already has N tasks. Replace them?"; yes replaces the open ones, the done one stays. No button on past days; disabled on an empty day.                                                              |        |
 
 ## Round 2026-12-02 (c) — quantities, groups, level-up badge
 
