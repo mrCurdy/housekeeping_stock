@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P1       | ui   | M    | open   | 006        | user 2026-12-02 |
+| feature | P1       | ui   | M    | fixed  | 006        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 007 (docs/issues/007-task-library.md) using the fix-issue skill.`
 
@@ -50,4 +50,18 @@ spa" 60 min (points 90, ⭐); override points; edit; delete; reorder.
 
 ## Resolution
 
-_(filled by the fixer)_
+`pages/team/Library.tsx` (the left Plan column: cards in order with title + ⭐, "N min", "N pts", one muted
+description line; New task, ✎ Edit, Delete with confirm; HTML5 `draggable` cards carrying
+`application/x-team-template` = id (exported `TEMPLATE_DRAG`), drop on a card reorders) and
+`TemplateDialog.tsx` (title, description, minutes, points, special switch; points follow
+`suggestPoints` until typed, then "Suggested: N" + "Use suggested"; ↑/↓ in edit mode). `PlanBoard`
+renders `Library` in place of the empty column. `teamMutations`: `addTemplate` (awaits, throws so the
+dialog shows the error), `editTemplate`, `removeTemplate`, `moveTemplate` (optimistic). Texts
+`team.library.*` in en/et/ru.
+
+Tests: `client/src/pages/team/Library.test.tsx` (5: empty state; cards in order + draggable; points
+follow minutes until edited, special +50 %; create POST body; edit PATCH + delete confirm DELETE), all
+failed first (no "New task" button).
+
+Decisions: delete is optimistic (the server never refuses it); the edit dialog sends all fields in
+the PATCH.

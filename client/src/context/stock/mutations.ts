@@ -1,6 +1,9 @@
 import {
   emptyTeam,
+  type TaskTemplate,
   type TeamMember,
+  type TemplateInput,
+  type TemplatePatchInput,
   editTask,
   formatDate,
   removeRoomIn,
@@ -172,6 +175,16 @@ export interface StockMutations {
   setMemberPin(id: string, pin: string): Promise<void>;
   removeMember(id: string): Promise<void>;
   moveMember(from: number, to: number): void;
+
+  /**
+   * The task library (admin). Adding waits for the server (it gives the id) and throws on failure,
+   * so the dialog stays open; editing, removing and reordering are optimistic. Day tasks copied
+   * from a template stay as they are.
+   */
+  addTemplate(input: TemplateInput): Promise<TaskTemplate>;
+  editTemplate(id: string, patch: TemplatePatchInput): void;
+  removeTemplate(id: string): void;
+  moveTemplate(from: number, to: number): void;
 }
 
 interface Deps {
@@ -684,6 +697,37 @@ function teamMutations({ edit, send, data }: Deps) {
       if (!next) return;
       edit('team', (d) => void (d.team!.members = next));
       void send(() => api.put('/team/members/order', { ids: next.map((m) => m.id) }));
+    },
+
+    addTemplate: async (input: TemplateInput) => {
+      const row = (await send(() => api.post<TaskTemplate>('/team/templates', input), {
+        rethrow: true,
+      }))!;
+      edit('team', (d) => void (d.team ??= emptyTeam()).templates.push(row));
+      return row;
+    },
+    editTemplate: (id: string, patch: TemplatePatchInput) => {
+      edit('team', (d) => {
+        const tpl = d.team?.templates.find((x) => x.id === id);
+        if (!tpl) return;
+        const { special, ...rest } = patch;
+        Object.assign(tpl, rest);
+        if (special) tpl.special = true;
+        else if (special === false) delete tpl.special;
+      });
+      void send(() => api.patch(`/team/templates/${id}`, patch));
+    },
+    removeTemplate: (id: string) => {
+      edit('team', (d) => {
+        if (d.team) d.team.templates = d.team.templates.filter((x) => x.id !== id);
+      });
+      void send(() => api.delete(`/team/templates/${id}`));
+    },
+    moveTemplate: (from: number, to: number) => {
+      const next = moved(data.team?.templates ?? [], from, to);
+      if (!next) return;
+      edit('team', (d) => void (d.team!.templates = next));
+      void send(() => api.put('/team/templates/order', { ids: next.map((x) => x.id) }));
     },
   };
 }
