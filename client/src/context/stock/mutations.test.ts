@@ -53,6 +53,10 @@ describe('room mutations', () => {
     const m = () => createMutations({ edit, send, data: state.data });
     const reply = (method: string, path: string, body: unknown) => {
       calls.push({ method, path, body });
+      if (method === 'POST' && path === '/team/members')
+        return { status: 201, body: { id: 'm9', name: (body as { name: string }).name } };
+      if (method === 'DELETE' && path === '/team/members/busy')
+        return { status: 409, body: { error: { code: 'CONFLICT', message: 'x' } } };
       if (method === 'POST' && path === '/rooms')
         return { status: 201, body: { id: 'r1', number: '101' } };
       if (method === 'POST' && path === '/room-units')
@@ -300,5 +304,40 @@ describe('room mutations', () => {
     m().updateSettings({ cleanGreenDays: 10, cleanYellowDays: 20 });
     expect(state.data.settings).toEqual({ cleanGreenDays: 10, cleanYellowDays: 20 });
     await flush();
+  });
+
+  it('team members: add, rename, archive, unarchive, move, PIN, remove', async () => {
+    const { state, calls, m, flush } = setup((d) => {
+      d.team = { members: [{ id: 'm1', name: 'Anna' }], templates: [], days: {}, schedule: {} };
+    });
+    expect(await m().addMember('Maria', '2002')).toEqual({ id: 'm9', name: 'Maria' });
+    m().renameMember('m1', 'Ann');
+    m().setMemberArchived('m1', true);
+    expect(state.data.team!.members[0]).toEqual({ id: 'm1', name: 'Ann', archived: true });
+    m().setMemberArchived('m1', false);
+    expect(state.data.team!.members[0]).toEqual({ id: 'm1', name: 'Ann' });
+    m().moveMember(1, 0);
+    expect(state.data.team!.members.map((x) => x.id)).toEqual(['m9', 'm1']);
+    await m().setMemberPin('m1', '3003');
+    await m().removeMember('m9');
+    expect(state.data.team!.members.map((x) => x.id)).toEqual(['m1']);
+    await flush();
+    expect(calls.map((c) => [c.method, c.path, c.body])).toEqual([
+      ['POST', '/team/members', { name: 'Maria', pin: '2002' }],
+      ['PATCH', '/team/members/m1', { name: 'Ann' }],
+      ['PATCH', '/team/members/m1', { archived: true }],
+      ['PATCH', '/team/members/m1', { archived: false }],
+      ['PUT', '/team/members/order', { ids: ['m9', 'm1'] }],
+      ['PUT', '/team/members/m1/pin', { pin: '3003' }],
+      ['DELETE', '/team/members/m9', undefined],
+    ]);
+  });
+
+  it('team members: a refused delete throws and keeps the member', async () => {
+    const { state, m } = setup((d) => {
+      d.team = { members: [{ id: 'busy', name: 'Anna' }], templates: [], days: {}, schedule: {} };
+    });
+    await expect(m().removeMember('busy')).rejects.toMatchObject({ status: 409 });
+    expect(state.data.team!.members).toHaveLength(1);
   });
 });

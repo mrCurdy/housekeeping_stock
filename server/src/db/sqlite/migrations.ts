@@ -166,4 +166,85 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       CREATE INDEX room_notes_room ON room_notes (room_id, date);
     `,
   },
+  {
+    // The Team stage: members, task library, day tasks (copies), schedule. `pos` = display order
+    id: 11,
+    name: 'team',
+    sql: `
+      CREATE TABLE team_members (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, archived INTEGER NOT NULL DEFAULT 0,
+        pos INTEGER NOT NULL
+      );
+      CREATE TABLE team_templates (
+        id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL,
+        minutes REAL NOT NULL, points REAL NOT NULL, special INTEGER NOT NULL DEFAULT 0,
+        pos INTEGER NOT NULL
+      );
+      CREATE TABLE team_day_tasks (
+        id TEXT PRIMARY KEY, date TEXT NOT NULL, template_id TEXT, title TEXT NOT NULL,
+        description TEXT NOT NULL, minutes REAL NOT NULL, points REAL NOT NULL,
+        special INTEGER NOT NULL DEFAULT 0, member_id TEXT, done_at TEXT, pos INTEGER NOT NULL
+      );
+      CREATE INDEX team_day_tasks_date ON team_day_tasks (date);
+      CREATE TABLE team_schedule (
+        member_id TEXT NOT NULL, date TEXT NOT NULL, hours REAL NOT NULL,
+        PRIMARY KEY (member_id, date)
+      );
+    `,
+  },
+  {
+    // Personal member PINs (auth storage, not in backups) and the member a session belongs to
+    id: 12,
+    name: 'member pins',
+    sql: `
+      CREATE TABLE member_pins (member_id TEXT PRIMARY KEY, hash TEXT NOT NULL);
+      ALTER TABLE sessions ADD COLUMN member_id TEXT;
+    `,
+  },
+  {
+    // A member's own 100 % fireworks as JSON ({ text?, colors?, off? }); NULL = the defaults
+    id: 13,
+    name: 'member salute',
+    sql: `ALTER TABLE team_members ADD COLUMN salute TEXT;`,
+  },
+  {
+    // A member's own app colours as JSON ({ palette?, theme? }); NULL = the defaults
+    id: 14,
+    name: 'member look',
+    sql: `ALTER TABLE team_members ADD COLUMN look TEXT;`,
+  },
+  {
+    // One per card: a task whose copies are never merged into "×n" (copied into each day task)
+    id: 15,
+    name: 'task single',
+    sql: `
+      ALTER TABLE team_templates ADD COLUMN single INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE team_day_tasks ADD COLUMN single INTEGER NOT NULL DEFAULT 0;
+    `,
+  },
+  {
+    // The built-in General cleaning task: kind 'cleaning' on templates (copied to day tasks) and the
+    // room a cleaning day task is for (no FK: the room may be removed later)
+    id: 16,
+    name: 'general cleaning task',
+    sql: `
+      ALTER TABLE team_templates ADD COLUMN kind TEXT;
+      ALTER TABLE team_day_tasks ADD COLUMN kind TEXT;
+      ALTER TABLE team_day_tasks ADD COLUMN room_id TEXT;
+      UPDATE team_templates SET pos = pos + 1;
+      INSERT INTO team_templates (id, title, description, minutes, points, special, single, kind, pos)
+        VALUES ('tpl-general-cleaning', '', '', 60, 60, 0, 1, 'cleaning', 0);
+    `,
+  },
+  {
+    // The daily plan, versioned by date (template ids as a JSON array, in Day order), and the days
+    // already filled from it or edited (never refilled; days planned before this count as filled)
+    id: 17,
+    name: 'team daily plan',
+    sql: `
+      CREATE TABLE team_plans (from_date TEXT PRIMARY KEY, template_ids TEXT NOT NULL);
+      CREATE TABLE team_days_filled (date TEXT PRIMARY KEY);
+      INSERT INTO team_days_filled (date) SELECT DISTINCT date FROM team_day_tasks;
+    `,
+  },
 ];

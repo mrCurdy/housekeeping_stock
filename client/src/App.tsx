@@ -31,12 +31,15 @@ const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <HomeRedirect /> }, // the role's home page
+      { path: 'my-day', lazy: page(() => import('@/pages/MyDay')) }, // member sessions only
       { path: 'stock', lazy: page(() => import('@/pages/Stock')) },
       // /counter = all rooms; /counter/<roomId> = one room's counting list (bookmark it per floor)
       { path: 'counter/:locationId?', lazy: page(() => import('@/pages/Counter')) },
       { path: 'checklist', lazy: page(() => import('@/pages/Checklist')) },
       { path: 'rooms', lazy: page(() => import('@/pages/Rooms')) }, // admin only
       { path: 'cleaning', lazy: page(() => import('@/pages/Cleaning')) },
+      // /team = Plan, /team/schedule, /team/profiles (admin only)
+      { path: 'team/:tab?', lazy: page(() => import('@/pages/Team')) },
       { path: 'settings', lazy: page(() => import('@/pages/Settings')) }, // admin only
       { path: '*', element: <NotFound /> },
     ],

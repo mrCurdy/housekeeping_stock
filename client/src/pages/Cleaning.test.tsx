@@ -444,7 +444,7 @@ describe('cleaning page for a housekeeper', () => {
     await renderApp();
     await loaded();
     expect(window.location.pathname).toBe('/cleaning');
-    expect(screen.getAllByRole('link', { name: 'Cleaning' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'General cleaning' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: 'Room statuses' })).toBeNull();
   });
 

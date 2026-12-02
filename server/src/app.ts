@@ -22,6 +22,8 @@ import {
   stockCardsRouter,
 } from './routes/setup';
 import { systemRouter } from './routes/system';
+import { meRouter } from './routes/me';
+import { teamRouter } from './routes/team';
 
 export function createApp(ctx: AppContext) {
   const app = express();
@@ -74,6 +76,8 @@ export function createApp(ctx: AppContext) {
   api.use('/settings', allow('setup'), settingsRouter(ctx));
   api.use('/tasks', allow('tasks'), tasksRouter(ctx));
   api.use('/task-groups', allow('tasks'), taskGroupsRouter(ctx));
+  api.use('/team', allow('team'), teamRouter(ctx));
+  api.use('/me', meRouter(ctx)); // member sessions only (checks req.memberId)
   api.use('/', checklistRouter(ctx));
   api.use('/', roomsRouter(ctx));
   // Register new feature routers here.

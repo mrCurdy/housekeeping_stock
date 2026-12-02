@@ -1,4 +1,4 @@
-import { backupSchema, formatDate } from '@app/shared';
+import { backupSchema, formatDate, type StockData } from '@app/shared';
 import { Database, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Button, Card, CardBody, CardDescription, CardHeader, CardTitle } from '@/components/ui';
@@ -8,7 +8,7 @@ import { useSelectedDate } from '@/context/DateContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { useToast } from '@/context/ToastContext';
-import { apiErrorMessage } from '@/lib/api';
+import { api, apiErrorMessage } from '@/lib/api';
 import { backupCounts, hasData } from '@/lib/backup';
 import { downloadBlob } from '@/lib/download';
 import { hasExcelData } from '@/lib/excelRows';
@@ -40,12 +40,22 @@ export function DataCard() {
     }
   };
 
-  const backup = () => {
+  /** Saves `/data?full=1`, not the polled `rawData`: that one has only recent team days. */
+  const [backingUp, setBackingUp] = useState(false);
+  const backup = async () => {
     if (!hasData(rawData)) return toast.info(t.data.noBackupData);
-    downloadBlob(
-      new Blob([JSON.stringify(rawData, null, 2)], { type: 'application/json' }),
-      `stock_backup_${formatDate(new Date())}.json`,
-    );
+    setBackingUp(true);
+    try {
+      const full = await api.get<StockData>('/data?full=1');
+      downloadBlob(
+        new Blob([JSON.stringify(full, null, 2)], { type: 'application/json' }),
+        `stock_backup_${formatDate(new Date())}.json`,
+      );
+    } catch (err) {
+      toast.error(t.common.loadFailed, apiErrorMessage(err, t));
+    } finally {
+      setBackingUp(false);
+    }
   };
 
   const { restore } = useStock();
@@ -92,7 +102,12 @@ export function DataCard() {
         >
           {t.data.excel}
         </Button>
-        <Button variant="outline" onClick={backup} leftIcon={<Download className="h-4 w-4" />}>
+        <Button
+          variant="outline"
+          onClick={backup}
+          loading={backingUp}
+          leftIcon={<Download className="h-4 w-4" />}
+        >
           {t.data.backup}
         </Button>
         {canRestore && (

@@ -1,53 +1,65 @@
 import {
-  editTask,
-  formatDate,
-  removeRoomIn,
-  createdName,
-  renameIn,
-  removeStatusIn,
-  removeTypeIn,
-  removeUnitIn,
-  removeUnitGroupIn,
-  roomStatusList,
-  applyUnitMove,
-  moveUnitTo,
-  unitGroupList,
   applyTaskMove,
-  isDefaultRolePermissions,
-  itemCheckKey,
-  moveTaskTo,
-  removeTaskGroupIn,
-  removeTaskIn,
-  taskGroupList,
+  applyUnitMove,
+  type Cleaning,
+  createdName,
   type DayChecks,
   type DayCounts,
   type DayRecord,
+  editTask,
+  emptyTeam,
+  formatDate,
   type Group,
+  isDefaultRolePermissions,
+  isDefaultTeamLevels,
   type Item,
+  itemCheckKey,
   type ItemPatchInput,
-  type Location,
   type Localized,
+  type Location,
+  type MemberSalute,
+  moveTaskTo,
+  moveUnitTo,
   type NameLang,
+  normalizeSalute,
+  placeDayTask,
+  planFromDay,
   type RecordPatchInput,
+  removeRoomIn,
+  removeStatusIn,
+  removeTaskGroupIn,
+  removeTaskIn,
+  removeTypeIn,
+  removeUnitGroupIn,
+  removeUnitIn,
+  renameIn,
   type Room,
   type RoomColor,
   type RoomCreateInput,
+  type RoomNote,
   type RoomPatchInput,
   type RoomStatus,
+  roomStatusList,
   type RoomStatusPatchInput,
   type RoomType,
   type RoomUnit,
   type RoomUnitGroup,
-  type UnitStatusInput,
   type SettingsPatchInput,
   type StockCard,
   type StockData,
   type Task,
-  type Cleaning,
-  type RoomNote,
-  type UnitStatus,
   type TaskGroup,
+  taskGroupList,
   type TaskPatchInput,
+  type TaskTemplate,
+  type TeamData,
+  type TeamDayTask,
+  type TeamMember,
+  type TemplateInput,
+  type TemplatePatchInput,
+  unitGroupList,
+  type UnitStatus,
+  type UnitStatusInput,
 } from '@app/shared';
 import { useMemo } from 'react';
 import { api } from '@/lib/api';
@@ -158,6 +170,58 @@ export interface StockMutations {
   /** Its units go back to the first status. The last status is never removed. */
   removeRoomStatus(id: string): void;
   moveRoomStatus(from: number, to: number): void;
+
+  /**
+   * Team member profiles (admin). Adding and a new PIN wait for the server and throw on failure
+   * (a taken PIN: 400 with `details.pinTakenBy`), so the form shows its own error. Removing waits
+   * too and throws (409 while the member has task history); the rest are optimistic.
+   */
+  addMember(name: string, pin: string): Promise<TeamMember>;
+  renameMember(id: string, name: string): void;
+  setMemberArchived(id: string, archived: boolean): void;
+  /** The member's 100 % fireworks; one with no real values clears them. */
+  setMemberSalute(id: string, salute: MemberSalute): void;
+  setMemberPin(id: string, pin: string): Promise<void>;
+  removeMember(id: string): Promise<void>;
+  moveMember(from: number, to: number): void;
+
+  /**
+   * The task library (admin). Adding waits for the server (it gives the id) and throws on failure,
+   * so the dialog stays open; editing, removing and reordering are optimistic. Day tasks copied
+   * from a template stay as they are.
+   */
+  addTemplate(input: TemplateInput): Promise<TaskTemplate>;
+  editTemplate(id: string, patch: TemplatePatchInput): void;
+  removeTemplate(id: string): void;
+  moveTemplate(from: number, to: number): void;
+
+  /** The schedule (admin): a member's hours on one day, optimistic; 0 = off (removed). */
+  setHours(memberId: string, date: string, hours: number): void;
+
+  /**
+   * The planning board (admin). Adding a template's copy waits for the server (it gives the id);
+   * moving (`memberId` null = back to the day pool, `index` = before that task of the target
+   * list), ticking and removing are optimistic.
+   */
+  /**
+   * The board shows a day: today or later, the server fills an unfilled day from the daily plan
+   * (idempotent) and its answer is shown when the day is still empty on screen. Past days: nothing.
+   */
+  openDay(date: string): Promise<void>;
+  addDayTask(date: string, templateId: string, memberId?: string, index?: number): Promise<void>;
+  /** `count` identical copies one after another (1 = the same request as `addDayTask`). */
+  addDayTasks(
+    date: string,
+    templateId: string,
+    count: number,
+    memberId?: string,
+    index?: number,
+  ): Promise<void>;
+  moveDayTask(date: string, id: string, memberId: string | null, index?: number): void;
+  setDayTaskDone(date: string, id: string, done: boolean): void;
+  /** A General cleaning card's room (null clears it). */
+  setDayTaskRoom(date: string, id: string, roomId: string | null): void;
+  removeDayTask(date: string, id: string): void;
 }
 
 interface Deps {
@@ -399,6 +463,9 @@ function settingsMutations({ edit, send }: Deps) {
         const perms = patch.rolePermissions;
         if (perms && !isDefaultRolePermissions(perms)) d.settings.rolePermissions = perms;
         else if (perms) delete d.settings.rolePermissions;
+        const levels = patch.teamLevels;
+        if (levels && !isDefaultTeamLevels(levels)) d.settings.teamLevels = levels;
+        else if (levels) delete d.settings.teamLevels;
       });
       void send(() => api.patch('/settings', patch));
     },
@@ -629,6 +696,194 @@ function roomSetupMutations(deps: Deps) {
   };
 }
 
+/** The Team page's member profiles (`d.team` comes in `/data` for the admin only). */
+function teamMutations({ edit, send, data }: Deps) {
+  /** Changes one member on screen (nothing when the team or the member isn't loaded). */
+  const member = (id: string, fn: (m: TeamMember) => void) =>
+    edit('team', (d) => {
+      const m = d.team?.members.find((x) => x.id === id);
+      if (m) fn(m);
+    });
+  /** Replaces one day's task list on screen (an empty day isn't kept). */
+  const day = (date: string, fn: (tasks: TeamDayTask[]) => TeamDayTask[]) =>
+    edit('team', (d) => {
+      const days: TeamData['days'] = (d.team ??= emptyTeam()).days;
+      const next = fn(days[date] ?? []);
+      if (next.length) days[date] = next;
+      else delete days[date];
+    });
+  return {
+    addMember: async (name: string, pin: string) => {
+      const row = (await send(() => api.post<TeamMember>('/team/members', { name, pin }), {
+        rethrow: true,
+      }))!;
+      edit('team', (d) => void (d.team ??= emptyTeam()).members.push(row));
+      return row;
+    },
+    renameMember: (id: string, name: string) => {
+      member(id, (m) => void (m.name = name));
+      void send(() => api.patch(`/team/members/${id}`, { name }));
+    },
+    setMemberArchived: (id: string, archived: boolean) => {
+      member(id, (m) => {
+        if (archived) m.archived = true;
+        else delete m.archived;
+      });
+      void send(() => api.patch(`/team/members/${id}`, { archived }));
+    },
+    setMemberSalute: (id: string, salute: MemberSalute) => {
+      const s = normalizeSalute(salute);
+      member(id, (m) => {
+        if (s) m.salute = s;
+        else delete m.salute;
+      });
+      void send(() => api.patch(`/team/members/${id}`, { salute: s ?? {} }));
+    },
+    setMemberPin: async (id: string, pin: string) => {
+      await send(() => api.put(`/team/members/${id}/pin`, { pin }), { rethrow: true });
+    },
+    removeMember: async (id: string) => {
+      await send(() => api.delete(`/team/members/${id}`), { rethrow: true });
+      edit('team', (d) => {
+        if (d.team) d.team.members = d.team.members.filter((m) => m.id !== id);
+      });
+    },
+    moveMember: (from: number, to: number) => {
+      const next = moved(data.team?.members ?? [], from, to);
+      if (!next) return;
+      edit('team', (d) => void (d.team!.members = next));
+      void send(() => api.put('/team/members/order', { ids: next.map((m) => m.id) }));
+    },
+
+    addTemplate: async (input: TemplateInput) => {
+      const row = (await send(() => api.post<TaskTemplate>('/team/templates', input), {
+        rethrow: true,
+      }))!;
+      edit('team', (d) => void (d.team ??= emptyTeam()).templates.push(row));
+      return row;
+    },
+    editTemplate: (id: string, patch: TemplatePatchInput) => {
+      edit('team', (d) => {
+        const tpl = d.team?.templates.find((x) => x.id === id);
+        if (!tpl) return;
+        const { special, single, ...rest } = patch;
+        Object.assign(tpl, rest);
+        if (special) tpl.special = true;
+        else if (special === false) delete tpl.special;
+        if (single) tpl.single = true;
+        else if (single === false) delete tpl.single;
+      });
+      void send(() => api.patch(`/team/templates/${id}`, patch));
+    },
+    removeTemplate: (id: string) => {
+      edit('team', (d) => {
+        if (d.team) d.team.templates = d.team.templates.filter((x) => x.id !== id);
+      });
+      void send(() => api.delete(`/team/templates/${id}`));
+    },
+    moveTemplate: (from: number, to: number) => {
+      const next = moved(data.team?.templates ?? [], from, to);
+      if (!next) return;
+      edit('team', (d) => void (d.team!.templates = next));
+      void send(() => api.put('/team/templates/order', { ids: next.map((x) => x.id) }));
+    },
+
+    setHours: (memberId: string, date: string, hours: number) => {
+      edit('team', (d) => {
+        const schedule = (d.team ??= emptyTeam()).schedule;
+        if (hours > 0) (schedule[memberId] ??= {})[date] = hours;
+        else if (schedule[memberId]) {
+          delete schedule[memberId][date];
+          if (!Object.keys(schedule[memberId]).length) delete schedule[memberId];
+        }
+      });
+      void send(() => api.put(`/team/schedule/${memberId}/${date}`, { hours }));
+    },
+
+    openDay: async (date: string) => {
+      if (date < formatDate(new Date())) return;
+      const rows = await send(() => api.post<TeamDayTask[]>(`/team/days/${date}/open`));
+      if (Array.isArray(rows) && rows.length) day(date, (tasks) => (tasks.length ? tasks : rows));
+    },
+    addDayTask: async (date: string, templateId: string, memberId?: string, index?: number) => {
+      const row = await send(() =>
+        api.post<TeamDayTask>(`/team/days/${date}/tasks`, { templateId, memberId, index }),
+      );
+      if (row) day(date, (tasks) => placeDayTask(tasks, row, index));
+    },
+    addDayTasks: async (
+      date: string,
+      templateId: string,
+      count: number,
+      memberId?: string,
+      index?: number,
+    ) => {
+      const rows =
+        count === 1
+          ? await send(() =>
+              api.post<TeamDayTask>(`/team/days/${date}/tasks`, { templateId, memberId, index }),
+            ).then((row) => row && [row])
+          : await send(() =>
+              api.post<TeamDayTask[]>(`/team/days/${date}/tasks`, {
+                templateId,
+                memberId,
+                index,
+                count,
+              }),
+            );
+      if (rows)
+        day(date, (tasks) =>
+          rows.reduce(
+            (all, row, i) => placeDayTask(all, row, index === undefined ? undefined : index + i),
+            tasks,
+          ),
+        );
+    },
+    moveDayTask: (date: string, id: string, memberId: string | null, index?: number) => {
+      edit('team', (d) => {
+        const team = (d.team ??= emptyTeam());
+        const tasks = team.days[date] ?? [];
+        const t = tasks.find((x) => x.id === id);
+        if (!t) return;
+        const { memberId: _old, ...rest } = t;
+        const next = placeDayTask(tasks, memberId ? { ...rest, memberId } : rest, index);
+        team.days[date] = next;
+        // A reorder within one list (today or later) is the plan's new order on the server too
+        if ((t.memberId ?? null) === memberId && date >= formatDate(new Date()))
+          team.plans = [
+            ...(team.plans ?? []).filter((p) => p.from !== date),
+            { from: date, templateIds: planFromDay(next) },
+          ].sort((x, y) => x.from.localeCompare(y.from));
+      });
+      void send(() => api.patch(`/team/days/${date}/tasks/${id}`, { memberId, index }));
+    },
+    setDayTaskDone: (date: string, id: string, done: boolean) => {
+      day(date, (tasks) =>
+        tasks.map((t) => {
+          if (t.id !== id) return t;
+          const { doneAt: _old, ...rest } = t;
+          return done ? { ...rest, doneAt: new Date().toISOString() } : rest;
+        }),
+      );
+      void send(() => api.put(`/team/days/${date}/tasks/${id}/done`, { done }));
+    },
+    setDayTaskRoom: (date: string, id: string, roomId: string | null) => {
+      day(date, (tasks) =>
+        tasks.map((t) => {
+          if (t.id !== id) return t;
+          const { roomId: _old, ...rest } = t;
+          return roomId ? { ...rest, roomId } : rest;
+        }),
+      );
+      void send(() => api.patch(`/team/days/${date}/tasks/${id}`, { roomId }));
+    },
+    removeDayTask: (date: string, id: string) => {
+      day(date, (tasks) => tasks.filter((t) => t.id !== id));
+      void send(() => api.delete(`/team/days/${date}/tasks/${id}`));
+    },
+  };
+}
+
 /**
  * Every change to the dataset, grouped by area. Each one updates the screen at once (`edit`, which
  * copies only the parts it names) and sends one small request (`send`).
@@ -641,6 +896,7 @@ export function createMutations(deps: Deps): StockMutations {
     ...settingsMutations(deps),
     ...roomMutations(deps),
     ...roomSetupMutations(deps),
+    ...teamMutations(deps),
   };
 }
 

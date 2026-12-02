@@ -61,3 +61,17 @@ describe('i18n', () => {
     expect(localStorage.getItem('lang')).toBe('ru');
   });
 });
+
+describe('pointsWord', () => {
+  it('is only the Russian plural word', () => {
+    expect([1, 2, 5, 11, 21, 22, 25].map((n) => ru.myDay.pointsWord(n))).toEqual([
+      'очко',
+      'очка',
+      'очков',
+      'очков',
+      'очко',
+      'очка',
+      'очков',
+    ]);
+  });
+});

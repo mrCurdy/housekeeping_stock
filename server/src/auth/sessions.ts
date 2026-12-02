@@ -27,9 +27,10 @@ export async function startSession(
   db: Db,
   role: Role,
   linkId?: string,
+  memberId?: string,
 ) {
   const token = newToken();
-  await db.auth.createSession(hashToken(token), role, linkId);
+  await db.auth.createSession(hashToken(token), role, linkId, memberId);
   res.cookie(SESSION_COOKIE, token, { ...cookieOptions(config), maxAge: MAX_AGE_MS });
 }
 

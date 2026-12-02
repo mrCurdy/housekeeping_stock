@@ -1,10 +1,18 @@
-import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useId,
+  useRef,
+  type ButtonHTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { cn } from '@/lib/cn';
 
 export interface TabItem {
   value: string;
   label: ReactNode;
   content: ReactNode;
+  /** Extra props for the tab button (e.g. drop-target handlers); `className` is merged. */
+  tabProps?: ButtonHTMLAttributes<HTMLButtonElement>;
 }
 
 export interface TabsProps {
@@ -12,10 +20,24 @@ export interface TabsProps {
   value: string;
   onValueChange: (value: string) => void;
   className?: string;
+  /** Accessible name of the tab strip. */
+  label?: string;
+  /** Classes for the tab strip (e.g. `flex overflow-x-auto` for many tabs). */
+  listClassName?: string;
+  /** Classes for each tab panel (default `pt-4`). */
+  panelClassName?: string;
 }
 
 /** Controlled tabs with roving focus (arrow keys) per WAI-ARIA tabs pattern. */
-export function Tabs({ items, value, onValueChange, className }: TabsProps) {
+export function Tabs({
+  items,
+  value,
+  onValueChange,
+  className,
+  label,
+  listClassName,
+  panelClassName = 'pt-4',
+}: TabsProps) {
   const id = useId();
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -33,13 +55,15 @@ export function Tabs({ items, value, onValueChange, className }: TabsProps) {
       <div
         ref={listRef}
         role="tablist"
+        aria-label={label}
         onKeyDown={onKeyDown}
-        className="inline-flex gap-1 rounded-lg bg-surface-2 p-1"
+        className={cn('inline-flex gap-1 rounded-lg bg-surface-2 p-1', listClassName)}
       >
         {items.map((item) => {
           const active = item.value === value;
           return (
             <button
+              {...item.tabProps}
               key={item.value}
               type="button"
               role="tab"
@@ -52,6 +76,7 @@ export function Tabs({ items, value, onValueChange, className }: TabsProps) {
               className={cn(
                 'focus-ring cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                 active ? 'bg-surface text-fg shadow-card' : 'text-fg-muted hover:text-fg',
+                item.tabProps?.className,
               )}
             >
               {item.label}
@@ -66,7 +91,7 @@ export function Tabs({ items, value, onValueChange, className }: TabsProps) {
           id={`${id}-panel-${item.value}`}
           aria-labelledby={`${id}-tab-${item.value}`}
           hidden={item.value !== value}
-          className="pt-4"
+          className={panelClassName}
         >
           {item.value === value && item.content}
         </div>

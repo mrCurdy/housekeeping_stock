@@ -71,9 +71,17 @@ function textPoints(text: string, w: number, h: number, cx: number, cy: number) 
  * Fireworks for a finished day: a rocket rises from the bottom centre of the screen, bursts in
  * the middle and its sparks spell `text`, then fall away. Draws on a canvas over the page that
  * ignores the pointer, calls `onDone` when finished, and is skipped when the system asks for
- * reduced motion.
+ * reduced motion. `colors` (canvas colour values) replaces the theme colours.
  */
-export function Salute({ text, onDone }: { text: string; onDone: () => void }) {
+export function Salute({
+  text,
+  colors: palette,
+  onDone,
+}: {
+  text: string;
+  colors?: readonly string[];
+  onDone: () => void;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -91,7 +99,7 @@ export function Salute({ text, onDone }: { text: string; onDone: () => void }) {
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);
 
-    const colors = themeColors();
+    const colors = palette && palette.length > 0 ? [...palette] : themeColors();
     const pick = () => colors[Math.floor(Math.random() * colors.length)]!;
     const cx = w / 2;
     const cy = h * 0.45;
@@ -182,7 +190,7 @@ export function Salute({ text, onDone }: { text: string; onDone: () => void }) {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
     };
-  }, [text, onDone]);
+  }, [text, palette, onDone]);
 
   return (
     <canvas

@@ -7,3 +7,4 @@ export * from './checklist';
 export * from './auth';
 export * from './rooms';
 export * from './names';
+export * from './team';

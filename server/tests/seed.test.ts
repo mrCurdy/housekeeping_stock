@@ -7,13 +7,17 @@ import {
   backupSchema,
   createStockMath,
   formatDate,
+  dayScore,
+  monthScore,
   parseDateLocal,
   roomStatusList,
+  todayLocal,
   taskGroupList,
 } from '@app/shared';
 import { createSqliteDb } from '../src/db/sqlite/index';
 import { seedData, SEED_DAYS } from '../src/seed/data';
 import { seed } from '../src/seed/index';
+import { setup } from './helpers';
 
 const today = '2026-11-13';
 const day = (o: number) => formatDate(addDays(parseDateLocal(today), o));
@@ -104,5 +108,43 @@ describe('seed', () => {
     expect(readdirSync(backupDir).some((f) => f.startsWith('pre-seed-'))).toBe(true);
     expect((await db.snapshot()).items).toHaveLength(7);
     await db.close();
+  });
+});
+
+describe('seed team', () => {
+  it('seedData has members, templates, a schedule, today tasks and past days', () => {
+    const team = seedData(today).team!;
+    expect(team.members.map((m) => m.name)).toEqual(['Anna', 'Maria']);
+    expect(team.templates).toHaveLength(7);
+    expect(team.templates.filter((t) => t.special)).toHaveLength(2);
+    const anna = team.members[0]!.id;
+    const maria = team.members[1]!.id;
+    const todays = team.days[today] ?? [];
+    expect(todays.filter((t) => t.memberId === anna).length).toBeGreaterThan(0);
+    expect(todays.filter((t) => t.memberId === anna && t.doneAt).length).toBeGreaterThan(0);
+    expect(todays.filter((t) => t.memberId === maria).length).toBeGreaterThan(0);
+    expect(todays.filter((t) => !t.memberId)).toHaveLength(2);
+    expect(Object.keys(team.schedule[anna]!).length).toBeGreaterThan(0);
+    expect(backupSchema.safeParse(seedData(today)).success).toBe(true);
+    expect(monthScore(team, anna, today).points).toBeGreaterThan(0);
+    // Daily levels: today is under way (Anna has points, still Bronze); finished days reach Gold.
+    expect(dayScore(team, anna, today)).toMatchObject({ level: 'bronze' });
+    expect(dayScore(team, anna, today).points).toBeGreaterThan(0);
+    expect(team.members.map((m) => dayScore(team, m.id, day(-1)).level)).toContain('gold');
+  });
+
+  it('seed creates the team; Anna logs in with 2001 and /me/day has tasks', async () => {
+    const env = await setup();
+    const real = formatDate(todayLocal());
+    expect(await seed(env.db, { today: real })).toEqual({ status: 'seeded' });
+    const anna = await env.login('2001');
+    const me = (await anna.get('/api/me/day').expect(200)).body;
+    expect(me.tasks.length).toBeGreaterThan(0);
+    await env.login('2002');
+    await env.request().post('/api/auth/login').send({ pin: '2003' }).expect(401);
+    // --force resets the members and their PINs
+    await seed(env.db, { today: real, force: true });
+    await env.login('2001');
+    await env.cleanup();
   });
 });

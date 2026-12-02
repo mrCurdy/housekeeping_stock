@@ -3,7 +3,8 @@ import { dirname, join } from 'node:path';
 import { formatDate, todayLocal } from '@app/shared';
 import { loadConfig } from '../config';
 import { createDb, type Db } from '../db';
-import { seedData } from './data';
+import { hashPin } from '../auth/pins';
+import { MEMBER_PINS, seedData } from './data';
 
 /** True when the database holds anything a person entered (the default task group doesn't count). */
 export function hasData(d: Awaited<ReturnType<Db['snapshot']>>): boolean {
@@ -14,7 +15,10 @@ export function hasData(d: Awaited<ReturnType<Db['snapshot']>>): boolean {
     d.tasks.length > 0 ||
     d.rooms.length > 0 ||
     d.roomUnits.length > 0 ||
-    Object.keys(d.notes).length > 0
+    Object.keys(d.notes).length > 0 ||
+    !!d.team?.members.length ||
+    !!d.team?.templates.some((t) => t.kind !== 'cleaning') ||
+    Object.keys(d.team?.days ?? {}).length > 0
   );
 }
 
@@ -41,7 +45,10 @@ export async function seed(
       writeFileSync(backup, JSON.stringify(old, null, 2));
     }
   }
+  // replacing the team also drops the old members' PINs; then the demo members get theirs
   await db.replace(seedData(today));
+  for (const [id, pin] of Object.entries(MEMBER_PINS))
+    await db.auth.setMemberPinHash(id, await hashPin(pin));
   return backup ? { status: 'seeded', backup } : { status: 'seeded' };
 }
 
@@ -66,6 +73,7 @@ async function main() {
     console.log(
       `Seeded ${config.SQLITE_PATH}.${result.backup ? ` Old data saved to ${result.backup}.` : ''}`,
     );
+    console.log('Team demo: Anna logs in with 2001, Maria with 2002.');
     console.log('Reload the app (log in with your usual PINs) to see it.');
   } finally {
     await db.close();

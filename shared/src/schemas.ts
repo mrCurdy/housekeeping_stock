@@ -1,8 +1,19 @@
 import { z } from 'zod';
-import { isDefaultRolePermissions, rolePermissionsSchema, STAFF_ROLES } from './auth';
+import { isDefaultRolePermissions, pinSchema, rolePermissionsSchema, STAFF_ROLES } from './auth';
 import { pruneTasks, taskGroupList } from './checklist';
 import { cleanNames, NAME_LANGS, type LocalizedNames, type NameLang } from './names';
 import { roomStatusList, unitGroupList, unitGroupOf } from './rooms';
+import {
+  isDefaultTeamLevels,
+  normalizeTeam,
+  PALETTES,
+  SALUTE_COLOR_SETS,
+  THEME_PREFERENCES,
+  type TaskTemplate,
+  type TeamData,
+  type TeamDayTask,
+  type TeamMember,
+} from './team';
 import {
   emptyStockData,
   ROOM_COLORS,
@@ -103,6 +114,12 @@ export type StockCardOrderInput = z.infer<typeof stockCardOrderSchema>;
 
 const days = z.number().int().min(0).max(3650);
 
+/** `settings.teamLevels`: percent of the possible points for silver and gold. */
+export const teamLevelsSchema = z
+  .object({ silver: z.number().int().min(1).max(100), gold: z.number().int().min(1).max(100) })
+  .refine((l) => l.silver < l.gold, { message: 'Silver must be below gold', path: ['silver'] });
+export type TeamLevelsInput = z.infer<typeof teamLevelsSchema>;
+
 /**
  * A partial update of the app settings. '' (or only spaces) resets a text to its default. The
  * cleaning thresholds must keep 0 <= green < yellow; when only one is sent, the server checks the
@@ -115,6 +132,8 @@ export const settingsPatchSchema = z
     cleanYellowDays: days.optional(),
     /** The whole matrix for both staff roles (the defaults = reset). */
     rolePermissions: rolePermissionsSchema.optional(),
+    /** Silver and gold thresholds (the defaults = reset). */
+    teamLevels: teamLevelsSchema.optional(),
   })
   .refine(
     (s) =>
@@ -218,6 +237,168 @@ export type RoomNoteCreateInput = z.infer<typeof roomNoteCreateSchema>;
 export const roomNotePatchSchema = z.object({ text: roomNote.pipe(z.string().min(1)) });
 export type RoomNotePatchInput = z.infer<typeof roomNotePatchSchema>;
 
+// ---- Team ----
+
+const memberName = z.string().trim().min(1).max(40);
+
+/** A new member (housekeeper profile) with their own PIN. */
+export const memberCreateSchema = z.object({ name: memberName, pin: pinSchema });
+export type MemberCreateInput = z.infer<typeof memberCreateSchema>;
+
+/** A member's fireworks; empty text / `theme` / `off: false` (or `{}`) mean the defaults. */
+export const memberSaluteSchema = z.object({
+  text: z.string().trim().max(SALUTE_TEXT_MAX).optional(),
+  colors: z.enum(SALUTE_COLOR_SETS).optional(),
+  off: z.boolean().optional(),
+});
+export type MemberSaluteInput = z.infer<typeof memberSaluteSchema>;
+
+/** `PUT /me/look`: the member's own colours and language; a missing field keeps its value. */
+export const memberLookSchema = z.object({
+  palette: z.enum(PALETTES).optional(),
+  theme: z.enum(THEME_PREFERENCES).optional(),
+  lang: z.enum(NAME_LANGS).optional(),
+});
+export type MemberLookInput = z.infer<typeof memberLookSchema>;
+
+export const memberPatchSchema = z.object({
+  name: memberName.optional(),
+  archived: z.boolean().optional(),
+  salute: memberSaluteSchema.optional(),
+});
+export type MemberPatchInput = z.infer<typeof memberPatchSchema>;
+
+/** A member's new personal PIN. */
+export const memberPinSchema = z.object({ pin: pinSchema });
+export type MemberPinInput = z.infer<typeof memberPinSchema>;
+
+/** A library task. Points are suggested by `suggestPoints`, the admin may override them. */
+export const templateSchema = z.object({
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(300).default(''),
+  minutes: z.number().int().min(1).max(600),
+  points: z.number().int().min(0).max(10000),
+  special: z.boolean().optional(),
+  /** One per card (never merged into ×n). */
+  single: z.boolean().optional(),
+});
+export type TemplateInput = z.infer<typeof templateSchema>;
+
+export const templatePatchSchema = templateSchema.partial().extend({
+  description: z.string().trim().max(300).optional(),
+});
+export type TemplatePatchInput = z.infer<typeof templatePatchSchema>;
+
+const listIndex = z.number().int().min(0).optional();
+
+/** Copies a library task into a day (the pool, or straight to a member). */
+export const dayTaskCreateSchema = z.object({
+  templateId: z.string().min(1),
+  memberId: z.string().min(1).optional(),
+  index: listIndex,
+  /** Identical copies placed one after another; given → the reply is an array. */
+  count: z.number().int().min(1).max(20).optional(),
+});
+export type DayTaskCreateInput = z.infer<typeof dayTaskCreateSchema>;
+
+/** Moves a day task to a member, or back to the pool (null). */
+export const dayTaskMoveSchema = z.object({
+  memberId: z.string().min(1).nullable(),
+  index: listIndex,
+});
+export type DayTaskMoveInput = z.infer<typeof dayTaskMoveSchema>;
+
+/** Sets (or clears: null) a cleaning task's room. */
+export const dayTaskRoomSchema = z
+  .object({ roomId: z.string().min(1).max(100).nullable() })
+  .strict();
+export type DayTaskRoomInput = z.infer<typeof dayTaskRoomSchema>;
+
+/** PATCH of a day task: its room, or a move. */
+export const dayTaskPatchSchema = z.union([dayTaskRoomSchema, dayTaskMoveSchema]);
+export type DayTaskPatchInput = z.infer<typeof dayTaskPatchSchema>;
+
+/** A note a member adds to their done cleaning task's room. */
+export const taskNoteSchema = z.object({ text: z.string().trim().min(1).max(ROOM_NOTE_MAX) });
+export type TaskNoteInput = z.infer<typeof taskNoteSchema>;
+
+export const doneSchema = z.object({ done: z.boolean() });
+export type DoneInput = z.infer<typeof doneSchema>;
+
+/** Scheduled hours on one day, in quarter hours; 0 = off. */
+export const scheduleSchema = z.object({
+  hours: z
+    .number()
+    .min(0)
+    .max(24)
+    .refine((h) => Number.isInteger(h * 4), 'Use quarter hours'),
+});
+export type ScheduleInput = z.infer<typeof scheduleSchema>;
+
+/** Drops the entries of an array that don't parse, instead of failing the whole backup. */
+const lenientList = <T>(item: z.ZodType<T>) =>
+  z
+    .array(z.unknown())
+    .catch([])
+    .transform((list) =>
+      list.flatMap((x) => {
+        const r = item.safeParse(x);
+        return r.success ? [r.data] : [];
+      }),
+    );
+const special = z.literal(true).optional().catch(undefined);
+const taskFields = {
+  id: z.string().min(1),
+  title: z.string().catch(''),
+  description: z.string().catch(''),
+  minutes: z.number().finite().min(0).catch(0),
+  points: z.number().finite().min(0).catch(0),
+  special,
+  single: special,
+  kind: z.literal('cleaning').optional().catch(undefined),
+};
+const teamMember: z.ZodType<TeamMember> = z.object({
+  id: z.string().min(1),
+  name: z.string().catch(''),
+  archived: z.literal(true).optional().catch(undefined),
+  salute: z
+    .object({
+      text: z.string().max(SALUTE_TEXT_MAX).optional().catch(undefined),
+      colors: z.enum(SALUTE_COLOR_SETS).optional().catch(undefined),
+      off: z.literal(true).optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
+  look: z
+    .object({
+      palette: z.enum(PALETTES).optional().catch(undefined),
+      theme: z.enum(THEME_PREFERENCES).optional().catch(undefined),
+      lang: z.enum(NAME_LANGS).optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
+});
+const taskTemplate: z.ZodType<TaskTemplate> = z.object(taskFields);
+const dayTask: z.ZodType<TeamDayTask> = z.object({
+  ...taskFields,
+  templateId: z.string().optional().catch(undefined),
+  memberId: z.string().optional().catch(undefined),
+  doneAt: z.string().optional().catch(undefined),
+  roomId: z.string().min(1).optional().catch(undefined),
+});
+
+/** The team part of a backup: lenient like the settings part (bad entries are dropped). */
+export const teamSchema: z.ZodType<TeamData> = z.object({
+  members: lenientList(teamMember),
+  templates: lenientList(taskTemplate),
+  days: z.record(dateSchema, lenientList(dayTask)).catch({}),
+  schedule: z.record(z.string(), z.record(dateSchema, z.number().finite()).catch({})).catch({}),
+  plans: lenientList(
+    z.object({ from: dateSchema, templateIds: z.array(z.string().min(1)) }),
+  ).optional(),
+  daysFilled: lenientList(dateSchema).optional(),
+});
+
 // ---- Backups ----
 
 /** Old backups stored blank inputs as '' (and numbers as strings): read those as "not entered". */
@@ -288,6 +469,7 @@ export const backupSchema = z
         cleanGreenDays: days.optional().catch(undefined),
         cleanYellowDays: days.optional().catch(undefined),
         rolePermissions: rolePermissionsSchema.optional().catch(undefined),
+        teamLevels: teamLevelsSchema.optional().catch(undefined),
       })
       .catch({})
       .default({}),
@@ -346,6 +528,8 @@ export const backupSchema = z
       )
       .catch({})
       .default({}),
+    // Team (added later: a backup without it leaves the stored team as it is)
+    team: teamSchema.optional().catch(undefined),
   })
   .transform(normalizeStockData);
 
@@ -380,6 +564,7 @@ export function normalizeStockData(raw: {
   unitStatus?: Record<string, Record<string, UnitStatus>>;
   cleanings?: Record<string, Cleaning[]>;
   roomNotes?: Record<string, RoomNote[]>;
+  team?: TeamData;
 }): StockData {
   const out = emptyStockData();
   out.items = raw.items.map((i) => ({
@@ -449,7 +634,10 @@ export function normalizeStockData(raw: {
     if (parsed.success && !isDefaultRolePermissions(parsed.data))
       out.settings.rolePermissions = parsed.data;
   }
+  const levels = teamLevelsSchema.safeParse(raw.settings?.teamLevels);
+  if (levels.success && !isDefaultTeamLevels(levels.data)) out.settings.teamLevels = levels.data;
   normalizeRooms(raw, out);
+  if (raw.team) out.team = normalizeTeam(raw.team);
   return out;
 }
 

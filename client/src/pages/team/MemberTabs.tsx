@@ -1,0 +1,108 @@
+import type { MemberLoad, TeamDayTask, TeamLevel, TeamMember } from '@app/shared';
+import { useEffect, useState, type DragEvent } from 'react';
+import { Card, Tabs } from '@/components/ui';
+import { useI18n } from '@/context/I18nContext';
+import { cn } from '@/lib/cn';
+import { MemberPanel } from './MemberPanel';
+import { BOARD_DRAGS } from './TaskCard';
+import { carriesAny } from './useDropTarget';
+
+/** How long a drag must hover a tab label before that tab opens. */
+export const TAB_HOVER_OPEN_MS = 600;
+
+export interface MemberTabEntry {
+  member: TeamMember;
+  tasks: TeamDayTask[];
+  load: MemberLoad;
+  level: TeamLevel;
+}
+
+interface Props {
+  date: string;
+  entries: MemberTabEntry[];
+  /** Assign targets for the cards' menus. */
+  members: TeamMember[];
+  /** A drop into `memberId`'s list, before task `beforeId` if given (a tab label: append). */
+  onDrop: (e: DragEvent, memberId: string, beforeId?: string) => void;
+}
+
+/**
+ * The Employees window: one tab per member shown that day, labelled "name 6 h 50 min / 8 h" (red
+ * when over), the open tab's panel = `MemberPanel`. A tab label is a drop target too (assigns without
+ * switching tab); hovering one while dragging opens it after `TAB_HOVER_OPEN_MS`. The last picked tab
+ * is kept while the board is mounted; a member not shown on the chosen day falls back to the first tab.
+ */
+export function MemberTabs({ date, entries, members, onDrop }: Props) {
+  const { t } = useI18n();
+  const tx = t.team.plan;
+  const [picked, setPicked] = useState<string>();
+  const [overTab, setOverTab] = useState<string>();
+  const active = entries.some((x) => x.member.id === picked) ? picked! : entries[0]!.member.id;
+
+  useEffect(() => {
+    if (!overTab || overTab === active) return;
+    const timer = setTimeout(() => setPicked(overTab), TAB_HOVER_OPEN_MS);
+    return () => clearTimeout(timer);
+  }, [overTab, active]);
+
+  const items = entries.map(({ member, tasks, load, level }) => {
+    const scheduled = Math.round(load.hours * 60);
+    const id = member.id;
+    return {
+      value: id,
+      label: (
+        <>
+          <span className="font-medium">{member.name}</span>{' '}
+          <span className={cn('text-xs', load.over && 'text-danger')}>
+            {tx.load(t.myDay.duration(load.minutes), t.myDay.duration(scheduled))}
+          </span>
+        </>
+      ),
+      tabProps: {
+        className: cn('shrink-0 whitespace-nowrap', overTab === id && 'ring-2 ring-primary'),
+        onDragOver: (e: DragEvent<HTMLButtonElement>) => {
+          if (!carriesAny(e, BOARD_DRAGS)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setOverTab(id);
+        },
+        onDragLeave: (e: DragEvent<HTMLButtonElement>) => {
+          if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+          setOverTab((o) => (o === id ? undefined : o));
+        },
+        onDrop: (e: DragEvent<HTMLButtonElement>) => {
+          setOverTab(undefined);
+          if (!carriesAny(e, BOARD_DRAGS)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          onDrop(e, id);
+        },
+      },
+      content: (
+        <MemberPanel
+          date={date}
+          member={member}
+          tasks={tasks}
+          load={load}
+          level={level}
+          members={members}
+          onDrop={(e, before) => onDrop(e, id, before)}
+        />
+      ),
+    };
+  });
+
+  return (
+    <Card className="flex min-h-0 min-w-0 flex-1 flex-col p-3">
+      <Tabs
+        items={items}
+        value={active}
+        onValueChange={setPicked}
+        label={tx.members}
+        listClassName="flex max-w-full self-start overflow-x-auto"
+        className="flex min-h-0 flex-1 flex-col"
+        panelClassName="flex min-h-0 flex-1 flex-col pt-3"
+      />
+    </Card>
+  );
+}

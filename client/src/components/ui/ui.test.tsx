@@ -1,9 +1,27 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { AddForm, Button, ClearableInput, FormField, Input, Switch } from '.';
+import { AddForm, Button, ClearableInput, FormField, Input, LevelBadge, Switch } from '.';
 
 describe('UI components', () => {
+  it.each([
+    ['bronze', 'Bronze brush'],
+    ['silver', 'Silver brush'],
+    ['gold', 'Golden brush'],
+  ] as const)('LevelBadge %s', (level, name) => {
+    render(<LevelBadge level={level} />);
+    const badge = screen.getByText(name).closest('[data-level]');
+    expect(badge).toHaveAttribute('data-level', level);
+    expect(badge?.className).toContain(`text-level-${level}`);
+  });
+
+  it('LevelBadge size="lg" has a big brush and name', () => {
+    render(<LevelBadge level="silver" size="lg" />);
+    const badge = screen.getByText('Silver brush').closest('[data-level]');
+    expect(badge).toHaveAttribute('data-size', 'lg');
+    expect(badge?.querySelector('svg')?.getAttribute('class')).toContain('h-24');
+  });
+
   it('Button shows a spinner and is disabled while loading', () => {
     render(<Button loading>Save</Button>);
     const btn = screen.getByRole('button', { name: /save/i });

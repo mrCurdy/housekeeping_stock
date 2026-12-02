@@ -24,8 +24,16 @@ import {
   type RoomUnitGroup,
   type TaskGroup,
   taskGroupList,
+  type TaskTemplate,
+  type TeamData,
+  type TeamDayTask,
+  normalizeLook,
+  normalizeSalute,
+  type TeamMember,
+  type TeamPlan,
+  withCleaningTemplate,
 } from '@app/shared';
-import type { NamedRepo } from '../types';
+import type { NamedRepo, SnapshotOptions } from '../types';
 
 /* Row shapes as stored (snake_case, missing values as NULL) */
 export interface NamedRow {
@@ -141,6 +149,118 @@ export const taskParams = (t: Task) => ({
   group_id: t.group ?? null,
 });
 
+export interface TeamMemberRow {
+  id: string;
+  name: string;
+  archived: number;
+  /** `MemberSalute` as JSON; NULL = the defaults. */
+  salute: string | null;
+  look: string | null;
+  pos: number;
+}
+export interface TeamTemplateRow {
+  id: string;
+  title: string;
+  description: string;
+  minutes: number;
+  points: number;
+  special: number;
+  single: number;
+  kind: string | null;
+  pos: number;
+}
+export interface TeamDayTaskRow extends Omit<TeamTemplateRow, 'pos'> {
+  date: string;
+  room_id: string | null;
+  template_id: string | null;
+  member_id: string | null;
+  done_at: string | null;
+  pos: number;
+}
+/** The stored salute JSON, normalized (bad JSON reads as none). */
+const readSalute = (json: string | null) => {
+  if (!json) return undefined;
+  try {
+    return normalizeSalute(JSON.parse(json) as Record<string, unknown>);
+  } catch {
+    return undefined;
+  }
+};
+/** A salute as stored: NULL when it has no real values. */
+export const saluteJson = (s: Parameters<typeof normalizeSalute>[0] | undefined): string | null => {
+  const n = s && normalizeSalute(s);
+  return n ? JSON.stringify(n) : null;
+};
+/** The stored look JSON, normalized (bad JSON reads as none). */
+const readLook = (json: string | null) => {
+  if (!json) return undefined;
+  try {
+    return normalizeLook(JSON.parse(json) as Record<string, unknown>);
+  } catch {
+    return undefined;
+  }
+};
+/** A look as stored: NULL when it's all defaults. */
+export const lookJson = (l: Parameters<typeof normalizeLook>[0] | undefined): string | null => {
+  const n = l && normalizeLook(l);
+  return n ? JSON.stringify(n) : null;
+};
+export const toTeamMember = (r: TeamMemberRow): TeamMember => {
+  const salute = readSalute(r.salute);
+  const look = readLook(r.look);
+  return {
+    id: r.id,
+    name: r.name,
+    ...(r.archived ? { archived: true as const } : {}),
+    ...(salute && { salute }),
+    ...(look && { look }),
+  };
+};
+export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
+  id: r.id,
+  title: r.title,
+  description: r.description,
+  minutes: r.minutes,
+  points: r.points,
+  ...(r.special ? { special: true as const } : {}),
+  ...(r.single ? { single: true as const } : {}),
+  ...(r.kind === 'cleaning' && { kind: 'cleaning' as const }),
+});
+export const toDayTask = (r: TeamDayTaskRow): TeamDayTask => ({
+  id: r.id,
+  ...(r.template_id && { templateId: r.template_id }),
+  title: r.title,
+  description: r.description,
+  minutes: r.minutes,
+  points: r.points,
+  ...(r.special ? { special: true as const } : {}),
+  ...(r.single ? { single: true as const } : {}),
+  ...(r.kind === 'cleaning' && { kind: 'cleaning' as const }),
+  ...(r.kind === 'cleaning' && r.room_id && { roomId: r.room_id }),
+  ...(r.member_id && { memberId: r.member_id }),
+  ...(r.done_at && { doneAt: r.done_at }),
+});
+/** The day tasks of one date, in display order (`pos` is numbered per day). */
+export const DAY_TASK_ORDER = 'ORDER BY date, pos';
+
+/** The team's tables: `fill()` leaves them alone when the data has no `team` (an old backup). */
+export const TEAM_TABLES = [
+  'team_members',
+  'team_templates',
+  'team_day_tasks',
+  'team_schedule',
+  'team_plans',
+  'team_days_filled',
+] as const;
+
+/** Drops the PINs and sessions of members that no longer exist. */
+export const deleteOrphanMemberAuth = (run: Ctx['run']) => {
+  run(
+    'DELETE FROM sessions WHERE member_id IS NOT NULL AND member_id NOT IN (SELECT id FROM team_members)',
+  );
+  run('DELETE FROM member_pins WHERE member_id NOT IN (SELECT id FROM team_members)');
+};
+
 /** Tables holding the dataset (not the auth tables), in the order `replace()` fills them. */
 export const DATA_TABLES = [
   'items',
@@ -164,6 +284,7 @@ export const DATA_TABLES = [
   'unit_status',
   'cleanings',
   'room_notes',
+  ...TEAM_TABLES,
 ] as const;
 export type NamedTable =
   | 'items'
@@ -177,7 +298,7 @@ export type NamedTable =
 /** Settings stored as numbers (the key/value table holds text). */
 const NUMBER_SETTINGS = new Set<keyof AppSettings>(['cleanGreenDays', 'cleanYellowDays']);
 /** Settings stored as JSON text. */
-const JSON_SETTINGS = new Set<keyof AppSettings>(['rolePermissions']);
+const JSON_SETTINGS = new Set<keyof AppSettings>(['rolePermissions', 'teamLevels']);
 
 const settingValue = (key: keyof AppSettings, value: string): unknown => {
   if (NUMBER_SETTINGS.has(key)) return Number(value);
@@ -197,10 +318,12 @@ export interface Ctx {
   /** Runs `fn` in a transaction outside `write()` (no backup, no prune). */
   transaction: <T>(fn: () => T) => T;
   write: <T>(fn: () => T) => T;
+  /** Today's local date (`YYYY-MM-DD`; tests move the clock). */
+  today: () => string;
 }
 
 /** Shared row helpers: reading and writing the tables several repos (and the backups) touch. */
-export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
+export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'today'>) {
   const nextPos = (table: NamedTable | 'tasks' | 'room_statuses') =>
     get<{ n: number }>(`SELECT COALESCE(MAX(pos) + 1, 0) AS n FROM ${table}`)!.n;
 
@@ -333,7 +456,106 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
     return { ...row, multipliers };
   };
 
-  const snapshot = (): StockData => {
+  /** The team; with `teamFrom`, only day tasks on or after that date (members, library, schedule in full). */
+  const readTeam = (teamFrom?: string): TeamData => {
+    const team: TeamData = {
+      members: all<TeamMemberRow>('SELECT * FROM team_members ORDER BY pos').map(toTeamMember),
+      templates: all<TeamTemplateRow>('SELECT * FROM team_templates ORDER BY pos').map(toTemplate),
+      days: {},
+      schedule: {},
+    };
+    const days = teamFrom
+      ? all<TeamDayTaskRow>(
+          `SELECT * FROM team_day_tasks WHERE date >= ? ${DAY_TASK_ORDER}`,
+          teamFrom,
+        )
+      : all<TeamDayTaskRow>(`SELECT * FROM team_day_tasks ${DAY_TASK_ORDER}`);
+    for (const r of days) (team.days[r.date] ??= []).push(toDayTask(r));
+    for (const r of all<{ member_id: string; date: string; hours: number }>(
+      'SELECT * FROM team_schedule ORDER BY member_id, date',
+    ))
+      (team.schedule[r.member_id] ??= {})[r.date] = r.hours;
+    const plans = readPlans();
+    if (plans.length > 0) team.plans = plans;
+    const filled = all<{ date: string }>(
+      `SELECT date FROM team_days_filled ${teamFrom ? 'WHERE date >= ?' : ''} ORDER BY date`,
+      ...(teamFrom ? [teamFrom] : []),
+    ).map((r) => r.date);
+    if (filled.length > 0) team.daysFilled = filled;
+    return team;
+  };
+  /** Every daily plan version, oldest first. */
+  const readPlans = (): TeamPlan[] =>
+    all<{ from_date: string; template_ids: string }>(
+      'SELECT * FROM team_plans ORDER BY from_date',
+    ).map((r) => ({ from: r.from_date, templateIds: JSON.parse(r.template_ids) as string[] }));
+  /** Stores the plan version from `from` (replacing one of that date). */
+  const writePlan = (from: string, templateIds: string[]) =>
+    run(
+      `INSERT INTO team_plans (from_date, template_ids) VALUES (?, ?)
+       ON CONFLICT (from_date) DO UPDATE SET template_ids = excluded.template_ids`,
+      from,
+      JSON.stringify(templateIds),
+    );
+  const insertDayTask = (date: string, t: TeamDayTask, pos: number) =>
+    run(
+      `INSERT INTO team_day_tasks (id, date, template_id, title, description, minutes, points,
+       special, single, kind, room_id, member_id, done_at, pos)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      t.id,
+      date,
+      t.templateId ?? null,
+      t.title,
+      t.description,
+      t.minutes,
+      t.points,
+      t.special ? 1 : 0,
+      t.single ? 1 : 0,
+      t.kind ?? null,
+      t.roomId ?? null,
+      t.memberId ?? null,
+      t.doneAt ?? null,
+      pos,
+    );
+  const insertTemplate = (t: TaskTemplate, pos: number) =>
+    run(
+      `INSERT INTO team_templates (id, title, description, minutes, points, special, single, kind, pos)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      t.id,
+      t.title,
+      t.description,
+      t.minutes,
+      t.points,
+      t.special ? 1 : 0,
+      t.single ? 1 : 0,
+      t.kind ?? null,
+      pos,
+    );
+  const insertMember = (m: TeamMember, pos: number) =>
+    run(
+      'INSERT INTO team_members (id, name, archived, salute, look, pos) VALUES (?, ?, ?, ?, ?, ?)',
+      m.id,
+      m.name,
+      m.archived ? 1 : 0,
+      saluteJson(m.salute),
+      lookJson(m.look),
+      pos,
+    );
+  /** Replaces the team tables with `team`. */
+  const writeTeam = (team: TeamData) => {
+    for (const table of TEAM_TABLES) run(`DELETE FROM ${table}`);
+    team.members.forEach((m, pos) => insertMember(m, pos));
+    withCleaningTemplate(team.templates).forEach((t, pos) => insertTemplate(t, pos));
+    for (const [date, tasks] of Object.entries(team.days))
+      tasks.forEach((t, pos) => insertDayTask(date, t, pos));
+    const hours = prepare('INSERT INTO team_schedule (member_id, date, hours) VALUES (?, ?, ?)');
+    for (const [memberId, byDate] of Object.entries(team.schedule))
+      for (const [date, h] of Object.entries(byDate)) hours.run(memberId, date, h);
+    for (const p of team.plans ?? []) writePlan(p.from, p.templateIds);
+    for (const d of team.daysFilled ?? []) run('INSERT INTO team_days_filled (date) VALUES (?)', d);
+  };
+
+  const snapshot = ({ teamFrom }: SnapshotOptions = {}): StockData => {
     const data = emptyStockData();
     const items = new Map<string, Item>();
     for (const r of readNamed('items')) {
@@ -392,12 +614,21 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
     for (const r of all<RoomNoteRow>(`SELECT * FROM room_notes ${ROOM_NOTE_ORDER}`)) {
       (data.roomNotes[r.room_id] ??= []).push({ id: r.id, date: r.date, by: r.by, text: r.text });
     }
+    data.team = readTeam(teamFrom);
     return data;
   };
 
-  /** Deletes everything and inserts `data` (no backup, no transaction: callers wrap it). */
+  /**
+   * Deletes everything and inserts `data` (no backup, no transaction: callers wrap it). Without
+   * `data.team` (an old backup) the stored team stays as it is.
+   */
   const fill = (data: StockData) => {
-    for (const table of DATA_TABLES) run(`DELETE FROM ${table}`);
+    const team = new Set<string>(TEAM_TABLES);
+    for (const table of DATA_TABLES) if (!team.has(table)) run(`DELETE FROM ${table}`);
+    if (data.team) {
+      writeTeam(data.team);
+      deleteOrphanMemberAuth(run);
+    }
     const named = (table: NamedTable, rows: (NamedRow & { names?: LocalizedNames })[]) => {
       if (LOCALIZED_TABLES.has(table)) {
         const stmt = prepare(`INSERT INTO ${table} (id, name, names, pos) VALUES (?, ?, ?, ?)`);
@@ -456,6 +687,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
     writeSetting('cleanGreenDays', data.settings.cleanGreenDays);
     writeSetting('cleanYellowDays', data.settings.cleanYellowDays);
     writeSetting('rolePermissions', data.settings.rolePermissions);
+    writeSetting('teamLevels', data.settings.teamLevels);
 
     const room = prepare('INSERT INTO rooms (id, number, type_id, note) VALUES (?, ?, ?, ?)');
     for (const r of data.rooms) room.run(r.id, r.number, r.type ?? null, r.note ?? null);
@@ -512,6 +744,12 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
     dayChecks,
     hasItem,
     readItem,
+    readTeam,
+    readPlans,
+    writePlan,
+    insertDayTask,
+    insertTemplate,
+    insertMember,
     snapshot,
     fill,
   };

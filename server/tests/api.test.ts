@@ -11,6 +11,7 @@ import {
   type StockData,
   type Task,
   type TaskGroup,
+  cleaningTemplate,
 } from '@app/shared';
 import { setup, type TestEnv } from './helpers';
 
@@ -66,6 +67,7 @@ describe('REST API', () => {
       unitStatus: {},
       cleanings: {},
       roomNotes: {},
+      team: { members: [], templates: [cleaningTemplate()], days: {}, schedule: {} },
     });
   });
 
