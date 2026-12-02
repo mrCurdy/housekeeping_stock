@@ -22,5 +22,6 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 
 ## Closed
 
-| ID  | Title | Type | Status | Manual check |
-| --- | ----- | ---- | ------ | ------------ |
+| ID  | Title                                       | Type   | Status | Manual check                                                               |
+| --- | ------------------------------------------- | ------ | ------ | -------------------------------------------------------------------------- |
+| 059 | Task dialog: remove the ↑/↓ reorder buttons | change | fixed  | Plan → ✎ on a library task: footer only Cancel / Save; drag still reorders |

@@ -1,5 +1,4 @@
 import { suggestPoints, type RoomColor, type TaskTemplate } from '@app/shared';
-import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import {
   Alert,
@@ -36,7 +35,7 @@ export function TemplateDialog({
 }) {
   const { t } = useI18n();
   const tx = t.team.library;
-  const { data, addTemplate, editTemplate, moveTemplate } = useStock();
+  const { addTemplate, editTemplate } = useStock();
   const formId = useId();
   const [title, setTitle] = useState(template?.title ?? '');
   const [description, setDescription] = useState(template?.description ?? '');
@@ -61,8 +60,6 @@ export function TemplateDialog({
 
   const suggested = suggestPoints(whole(minutes, 0, 600) ?? 0, special);
   const points = ownPoints ?? (minutes.trim() ? String(suggested) : '');
-  const templates = data.team?.templates ?? [];
-  const index = template ? templates.findIndex((x) => x.id === template.id) : -1;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -107,30 +104,6 @@ export function TemplateDialog({
       title={template ? tx.editTitle : tx.newTitle}
       footer={
         <>
-          {index >= 0 && (
-            <div className="mr-auto flex gap-1">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                disabled={index === 0}
-                onClick={() => moveTemplate(index, index - 1)}
-                aria-label={tx.moveUp}
-                title={tx.moveUp}
-              >
-                <ArrowUp className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                disabled={index === templates.length - 1}
-                onClick={() => moveTemplate(index, index + 1)}
-                aria-label={tx.moveDown}
-                title={tx.moveDown}
-              >
-                <ArrowDown className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
           <Button variant="ghost" onClick={onClose}>
             {t.common.cancel}
           </Button>

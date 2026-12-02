@@ -116,6 +116,17 @@ describe('Task library', () => {
     expect(screen.queryByRole('heading', { name: 'Spa' })).not.toBeInTheDocument();
   });
 
+  it('the task dialog has no Move up/Move down buttons', async () => {
+    await open([RECEPTION]);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: 'Edit Reception cleaning' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: 'Move up' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Move down' })).toBeNull();
+  });
+
   it('points follow minutes until edited; special adds 50 %', async () => {
     await open([]);
     const dialog = await newTask();

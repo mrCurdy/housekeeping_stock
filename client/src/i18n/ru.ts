@@ -685,8 +685,6 @@ export const ru: Messages = {
       removeTitle: (title: string) => `Удалить «${title}»?`,
       removeText: 'Уже запланированные по ней задачи останутся в своих днях.',
       removeConfirm: 'Удалить',
-      moveUp: 'Выше',
-      moveDown: 'Ниже',
       drag: 'Перетащите для порядка или на день',
       color: 'Цвет',
       noColor: 'Без цвета',

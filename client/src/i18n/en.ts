@@ -686,8 +686,6 @@ export const en = {
       removeTitle: (title: string) => `Delete ${title}?`,
       removeText: 'Tasks already planned from it stay on their days.',
       removeConfirm: 'Delete',
-      moveUp: 'Move up',
-      moveDown: 'Move down',
       drag: 'Drag to reorder or onto a day',
       color: 'Colour',
       noColor: 'No colour',

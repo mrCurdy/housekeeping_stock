@@ -672,8 +672,6 @@ export const et: Messages = {
       removeTitle: (title: string) => `Kustutada „${title}“?`,
       removeText: 'Sellest juba planeeritud ülesanded jäävad oma päevadele.',
       removeConfirm: 'Kustuta',
-      moveUp: 'Liiguta üles',
-      moveDown: 'Liiguta alla',
       drag: 'Lohista järjestamiseks või päevale',
       color: 'Värv',
       noColor: 'Värvita',
