@@ -186,6 +186,14 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
 lastCleaned?, notes }` (`TaskRoom`: the latest cleaning other than the task's own, the last 20
   notes); `POST /me/tasks/:id/note` adds a room note (the member's name, the task's day) once done.
   A seeded or empty DB counts as empty with only the built-in (`isEmpty`, `hasData`).
+  **Screens (038):** in the library first, 🧹, no delete, "One per card" on and locked. A board card
+  shows a room field ("Room: —" warning + "Choose a room", or "Room 305" + the broom days-since badge;
+  done = read-only, its badge counts to the task's day from the cleaning before it); the picker
+  lists rooms in level order with a search, rooms on another cleaning card that day disabled ("on
+  another card"), "Clear room". The title reads "General cleaning · 305". My day: "Room 305" big +
+  badge (from `lastCleaned`); no room → "Room not chosen yet" (removed → "Room removed — ask the
+  admin"), Done disabled; Done opens the notes window (the room's notes, a note ≤ 500 → Save note,
+  Close); Undo as other tasks.
 - **One per card** (`single`, issue 036): copied into each day task like the title; such copies are
   never grouped (`groupDayTasks`/`groupMemberTasks`/`myDayGroups` give each its own card) and their
   cards have no stepper. Off by default ("several copies allowed"). Migration 15 (`single` INT 0/1

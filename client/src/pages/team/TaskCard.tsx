@@ -1,13 +1,17 @@
-import type { TeamDayTask, TeamMember } from '@app/shared';
+import { formatDate, type TeamDayTask, type TeamMember } from '@app/shared';
 import { MoreVertical } from 'lucide-react';
-import type { DragEvent, ReactNode } from 'react';
+import { useState, type DragEvent, type ReactNode } from 'react';
 import { Badge, Button, Checkbox, Dropdown, type DropdownItem } from '@/components/ui';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
 import { groupStatus } from '@/lib/taskGroups';
+import { DaysSince } from '../cleaning/DaysSince';
+import { cleaningText } from '../rooms/roomText';
+import { taskCleaningDays } from '../rooms/roomView';
 import { TEMPLATE_DRAG } from './Library';
+import { RoomPicker } from './RoomPicker';
 import { useDropTarget } from './useDropTarget';
 
 /** The drag data type of a day task; its value is the task id. */
@@ -55,6 +59,11 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
     const target = many ? (done ? status.nextOpen : status.lastDone) : task;
     if (target) setDayTaskDone(date, target.id, done);
   };
+  const cleaning = task.kind === 'cleaning';
+  const room = cleaning ? data.rooms.find((r) => r.id === task.roomId) : undefined;
+  const [picking, setPicking] = useState(false);
+  /** "General cleaning · 305" once a room is set. */
+  const heading = room ? t.team.cleaningTask.withRoom(task.title, room.number) : task.title;
   const templateId = task.templateId;
   const canCopy = !!templateId && !!data.team?.templates.some((x) => x.id === templateId);
 
@@ -132,10 +141,19 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
           <h4
             className={cn('truncate font-medium', status.allDone && 'text-fg-muted line-through')}
           >
-            {task.special ? `${task.title} ⭐` : task.title}
+            {task.special ? `${heading} ⭐` : heading}
           </h4>
           {many && <Badge>{tx.times(copies.length)}</Badge>}
         </div>
+        {cleaning && (
+          <RoomField
+            date={date}
+            task={task}
+            room={room}
+            readOnly={status.allDone}
+            onPick={() => setPicking(true)}
+          />
+        )}
         {memberGroup && (
           <p className="text-sm font-medium">{t.myDay.groupDone(status.done, status.total)}</p>
         )}
@@ -161,6 +179,70 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
         />
         {children}
       </div>
+      {picking && (
+        <RoomPicker
+          date={date}
+          taskId={task.id}
+          roomId={room?.id}
+          onClose={() => setPicking(false)}
+        />
+      )}
     </li>
+  );
+}
+
+/**
+ * A General cleaning card's room: "Room: —" (warning tint, "Choose a room") or "Room 305" with the
+ * broom days-since badge (`taskCleaningDays`). Clicking opens the `RoomPicker`; read-only when done.
+ */
+function RoomField({
+  date,
+  task,
+  room,
+  readOnly,
+  onPick,
+}: {
+  date: string;
+  task: TeamDayTask;
+  room?: { id: string; number: string };
+  readOnly: boolean;
+  onPick: () => void;
+}) {
+  const { t } = useI18n();
+  const tx = t.team.cleaningTask;
+  const { data } = useStock();
+  const badge = room && taskCleaningDays(data, room.id, formatDate(new Date()), task, date);
+  const content = room ? (
+    <>
+      <span className="font-medium">{tx.room(room.number)}</span>
+      {badge && (
+        <DaysSince
+          days={badge.days}
+          color={badge.color}
+          label={cleaningText(badge.days, badge.by, t.rooms)}
+        />
+      )}
+    </>
+  ) : (
+    <>
+      <span>{tx.noRoom}</span>
+      <span className="font-medium">{tx.chooseRoom}</span>
+    </>
+  );
+  const className = cn(
+    'mt-1 flex items-center gap-2 rounded-md px-2 py-1 text-sm',
+    room ? 'bg-surface-2' : 'bg-warning-soft text-warning',
+  );
+  if (readOnly) return <p className={className}>{content}</p>;
+  return (
+    <button
+      type="button"
+      draggable={false}
+      onClick={onPick}
+      title={room ? tx.changeRoom(room.number) : tx.chooseRoom}
+      className={cn(className, 'focus-ring cursor-pointer hover:ring-1 hover:ring-border')}
+    >
+      {content}
+    </button>
   );
 }

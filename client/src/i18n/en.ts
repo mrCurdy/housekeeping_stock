@@ -586,6 +586,28 @@ export const en = {
     title: 'Team',
     description: "Plan the housekeepers' day tasks, their schedule and their profiles.",
     tabs: { plan: 'Plan', schedule: 'Schedule', profiles: 'Profiles' },
+    /** The built-in General cleaning task (a room per card) */
+    cleaningTask: {
+      title: 'General cleaning',
+      /** The card title once a room is set: "General cleaning · 305" */
+      withRoom: (title: string, number: string) => `${title} · ${number}`,
+      room: (number: string) => `Room ${number}`,
+      noRoom: 'Room: —',
+      chooseRoom: 'Choose a room',
+      /** The room field's accessible name when a room is set */
+      changeRoom: (number: string) => `Room ${number} — change`,
+      search: 'Search room number',
+      onOtherCard: 'on another card',
+      clearRoom: 'Clear room',
+      noRooms: 'No rooms',
+      notChosen: 'Room not chosen yet',
+      removed: 'Room removed — ask the admin',
+      cleaned: (number: string) => `Room ${number} cleaned ✓`,
+      note: 'Note',
+      saveNote: 'Save note',
+      noteSaved: 'Note saved',
+      close: 'Close',
+    },
     plan: {
       library: 'Library',
       libraryEmpty: 'No tasks in the library yet.',

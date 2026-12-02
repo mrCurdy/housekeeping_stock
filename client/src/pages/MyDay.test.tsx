@@ -1,5 +1,5 @@
 import type { TeamDayTask } from '@app/shared';
-import { dayProgress, levelFor } from '@app/shared';
+import { addDays, dayProgress, formatDate, levelFor, parseDateLocal } from '@app/shared';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -55,6 +55,10 @@ async function open(initial: TeamDayTask[]) {
     (method, path, body) => {
       if (method === 'GET' && path === '/me/day') return { status: 200, body: day(tasks) };
       if (method === 'PUT' && path === '/me/look') return { status: 200, body: body as object };
+      if (method === 'POST' && /^\/me\/tasks\/.+\/note$/.test(path)) {
+        const { text } = body as { text: string };
+        return { status: 201, body: { id: 'n9', date: today, by: 'Anna', text } };
+      }
       const m = /^\/me\/tasks\/(.+)\/done$/.exec(path);
       if (method === 'PUT' && m) {
         const { done } = body as { done: boolean };
@@ -492,5 +496,84 @@ describe('My day', () => {
     const heading = screen.getByRole('heading', { level: 1 });
     expect(bar.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(bar.closest('.sticky')).not.toBeNull();
+  });
+});
+
+describe('General cleaning card', () => {
+  beforeEach(() => {
+    // jsdom has no <dialog> methods
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.open = false;
+    };
+  });
+  const room = (extra: object = {}) => ({
+    id: 'r305',
+    number: '305',
+    notes: [{ id: 'n1', date: today, by: 'Maria', text: 'Lamp flickers' }],
+    ...extra,
+  });
+  const clean = (extra: object = {}) =>
+    task('g1', '', 60, {
+      kind: 'cleaning',
+      single: true,
+      templateId: 'tpl-general-cleaning',
+      ...extra,
+    });
+
+  it('cleaning card without a room: Done disabled with Room not chosen yet', async () => {
+    await open([clean()]);
+    const card = await screen.findByRole('article');
+    expect(within(card).getByRole('heading', { name: 'General cleaning' })).toBeInTheDocument();
+    expect(within(card).getAllByText('Room not chosen yet').length).toBeGreaterThan(0);
+    expect(within(card).getByRole('button', { name: /Done/ })).toBeDisabled();
+  });
+
+  it("the card shows the days since the room's last cleaning", async () => {
+    const date = formatDate(addDays(parseDateLocal(today), -12));
+    await open([clean({ roomId: 'r305', room: room({ lastCleaned: { date, by: 'Anna' } }) })]);
+    const card = await screen.findByRole('article');
+    expect(within(card).getByText('Room 305')).toBeInTheDocument();
+    expect(within(card).getByText('12')).toBeInTheDocument();
+  });
+
+  it("Done on a cleaning card opens the notes window with the room's notes; Save note POSTs and shows it; Close closes", async () => {
+    const fetch = await open([clean({ roomId: 'r305', room: room() })]);
+    const user = userEvent.setup();
+    const card = await screen.findByRole('article');
+    await user.click(within(card).getByRole('button', { name: /Done/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Room 305 cleaned ✓')).toBeInTheDocument();
+    expect(within(dialog).getByText('Lamp flickers')).toBeInTheDocument();
+    await user.type(within(dialog).getByRole('textbox'), 'Window handle loose');
+    await user.click(within(dialog).getByRole('button', { name: 'Save note' }));
+    await waitFor(() => {
+      const call = fetch.mock.calls.find(
+        ([url, init]) => url === '/api/me/tasks/g1/note' && init?.method === 'POST',
+      );
+      expect(JSON.parse(call![1]!.body as string)).toEqual({ text: 'Window handle loose' });
+    });
+    expect(await within(dialog).findByText('Window handle loose')).toBeInTheDocument();
+    expect(within(dialog).getByRole('textbox')).toHaveValue('');
+    await user.click(within(dialog).getAllByRole('button', { name: 'Close' }).at(-1)!);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('Undo sends done:false (no dialog)', async () => {
+    const fetch = await open([
+      clean({ roomId: 'r305', room: room(), doneAt: new Date().toISOString() }),
+    ]);
+    const user = userEvent.setup();
+    const card = await screen.findByRole('article');
+    await user.click(within(card).getByRole('button', { name: /Undo/ }));
+    await waitFor(() => {
+      const call = fetch.mock.calls.find(
+        ([url, init]) => url === '/api/me/tasks/g1/done' && init?.method === 'PUT',
+      );
+      expect(JSON.parse(call![1]!.body as string)).toEqual({ done: false });
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { DEFAULT_SALUTE_TEXT, salutePalette } from '@app/shared';
+import { DEFAULT_SALUTE_TEXT, type MyDayTask, salutePalette } from '@app/shared';
 import { ClipboardCheck } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { Salute } from '@/components/Salute';
@@ -12,6 +12,7 @@ import { groupStatus } from '@/lib/taskGroups';
 import { prefersReducedMotion } from '@/lib/motion';
 import { LevelFlight } from './myday/LevelFlight';
 import { ProgressScale } from './myday/ProgressScale';
+import { RoomNotesDialog } from './myday/RoomNotesDialog';
 import { myDayGroups } from './myday/order';
 import { ScoreStrip } from './myday/ScoreStrip';
 import { type Point, StarFlight } from './myday/StarFlight';
@@ -48,13 +49,26 @@ const partOfDay = (hour: number) => (hour < 12 ? 'morning' : hour < 18 ? 'aftern
  * one). Cards show open tasks first, done ones after (`myDayGroups`, display only) and slide to their new
  * place (`useFlip`); a special Done sends a ⭐ flying to the month total (`StarFlight`), which counts
  * it and pops when it lands. Undo cancels that task's flights. Reduced motion: nothing flies or slides.
+ * Done on a General cleaning card opens its room's notes window (`RoomNotesDialog`).
  */
 export default function MyDay() {
   const { t, locale } = useI18n();
   const tx = t.myDay;
   const { member } = useAuth();
-  const { day, loading, loadError, reload, setDone, levelUp, endLevelUp, celebrate, endCelebrate } =
-    useMyDay();
+  const {
+    day,
+    loading,
+    loadError,
+    reload,
+    setDone,
+    addNote,
+    levelUp,
+    endLevelUp,
+    celebrate,
+    endCelebrate,
+  } = useMyDay();
+  /** The General cleaning task just done: its notes window is open. */
+  const [notesFor, setNotesFor] = useState<MyDayTask>();
   const { data } = useStock();
   const name = member?.name ?? day?.member.name ?? '';
   const salute = day?.member.salute;
@@ -144,7 +158,10 @@ export default function MyDay() {
                       copies={copies}
                       onDone={(done, star, tap) => {
                         const target = done ? status.nextOpen : status.lastDone;
-                        if (target) tick(target.id, done, star, tap);
+                        if (!target) return;
+                        tick(target.id, done, star, tap);
+                        const mine = target as MyDayTask;
+                        if (done && mine.kind === 'cleaning' && mine.room) setNotesFor(mine);
                       }}
                     />
                   </div>
@@ -165,6 +182,14 @@ export default function MyDay() {
           to={levelPath?.to ?? { x: 0, y: 0 }}
           reduced={reduced}
           onLand={levelLanded}
+        />
+      )}
+      {notesFor?.room && (
+        <RoomNotesDialog
+          number={notesFor.room.number}
+          notes={notesFor.room.notes}
+          save={(text) => addNote(notesFor.id, text)}
+          onClose={() => setNotesFor(undefined)}
         />
       )}
       <p aria-live="polite" className="sr-only">

@@ -634,3 +634,94 @@ describe('member stepper moves copies from and to the Day pool', () => {
     await waitFor(() => expect(moved(fetch, 'm2')).toEqual(['c8', 'c9', 'c10']));
   });
 });
+
+describe('General cleaning card', () => {
+  beforeEach(() => {
+    // jsdom has no <dialog> methods
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.open = false;
+    };
+  });
+  const ROOMS = [
+    { id: 'r210', number: '210' },
+    { id: 'r305', number: '305' },
+  ];
+  const clean = (id: string, roomId?: string): TeamDayTask => ({
+    ...task(id, '', 60),
+    templateId: 'tpl-general-cleaning',
+    single: true,
+    kind: 'cleaning',
+    ...(roomId && { roomId }),
+  });
+  const BUILT_IN = {
+    id: 'tpl-general-cleaning',
+    title: '',
+    description: '',
+    minutes: 60,
+    points: 60,
+    single: true as const,
+    kind: 'cleaning' as const,
+  };
+  async function openWith(days: TeamDayTask[], extra: object = {}) {
+    window.history.replaceState(null, '', '/team');
+    const team = { ...TEAM, templates: [BUILT_IN, ...TEAM.templates], days: { [today]: days } };
+    const fetch = mockApp('admin', stockFixture({ team, rooms: ROOMS, ...extra }));
+    const { default: App } = await import('../../App');
+    render(<App />);
+    await screen.findByRole('region', { name: 'Day' });
+    return fetch;
+  }
+
+  it('a cleaning card shows Choose a room; picking 305 sends PATCH roomId and the card shows 305', async () => {
+    const fetch = await openWith([clean('g1')]);
+    const user = userEvent.setup();
+    const day = column('Day');
+    expect(within(day).getByRole('heading', { name: 'General cleaning' })).toBeInTheDocument();
+    await user.click(within(day).getByRole('button', { name: /Choose a room/ }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: /^305/ }));
+    await waitFor(() =>
+      expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/g1`))).toEqual({
+        roomId: 'r305',
+      }),
+    );
+    expect(
+      within(column('Day')).getByRole('heading', { name: 'General cleaning · 305' }),
+    ).toBeInTheDocument();
+  });
+
+  it('a room on another card that day is disabled in the picker', async () => {
+    await openWith([clean('g1', 'r305'), clean('g2')]);
+    const user = userEvent.setup();
+    await user.click(within(column('Day')).getByRole('button', { name: /Choose a room/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: /^305/ })).toBeDisabled();
+    expect(within(dialog).getByText('on another card')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /^210/ })).toBeEnabled();
+  });
+
+  it('a card with room 305 shows 12 days (yellow) since its last cleaning', async () => {
+    const date = formatDate(addDays(parseDateLocal(today), -12));
+    await openWith([clean('g1', 'r305')], {
+      cleanings: { r305: [{ date, by: 'Anna' }] },
+      settings: { ...stockFixture().settings, cleanGreenDays: 10, cleanYellowDays: 20 },
+    });
+    const days = within(column('Day')).getByText('12');
+    expect(days).toHaveClass('text-status-yellow');
+  });
+
+  it('the built-in task has no Delete', async () => {
+    await openWith([]);
+    const lib = screen.getByRole('list', { name: 'Library' });
+    expect(within(lib).getByRole('heading', { name: 'General cleaning' })).toBeInTheDocument();
+    expect(
+      within(lib).queryByRole('button', { name: /Delete General cleaning/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(lib).getByRole('button', { name: /Delete Reception cleaning/ }),
+    ).toBeInTheDocument();
+  });
+});

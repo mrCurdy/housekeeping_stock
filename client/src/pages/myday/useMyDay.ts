@@ -5,8 +5,9 @@ import {
   levelFor,
   type MemberSalute,
   type MonthScore,
+  type MyDayTask,
+  type RoomNote,
   TEAM_LEVELS,
-  type TeamDayTask,
   type TeamLevel,
 } from '@app/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -19,7 +20,8 @@ import { api, apiErrorMessage } from '@/lib/api';
 export interface MyDayData {
   member: { id: string; name: string; salute?: MemberSalute };
   date: string;
-  tasks: TeamDayTask[];
+  /** A General cleaning task with an existing room carries it (`room`). */
+  tasks: MyDayTask[];
   progress: DayProgress;
   /** Today's score and level (the level starts at Bronze every day). */
   today: DayScore;
@@ -130,6 +132,12 @@ export function useMyDay() {
     [reload, toast, t],
   );
 
+  /** A note on the room of a done General cleaning task → the new note. */
+  const addNote = useCallback(
+    (id: string, text: string) => api.post<RoomNote>(`/me/tasks/${id}/note`, { text }),
+    [],
+  );
+
   const endLevelUp = useCallback(() => setLevelUp(undefined), []);
   const endCelebrate = useCallback(() => setCelebrate(false), []);
 
@@ -139,6 +147,7 @@ export function useMyDay() {
     loadError,
     reload,
     setDone,
+    addNote,
     levelUp,
     endLevelUp,
     celebrate,

@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P1       | ui   | M    | open   | 037        | user 2026-12-02 |
+| feature | P1       | ui   | M    | fixed  | 037        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 038 (docs/issues/038-general-cleaning-task-ui.md) using the fix-issue skill.`
 
@@ -61,4 +61,9 @@ Done → window with 305's notes, add "Window handle loose", Save, Close. Genera
 
 ## Resolution
 
-_(filled by the fixer)_
+Fixed.
+
+- **Board:** the built-in shows translated (`lib/taskTitle.ts` `withTaskTitles` in `StockContext`'s shown data), 🧹, no Delete; `TemplateDialog` "One per card" on + locked. A cleaning `TaskCard` has a room field + new `team/RoomPicker.tsx` → `setDayTaskRoom` (`PATCH { roomId }`, optimistic); title "General cleaning · 305"; days-since via new `cleaning/DaysSince.tsx` + `roomView.ts` `taskCleaningDays` (done card: the cleaning before it, counted to the task's day).
+- **My day:** `TaskCard` shows "Room 305" + badge, blocked Done with the reason; new `myday/RoomNotesDialog.tsx` after Done; `useMyDay().addNote` → `POST /me/tasks/:id/note`.
+- **Tests:** 4 in `Board.test.tsx`, 4 in `MyDay.test.tsx` (7 seen failing first; "Undo sends done:false" already passed, kept as a guard).
+- **Differs:** the board's done tick on a roomless card isn't disabled (the server's 409 → toast + reload); My day doesn't show the room type.

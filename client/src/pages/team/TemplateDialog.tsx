@@ -15,7 +15,7 @@ const whole = (v: string, min: number, max: number) => {
  * Create (`template` missing) or edit one library task. Points follow `suggestPoints(minutes,
  * special)` until the admin types their own; then a "Suggested: N" line offers to go back. When
  * editing, ↑/↓ move the task in the library at once. "One per card" (`single`, off by default)
- * keeps every copy its own card, without ×n or a stepper.
+ * keeps every copy its own card, without ×n or a stepper (on and locked for the built-in General cleaning).
  */
 export function TemplateDialog({
   template,
@@ -33,6 +33,8 @@ export function TemplateDialog({
   const [minutes, setMinutes] = useState(template ? String(template.minutes) : '');
   const [special, setSpecial] = useState(!!template?.special);
   const [single, setSingle] = useState(!!template?.single);
+  /** The built-in General cleaning task: always one per card. */
+  const builtIn = template?.kind === 'cleaning';
   const [ownPoints, setOwnPoints] = useState<string | undefined>(() =>
     template && template.points !== suggestPoints(template.minutes, !!template.special)
       ? String(template.points)
@@ -173,7 +175,12 @@ export function TemplateDialog({
           <p className="text-sm text-fg-muted">{tx.specialHint}</p>
         </div>
         <div className="flex flex-col gap-1">
-          <Switch checked={single} onCheckedChange={setSingle} label={tx.single} />
+          <Switch
+            checked={single || builtIn}
+            onCheckedChange={setSingle}
+            label={tx.single}
+            disabled={builtIn}
+          />
           <p className="text-sm text-fg-muted">{tx.singleHint}</p>
         </div>
         {errors.server && <Alert tone="danger">{errors.server}</Alert>}

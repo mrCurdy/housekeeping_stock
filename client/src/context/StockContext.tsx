@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from 'react';
 import { api, apiErrorMessage } from '@/lib/api';
+import { withTaskTitles } from '@/lib/taskTitle';
 import { useSelectedDate } from './DateContext';
 import { useI18n } from './I18nContext';
 import { PermissionsContext } from './PermissionsContext';
@@ -138,7 +139,11 @@ export function StockProvider({ children }: { children: ReactNode }) {
   );
 
   const mutations = useMutations({ edit, send, data, lang });
-  const shown = useMemo(() => localizeNames(data, lang), [data, lang]);
+  const cleaningTitle = t.team.cleaningTask.title;
+  const shown = useMemo(
+    () => withTaskTitles(localizeNames(data, lang), cleaningTitle),
+    [data, lang, cleaningTitle],
+  );
 
   const value = useMemo<StockApi>(
     () => ({

@@ -213,6 +213,8 @@ export interface StockMutations {
   ): Promise<void>;
   moveDayTask(date: string, id: string, memberId: string | null, index?: number): void;
   setDayTaskDone(date: string, id: string, done: boolean): void;
+  /** A General cleaning card's room (null clears it). */
+  setDayTaskRoom(date: string, id: string, roomId: string | null): void;
   removeDayTask(date: string, id: string): void;
 }
 
@@ -844,6 +846,16 @@ function teamMutations({ edit, send, data }: Deps) {
         }),
       );
       void send(() => api.put(`/team/days/${date}/tasks/${id}/done`, { done }));
+    },
+    setDayTaskRoom: (date: string, id: string, roomId: string | null) => {
+      day(date, (tasks) =>
+        tasks.map((t) => {
+          if (t.id !== id) return t;
+          const { roomId: _old, ...rest } = t;
+          return roomId ? { ...rest, roomId } : rest;
+        }),
+      );
+      void send(() => api.patch(`/team/days/${date}/tasks/${id}`, { roomId }));
     },
     removeDayTask: (date: string, id: string) => {
       day(date, (tasks) => tasks.filter((t) => t.id !== id));

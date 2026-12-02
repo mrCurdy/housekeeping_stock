@@ -1,5 +1,14 @@
 import type { TaskTemplate } from '@app/shared';
-import { Library as LibraryIcon, Pencil, Plus, Search, SearchX, Trash2, X } from 'lucide-react';
+import {
+  Broom,
+  Library as LibraryIcon,
+  Pencil,
+  Plus,
+  Search,
+  SearchX,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useState, type DragEvent } from 'react';
 import { Button, Card, CardBody, CardHeader, CardTitle, EmptyState, Input } from '@/components/ui';
 import { useConfirm } from '@/context/ConfirmContext';
@@ -19,7 +28,7 @@ const carries = (e: DragEvent) => e.dataTransfer.types.includes(TEMPLATE_DRAG);
  * The Plan tab's left column: a search (title + description, case- and accent-insensitive, ×
  * clears), then every matching library task in order (title, minutes, points, ⭐ when special, one
  * muted line of description), "New task", "+" (one copy to the selected day at once), ✎ edit (dialog) and delete
- * (confirmed). Cards are HTML5-draggable: dropping one on another card reorders the library (not
+ * (confirmed). The built-in General cleaning task (🧹, `kind: 'cleaning'`) has no delete. Cards are HTML5-draggable: dropping one on another card reorders the library (not
  * while searching); dropping it on the board copies it into the day. The list scrolls on its own.
  */
 export function Library() {
@@ -118,8 +127,11 @@ export function Library() {
                 )}
               >
                 <div className="min-w-0 flex-1">
-                  <h4 className="truncate font-medium">
-                    {tpl.special ? `${tpl.title} ⭐` : tpl.title}
+                  <h4 className="flex min-w-0 items-center gap-1.5 font-medium">
+                    {tpl.kind === 'cleaning' && (
+                      <Broom aria-hidden className="h-4 w-4 shrink-0 text-fg-muted" />
+                    )}
+                    <span className="truncate">{tpl.special ? `${tpl.title} ⭐` : tpl.title}</span>
                   </h4>
                   <div className="flex gap-3 text-sm text-fg-muted">
                     <span>{tx.min(tpl.minutes)}</span>
@@ -147,15 +159,17 @@ export function Library() {
                 >
                   <Pencil className="h-4 w-4" />
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => void remove(tpl)}
-                  aria-label={tx.remove(tpl.title)}
-                  title={tx.remove(tpl.title)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                {tpl.kind !== 'cleaning' && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => void remove(tpl)}
+                    aria-label={tx.remove(tpl.title)}
+                    title={tx.remove(tpl.title)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
