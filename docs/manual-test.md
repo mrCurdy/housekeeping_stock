@@ -20,6 +20,8 @@ Reload the page first.
 | Q6  | #026      | Phone as Maria with several copies of one task.                             | One card "35 min each · 0/n done" with a segmented bar; Done → 1/n with "+35"; Undo → back; the card slides down only when all are done.                                                                 |        |
 | Q7  | #030      | Phone as Maria: tap Done until she crosses 60 % today (and 85 %).           | A small "Silver brush" badge pops from the button, grows, shrinks and flies into the level badge (~1.4 s); nothing darkens; you can keep tapping. Reduced motion: badge just switches with a short ring. |        |
 | Q8  | #027      | Menu and page title in en/et/ru, on a phone too.                            | "General cleaning" / "Suurpuhastus" / "Генеральная уборка"; the menu still fits.                                                                                                                         |        |
+| Q9  | #031      | Phone in **ru** as Maria: tap Done several times; also et/en.               | The number counts up, the word stays in its final form (e.g. "очков"); stars and brush badge don't move.                                                                                                 |        |
+| Q10 | #032      | Same, light and dark theme; then Undo.                                      | While growing, the number sits on a soft glowing pill that hides the word; the glow fades as it settles. Undo: no glow.                                                                                  |        |
 
 ## Round 2026-12-02 (b) — fixes from your first look
 
