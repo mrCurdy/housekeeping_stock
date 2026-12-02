@@ -559,8 +559,9 @@ export const en = {
     levels: { bronze: 'Bronze brush', silver: 'Silver brush', gold: 'Golden brush' },
     todayPercent: (n: number) => `Today: ${n} %`,
     progress: "Today's progress",
-    progressText: (done: number, total: number, percent: number) =>
-      `${done} / ${total} min · ${percent} %`,
+    /** Both durations come from `duration`: "1 h 35 min / 8 h · 20 %" */
+    progressText: (done: string, total: string, percent: number) =>
+      `${done} / ${total} · ${percent} %`,
     allDone: (duration: string) => `All done · ${duration} · 100 %`,
     /** 380 → "6 h 20 min" */
     duration: (minutes: number) => {

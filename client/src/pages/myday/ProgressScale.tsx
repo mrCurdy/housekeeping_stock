@@ -13,7 +13,7 @@ const fill = (percent: number) =>
         : 'bg-warning';
 
 /**
- * Today's scale: done minutes of the total and the percent; when all is done, the total time in a
+ * Today's scale: done time of the total (hours and minutes) and the percent; when all is done, the total time in a
  * softly glowing card. The width glides and a shine runs across it on each move (motion-safe only).
  */
 export function ProgressScale({ progress }: { progress: DayProgress }) {
@@ -53,7 +53,7 @@ export function ProgressScale({ progress }: { progress: DayProgress }) {
         </p>
       ) : (
         <p className="text-sm font-medium text-fg-muted">
-          {tx.progressText(doneMinutes, totalMinutes, percent)}
+          {tx.progressText(tx.duration(doneMinutes), tx.duration(totalMinutes), percent)}
         </p>
       )}
     </div>

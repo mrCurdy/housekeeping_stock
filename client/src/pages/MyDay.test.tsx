@@ -135,7 +135,7 @@ describe('My day', () => {
     const beds = screen.getByRole('article', { name: 'Beds' });
     await userEvent.click(within(beds).getByRole('button', { name: 'Done' }));
     await waitFor(async () => expect(await scale()).toHaveAttribute('aria-valuenow', '50'));
-    expect(screen.getByText('30 / 60 min · 50 %')).toBeInTheDocument();
+    expect(screen.getByText('30 min / 1 h · 50 %')).toBeInTheDocument();
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(
         '/api/me/tasks/t1/done',
@@ -143,6 +143,14 @@ describe('My day', () => {
       ),
     );
     expect(await within(beds).findByRole('button', { name: 'Undo' })).toBeInTheDocument();
+  });
+
+  it('progress line shows hours and minutes', async () => {
+    await open([
+      task('t1', 'Beds', 95, { doneAt: '2026-01-01T08:00:00.000Z' }),
+      task('t2', 'Bins', 385),
+    ]);
+    expect(await screen.findByText('1 h 35 min / 8 h · 20 %')).toBeInTheDocument();
   });
 
   it('Undo sends done false', async () => {

@@ -561,7 +561,7 @@ export const et: Messages = {
     levels: { bronze: 'Pronkshari', silver: 'Hõbehari', gold: 'Kuldhari' },
     todayPercent: (n) => `Täna: ${n} %`,
     progress: 'Tänane edenemine',
-    progressText: (done, total, percent) => `${done} / ${total} min · ${percent} %`,
+    progressText: (done, total, percent) => `${done} / ${total} · ${percent} %`,
     allDone: (duration) => `Kõik tehtud · ${duration} · 100 %`,
     duration: (minutes) => {
       const h = Math.floor(minutes / 60);

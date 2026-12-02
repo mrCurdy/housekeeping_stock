@@ -574,7 +574,7 @@ export const ru: Messages = {
     levels: { bronze: 'Бронзовая щётка', silver: 'Серебряная щётка', gold: 'Золотая щётка' },
     todayPercent: (n) => `Сегодня: ${n} %`,
     progress: 'Прогресс за сегодня',
-    progressText: (done, total, percent) => `${done} / ${total} мин · ${percent} %`,
+    progressText: (done, total, percent) => `${done} / ${total} · ${percent} %`,
     allDone: (duration) => `Всё сделано · ${duration} · 100 %`,
     duration: (minutes) => {
       const h = Math.floor(minutes / 60);
