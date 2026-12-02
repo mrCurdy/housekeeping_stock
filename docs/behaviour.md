@@ -122,61 +122,31 @@ Three cards in `stockCards` order, then the legend.
 
 ### `/my-day` "My day"
 
-Member sessions only (personal PIN; NAV `needsMember`, first in NAV = their home; shared housekeeper PIN, QR and other roles have no entry and redirect). Phone first.
+Member sessions only (personal PIN; NAV `needsMember`, first in NAV = their home; shared housekeeper PIN, QR and other roles have no entry and redirect). Phone first. Rules: see Team.
 
-- Layout:
-  - greeting by time of day (before 12 / 18 / after) and today's date;
-  - score strip: month points and ⭐, today's `LevelBadge` (Bronze/Silver/Golden brush), "Today: 47 %", "next level at 85 %" (none at gold);
-  - today's scale ("30 min / 1 h · 50 %"; all done: "All done · 6 h 20 min · 100 %");
-  - the member's task cards (title, description, minutes, points, ⭐) with a big Done; done cards are tinted with ✓ and Undo. No tasks: "No tasks for you today yet".
-- **Identical copies** (same template, title, minutes, points, ⭐; `groupMemberTasks` in `lib/taskGroups.ts`, done and open together) are **one card**: "35 min each · 35 points each", "1/12 done" with a segmented bar. Done ticks the next open copy (plan order), Undo the latest ticked; each is one request with its own float/star/level-up; "12/12 done ✓" = done. "One per card" tasks are never grouped.
-- Order (`myDayGroups`, display only): open groups first in plan order, then done by `doneAt`. On Done/Undo the card slides to its new place after ~300 ms (`useFlip`).
-- Data: Done/Undo shows at once (`dayProgress`), sends `PUT /me/tasks/:id/done`, the answer replaces the state; failure → toast + reload. Refreshed every 15 s and on focus (`useMyDay`, not `StockContext`).
-- Game layer (all timings in `pages/myday/motionTiming.ts`, all animations `motion-safe:`):
-  - month points count up/down (`useCountUp`) in a `points-glow` pill; the scale glides, changes colour by thirds and shines on each move;
-  - Done floats "+35" (special: "+45 ⭐" with a star burst) from the card in a fixed layer; a special Done flies a ⭐ to the month total (`StarFlight`; to the top edge when scrolled away); the total pops when it lands; Undo counts down plainly with no float or flight;
-  - score and month totals update optimistically (`levelFor` with the answer's `levels`);
-  - crossing a level threshold upwards sends the new brush badge flying from the Done into the strip's badge (the strip keeps the old level until it lands, then pulses; crossing again restarts the flight; `aria-live` "Level up: Silver brush"); downwards just switches the badge;
-  - the Done that finishes the day fires `Salute` with the member's fireworks (their text, else `settings.saluteText`/"Tubli!"; their colours, else theme; nothing when the admin turned them off) and the "All done" card glows.
-  - `prefers-reduced-motion`: values change at once, no float, burst, shine, fireworks, slide or flight (the badge switches with a static ring for 1.5 s).
-- **My colours and language:** the member picks the palette (Violet · Ocean · Berry · Forest · Sunset), theme and language only in the top bar; a pick shows at once and goes to `PUT /me/look` (failure → toast, old look back).
-  - The look belongs to the member: while logged in, `ThemeContext` uses their look (from `/auth/me`) over the device's `localStorage`, and the header toggles save to the profile, never `localStorage`; logout returns the device's choice. Same for the language: `look.lang` wins over `localStorage 'lang'` (none saved = the device's), the language menu saves `PUT /me/look { lang }` (`I18nContext` `bindMember`, bound by `AuthContext`).
-  - Shared PIN, QR, admin and reception keep per-device choices. Stored as `team_members.look` (migration 14), defaults (violet, system) not stored; in backups. The admin only sees a palette dot before each name in Profiles.
-- General cleaning task on My day: see Team.
+- Layout: greeting and date; score strip (month points and ⭐, today's `LevelBadge`, "Today: 47 %", "next level at 85 %"); today's scale; the member's task cards with a big Done (done = tinted, ✓, Undo). No tasks: "No tasks for you today yet".
+- Identical copies (see Team) are one card ("35 min each", "1/12 done" + bar): Done ticks the next open copy, Undo the latest ticked, each its own request and effects.
+- Order (`myDayGroups`): open groups in plan order, then done by `doneAt`; the card slides after ~300 ms (`useFlip`).
+- Data: Done/Undo shows at once (`dayProgress`), `PUT /me/tasks/:id/done`; failure → toast + reload. Refreshed every 15 s and on focus (`useMyDay`).
+- Game layer: timings in `pages/myday/motionTiming.ts`, all `motion-safe:`: count-up points, gliding scale, "+35" float, star flight for ⭐ tasks, level-up badge flight (`aria-live`), `Salute` fireworks on the Done that finishes the day (member's text/colours, else `settings.saluteText`/"Tubli!" and theme; none if off). Undo is plain. `prefers-reduced-motion`: no animations.
+- **My colours and language:** palette (Violet · Ocean · Berry · Forest · Sunset), theme and language are picked only in the top bar and go to `PUT /me/look` (failure → toast, old look back). A member's look (from `/auth/me`) wins over the device's `localStorage` while logged in (`ThemeContext`, `I18nContext` `bindMember`). Other roles keep per-device choices. Stored as `team_members.look` (migration 14), defaults not stored.
+- General cleaning task: see Team → General cleaning task.
 
 ### `/team` "Team"
 
-Admin only (`team`; others redirect home). Tabs Plan · Schedule · Profiles, the tab in the URL (`/team`, `/team/schedule`, `/team/profiles`).
+Admin only (`team`). Tabs Plan · Schedule · Profiles in the URL (`/team`, `/team/schedule`, `/team/profiles`). Rules: see Team.
 
-**Plan** (`PlanBoard.tsx`): the selected day in columns Library · Day · Team members. Desktop (`lg`): 1 · 1 · 1.4, viewport height, each column scrolls itself; phones stack them.
+**Plan** (`PlanBoard.tsx`): the selected day in columns Library · Day · Team members (desktop 1 · 1 · 1.4, each scrolls; phones stack).
 
-- **Library** (`Library.tsx`, `TemplateDialog.tsx`):
-  - search (title and description, case/accent-insensitive, `lib/search.ts`; × or Escape clears); while searching, library reorder-by-drag is off.
-  - cards: title (⭐), minutes, points, one description line; ✎ Edit, Delete (confirmed; day copies stay); "+" adds one copy to the end of the day pool at once (`POST` without `count`); a drag adds one too.
-  - dialog: title, description, minutes (1–600), points (0–10000), special, "One per card". Points follow `suggestPoints` until the admin types their own ("Suggested: N" + "Use suggested").
-  - reorder: drag onto another card (`application/x-team-template`) or ↑/↓ in the dialog (`PUT /team/templates/order`). Adding waits for the server; the rest shows at once.
-- **Day** (`DayColumn.tsx`): the day's unassigned tasks.
-  - Identical copies (`groupDayTasks`, display only) are **one card** with "×n" (from 2) and a stepper (`TaskGroupCard.tsx`): + adds a copy after the group's last, − removes the last (stops at 1; removing the task is ⋮ "Remove from day"), typing 1–50 + Enter/blur adds (`POST`s of ≤ 20) or removes the difference. Dragging a group moves only its first copy. "One per card" tasks never group.
-  - Footer: "Total: 1 h 20 min" (this column), "Whole day: 21 h 10 min planned".
-  - Jobs fully assigned keep their plan place as a grey card per member ("Room cleaning ×3 · Maria", not draggable). Header "Repeats on the next days" (ⓘ) on days ≥ today with tasks (`dayEntries`).
-- **Team members** (`MemberTabs.tsx`, `MemberPanel.tsx`): a tab per non-archived member scheduled that day, plus anyone with tasks but no hours ("Not scheduled"). Label: name + "6 h 50 min / 8 h" (red when over). A label is a drop target (hover ~600 ms opens it); the open tab is state; a member not shown → first tab. Nobody scheduled: "Nobody scheduled — set hours in Schedule".
-  - Panel header: name, `LevelBadge` (`dayScore`), planned / scheduled, load bar, red "Overloaded" (allowed), "Done N %". Then the task list.
-  - Identical copies are one card "×12 · 1/12 done" (`groupMemberTasks`): the tick ticks the next open copy; drag, "Assign to", "Unassign", "Remove from day" take one copy; the menu adds "Assign all to"/"Unassign all". Tab totals stay per copy.
-  - Its stepper uses the Day column as the pool (`planStepper`): + takes an open unassigned copy from the Day or creates one (`POST` with `memberId`); − sends the last open copy back (never below max(1, done)); typing moves/creates the difference.
-- **Copy / move** (`Board.tsx`, HTML5 DnD, `useDropTarget`): a library card dropped on Day, a panel or a tab → a copy (`POST /team/days/:date/tasks`, waits for the id); a day task (`application/x-team-task`) dropped on another column → assign/move/unassign (`PATCH … { memberId, index }`, at once). On a card = before it; on the column = last. Optimistic order = the server's (`placeDayTask`).
-- **Task card** (`TaskCard.tsx`): title, minutes, points, done tick (admin, any day), ⋮ menu: "Assign to <member>", "Unassign", "Add another" (only while the template exists), "Remove from day"; on Day groups also "Assign all to" and "Remove all from day" (confirmed).
+- **Library** (`Library.tsx`, `TemplateDialog.tsx`): search (`lib/search.ts`; no drag-reorder while searching); ✎ Edit, Delete (day copies stay), "+" or a drag adds a copy to the Day. Dialog: title, description, minutes (1–600), points (0–10000; "Use suggested"), special, "One per card". Reorder by drag or ↑/↓ → `PUT /team/templates/order`. Adding waits for the server.
+- **Day** (`DayColumn.tsx`): unassigned tasks. A group card "×n" has a stepper (`TaskGroupCard.tsx`): + adds a copy, − removes the last (stops at 1; ⋮ "Remove from day" removes the task), typing 1–50 adds (`POST`s of ≤ 20) or removes the difference; a drag moves its first copy. Footer: column total and "Whole day: … planned". Fully assigned jobs stay as a grey card per member. "Repeats on the next days" (ⓘ) on days ≥ today (`dayEntries`).
+- **Team members** (`MemberTabs.tsx`, `MemberPanel.tsx`): a tab per non-archived member scheduled that day, plus anyone with tasks ("Not scheduled"); label "6 h 50 min / 8 h" (red when over), a drop target (hover ~600 ms opens it). Panel: `LevelBadge`, load bar, "Overloaded" (allowed), "Done N %", tasks. Group cards: the tick takes the next open copy; drag, Assign, Unassign, Remove take one copy, the menu has the "all" versions. The stepper (`planStepper`) uses the Day as the pool: + takes an open unassigned copy or creates one, − sends the last open copy back (never below max(1, done)).
+- **Copy / move** (`Board.tsx`, HTML5 DnD): a library card dropped on Day, a panel or a tab → a copy (`POST /team/days/:date/tasks`, waits for the id); a day task (`application/x-team-task`) dropped on another column → assign/move/unassign (`PATCH … { memberId, index }`, at once; on a card = before it, on the column = last, `placeDayTask`).
+- **Task card** (`TaskCard.tsx`): done tick (admin, any day), ⋮ menu (Assign to, Unassign, Add another, Remove from day; Day groups also the "all" versions, confirmed).
 
-**Schedule** (`Schedule.tsx`, `ScheduleCell.tsx`): one month (opens on the selected day's month), a row per non-archived member, a column per day (weekends tinted, real today outlined).
+**Schedule** (`Schedule.tsx`, `ScheduleCell.tsx`): a month, a row per member. Empty = off; click gives 8 h, a filled day opens an hours field (step 0.25): Enter/leave saves, Escape cancels, 0 or empty = off, outside 0–24 → toast; `PUT /team/schedule/:memberId/:date { hours }`, at once. Per row: month hours and "Fill Mon–Fri with 8 h" (confirmed).
 
-- Empty = off. Click/Enter gives 8 h; a filled day opens an hours field (step 0.25): Enter/leave saves, Escape cancels, 0 or empty = off, outside 0–24 in quarter hours → toast. Shows at once, `PUT /team/schedule/:memberId/:date { hours }`.
-- Per row: month hours and "Fill Mon–Fri with 8 h" (confirmed). Footer "Working" = people per day. No members: "No team members yet. Add them in Profiles."
-
-**Profiles** (`Profiles.tsx`): members in display order (grip: `PUT /team/members/order`), rename in place, "Archived" badge, and per member:
-
-- Change PIN (`PUT /team/members/:id/pin`; their devices log out); Archive/Unarchive (confirmed);
-- Fireworks ✨ (text ≤ 12 chars, colour set Theme · Gold · Rainbow · Pink · Ocean · Forest = `SALUTE_PALETTES`, on/off, Preview; `PATCH { salute }`; stored as `team_members.salute`, never with empty text/Theme/on);
-- Delete (confirmed; with task history → 409, toast "… has task history. Archive the profile instead.").
-- Add member (name + 4-digit PIN). A taken PIN (400 `details.pinTakenBy`) says who has it. Adding, new PIN, delete wait for the server; the rest shows at once.
+**Profiles** (`Profiles.tsx`): members in order (grip: `PUT /team/members/order`), rename in place; per member Change PIN (`PUT /team/members/:id/pin`; devices log out), Archive/Unarchive, Fireworks ✨ (text ≤ 12, `SALUTE_PALETTES`, on/off, Preview; `PATCH { salute }`; `team_members.salute`, never empty text/Theme/on), Delete (task history → 409 "Archive the profile instead"). Add member (name + 4-digit PIN; a taken PIN → 400 `details.pinTakenBy`). Adding, new PIN, delete wait for the server.
 
 ### `/settings`
 
@@ -198,7 +168,7 @@ Admin only (`pins`; others redirect home).
 
 ## Team
 
-Personal housekeeper profiles, a task game, a planning board and a schedule. Code: `shared/src/team.ts`, `db/sqlite/team.ts` (`Db.team`), `/team/*` routes, the admin's Team page (see Pages).
+Personal profiles, a task game, a planning board, a schedule. Code: `shared/src/team.ts`, `db/sqlite/team.ts` (`Db.team`), `/team/*` routes.
 
 ```ts
 TeamData {
@@ -212,33 +182,36 @@ TeamData {
 TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), doneAt? (ISO time), roomId? (cleaning only) }
 ```
 
-- Day tasks are copies: editing the library never rewrites history. History is kept `TEAM_HISTORY_DAYS` = 400 days (`pruneTeam`, and `pruneTeamRows` in SQL on every change).
+- Day tasks are copies: editing the library never rewrites history. Kept `TEAM_HISTORY_DAYS` = 400 days (`pruneTeam`, `pruneTeamRows`).
 - **Points:** suggested 1 per minute, special (⭐) +50 % rounded (`suggestPoints`); the admin may override.
-- **Day progress** (`dayProgress`): percent by minutes (0 tasks → 0), points and stars of done tasks; `allDone` only with at least one task.
-- **Load** (`memberLoad`): planned minutes vs scheduled hours; more than hours × 60 is `over` (allowed, red).
+- **Day progress** (`dayProgress`): percent by minutes, points and stars of done tasks; `allDone` needs at least one task.
+- **Load** (`memberLoad`): planned minutes vs scheduled hours; over is allowed (red).
 - **Daily level** (`dayScore`, `levelFor`): ratio = points of the member's done tasks that day ÷ possible (that day's scheduled minutes at 1 pt/min; no hours → points of their tasks that day), capped at 1, 0 when nothing is possible. Everyone starts each day at Bronze; silver ≥ 60 %, gold ≥ 85 % (`settings.teamLevels`; `teamLevels(settings)` falls back to `DEFAULT_TEAM_LEVELS` unless 1 ≤ silver < gold ≤ 100; a backup with invalid ones drops them). No month level.
 - **Month score** (`monthScore`): points and ⭐ of the member's done tasks this month (days ≤ today); resets on the 1st.
-- `normalizeTeam` keeps only real values: no empty days, no 0/invalid hours, no `archived: false`, `special: false`, `single: false`; `kind`/`roomId` only on cleaning tasks; exactly one built-in cleaning template (`withCleaningTemplate`, also applied by `fill`).
-- **One per card** (`single`): copied into each day task; such copies are never grouped (`groupDayTasks`/`groupMemberTasks`/`myDayGroups`), no stepper. Migration 15.
+- `normalizeTeam` keeps only real values: no empty days, no 0/invalid hours, no `archived: false`, `special: false`, `single: false`; `kind`/`roomId` only on cleaning tasks; exactly one built-in cleaning template (`withCleaningTemplate`).
+- **Identical copies** (same template, title, minutes, points, ⭐) are shown as one card with a count and stepper (`groupDayTasks` Day, `groupMemberTasks` member panel and My day, done and open together); display only. **One per card** (`single`, migration 15) copies are never grouped.
 - **General cleaning task:** one built-in template `tpl-general-cleaning` (`kind: 'cleaning'`, title '' = shown translated until renamed, 60 min, 60 points, always `single`), first in the library (migration 16). Title, description, minutes, points editable; `DELETE` → 409; `single` can't be turned off.
   - Day copies carry `kind`; the admin sets the room (`PATCH …/tasks/:id { roomId }`): a room once per day → 409; on an ordinary task → 400; while done → 409; a removed room reads as none (no FK).
-  - Done without an existing room → 409 "Room not chosen yet". Done records a general cleaning of that room in the same transaction (date = task's day, by = assigned member's name else 'Admin', at = `doneAt`); Undo deletes exactly that one (room + date + `at`).
-  - `/me/day` gives each cleaning task with a room `room: { id, number, type?, lastCleaned?, notes }` (`TaskRoom`: latest cleaning other than the task's own, last 20 notes); `POST /me/tasks/:id/note` adds a room note (member's name, task's day) once done.
-  - A seeded or empty DB with only the built-in counts as empty (`isEmpty`, `hasData`).
-  - Screens: library card first with 🧹, no delete, "One per card" locked on. Board card: room field ("Room: —" + "Choose a room", or "Room 305" + broom days-since badge; done = read-only, badge counts to the task's day); the picker lists rooms in level order with search, rooms on another cleaning card that day disabled, "Clear room"; title "General cleaning · 305".
-  - My day: "Room 305" + badge (from `lastCleaned`); no room → "Room not chosen yet" (removed → "Room removed — ask the admin"), Done disabled; Done opens the notes window (the room's notes, a note ≤ 500 → Save note, Close); Undo as other tasks.
-- **Daily plan:** one entity versioned by date; the plan for day D = the version with the latest `from` ≤ D (`planFor`).
-  - Adding, removing or reordering a day's tasks (D ≥ today; assigning doesn't) saves version `from = D` = its distinct templates in Day order (`planFromDay`); earlier and later versions stay.
-  - A day (≥ today) never filled or edited gets one unassigned copy of each plan task on its first read (×1, deleted templates skipped, cleaning task without room): `POST /team/days/:date/open` (the board) or `GET /me/day` (today). Any admin edit marks the day filled, so a cleared day stays empty.
-  - Board: showing a day ≥ today calls `open` (`openDay` in `StockContext`; the answer shows only when the day is still empty on screen; past days: no call). A reorder within one list also updates `team.plans` on screen at once.
-  - Storage: migration 17 `team_plans(from_date, template_ids JSON)`, `team_days_filled(date)` (days planned before it count as filled); pruned with team history, keeping the version in effect.
-- Permission `team` is admin-only (not a staff permission).
-- **Storage** (migration 11): `team_members`, `team_templates`, `team_day_tasks` (`pos` per day; an `index` places a task among its owner's tasks), `team_schedule` (hours 0 = row deleted). A member with any day task can't be removed (`'notEmpty'`); removing a member drops their schedule.
-- **Backups:** `StockData.team` is in the daily snapshot and Backup (`GET /data?full=1`, never the polled `rawData`). A restored file **without `team`** (older backups) keeps the stored team; with it, the team is replaced. `npm run seed -- --force` replaces it with an empty team.
-- **`GET /data`** sends `team` only to a session with `team` (admin); absent for others. The polled answer is **windowed**: `team.days` only from `today − HISTORY_DAYS − 2` on (future days all), `members`, `templates`, `schedule` in full (`snapshot({ teamFrom })`). `?full=1` has every day. Optimistic edits only touch days inside the window.
-- **`/me/day`** and done/undo never read the whole dataset: `db.team.member`, `memberDayTasks` (today) and `memberMonth` (done tasks + schedule of the month) feed `monthScore` and `dayScore`.
+  - Done without a room → 409 "Room not chosen yet". Done records a general cleaning of that room in the same transaction (date = task's day, by = member's name else 'Admin', at = `doneAt`); Undo deletes exactly that one (room + date + `at`).
+  - `/me/day` gives each cleaning task with a room `room: { id, number, type?, lastCleaned?, notes }` (latest cleaning other than its own, last 20 notes); `POST /me/tasks/:id/note` adds a room note once done. A DB with only the built-in counts as empty.
+  - Board card: room field ("Choose a room" / "Room 305" + days-since badge; done = read-only), picker disables rooms already on a cleaning card that day. Library card first with 🧹, no delete.
+  - My day: "Room 305" + badge; no room → "Room not chosen yet" (removed → "Room removed — ask the admin"), Done disabled; Done opens the notes window (room notes, a note ≤ 500).
+- **Daily plan:** versioned by date; the plan for day D = the version with the latest `from` ≤ D (`planFor`).
+  - Adding, removing or reordering a day's tasks (D ≥ today; assigning doesn't) saves `from = D` = its distinct templates in Day order (`planFromDay`); other versions stay.
+  - A day ≥ today never filled or edited gets one unassigned copy per plan task on its first read (deleted templates skipped, cleaning without room): `POST /team/days/:date/open` (board, `openDay` in `StockContext`, shown only if the day is still empty on screen) or `GET /me/day`. Any admin edit marks the day filled, so a cleared day stays empty.
+  - Storage: migration 17 `team_plans`, `team_days_filled` (days planned before it count as filled); pruned with history, keeping the version in effect.
+- Permission `team` is admin-only.
+- **Storage** (migration 11): `team_members`, `team_templates`, `team_day_tasks` (`pos` per day), `team_schedule` (hours 0 = row deleted). A member with any day task can't be removed (`'notEmpty'`); removing one drops their schedule.
+- **Backups:** `StockData.team` is in the daily snapshot and Backup (`GET /data?full=1`). A restore without `team` keeps the stored team; with it, replaces it. `seed -- --force` empties it.
+- **`GET /data`** sends `team` only to admin. The polled answer is windowed: `team.days` from `today − HISTORY_DAYS − 2` on (future all), the rest in full (`snapshot({ teamFrom })`); `?full=1` has every day; optimistic edits only touch days in the window.
+- **`/me/day`** and done/undo never read the whole dataset: `db.team.member`, `memberDayTasks`, `memberMonth` feed `monthScore` and `dayScore`.
 
 ## Known weak spots
 
 - A done General cleaning task's `lastCleaned` can vanish: once the task's cleaning exists, the room's older cleanings past `HISTORY_DAYS` are pruned (`pruneCleanings` keeps only the latest), and Undo doesn't bring them back.
 - **`StockContext`:** any change re-renders every page that uses `useStock()`.
+- A future day keeps the plan it got when first opened; later plan changes don't reach it.
+- The built-in task's title is fixed to one language once saved in the editor (empty = shown translated).
+- The admin's tick on a cleaning card without a room isn't disabled (409 toast "Room not chosen yet").
+- A failed save reloads the dataset and loses unsaved typing.
+- The whole `/data` is polled every 15 s (no live updates, issue 015).

@@ -2,7 +2,7 @@
 
 | Type  | Severity | Area | Size | Status | Depends on | Reported        |
 | ----- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| chore | P2       | docs | S    | open   | 042        | user 2026-12-02 |
+| chore | P2       | docs | S    | fixed  | 042        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 043 (docs/issues/043-trim-team-docs.md) using the fix-issue skill.`
 
@@ -28,4 +28,5 @@ None (docs). Resolution: `wc -c docs/behaviour.md` before/after; `npm run lint` 
 
 ## Resolution
 
-_(filled by the fixer)_
+`behaviour.md` 30868 → 26765 B; Team-related text (`/my-day`, `/team`, `## Team`) 15095 → 10523 B (-30 %). Rules once in `## Team` (new "Identical copies" bullet); page entries keep screens and link back; animation detail is one line naming `motionTiming.ts`. Section names unchanged.
+Added five weak spots (future day plan, built-in title language, cleaning tick without room, failed save loses typing, whole /data polled). Docs only; lint passes.
