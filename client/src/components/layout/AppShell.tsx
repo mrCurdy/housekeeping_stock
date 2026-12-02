@@ -10,6 +10,8 @@ import {
   Menu,
   Package,
   Settings,
+  Sun,
+  Users,
   X,
 } from 'lucide-react';
 import { useState, type ComponentType } from 'react';
@@ -29,25 +31,35 @@ interface NavItem {
   icon: ComponentType<{ className?: string }>;
   /** Shown only to roles with this permission; the others are redirected to their home page. */
   perm?: Permission;
+  /** Shown only to a member session (personal PIN); the others are redirected like `perm`. */
+  needsMember?: boolean;
 }
 
 /** Add pages to the sidebar here (and their route in App.tsx). */
 const NAV: NavItem[] = [
+  { to: '/my-day', label: (t) => t.nav.myDay, icon: Sun, needsMember: true },
   { to: '/stock', label: (t) => t.nav.stock, icon: Package, perm: 'daily' },
   { to: '/counter', label: (t) => t.nav.counter, icon: ClipboardList, perm: 'count' },
   { to: '/checklist', label: (t) => t.nav.checklist, icon: ListChecks, perm: 'checklist' },
   { to: '/rooms', label: (t) => t.nav.rooms, icon: DoorOpen, perm: 'setup' },
   { to: '/cleaning', label: (t) => t.nav.cleaning, icon: Broom, perm: 'cleaning' },
+  { to: '/team', label: (t) => t.nav.team, icon: Users, perm: 'team' },
   { to: '/settings', label: (t) => t.nav.settings, icon: Settings, perm: 'pins' },
 ];
 
-type Can = (perm: Permission) => boolean;
+type Allowed = (n: NavItem) => boolean;
+
+/** Whether this session may open a NAV entry: its `perm` and, for `needsMember`, a member session. */
+function useAllowed(): Allowed {
+  const { can, member } = useAuth();
+  return (n) => (!n.perm || can(n.perm)) && (!n.needsMember || !!member);
+}
 
 /**
- * The page a role starts on: the first NAV entry it may land on (admin /stock, housekeeper /counter,
- * reception /checklist). Undefined when the admin has left the role no page at all.
+ * The page a session starts on: the first NAV entry it may land on (member /my-day, admin /stock,
+ * housekeeper /counter, reception /checklist). Undefined when the admin has left the role no page.
  */
-const homePath = (can: Can) => NAV.find((n) => !n.perm || can(n.perm))?.to;
+const homePath = (allowed: Allowed) => NAV.find(allowed)?.to;
 
 /** Shown instead of a page when the role may open none. */
 function NoPages() {
@@ -57,27 +69,29 @@ function NoPages() {
 
 /** The index route: sends `/` to the role's home page. */
 export function HomeRedirect() {
-  const { can, ready } = useAuth();
+  const { ready } = useAuth();
+  const allowed = useAllowed();
   // The role permissions come with the data: until then the home page isn't known
   if (!ready) return null;
-  const home = homePath(can);
+  const home = homePath(allowed);
   return home ? <Navigate to={home} replace /> : <NoPages />;
 }
 
 export function AppShell() {
   const { t } = useI18n();
-  const { can, ready, logout } = useAuth();
+  const { ready, logout } = useAuth();
+  const allowed = useAllowed();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { pathname } = useLocation();
   // A page this role can't use → its home page (once the role permissions have loaded)
   const page = NAV.find((n) => pathname === n.to || pathname.startsWith(`${n.to}/`));
-  const blocked = ready && !!page?.perm && !can(page.perm);
-  const home = homePath(can);
+  const blocked = ready && !!page && !allowed(page);
+  const home = homePath(allowed);
   if (blocked && home) return <Navigate to={home} replace />;
 
   const sidebar = (
     <nav className="flex flex-col gap-1 p-3">
-      {NAV.filter((n) => !n.perm || can(n.perm)).map(({ to, label, icon: Icon }) => (
+      {NAV.filter(allowed).map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}

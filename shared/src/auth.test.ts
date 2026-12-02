@@ -29,6 +29,12 @@ describe('can', () => {
     expect(PERMISSIONS.filter((p) => can('reception', p))).toEqual(['checklist']);
   });
 
+  it('team is admin-only and not a staff permission', () => {
+    expect(PERMISSIONS).toContain('team');
+    expect(ROLES.filter((r) => can(r, 'team'))).toEqual(['admin']);
+    expect(STAFF_PERMISSIONS as readonly string[]).not.toContain('team');
+  });
+
   it('nobody but the admin does the daily stock work', () => {
     expect(ROLES.filter((r) => can(r, 'daily'))).toEqual(['admin']);
   });

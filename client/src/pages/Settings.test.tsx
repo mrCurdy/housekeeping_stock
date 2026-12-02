@@ -129,6 +129,35 @@ describe('Settings: fireworks', () => {
   });
 });
 
+describe('Settings: team levels', () => {
+  it('Team levels card saves', async () => {
+    const fetch = adminApi();
+    settings();
+    const silver = await screen.findByLabelText('Silver brush from (%)');
+    const gold = screen.getByLabelText('Golden brush from (%)');
+    expect(silver).toHaveValue(60);
+    expect(gold).toHaveValue(85);
+    const save = screen.getByRole('button', { name: 'Save levels' });
+    expect(save).toBeDisabled();
+    await userEvent.clear(silver);
+    await userEvent.type(silver, '90');
+    expect(screen.getByText('Silver must be below gold.')).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    await userEvent.clear(silver);
+    await userEvent.type(silver, '50');
+    await userEvent.clear(gold);
+    await userEvent.type(gold, '80');
+    await userEvent.click(save);
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/settings',
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ teamLevels: { silver: 50, gold: 80 } }),
+      }),
+    );
+  });
+});
+
 describe('Settings: room cards setup', () => {
   /** Admin API that also answers the room setup routes; `data` overrides the dataset. */
   function roomsApi(data: Partial<ReturnType<typeof emptyStockData>> = {}) {
@@ -281,7 +310,7 @@ describe('Settings: data and backups', () => {
   function dataApi(data = stockFixture()) {
     return mockApi((method, path) => {
       if (path === '/auth/me') return { status: 200, body: { role: 'admin' } };
-      if (path === '/data') return { status: 200, body: data };
+      if (path === '/data' || path === '/data?full=1') return { status: 200, body: data };
       if (path === '/auth/qr') return { status: 200, body: { active: false } };
       if (path === '/restore' && method === 'POST') return { status: 200, body: stockFixture() };
     });
@@ -313,6 +342,41 @@ describe('Settings: data and backups', () => {
     const [blob, name] = download.mock.calls[0] as [Blob, string];
     expect(name).toMatch(/^stock_backup_\d{4}-\d{2}-\d{2}\.json$/);
     expect(JSON.parse(await blob.text()).items).toHaveLength(2);
+  });
+
+  it('Backup downloads /data?full=1', async () => {
+    const full = { ...stockFixture(), notes: { '2025-01-01': 'old' } };
+    const fetch = mockApi((_method, path) => {
+      if (path === '/auth/me') return { status: 200, body: { role: 'admin' } };
+      if (path === '/data') return { status: 200, body: stockFixture() };
+      if (path === '/data?full=1') return { status: 200, body: full };
+      if (path === '/auth/qr') return { status: 200, body: { active: false } };
+    });
+    settings();
+    await screen.findByRole('heading', { name: 'Data and backups' });
+    await waitFor(async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Backup' }));
+      expect(download).toHaveBeenCalled();
+    });
+    expect(fetch.mock.calls.some(([url]) => url === '/api/data?full=1')).toBe(true);
+    const [blob] = download.mock.calls[0] as [Blob, string];
+    expect(JSON.parse(await blob.text()).notes).toEqual({ '2025-01-01': 'old' });
+  });
+
+  it('Backup shows an error toast when the full download fails', async () => {
+    mockApi((_method, path) => {
+      if (path === '/auth/me') return { status: 200, body: { role: 'admin' } };
+      if (path === '/data') return { status: 200, body: stockFixture() };
+      if (path === '/data?full=1')
+        return { status: 500, body: { error: { code: 'X', message: 'boom' } } };
+      if (path === '/auth/qr') return { status: 200, body: { active: false } };
+    });
+    settings();
+    await screen.findByRole('heading', { name: 'Data and backups' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Backup' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Backup' }));
+    expect(await screen.findByText('Could not load the data')).toBeInTheDocument();
+    expect(download).not.toHaveBeenCalled();
   });
 
   it('Restore with a backup file asks, then sends it', async () => {

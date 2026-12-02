@@ -10,13 +10,16 @@ declare module 'express-serve-static-core' {
     role?: Role;
     /** SHA-256 of the session token (to log this session out). */
     sessionHash?: string;
+    /** The team member of a session opened with their personal PIN (role `housekeeper`). */
+    memberId?: string;
     /** The app settings read by `session`, so `allow` sees the admin's role permissions. */
     settings?: AppSettings;
   }
 }
 
 /**
- * Reads the session cookie and sets `req.role` (and `req.settings`, one read per request, so a
+ * Reads the session cookie and sets `req.role`, `req.memberId` (a member session whose member is
+ * archived or deleted counts as logged out) and `req.settings`, one read per request, so a
  * change to the role permissions counts from the next request). Never rejects: see `requireAuth`.
  */
 export const session =
@@ -25,9 +28,10 @@ export const session =
     const token: unknown = req.cookies?.[SESSION_COOKIE];
     if (typeof token === 'string' && token) {
       const hash = hashToken(token);
-      const role = await db.auth.sessionRole(hash);
-      if (role) {
-        req.role = role;
+      const found = await db.auth.session(hash);
+      if (found) {
+        req.role = found.role;
+        req.memberId = found.member?.id;
         req.sessionHash = hash;
         req.settings = await db.settings.read();
       }

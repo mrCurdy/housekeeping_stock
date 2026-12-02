@@ -105,6 +105,38 @@ const sample = (): StockData => ({
       { id: 'n-0', date: day(-400), by: 'Anna', text: 'Kept forever' },
     ],
   },
+  team: {
+    members: [
+      { id: 'm-2', name: 'Mari' },
+      { id: 'm-1', name: 'Anna', archived: true },
+    ],
+    templates: [
+      { id: 'tp-1', title: 'Mop', description: '', minutes: 20, points: 30, special: true },
+    ],
+    days: {
+      [day(-1)]: [
+        {
+          id: 'dt-2',
+          title: 'Windows',
+          description: 'All',
+          minutes: 60,
+          points: 60,
+          memberId: 'm-2',
+        },
+        {
+          id: 'dt-1',
+          templateId: 'tp-1',
+          title: 'Mop',
+          description: '',
+          minutes: 20,
+          points: 30,
+          special: true,
+          doneAt: '2026-01-01T09:00:00.000Z',
+        },
+      ],
+    },
+    schedule: { 'm-2': { [day(-1)]: 7.5 } },
+  },
 });
 
 describe('SQLite driver', () => {

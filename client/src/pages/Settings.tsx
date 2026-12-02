@@ -10,8 +10,9 @@ import { QrCard } from './settings/QrCard';
 import { RolesCard } from './settings/RolesCard';
 import { RoomSetupCard } from './settings/RoomSetupCard';
 import { SaluteCard } from './settings/SaluteCard';
+import { TeamLevelsCard } from './settings/TeamLevelsCard';
 
-/** /settings (admin only; `AppShell` redirects anyone else): the admin, housekeeper and reception PINs, what those two roles may do, the QR code for counting, Excel/Backup/Restore, the fireworks text, the room cards' master setup. */
+/** /settings (admin only; `AppShell` redirects anyone else): the admin, housekeeper and reception PINs, what those two roles may do, the QR code for counting, Excel/Backup/Restore, the fireworks text, the team level thresholds, the room cards' master setup. */
 export default function Settings() {
   const { can } = useAuth();
   const { t } = useI18n();
@@ -39,6 +40,7 @@ export default function Settings() {
         {can('qr') && <QrCard />}
         <DataCard />
         {can('setup') && <SaluteCard />}
+        {can('team') && <TeamLevelsCard />}
         {can('setup') && <RoomSetupCard />}
       </div>
     </>

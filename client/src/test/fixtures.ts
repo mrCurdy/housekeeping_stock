@@ -35,11 +35,17 @@ type Route = Parameters<typeof mockApi>[0];
 
 /**
  * Fakes the API for a whole-app test: `/auth/me` answers `role`, `/data` answers `data`,
- * `route` answers the rest (undefined = `200 {}`). Returns the fetch mock.
+ * `route` answers the rest (undefined = `200 {}`). `member` makes it a member session (My day).
+ * Returns the fetch mock.
  */
-export function mockApp(role: string, data: StockData = stockFixture(), route?: Route) {
+export function mockApp(
+  role: string,
+  data: StockData = stockFixture(),
+  route?: Route,
+  member?: { id: string; name: string; look?: object },
+) {
   return mockApi((method, path, body) => {
-    if (path === '/auth/me') return { status: 200, body: { role } };
+    if (path === '/auth/me') return { status: 200, body: member ? { role, member } : { role } };
     if (path === '/data') return { status: 200, body: data };
     return route?.(method, path, body) ?? { status: 200, body: {} };
   });

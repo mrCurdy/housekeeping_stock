@@ -166,4 +166,51 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       CREATE INDEX room_notes_room ON room_notes (room_id, date);
     `,
   },
+  {
+    // The Team stage: members, task library, day tasks (copies), schedule. `pos` = display order
+    id: 11,
+    name: 'team',
+    sql: `
+      CREATE TABLE team_members (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, archived INTEGER NOT NULL DEFAULT 0,
+        pos INTEGER NOT NULL
+      );
+      CREATE TABLE team_templates (
+        id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL,
+        minutes REAL NOT NULL, points REAL NOT NULL, special INTEGER NOT NULL DEFAULT 0,
+        pos INTEGER NOT NULL
+      );
+      CREATE TABLE team_day_tasks (
+        id TEXT PRIMARY KEY, date TEXT NOT NULL, template_id TEXT, title TEXT NOT NULL,
+        description TEXT NOT NULL, minutes REAL NOT NULL, points REAL NOT NULL,
+        special INTEGER NOT NULL DEFAULT 0, member_id TEXT, done_at TEXT, pos INTEGER NOT NULL
+      );
+      CREATE INDEX team_day_tasks_date ON team_day_tasks (date);
+      CREATE TABLE team_schedule (
+        member_id TEXT NOT NULL, date TEXT NOT NULL, hours REAL NOT NULL,
+        PRIMARY KEY (member_id, date)
+      );
+    `,
+  },
+  {
+    // Personal member PINs (auth storage, not in backups) and the member a session belongs to
+    id: 12,
+    name: 'member pins',
+    sql: `
+      CREATE TABLE member_pins (member_id TEXT PRIMARY KEY, hash TEXT NOT NULL);
+      ALTER TABLE sessions ADD COLUMN member_id TEXT;
+    `,
+  },
+  {
+    // A member's own 100 % fireworks as JSON ({ text?, colors?, off? }); NULL = the defaults
+    id: 13,
+    name: 'member salute',
+    sql: `ALTER TABLE team_members ADD COLUMN salute TEXT;`,
+  },
+  {
+    // A member's own app colours as JSON ({ palette?, theme? }); NULL = the defaults
+    id: 14,
+    name: 'member look',
+    sql: `ALTER TABLE team_members ADD COLUMN look TEXT;`,
+  },
 ];

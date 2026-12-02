@@ -66,7 +66,7 @@ export function stockCardsRouter({ db }: AppContext) {
 }
 
 /**
- * PATCH / { saluteText?, cleanGreenDays?, cleanYellowDays? }: app-wide preferences; returns all
+ * PATCH / { saluteText?, cleanGreenDays?, cleanYellowDays?, rolePermissions?, teamLevels? }: app-wide preferences; returns all
  * settings. A single threshold is checked against the stored other one (400 unless green < yellow).
  */
 export function settingsRouter({ db }: AppContext) {

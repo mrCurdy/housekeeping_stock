@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addDays, formatDate, todayLocal } from '@app/shared';
-import { setup, HOUSEKEEPER_PIN, type TestEnv } from './helpers';
+import { setup, HOUSEKEEPER_PIN, RECEPTION_PIN, type TestEnv } from './helpers';
 
 describe('room notes API', () => {
   let env: TestEnv;
@@ -37,6 +37,38 @@ describe('room notes API', () => {
       'Stain on the carpet',
     ]);
     expect((await data()).roomNotes[room.id]).toEqual(last.notes);
+  });
+
+  it('a note can be added without a cleaning, dated today', async () => {
+    const room = await newRoom();
+    await env
+      .api()
+      .post(`/api/rooms/${room.id}/cleanings`)
+      .send({ date: day(-2), by: 'Mari', note: 'Older' })
+      .expect(201);
+    const h = await env.login(HOUSEKEEPER_PIN);
+    const notes = (
+      await h.post(`/api/rooms/${room.id}/notes`).send({ by: ' Kati ', text: ' Lamp ' }).expect(201)
+    ).body;
+    expect(notes).toEqual([
+      { id: expect.any(String), date: day(0), by: 'Kati', text: 'Lamp' },
+      { id: expect.any(String), date: day(-2), by: 'Mari', text: 'Older' },
+    ]);
+    const after = await data();
+    expect(after.roomNotes[room.id]).toEqual(notes);
+    // only the one cleaning
+    expect(after.cleanings[room.id]).toHaveLength(1);
+
+    await h.post(`/api/rooms/${room.id}/notes`).send({ by: 'Kati', text: '  ' }).expect(400);
+    await h.post(`/api/rooms/${room.id}/notes`).send({ by: '', text: 'x' }).expect(400);
+    await h
+      .post(`/api/rooms/${room.id}/notes`)
+      .send({ by: 'Kati', text: 'x'.repeat(501) })
+      .expect(400);
+    await h.post('/api/rooms/nope/notes').send({ by: 'Kati', text: 'x' }).expect(404);
+    // needs the cleaning permission
+    const r = await env.login(RECEPTION_PIN);
+    await r.post(`/api/rooms/${room.id}/notes`).send({ by: 'Liis', text: 'x' }).expect(403);
   });
 
   it('refuses a note that is too long', async () => {

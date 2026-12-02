@@ -66,6 +66,7 @@ describe('REST API', () => {
       unitStatus: {},
       cleanings: {},
       roomNotes: {},
+      team: { members: [], templates: [], days: {}, schedule: {} },
     });
   });
 

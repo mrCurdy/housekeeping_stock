@@ -1,5 +1,7 @@
 import type {
   AppSettings,
+  MemberLookInput,
+  MemberSaluteInput,
   Cleaning,
   CleaningInput,
   DayChecks,
@@ -14,6 +16,7 @@ import type {
   Role,
   Room,
   RoomNote,
+  RoomNoteCreateInput,
   RoomCreateInput,
   RoomPatchInput,
   RoomStatus,
@@ -25,6 +28,10 @@ import type {
   StockCard,
   SettingsPatchInput,
   StockData,
+  TaskTemplate,
+  TeamData,
+  TeamDayTask,
+  TeamMember,
   Task,
   TaskGroup,
   TaskPatchInput,
@@ -135,6 +142,8 @@ export interface RoomRepo {
     roomId: string,
     input: CleaningInput,
   ): Promise<{ cleanings: Cleaning[]; notes: RoomNote[] } | null>;
+  /** Adds a note on `date` without a cleaning; returns the room's notes, newest first. null: unknown room. */
+  addNote(roomId: string, date: string, input: RoomNoteCreateInput): Promise<RoomNote[] | null>;
   /** Changes a note's text; returns the note. null: unknown note. */
   editNote(id: string, text: string): Promise<RoomNote | null>;
   /** false: unknown note. */
@@ -172,18 +181,99 @@ export interface RoomStatusRepo {
   reorder(ids: string[]): Promise<RoomStatus[]>;
 }
 
+/** The Team stage: members, the task library, day tasks (copies of templates), the schedule. */
+export interface TeamRepo {
+  /** null = no such member. */
+  member(id: string): Promise<TeamMember | null>;
+  addMember(name: string): Promise<TeamMember>;
+  /** `archived: false` clears the flag. null = no such member. */
+  /** `salute` replaces the member's fireworks (one with no real values clears them). */
+  /** `look` merges into the member's colours (a missing field keeps its value; defaults clear). */
+  patchMember(
+    id: string,
+    patch: {
+      name?: string;
+      archived?: boolean;
+      salute?: MemberSaluteInput;
+      look?: MemberLookInput;
+    },
+  ): Promise<TeamMember | null>;
+  /** 'notEmpty' (nothing deleted) while the member has any day task; also drops their schedule. */
+  removeMember(id: string): Promise<boolean | 'notEmpty'>;
+  /** The listed ids first, in that order; returns every member. */
+  orderMembers(ids: string[]): Promise<TeamMember[]>;
+  addTemplate(
+    t: Omit<TaskTemplate, 'id' | 'special'> & { special?: boolean },
+  ): Promise<TaskTemplate>;
+  /** `special: false` clears the star. Planned day tasks keep their copy. null = no such template. */
+  patchTemplate(
+    id: string,
+    patch: Partial<Omit<TaskTemplate, 'id' | 'special'>> & { special?: boolean },
+  ): Promise<TaskTemplate | null>;
+  /** Day tasks copied from it stay. */
+  removeTemplate(id: string): Promise<boolean>;
+  /** The listed ids first, in that order; returns the library. */
+  orderTemplates(ids: string[]): Promise<TaskTemplate[]>;
+  /**
+   * Copies the template into `date`, for `memberId` or the pool, at `index` of that list (default:
+   * last). undefined = no such template.
+   */
+  addDayTask(
+    date: string,
+    templateId: string,
+    memberId?: string,
+    index?: number,
+  ): Promise<TeamDayTask | undefined>;
+  /** To a member or the pool (null), at `index` of that list (default: last). null = not found. */
+  moveDayTask(
+    date: string,
+    id: string,
+    memberId: string | null,
+    index?: number,
+  ): Promise<TeamDayTask | null>;
+  /** Sets `doneAt` (ISO now) or clears it. null = not found. */
+  setDone(date: string, id: string, done: boolean): Promise<TeamDayTask | null>;
+  removeDayTask(date: string, id: string): Promise<boolean>;
+  /** 0 (or less) deletes the day (= off). */
+  setHours(memberId: string, date: string, hours: number): Promise<void>;
+  /** A member's tasks on `date`, in day order. */
+  memberDayTasks(date: string, memberId: string): Promise<TeamDayTask[]>;
+  /**
+   * A member's month `YYYY-MM` as a small `TeamData` (no members or library): only their done
+   * tasks and their schedule of that month, enough for `monthScore` (and, with that day's
+   * tasks added, `dayScore`).
+   */
+  memberMonth(memberId: string, month: string): Promise<TeamData>;
+}
+
 /** Login storage. Not part of StockData: backups and restores never touch it. */
 export interface AuthRepo {
   /** Stored PIN hashes by role (a role without a PIN is missing). */
   pinHashes(): Promise<Partial<Record<PinRole, string>>>;
   setPinHash(role: PinRole, hash: string): Promise<void>;
-  /** `linkId`: the QR link a session was opened from (revoking it ends the session). */
-  createSession(tokenHash: string, role: Role, linkId?: string): Promise<void>;
-  /** The role of a session, or null when it doesn't exist (any more). */
-  sessionRole(tokenHash: string): Promise<Role | null>;
+  /**
+   * `linkId`: the QR link a session was opened from (revoking it ends the session); `memberId`: the
+   * team member whose personal PIN opened it.
+   */
+  createSession(tokenHash: string, role: Role, linkId?: string, memberId?: string): Promise<void>;
+  /**
+   * The role (and member, name read live) of a session, or null when it doesn't exist (any more)
+   * or its member is archived or deleted.
+   */
+  session(tokenHash: string): Promise<{ role: Role; member?: { id: string; name: string } } | null>;
   deleteSession(tokenHash: string): Promise<void>;
-  /** Logs out every PIN session of a role (QR sessions stay), except `keep` (a token hash). */
+  /**
+   * Logs out every shared-PIN session of a role (QR and member sessions stay), except `keep` (a
+   * token hash).
+   */
   deleteSessions(role: Role, keep?: string): Promise<void>;
+  /** Personal PIN hashes of every member that has one (archived included). */
+  memberPins(): Promise<{ memberId: string; hash: string; archived: boolean }[]>;
+  setMemberPinHash(memberId: string, hash: string): Promise<void>;
+  /** Logs out every session of a member. */
+  deleteMemberSessions(memberId: string): Promise<void>;
+  /** Deletes a member's PIN and sessions (the member was deleted). */
+  deleteMemberAuth(memberId: string): Promise<void>;
   /** The QR link (there is at most one), or null. */
   qrLink(): Promise<{ id: string; createdAt: string } | null>;
   /** Replaces the QR link: the old one and its sessions are deleted. */
@@ -196,10 +286,15 @@ export interface AuthRepo {
 
 export type DbDriver = 'sqlite';
 
+export interface SnapshotOptions {
+  /** Only team day tasks on or after this date (the polled `/data`); the rest is complete. */
+  teamFrom?: string;
+}
+
 export interface Db {
   driver: DbDriver;
-  /** The whole dataset (the client computes stock from it). */
-  snapshot(): Promise<StockData>;
+  /** The whole dataset (the client computes stock from it); `teamFrom` windows the team's days. */
+  snapshot(opts?: SnapshotOptions): Promise<StockData>;
   /** Replaces everything (backup restore). */
   replace(data: StockData): Promise<void>;
   items: ItemRepo;
@@ -223,6 +318,8 @@ export interface Db {
   /** Removing a type clears it on its cards. */
   roomTypes: OrderedRepo<RoomType>;
   roomStatuses: RoomStatusRepo;
+  /** Day tasks and schedule older than TEAM_HISTORY_DAYS are deleted (like the checklist). */
+  team: TeamRepo;
   auth: AuthRepo;
   /** Create tables / files. Must be idempotent. */
   init(): Promise<void>;

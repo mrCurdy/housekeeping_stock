@@ -15,7 +15,7 @@ export type PinRole = (typeof PIN_ROLES)[number];
  * setup: items, groups, locations, room cards (note, number, type, delete, unit statuses), adding
  * rooms and the room master layout · tasks: edit the checklist · restore · pins · qr ·
  * daily: departures, consumption, income, manual stock · checklist: ticks, notes · count: room counts ·
- * cleaning: register general cleanings
+ * cleaning: register general cleanings · team: members, task planning, schedule (admin only)
  */
 export const PERMISSIONS = [
   'setup',
@@ -27,6 +27,7 @@ export const PERMISSIONS = [
   'checklist',
   'count',
   'cleaning',
+  'team',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

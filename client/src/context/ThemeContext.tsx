@@ -1,10 +1,17 @@
+import { type MemberLook, type Palette, PALETTES, type ThemePreference } from '@app/shared';
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-export type ThemePreference = 'light' | 'dark' | 'system';
+/** Colour schemes (shared, so the server can check a member's look); CSS under `[data-palette]`. */
+export { PALETTES, type Palette, type ThemePreference };
 
-/** Colour schemes; the CSS for each is under `[data-palette]` in styles/index.css. */
-export const PALETTES = ['violet', 'ocean', 'berry'] as const;
-export type Palette = (typeof PALETTES)[number];
+/**
+ * A logged-in member's own look (`AuthContext` binds it): while bound, it wins over the device's
+ * choice and a change goes to `save` (the profile) instead of `localStorage`.
+ */
+export interface MemberLookBinding {
+  look: MemberLook;
+  save(change: MemberLook): void;
+}
 
 interface ThemeState {
   theme: ThemePreference;
@@ -12,6 +19,8 @@ interface ThemeState {
   setTheme(t: ThemePreference): void;
   palette: Palette;
   setPalette(p: Palette): void;
+  /** null = no member: back to the device's own choice. */
+  bindMember(binding: MemberLookBinding | null): void;
 }
 
 const ThemeContext = createContext<ThemeState | null>(null);
@@ -44,8 +53,11 @@ const store = (key: string, value: string) => {
 };
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemePreference>(readStored);
-  const [palette, setPaletteState] = useState<Palette>(readPalette);
+  const [deviceTheme, setDeviceTheme] = useState<ThemePreference>(readStored);
+  const [devicePalette, setDevicePalette] = useState<Palette>(readPalette);
+  const [member, setMember] = useState<MemberLookBinding | null>(null);
+  const theme = member ? (member.look.theme ?? 'system') : deviceTheme;
+  const palette = member ? (member.look.palette ?? 'violet') : devicePalette;
   const [systemDark, setSystemDark] = useState(() => media().matches);
 
   useEffect(() => {
@@ -72,20 +84,35 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       theme,
       resolved,
       setTheme: (t) => {
-        setThemeState(t);
+        if (member) {
+          setMember({ ...member, look: { ...member.look, theme: t } });
+          member.save({ theme: t });
+          return;
+        }
+        setDeviceTheme(t);
         store('theme', t);
       },
       palette,
       setPalette: (p) => {
-        setPaletteState(p);
+        if (member) {
+          setMember({ ...member, look: { ...member.look, palette: p } });
+          member.save({ palette: p });
+          return;
+        }
+        setDevicePalette(p);
         store('palette', p);
       },
+      bindMember: setMember,
     }),
-    [theme, resolved, palette],
+    [theme, resolved, palette, member],
   );
 
   return <ThemeContext value={value}>{children}</ThemeContext>;
 }
+
+const noBinding = () => {};
+/** `bindMember`, or a no-op outside a `<ThemeProvider>` (AuthContext, rendered bare in some tests). */
+export const useBindMemberLook = () => use(ThemeContext)?.bindMember ?? noBinding;
 
 export function useTheme() {
   const ctx = use(ThemeContext);

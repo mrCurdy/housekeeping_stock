@@ -4,11 +4,15 @@ import {
   emptyStockData,
   formatDate,
   parseDateLocal,
+  suggestPoints,
   type Cleaning,
   type DayRecord,
   type Item,
   type Room,
   type StockData,
+  type TaskTemplate,
+  type TeamData,
+  type TeamDayTask,
   type Task,
   type UnitStatus,
 } from '@app/shared';
@@ -167,11 +171,103 @@ const ROOM_NOTES: Record<string, string> = {
   '309': 'Suite-size family room, sofa bed',
 };
 
+/** Demo members; their PINs (`MEMBER_PINS`) are set by `seed()`. */
+export const MEMBER_PINS = { 'm-anna': '2001', 'm-maria': '2002' } as const;
+
+/** The task library: [id, title, minutes, special]. */
+const TEMPLATES: [string, string, number, boolean][] = [
+  ['tt-checkin', 'Room check-in cleaning', 35, false],
+  ['tt-checkout', 'Room check-out cleaning', 45, false],
+  ['tt-reception', 'Reception cleaning', 15, false],
+  ['tt-corridor', 'Corridor vacuum', 20, false],
+  ['tt-linen', 'Linen room order', 25, false],
+  ['tt-window', 'Window wash', 40, true],
+  ['tt-spa', 'Spa deep clean', 60, true],
+];
+
+/**
+ * Demo team: Anna (8 h Mon–Fri) and Maria (6 h Tue–Sat) scheduled for the month of `today`, the
+ * library, done tasks on the past days of the month (Anna near gold, Maria silver) and today's
+ * plan: some done for Anna, some open for each, two left unassigned.
+ */
+function seedTeam(today: string): TeamData {
+  const templates: TaskTemplate[] = TEMPLATES.map(([id, title, minutes, special]) => ({
+    id,
+    title,
+    description: '',
+    minutes,
+    points: suggestPoints(minutes, special),
+    ...(special && { special: true as const }),
+  }));
+  const copy = (tid: string, n: string, memberId?: string, doneAt?: string): TeamDayTask => {
+    const t = templates.find((x) => x.id === tid)!;
+    return {
+      id: `dt-${n}`,
+      templateId: t.id,
+      title: t.title,
+      description: t.description,
+      minutes: t.minutes,
+      points: t.points,
+      ...(t.special && { special: true as const }),
+      ...(memberId && { memberId }),
+      ...(doneAt && { doneAt }),
+    };
+  };
+  const members = [
+    { id: 'm-anna', name: 'Anna', salute: { text: 'Super, Anna!', colors: 'gold' as const } },
+    { id: 'm-maria', name: 'Maria', look: { palette: 'sunset' as const } },
+  ];
+  // [member id, hours, weekdays (0 = Sun), share of the scheduled minutes done on past days]
+  const plan = [
+    ['m-anna', 8, [1, 2, 3, 4, 5], 0.97],
+    ['m-maria', 6, [2, 3, 4, 5, 6], 0.8],
+  ] as const;
+
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const schedule: TeamData['schedule'] = {};
+  const days: TeamData['days'] = {};
+  for (const [memberId, hours, weekdays, share] of plan) {
+    schedule[memberId] = {};
+    for (let d = monthStart, k = 0; d.slice(0, 7) === monthStart.slice(0, 7); k++) {
+      if (weekdays.some((w) => w === parseDateLocal(d).getDay())) {
+        schedule[memberId][d] = hours;
+        if (d < today) {
+          // done tasks filling `share` of the day, cycling the library
+          let minutes = 0;
+          for (let i = k; minutes < hours * 60 * share && i < k + 40; i++) {
+            const [tid, , m] = TEMPLATES[i % TEMPLATES.length]!;
+            if (minutes + m > hours * 60 * share + 10) continue;
+            minutes += m;
+            (days[d] ??= []).push(
+              copy(tid, `${d}-${memberId}-${i}`, memberId, `${d}T15:00:00.000Z`),
+            );
+          }
+        }
+      }
+      d = formatDate(addDays(parseDateLocal(d), 1));
+    }
+  }
+  days[today] = [
+    ...(days[today] ?? []),
+    copy('tt-checkin', 'today-1', 'm-anna', `${today}T09:00:00.000Z`),
+    copy('tt-checkout', 'today-2', 'm-anna', `${today}T10:00:00.000Z`),
+    copy('tt-reception', 'today-3', 'm-anna', `${today}T11:00:00.000Z`),
+    copy('tt-corridor', 'today-4', 'm-anna'),
+    copy('tt-linen', 'today-5', 'm-maria'),
+    copy('tt-window', 'today-6', 'm-maria'),
+    copy('tt-checkout', 'today-7', 'm-maria'),
+    copy('tt-spa', 'today-8'),
+    copy('tt-checkin', 'today-9'),
+  ];
+  return { members, templates, days, schedule };
+}
+
 export function seedData(today: string): StockData {
   const rnd = random(20261113);
   const int = (min: number, max: number) => min + Math.floor(rnd() * (max - min + 1));
   const day = (offset: number) => formatDate(addDays(parseDateLocal(today), offset));
   const data = emptyStockData();
+  data.team = seedTeam(today);
 
   // Stock: items, departure groups and their multipliers.
   data.groups = GROUPS.map(({ id, name }) => ({ id, name }));

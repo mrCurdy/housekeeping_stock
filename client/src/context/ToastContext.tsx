@@ -91,6 +91,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** The toasts, or null outside a `<ToastProvider>` (AuthContext, rendered bare in some tests). */
+export const useOptionalToast = () => use(ToastContext);
+
 export function useToast() {
   const ctx = use(ToastContext);
   if (!ctx) throw new Error('useToast must be used inside <ToastProvider>');

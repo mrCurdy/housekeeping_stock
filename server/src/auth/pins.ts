@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { PIN_ROLES, type PinRole } from '@app/shared';
 import type { Config } from '../config';
 import type { Db } from '../db';
+import { HttpError } from '../lib/errors';
 import { logger } from '../lib/logger';
 
 const scryptAsync = promisify(scrypt) as (
@@ -37,14 +38,46 @@ export async function roleForPin(db: Db, pin: string): Promise<PinRole | null> {
   return null;
 }
 
-/** The role other than `except` whose PIN is `pin`, if any (a PIN change must not reuse one). */
-export async function pinTakenBy(db: Db, pin: string, except?: PinRole) {
+/** The non-archived member whose personal PIN is `pin`, or null. Tried after the role PINs. */
+export async function memberForPin(db: Db, pin: string): Promise<string | null> {
+  for (const { memberId, hash, archived } of await db.auth.memberPins())
+    if (!archived && (await verifyPin(pin, hash))) return memberId;
+  return null;
+}
+
+/** Who has a PIN: a role, or a team member. */
+export type PinOwner = PinRole | 'member';
+
+/**
+ * Who other than `except` (a role, or `{ member }` id) already has `pin`, if anyone: the role PINs
+ * and every member's PIN (archived included) must all differ.
+ */
+export async function pinTakenBy(
+  db: Db,
+  pin: string,
+  except?: PinRole | { member: string },
+): Promise<PinOwner | null> {
   const hashes = await db.auth.pinHashes();
   for (const role of PIN_ROLES) {
     const hash = hashes[role];
     if (role !== except && hash && (await verifyPin(pin, hash))) return role;
   }
+  const skip = typeof except === 'object' ? except.member : undefined;
+  for (const { memberId, hash } of await db.auth.memberPins())
+    if (memberId !== skip && (await verifyPin(pin, hash))) return 'member';
   return null;
+}
+
+/** 400 naming who has the PIN (`details.pinTakenBy`). */
+export async function assertPinFree(db: Db, pin: string, except?: PinRole | { member: string }) {
+  const other = await pinTakenBy(db, pin, except);
+  if (other)
+    throw HttpError.badRequest(
+      other === 'member'
+        ? 'This PIN is already a team member’s PIN'
+        : `This PIN is already the ${other} PIN`,
+      { pinTakenBy: other },
+    );
 }
 
 const DEFAULT_PINS: Record<PinRole, string> = {

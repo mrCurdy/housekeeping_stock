@@ -6,6 +6,7 @@ import {
   idOrderSchema,
   roomCreateSchema,
   roomNameSchema,
+  roomNoteCreateSchema,
   roomNotePatchSchema,
   roomPatchSchema,
   roomStatusCreateSchema,
@@ -20,6 +21,7 @@ import {
   type Room,
   type RoomCreateInput,
   type RoomNameInput,
+  type RoomNoteCreateInput,
   type RoomNotePatchInput,
   type RoomPatchInput,
   type RoomStatusCreateInput,
@@ -110,7 +112,12 @@ export function roomsRouter({ db }: AppContext) {
     const saved = await db.rooms.addCleaning(param(req, 'id'), input);
     res.status(201).json(found(saved, 'Room'));
   });
-  // A note is added only with a cleaning; editing and deleting one is the admin's
+  // A note is added with a cleaning or on its own (dated today); editing and deleting is the admin's
+  r.post('/rooms/:id/notes', cleaning, validateBody(roomNoteCreateSchema), async (req, res) => {
+    const input = req.body as RoomNoteCreateInput;
+    const notes = await db.rooms.addNote(param(req, 'id'), formatDate(todayLocal()), input);
+    res.status(201).json(found(notes, 'Room'));
+  });
   r.patch('/room-notes/:id', setup, validateBody(roomNotePatchSchema), async (req, res) => {
     const { text } = req.body as RoomNotePatchInput;
     res.json(found(await db.rooms.editNote(param(req, 'id'), text), 'Note'));

@@ -1,4 +1,4 @@
-import { can as roleCan, type Permission, type Role } from '@app/shared';
+import { can as roleCan, type MemberLook, type Permission, type Role } from '@app/shared';
 import {
   createContext,
   use,
@@ -12,10 +12,24 @@ import { Spinner } from '@/components/ui';
 import { ApiError, api, apiErrorMessage, AUTH_EXPIRED } from '@/lib/api';
 import Login from '@/pages/Login';
 import { useI18n } from './I18nContext';
+import { useBindMemberLook } from './ThemeContext';
+import { useOptionalToast } from './ToastContext';
 import { PermissionsContext } from './PermissionsContext';
 
-interface Session {
+/** A personal-PIN login (a team member): it adds the My day page. */
+export interface SessionMember {
+  id: string;
+  name: string;
+  /** Their own app colours (ThemeContext uses them while they're logged in). */
+  look?: MemberLook;
+}
+
+interface Me {
   role: Role;
+  member?: SessionMember;
+}
+
+interface Session extends Me {
   logout(): Promise<void>;
 }
 
@@ -48,7 +62,7 @@ function takeKey(): string | null {
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  const [role, setRole] = useState<Role | null | undefined>(undefined); // undefined = checking
+  const [me, setMe] = useState<Me | null | undefined>(undefined); // undefined = checking
   const [notice, setNotice] = useState<string>();
 
   useEffect(() => {
@@ -69,12 +83,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
       try {
-        const me = await api.get<{ role: Role }>('/auth/me');
-        if (!cancelled) setRole(me.role);
+        const res = await api.get<Me>('/auth/me');
+        if (!cancelled) setMe({ role: res.role, member: res.member });
       } catch (err) {
         if (cancelled) return;
         if (!(err instanceof ApiError && err.status === 401)) setNotice(apiErrorMessage(err, t));
-        setRole(null);
+        setMe(null);
       }
     })();
     return () => {
@@ -86,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const expired = () => {
       setNotice(undefined);
-      setRole(null);
+      setMe(null);
     };
     window.addEventListener(AUTH_EXPIRED, expired);
     return () => window.removeEventListener(AUTH_EXPIRED, expired);
@@ -94,21 +108,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (pin: string) => {
     const res = await api.post<{ role: Role }>('/auth/login', { pin });
+    // The login reply has only the role; /auth/me also names the member of a personal PIN
+    let member: SessionMember | undefined;
+    try {
+      member = (await api.get<Me>('/auth/me')).member;
+    } catch {
+      member = undefined;
+    }
     setNotice(undefined);
-    setRole(res.role);
+    setMe({ role: res.role, member });
   }, []);
 
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
     } finally {
-      setRole(null);
+      setMe(null);
     }
   }, []);
 
-  const value = useMemo(() => (role ? { role, logout } : null), [role, logout]);
+  const bindMember = useBindMemberLook();
+  const toast = useOptionalToast();
+  const member = me?.member;
+  useEffect(() => {
+    if (!member) {
+      bindMember(null);
+      return;
+    }
+    bindMember({
+      look: member.look ?? {},
+      // Shown at once by ThemeContext; the answer (or the old look, on failure) re-binds it
+      save: (change) => {
+        api
+          .put<MemberLook>('/me/look', change)
+          .then((look) => setMe((m) => (m?.member ? { ...m, member: { ...m.member, look } } : m)))
+          .catch((err: unknown) => {
+            toast?.error(t.common.notSaved, apiErrorMessage(err, t));
+            setMe((m) => (m?.member ? { ...m, member: { ...m.member } } : m));
+          });
+      },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-bind only when the member changes
+  }, [member]);
 
-  if (role === undefined) {
+  const value = useMemo(() => (me ? { ...me, logout } : null), [me, logout]);
+
+  if (me === undefined) {
     return (
       <div className="flex h-full items-center justify-center text-fg-muted">
         <Spinner />

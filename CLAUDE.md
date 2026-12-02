@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 "Fomka" (formerly "Stock Monitor") is a standalone tool for tracking a hotel's daily housekeeping stock (linens, amenities, etc.) per item. Part of the consumption comes from guest-group departures.
 
 - It isn't connected to any hotel system.
-- Login is a light 4-digit PIN: one PIN each for the admin, the housekeeper and reception, plus a QR link that opens today's Counter.
+- Login is a light 4-digit PIN: one PIN each for the admin, the housekeeper and reception, plus a QR link that logs a phone in as the housekeeper.
 - Everything is stored in one SQLite file.
 
 The user wants it simple and lightweight but easy to extend.
@@ -20,7 +20,7 @@ npm run dev                  # server :3000 (tsx watch) + client :5173 (Vite, pr
 npm test                     # shared (stock rules) + server (API) + client (UI) tests, all Vitest
 npm run typecheck && npm run lint
 npm test -w server -- -t "room"   # a single test (or `npx vitest run -t "room"` inside shared/, server/ or client/)
-npm run seed                 # demo hotel data into an empty DB (`-- --force` replaces it; old data → data/backups/pre-seed-*.json)
+npm run seed                 # demo hotel data + a team demo (members Anna PIN 2001, Maria 2002) into an empty DB (`-- --force` replaces it; old data → data/backups/pre-seed-*.json)
 npm run build && npm start   # production (start sets NODE_ENV=production): the server also serves client/dist
 docker compose up --build -d # http://localhost:3000, data in the app-data volume
 ```
@@ -42,8 +42,21 @@ If the app behaves unlike the code (e.g. the server ignores a new field), check 
   - **`i18n`**: any visible text.
   - **`sqlite-db`**: storage, migrations, repo methods.
   - **`auth`**: routes, guards, roles, PINs, QR.
+  - **`report-issue`**: the default for any new bug, feature or change the user describes (see Workflow).
+  - **`fix-issue`**: one logged issue, test first, one commit (run by the `issue-fixer` agent).
+  - **`manual-test`**: the user's test script (`docs/manual-test.md`) and an isolated app copy on :5174.
   - **`plan-step`**: doing one step of a `docs/plan-*.md`.
   - **`run-stage`**: finishing all unchecked steps of a `docs/plan-*.md`, each by a fresh `step-runner` agent (`.claude/agents/`), stopping on any failure.
+
+## Workflow
+
+When the user writes a new issue (bug, feature, change, screenshot), don't code it in the main session:
+
+1. **Plan and log** it (`report-issue`): one issue per root cause in `docs/issues/NNN-*.md` + a row in `docs/ISSUES.md`, with a layered plan and the tests to write first. Ask the user only the decisions that are theirs.
+2. **Fix** each issue with a **fresh `issue-fixer` agent**, one at a time, test first, one commit each. Stop the agent (`TaskStop`) as soon as it reports; never reuse it for the next issue.
+3. **Manual test** after the last fix (`manual-test`): the script in `docs/manual-test.md` and the session on http://localhost:5174, for the user to check by hand.
+
+A request too big for ~3 issues becomes a numbered issue series (one stage) or a `docs/plan-<topic>.md` run with `run-stage`. Delete a plan once all its steps are done (git keeps it).
 
 ## Architecture
 
