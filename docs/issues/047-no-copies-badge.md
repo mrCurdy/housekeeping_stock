@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported        |
 | ------ | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| change | P2       | ui   | S    | open   | –          | user 2026-12-02 |
+| change | P2       | ui   | S    | fixed  | –          | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 047 (docs/issues/047-no-copies-badge.md) using the fix-issue skill.`
 
@@ -45,8 +45,17 @@ Screenshot (desktop, dark, admin, Team → Plan, Day column): card "Room ch..." 
 
 ## Manual check
 
-Desktop Team → Plan: a Day card with 2+ copies shows only the title (full width) and "− [n] +"; same on a member tab. Grey "×3 · Maria" cards unchanged.
+Desktop Team → Plan: a Day card with 2+ copies shows only the title (full width) and "− [n] +"; same on a member tab. Layout: stepper on the minutes/points row, title line-clamp-2 (test asserts the class).
+Grey "×3 · Maria" cards unchanged.
+
+## Decision:
+
+User follow-up: the title must use the free space. Only ⋮ stays right of the title; the stepper moves to the bottom row with minutes/points, right-aligned (wraps below when narrow); title is `line-clamp-2` instead of `truncate`.
 
 ## Resolution
 
-_(filled by the fixer)_
+Removed the ×n Badge from `TaskCard` (and the unused `times` i18n key in en/et/ru); fixed comments.
+Reworded Library hint to "Each copy is its own card, no quantity." in all three languages.
+Board tests now read the count from the stepper input; the ten-copies test also asserts no "×10" text (failed first).
+Layout: stepper on the minutes/points row, title line-clamp-2 (test asserts the class).
+Grey "×3 · Maria" cards untouched.

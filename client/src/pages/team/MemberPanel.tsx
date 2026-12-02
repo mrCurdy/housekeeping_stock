@@ -28,7 +28,7 @@ interface Props {
 
 /**
  * The open employee tab's panel, one member's day: name, "planned / scheduled" with a load bar (red when over), the done %
- * and the tasks (scrolling on their own; identical copies as one card "×12 · 1/12 done", `groupMemberTasks`, with a − [n] + stepper that moves copies from/to the Day pool, `TaskGroupCard` member mode), with the member's level badge for that day. A member with tasks
+ * and the tasks (scrolling on their own; identical copies as one card ("1/12 done"), `groupMemberTasks`, with a − [n] + stepper that moves copies from/to the Day pool, `TaskGroupCard` member mode), with the member's level badge for that day. A member with tasks
  * but no hours is marked "Not scheduled". The whole panel is a drop target (append, or before a card).
  */
 export function MemberPanel({ date, member, tasks, load, level, members, onDrop }: Props) {

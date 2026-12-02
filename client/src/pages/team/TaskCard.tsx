@@ -1,7 +1,7 @@
 import { formatDate, type TeamDayTask, type TeamMember } from '@app/shared';
 import { MoreVertical } from 'lucide-react';
 import { useState, type DragEvent, type ReactNode } from 'react';
-import { Badge, Button, Dropdown, type DropdownItem } from '@/components/ui';
+import { Button, Dropdown, type DropdownItem } from '@/components/ui';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
@@ -33,14 +33,14 @@ interface Props {
    * "Unassign all".
    */
   copies?: TeamDayTask[];
-  /** The card's bottom-right corner, under the ⋮ menu (the quantity stepper). */
+  /** The card's bottom row, right of minutes and points (the quantity stepper); wraps below when narrow. */
   children?: ReactNode;
 }
 
 /**
  * One day task on the board: title (⭐), minutes, points, and a menu (assign,
  * unassign, add another copy when its template still exists, remove) for keyboard and touch. Draggable with `TASK_DRAG`; a drop target too.
- * With several `copies` it shows a ×n badge and the menu acts on the group (see `copies`).
+ * With several `copies` the menu acts on the group (see `copies`).
  */
 export function TaskCard({ date, task, members, onDrop, copies = [task], children }: Props) {
   const { t } = useI18n();
@@ -125,14 +125,14 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
       )}
     >
       <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-2">
-          <h4
-            className={cn('truncate font-medium', status.allDone && 'text-fg-muted line-through')}
-          >
-            {task.special ? `${heading} ⭐` : heading}
-          </h4>
-          {many && <Badge>{tx.times(copies.length)}</Badge>}
-        </div>
+        <h4
+          className={cn(
+            'line-clamp-2 break-words font-medium',
+            status.allDone && 'text-fg-muted line-through',
+          )}
+        >
+          {task.special ? `${heading} ⭐` : heading}
+        </h4>
         {cleaning && (
           <RoomField
             date={date}
@@ -145,12 +145,15 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
         {memberGroup && (
           <p className="text-sm font-medium">{t.myDay.groupDone(status.done, status.total)}</p>
         )}
-        <div className="flex gap-3 text-sm text-fg-muted">
-          <span>{t.team.library.min(task.minutes)}</span>
-          <span>{t.team.library.pts(task.points)}</span>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <div className="flex gap-3 text-sm text-fg-muted">
+            <span>{t.team.library.min(task.minutes)}</span>
+            <span>{t.team.library.pts(task.points)}</span>
+          </div>
+          {children}
         </div>
       </div>
-      <div className="flex flex-col items-end justify-between gap-1 self-stretch">
+      <div className="shrink-0">
         <Dropdown
           items={items}
           trigger={(props) => (
@@ -165,7 +168,6 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
             </Button>
           )}
         />
-        {children}
       </div>
       {picking && (
         <RoomPicker

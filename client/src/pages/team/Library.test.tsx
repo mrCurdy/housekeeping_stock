@@ -188,7 +188,7 @@ describe('Task library', () => {
     await user.type(within(dialog).getByLabelText('Minutes'), '10');
     const toggle = within(dialog).getByRole('switch', { name: 'One per card' });
     expect(toggle).not.toBeChecked();
-    expect(within(dialog).getByText('Each copy is its own card; no ×n.')).toBeInTheDocument();
+    expect(within(dialog).getByText('Each copy is its own card, no quantity.')).toBeInTheDocument();
     await user.click(toggle);
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     await screen.findByRole('heading', { name: 'Minibar' });

@@ -634,7 +634,6 @@ export const en = {
       addToDay: (title: string) => `Add ${title} to day`,
       addAnother: 'Add another',
       /** The Day column's quantity of identical copies. */
-      times: (n: number) => `×${n}`,
       /** The Day header line (the day's list is the plan for the next days). */
       repeats: 'Repeats on the next days',
       repeatsHint:
@@ -672,7 +671,7 @@ export const en = {
       special: 'Special task ⭐',
       specialHint: 'Special tasks give 50 % more points.',
       single: 'One per card',
-      singleHint: 'Each copy is its own card; no ×n.',
+      singleHint: 'Each copy is its own card, no quantity.',
       suggested: (n: number) => `Suggested: ${n}`,
       useSuggested: 'Use suggested',
       min: (n: number) => `${n} min`,

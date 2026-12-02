@@ -21,8 +21,8 @@ interface Props {
 }
 
 /**
- * A Day column card for one or more identical copies: `TaskCard` (×n badge, group menu) plus a
- * stepper in its bottom-right corner, under ⋮. At one copy it is only "+"; from two on it is
+ * A Day column card for one or more identical copies: `TaskCard` (group menu) plus a
+ * stepper on its bottom row (right of minutes/points, wrapping below when narrow). At one copy it is only "+"; from two on it is
  * − [n] +. + adds a copy after the last one, − removes the last one (never below 1: removing the
  * task is the menu's job), typing a number (1–50, Enter/blur, clamped) adds or removes the
  * difference.

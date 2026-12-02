@@ -625,7 +625,6 @@ export const et: Messages = {
       done: (title) => `Tehtud: ${title}`,
       addToDay: (title) => `Lisa päeva: ${title}`,
       addAnother: 'Lisa veel üks',
-      times: (n) => `×${n}`,
       repeats: 'Kordub järgmistel päevadel',
       repeatsHint:
         'Homme ja edaspidi algab selle nimekirjaga, iga ülesanne üks kord. Päeva muutmine muudab järgmisi päevi, mitte kunagi varasemaid.',
@@ -657,7 +656,7 @@ export const et: Messages = {
       special: 'Eriülesanne ⭐',
       specialHint: 'Eriülesanne annab 50 % rohkem punkte.',
       single: 'Üks kaardi kohta',
-      singleHint: 'Iga koopia on eraldi kaart, ×n puudub.',
+      singleHint: 'Iga koopia on eraldi kaart, kogus puudub.',
       suggested: (n: number) => `Soovitus: ${n}`,
       useSuggested: 'Kasuta soovitust',
       min: (n: number) => `${n} min`,
