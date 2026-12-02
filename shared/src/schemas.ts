@@ -4,6 +4,7 @@ import { pruneTasks, taskGroupList } from './checklist';
 import { cleanNames, NAME_LANGS, type LocalizedNames, type NameLang } from './names';
 import { roomStatusList, unitGroupList, unitGroupOf } from './rooms';
 import {
+  isDefaultTeamLevels,
   normalizeTeam,
   type TaskTemplate,
   type TeamData,
@@ -110,6 +111,12 @@ export type StockCardOrderInput = z.infer<typeof stockCardOrderSchema>;
 
 const days = z.number().int().min(0).max(3650);
 
+/** `settings.teamLevels`: percent of the possible points for silver and gold. */
+export const teamLevelsSchema = z
+  .object({ silver: z.number().int().min(1).max(100), gold: z.number().int().min(1).max(100) })
+  .refine((l) => l.silver < l.gold, { message: 'Silver must be below gold', path: ['silver'] });
+export type TeamLevelsInput = z.infer<typeof teamLevelsSchema>;
+
 /**
  * A partial update of the app settings. '' (or only spaces) resets a text to its default. The
  * cleaning thresholds must keep 0 <= green < yellow; when only one is sent, the server checks the
@@ -122,6 +129,8 @@ export const settingsPatchSchema = z
     cleanYellowDays: days.optional(),
     /** The whole matrix for both staff roles (the defaults = reset). */
     rolePermissions: rolePermissionsSchema.optional(),
+    /** Silver and gold thresholds (the defaults = reset). */
+    teamLevels: teamLevelsSchema.optional(),
   })
   .refine(
     (s) =>
@@ -288,12 +297,6 @@ export const scheduleSchema = z.object({
 });
 export type ScheduleInput = z.infer<typeof scheduleSchema>;
 
-/** `settings.teamLevels`: percent of the possible points for silver and gold. */
-export const teamLevelsSchema = z
-  .object({ silver: z.number().int().min(1).max(100), gold: z.number().int().min(1).max(100) })
-  .refine((l) => l.silver < l.gold, { message: 'Silver must be below gold', path: ['silver'] });
-export type TeamLevelsInput = z.infer<typeof teamLevelsSchema>;
-
 /** Drops the entries of an array that don't parse, instead of failing the whole backup. */
 const lenientList = <T>(item: z.ZodType<T>) =>
   z
@@ -405,6 +408,7 @@ export const backupSchema = z
         cleanGreenDays: days.optional().catch(undefined),
         cleanYellowDays: days.optional().catch(undefined),
         rolePermissions: rolePermissionsSchema.optional().catch(undefined),
+        teamLevels: teamLevelsSchema.optional().catch(undefined),
       })
       .catch({})
       .default({}),
@@ -569,6 +573,8 @@ export function normalizeStockData(raw: {
     if (parsed.success && !isDefaultRolePermissions(parsed.data))
       out.settings.rolePermissions = parsed.data;
   }
+  const levels = teamLevelsSchema.safeParse(raw.settings?.teamLevels);
+  if (levels.success && !isDefaultTeamLevels(levels.data)) out.settings.teamLevels = levels.data;
   normalizeRooms(raw, out);
   if (raw.team) out.team = normalizeTeam(raw.team);
   return out;

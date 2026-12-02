@@ -1,6 +1,6 @@
 import type { RolePermissions } from './auth';
 import type { LocalizedNames } from './names';
-import type { TeamData } from './team';
+import type { TeamData, TeamLevels } from './team';
 /**
  * The whole dataset, as stored in data/db.json and returned by GET /api/data.
  * Dates are local-time 'YYYY-MM-DD' strings (see dates.ts), so string comparison sorts them.
@@ -250,6 +250,8 @@ export interface AppSettings {
   cleanYellowDays?: number;
   /** What the housekeeper and reception may do. Unset = DEFAULT_ROLE_PERMISSIONS (never stored equal to it). */
   rolePermissions?: RolePermissions;
+  /** Month level thresholds (% of the possible points). Unset = DEFAULT_TEAM_LEVELS (never stored equal to it). */
+  teamLevels?: TeamLevels;
 }
 
 export const DEFAULT_SALUTE_TEXT = 'Tubli!';

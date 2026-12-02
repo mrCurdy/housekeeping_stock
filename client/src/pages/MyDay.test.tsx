@@ -1,5 +1,5 @@
 import type { TeamDayTask } from '@app/shared';
-import { dayProgress } from '@app/shared';
+import { dayProgress, levelFor } from '@app/shared';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,15 +18,34 @@ const task = (id: string, title: string, minutes: number, extra: Partial<TeamDay
     ...extra,
   }) as TeamDayTask;
 
-/** The `/me/day` answer for these tasks. */
-const day = (tasks: TeamDayTask[]) => ({
-  member: ANNA,
-  date: today,
-  tasks,
-  progress: dayProgress(tasks),
-  month: { points: 120, stars: 2, possible: 300, ratio: 0.4, level: 'bronze' },
-  levels: { silver: 60, gold: 85 },
-});
+/** The `/me/day` answer for these tasks: 120 points earlier this month of 300 possible. */
+const day = (tasks: TeamDayTask[]) => {
+  const done = tasks.filter((t) => t.doneAt);
+  const points = 120 + done.reduce((s, t) => s + t.points, 0);
+  const ratio = Math.min(1, points / 300);
+  return {
+    member: ANNA,
+    date: today,
+    tasks,
+    progress: dayProgress(tasks),
+    month: {
+      points,
+      stars: 2 + done.filter((t) => t.special).length,
+      possible: 300,
+      ratio,
+      level: levelFor(ratio),
+    },
+    levels: { silver: 60, gold: 85 },
+  };
+};
+
+/** matchMedia that answers `reduce` for the reduced-motion query. */
+const stubMotion = (reduce: boolean) =>
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: reduce && q.includes('reduced-motion'),
+    addEventListener() {},
+    removeEventListener() {},
+  }));
 
 /** Opens /my-day as Anna; the server keeps `tasks` and answers done/undo like the real one. */
 async function open(initial: TeamDayTask[]) {
@@ -59,11 +78,7 @@ async function open(initial: TeamDayTask[]) {
 const scale = () => screen.findByRole('progressbar', { name: "Today's progress" });
 
 beforeEach(() => {
-  vi.stubGlobal('matchMedia', () => ({
-    matches: false,
-    addEventListener() {},
-    removeEventListener() {},
-  }));
+  stubMotion(false);
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   vi.resetModules();
 });
@@ -123,6 +138,59 @@ describe('My day', () => {
     ]);
     expect(await screen.findByText('All done · 6 h 20 min · 100 %')).toBeInTheDocument();
     expect(await scale()).toHaveAttribute('aria-valuenow', '100');
+  });
+
+  it('Done shows +points float', async () => {
+    await open([task('t1', 'Beds', 35), task('t2', 'Bins', 30, { special: true, points: 45 })]);
+    const beds = await screen.findByRole('article', { name: 'Beds' });
+    await userEvent.click(within(beds).getByRole('button', { name: 'Done' }));
+    expect(await within(beds).findByText('+35')).toBeInTheDocument();
+    const bins = screen.getByRole('article', { name: 'Bins' });
+    await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
+    expect(await within(bins).findByText('+45 ⭐')).toBeInTheDocument();
+    expect(bins.querySelector('[data-star-burst]')).not.toBeNull();
+    await userEvent.click(await within(beds).findByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(within(beds).queryByText('+35')).toBeNull());
+  });
+
+  it('shows the level badge and the next level hint', async () => {
+    await open([task('t1', 'Beds', 30)]);
+    expect(await screen.findByText('Bronze brush')).toBeInTheDocument();
+    expect(screen.getByText('next level at 60 %')).toBeInTheDocument();
+  });
+
+  it('crossing 60 % shows level up', async () => {
+    await open([task('t1', 'Beds', 60), task('t2', 'Bins', 30)]);
+    const beds = await screen.findByRole('article', { name: 'Beds' });
+    expect(screen.queryByText('Level up: Silver brush!')).toBeNull();
+    await userEvent.click(within(beds).getByRole('button', { name: 'Done' }));
+    expect(await screen.findByText('Level up: Silver brush!')).toBeInTheDocument();
+  });
+
+  it('100 % renders Salute', async () => {
+    const { container } = { container: document.body };
+    await open([
+      task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
+      task('t2', 'Bins', 30),
+    ]);
+    expect(container.querySelector('.salute')).toBeNull();
+    const bins = await screen.findByRole('article', { name: 'Bins' });
+    await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(container.querySelector('.salute')).not.toBeNull());
+    expect(await screen.findByText('All done · 1 h · 100 %')).toBeInTheDocument();
+  });
+
+  it('reduced motion: no Salute, no float', async () => {
+    stubMotion(true);
+    await open([
+      task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
+      task('t2', 'Bins', 30),
+    ]);
+    const bins = await screen.findByRole('article', { name: 'Bins' });
+    await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
+    expect(await screen.findByText('All done · 1 h · 100 %')).toBeInTheDocument();
+    expect(document.body.querySelector('.salute')).toBeNull();
+    expect(within(bins).queryByText('+30')).toBeNull();
   });
 
   it('empty state', async () => {

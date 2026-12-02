@@ -1,4 +1,12 @@
-import { dayProgress, type DayProgress, type MonthScore, type TeamDayTask } from '@app/shared';
+import {
+  dayProgress,
+  type DayProgress,
+  levelFor,
+  type MonthScore,
+  TEAM_LEVELS,
+  type TeamDayTask,
+  type TeamLevel,
+} from '@app/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/context/I18nContext';
 import { POLL_MS } from '@/context/StockContext';
@@ -15,16 +23,42 @@ export interface MyDayData {
   levels: { silver: number; gold: number };
 }
 
+/** The day after ticking (or unticking) one task, the month score moved the same way. */
+function applyDone(d: MyDayData, id: string, done: boolean): MyDayData {
+  const target = d.tasks.find((task) => task.id === id);
+  if (!target || !!target.doneAt === done) return d;
+  const tasks = d.tasks.map((task) => {
+    if (task.id !== id) return task;
+    const { doneAt: _, ...rest } = task;
+    return done ? { ...rest, doneAt: new Date().toISOString() } : rest;
+  });
+  const sign = done ? 1 : -1;
+  const points = Math.max(0, d.month.points + sign * target.points);
+  const stars = Math.max(0, d.month.stars + (target.special ? sign : 0));
+  const ratio = d.month.possible > 0 ? Math.min(1, points / d.month.possible) : 0;
+  const month = { ...d.month, points, stars, ratio, level: levelFor(ratio, d.levels) };
+  return { ...d, tasks, progress: dayProgress(tasks), month };
+}
+
+const rank = (level: TeamLevel) => TEAM_LEVELS.indexOf(level);
+
 /**
  * The member's own day from `/me/day`, refreshed every `POLL_MS` and on focus (not while a
  * done/undo is on its way). `setDone` ticks at once, then the server's answer replaces the state;
- * a failure shows a toast and reloads.
+ * a failure shows a toast and reloads. A Done that crosses a level threshold sets `levelUp`; one
+ * that finishes the day sets `celebrate` (both cleared by the page).
  */
 export function useMyDay() {
   const { t } = useI18n();
   const toast = useToast();
   const [day, setDay] = useState<MyDayData>();
   const [loadError, setLoadError] = useState<string>();
+  const [levelUp, setLevelUp] = useState<TeamLevel>();
+  const [celebrate, setCelebrate] = useState(false);
+  const current = useRef<MyDayData>(undefined);
+  useEffect(() => {
+    current.current = day;
+  }, [day]);
   const pending = useRef(0);
   /** Bumped by every change, so an older poll answer can't overwrite it. */
   const version = useRef(0);
@@ -57,15 +91,16 @@ export function useMyDay() {
     async (id: string, done: boolean) => {
       const v = ++version.current;
       pending.current++;
-      setDay((d) => {
-        if (!d) return d;
-        const tasks = d.tasks.map((task) => {
-          if (task.id !== id) return task;
-          const { doneAt: _, ...rest } = task;
-          return done ? { ...rest, doneAt: new Date().toISOString() } : rest;
-        });
-        return { ...d, tasks, progress: dayProgress(tasks) };
-      });
+      const before = current.current;
+      if (before) {
+        const after = applyDone(before, id, done);
+        current.current = after;
+        setDay(after);
+        if (done && rank(after.month.level) > rank(before.month.level)) {
+          setLevelUp(after.month.level);
+        }
+        if (done && after.progress.allDone && !before.progress.allDone) setCelebrate(true);
+      }
       let failed = false;
       try {
         const res = await api.put<MyDayData>(`/me/tasks/${id}/done`, { done });
@@ -81,5 +116,18 @@ export function useMyDay() {
     [reload, toast, t],
   );
 
-  return { day, loading: !day && !loadError, loadError, reload, setDone };
+  const endLevelUp = useCallback(() => setLevelUp(undefined), []);
+  const endCelebrate = useCallback(() => setCelebrate(false), []);
+
+  return {
+    day,
+    loading: !day && !loadError,
+    loadError,
+    reload,
+    setDone,
+    levelUp,
+    endLevelUp,
+    celebrate,
+    endCelebrate,
+  };
 }

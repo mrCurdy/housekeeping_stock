@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import {
-  DEFAULT_TEAM_LEVELS,
   type DoneInput,
   dayProgress,
   doneSchema,
   formatDate,
   monthScore,
+  teamLevels,
   todayLocal,
 } from '@app/shared';
 import type { AppContext } from '../context';
@@ -31,8 +31,7 @@ export function meRouter({ db }: AppContext) {
     const date = formatDate(todayLocal());
     const tasks = await db.team.memberDayTasks(date, memberId);
     const month = await db.team.memberMonth(memberId, date.slice(0, 7));
-    // Level thresholds come from settings.teamLevels once that setting exists (issue 011).
-    const levels = { ...DEFAULT_TEAM_LEVELS };
+    const levels = teamLevels(await db.settings.read());
     return {
       member: { id: member.id, name: member.name },
       date,

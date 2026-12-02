@@ -1,4 +1,4 @@
-import { isDefaultRolePermissions, stockCardOrder } from '@app/shared';
+import { isDefaultRolePermissions, isDefaultTeamLevels, stockCardOrder } from '@app/shared';
 import type { SettingsRepo, StockCardRepo } from '../types';
 import { type Ctx, createRows } from './rows';
 
@@ -32,6 +32,10 @@ export function createSettings(ctx: Ctx): SettingsRepo {
         if (patch.rolePermissions !== undefined) {
           const perms = patch.rolePermissions;
           writeSetting('rolePermissions', isDefaultRolePermissions(perms) ? undefined : perms);
+        }
+        if (patch.teamLevels !== undefined) {
+          const levels = patch.teamLevels;
+          writeSetting('teamLevels', isDefaultTeamLevels(levels) ? undefined : levels);
         }
         return readSettings();
       });

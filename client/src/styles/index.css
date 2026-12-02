@@ -47,6 +47,13 @@
   --danger-soft: oklch(0.95 0.03 25);
   --info: oklch(0.6 0.14 235);
   --info-soft: oklch(0.95 0.03 235);
+  /* Team month levels (the brush badge) */
+  --level-bronze: oklch(0.55 0.11 55);
+  --level-bronze-soft: oklch(0.94 0.04 60);
+  --level-silver: oklch(0.52 0.02 250);
+  --level-silver-soft: oklch(0.94 0.008 250);
+  --level-gold: oklch(0.62 0.14 85);
+  --level-gold-soft: oklch(0.95 0.06 90);
 
   /* Room status colours (ROOM_COLORS): the 3 main ones, then 7 more. `-soft` = chip background */
   --status-green: oklch(0.62 0.16 150);
@@ -97,6 +104,12 @@
   --danger-soft: oklch(0.3 0.08 25);
   --info: oklch(0.72 0.12 235);
   --info-soft: oklch(0.3 0.06 235);
+  --level-bronze: oklch(0.74 0.11 60);
+  --level-bronze-soft: oklch(0.32 0.05 55);
+  --level-silver: oklch(0.82 0.02 250);
+  --level-silver-soft: oklch(0.32 0.015 250);
+  --level-gold: oklch(0.84 0.14 88);
+  --level-gold-soft: oklch(0.34 0.06 85);
 
   /* Room status colours */
   --status-green: oklch(0.72 0.15 150);
@@ -160,6 +173,12 @@
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-level-bronze: var(--level-bronze);
+  --color-level-bronze-soft: var(--level-bronze-soft);
+  --color-level-silver: var(--level-silver);
+  --color-level-silver-soft: var(--level-silver-soft);
+  --color-level-gold: var(--level-gold);
+  --color-level-gold-soft: var(--level-gold-soft);
   --color-ring: var(--ring);
   --color-status-green: var(--status-green);
   --color-status-green-soft: var(--status-green-soft);
@@ -204,6 +223,60 @@
 
   --animate-fade-in: fade-in 150ms ease-out;
   --animate-slide-up: slide-up 200ms ease-out;
+  /* My day's game layer (always behind motion-safe:) */
+  --animate-float-up: float-up 1100ms ease-out forwards;
+  --animate-star-burst: star-burst 700ms ease-out forwards;
+  --animate-shine: shine 700ms ease-out;
+  --animate-pop-in: pop-in 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-glow: glow 2.4s ease-in-out infinite;
+
+  @keyframes float-up {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-48px);
+    }
+  }
+  @keyframes star-burst {
+    from {
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(var(--burst-angle)) translateY(0) scale(0.6);
+    }
+    to {
+      opacity: 0;
+      transform: translate(-50%, -50%) rotate(var(--burst-angle)) translateY(-44px) scale(1.1);
+    }
+  }
+  @keyframes shine {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 color-mix(in oklch, var(--success) 0%, transparent);
+    }
+    50% {
+      box-shadow: 0 0 18px 2px color-mix(in oklch, var(--success) 45%, transparent);
+    }
+  }
 
   @keyframes fade-in {
     from {

@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | ui   | M    | open   | 010        | user 2026-12-02 |
+| feature | P2       | ui   | M    | fixed  | 010        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 011 (docs/issues/011-game-layer.md) using the fix-issue skill.`
 
@@ -60,4 +60,7 @@ last task → fireworks + total time; with reduced motion on (OS setting) nothin
 
 ## Resolution
 
-_(filled by the fixer)_
+- Server: `settings.teamLevels` (`AppSettings`, `settingsPatchSchema`, lenient backup schema, `normalizeStockData` drops invalid/default ones; JSON setting key; repo stores `undefined` when `isDefaultTeamLevels`). `teamLevelsSchema` moved above `settingsPatchSchema`. `GET /me/day` now uses `teamLevels(settings)` (new shared helper, plus `nextLevel`).
+- Client: `components/ui/LevelBadge` (brush icon, `--level-bronze|silver|gold` + `-soft` tokens light/dark, `LEVEL_TONES`); `lib/motion.ts` (`prefersReducedMotion`, `useCountUp`); keyframes `float-up`, `star-burst`, `shine`, `pop-in`, `glow` in `styles/index.css`. My day: optimistic month score on tap, `levelUp` (3 s "Level up: Silver brush!") and `celebrate` (`Salute` with `DEFAULT_SALUTE_TEXT`) from `useMyDay`; "+N"/"+N ⭐" float and star burst in `TaskCard`; colour-stepped scale with shine, glowing all-done card; "next level at N %". Settings → Team levels card (`team` permission). Board member headers show the month `LevelBadge` (real today).
+- Tests: `server/tests/team.levels.test.ts` (4), `MyDay.test.tsx` (+5: float, badge/next hint, level up, Salute, reduced motion), `ui.test.tsx` (LevelBadge ×3), `Settings.test.tsx` (card saves), `Board.test.tsx` (level badges). All seen failing first.
+- Decisions: the level-up and fireworks fire only on a Done tap (not on page load or a poll); the float and burst are skipped (not just frozen) with reduced motion. One full run had a flaky `auth.test.ts` "PINs are stored hashed" failure while lint/typecheck ran in parallel; it passed alone and on the rerun.

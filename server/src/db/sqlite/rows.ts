@@ -239,7 +239,7 @@ export type NamedTable =
 /** Settings stored as numbers (the key/value table holds text). */
 const NUMBER_SETTINGS = new Set<keyof AppSettings>(['cleanGreenDays', 'cleanYellowDays']);
 /** Settings stored as JSON text. */
-const JSON_SETTINGS = new Set<keyof AppSettings>(['rolePermissions']);
+const JSON_SETTINGS = new Set<keyof AppSettings>(['rolePermissions', 'teamLevels']);
 
 const settingValue = (key: keyof AppSettings, value: string): unknown => {
   if (NUMBER_SETTINGS.has(key)) return Number(value);
@@ -593,6 +593,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
     writeSetting('cleanGreenDays', data.settings.cleanGreenDays);
     writeSetting('cleanYellowDays', data.settings.cleanYellowDays);
     writeSetting('rolePermissions', data.settings.rolePermissions);
+    writeSetting('teamLevels', data.settings.teamLevels);
 
     const room = prepare('INSERT INTO rooms (id, number, type_id, note) VALUES (?, ?, ?, ?)');
     for (const r of data.rooms) room.run(r.id, r.number, r.type ?? null, r.note ?? null);

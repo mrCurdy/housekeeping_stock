@@ -1,6 +1,12 @@
-import { dayProgress, type MemberLoad, type TeamDayTask, type TeamMember } from '@app/shared';
+import {
+  dayProgress,
+  type MemberLoad,
+  type TeamDayTask,
+  type TeamLevel,
+  type TeamMember,
+} from '@app/shared';
 import type { DragEvent } from 'react';
-import { Badge, Card, CardBody, CardHeader, CardTitle } from '@/components/ui';
+import { Badge, Card, CardBody, CardHeader, CardTitle, LevelBadge } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
 import { BOARD_DRAGS, TaskCard } from './TaskCard';
@@ -11,6 +17,8 @@ interface Props {
   member: TeamMember;
   tasks: TeamDayTask[];
   load: MemberLoad;
+  /** The member's month level (real today, not the board's day). */
+  level: TeamLevel;
   /** Assign targets for the cards' menus. */
   members: TeamMember[];
   onDrop: (e: DragEvent, beforeId?: string) => void;
@@ -18,9 +26,9 @@ interface Props {
 
 /**
  * One member's day: name, "planned / scheduled" with a load bar (red when over), the done %
- * and the tasks. A member with tasks but no hours is marked "Not scheduled".
+ * and the tasks, with the member's month level badge. A member with tasks but no hours is marked "Not scheduled".
  */
-export function MemberColumn({ date, member, tasks, load, members, onDrop }: Props) {
+export function MemberColumn({ date, member, tasks, load, level, members, onDrop }: Props) {
   const { t } = useI18n();
   const tx = t.team.plan;
   const drop = useDropTarget(BOARD_DRAGS, (e) => onDrop(e));
@@ -43,6 +51,7 @@ export function MemberColumn({ date, member, tasks, load, members, onDrop }: Pro
             load.over && <Badge tone="danger">{tx.over}</Badge>
           )}
         </div>
+        <LevelBadge level={level} className="self-start" />
         <p className={cn('text-sm', load.over ? 'text-danger' : 'text-fg-muted')}>
           {tx.load(t.myDay.duration(load.minutes), t.myDay.duration(scheduled))}
         </p>

@@ -89,6 +89,17 @@ describe('Planning board', () => {
     expect(within(column('Day')).getByText('Total: 30 min')).toBeInTheDocument();
   });
 
+  it("member headers show each member's month level badge", async () => {
+    const days = {
+      [today]: TEAM.days[today]!.map((t) =>
+        t.id === 'd3' ? { ...t, doneAt: '2026-01-01T08:00:00.000Z' } : t,
+      ),
+    };
+    await open({ ...TEAM, days });
+    expect(within(column('Anna')).getByText('Bronze brush')).toBeInTheDocument();
+    expect(within(column('Maria')).getByText('Golden brush')).toBeInTheDocument();
+  });
+
   it('Add to day (menu) sends POST and shows the copy', async () => {
     const fetch = await open();
     await userEvent

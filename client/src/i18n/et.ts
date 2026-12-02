@@ -504,6 +504,16 @@ export const et: Messages = {
       hint: (text) => `Kuni 12 märki. Tühi = „${text}“.`,
       preview: 'Eelvaade',
     },
+    teamLevels: {
+      title: 'Meeskonna tasemed',
+      description:
+        'Kui suure osa kuu võimalikest punktidest vajab meeskonnaliige lehel Minu päev iga harja jaoks. Iga kuu 1. kuupäeval alustavad kõik pronksharjaga.',
+      silver: 'Hõbehari alates (%)',
+      gold: 'Kuldhari alates (%)',
+      hint: (silver, gold) => `Vaikimisi: ${silver} % ja ${gold} %.`,
+      invalid: 'Hõbe peab olema väiksem kui kuld.',
+      save: 'Salvesta tasemed',
+    },
     qr: {
       title: 'Toateenija QR-kood',
       description:
@@ -552,6 +562,8 @@ export const et: Messages = {
     done: 'Tehtud',
     undo: 'Võta tagasi',
     empty: 'Täna pole sulle veel ülesandeid',
+    levelUp: (level) => `Uus tase: ${level}!`,
+    nextLevel: (percent) => `järgmine tase ${percent} % juures`,
   },
 
   team: {

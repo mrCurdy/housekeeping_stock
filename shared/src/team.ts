@@ -53,6 +53,27 @@ export interface TeamLevels {
 }
 export const DEFAULT_TEAM_LEVELS: Readonly<TeamLevels> = { silver: 60, gold: 85 };
 
+export const isDefaultTeamLevels = (l: TeamLevels): boolean =>
+  l.silver === DEFAULT_TEAM_LEVELS.silver && l.gold === DEFAULT_TEAM_LEVELS.gold;
+
+/** The thresholds in use: `settings.teamLevels` when valid (silver < gold), else the defaults. */
+export function teamLevels(settings: { teamLevels?: TeamLevels }): TeamLevels {
+  const l = settings.teamLevels;
+  return l && l.silver >= 1 && l.silver < l.gold && l.gold <= 100
+    ? { ...l }
+    : { ...DEFAULT_TEAM_LEVELS };
+}
+
+/** The next level's name and threshold, or undefined at gold. */
+export function nextLevel(
+  level: TeamLevel,
+  levels: TeamLevels,
+): { level: TeamLevel; percent: number } | undefined {
+  if (level === 'bronze') return { level: 'silver', percent: levels.silver };
+  if (level === 'silver') return { level: 'gold', percent: levels.gold };
+  return undefined;
+}
+
 /** Days of team history kept (13 months). */
 export const TEAM_HISTORY_DAYS = 400;
 

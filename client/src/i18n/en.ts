@@ -508,6 +508,16 @@ export const en = {
       hint: (text: string) => `Up to 12 characters. Empty = "${text}".`,
       preview: 'Preview',
     },
+    teamLevels: {
+      title: 'Team levels',
+      description:
+        "The share of the month's possible points a team member needs for each brush on My day. Everyone starts at the Bronze brush on the 1st.",
+      silver: 'Silver brush from (%)',
+      gold: 'Golden brush from (%)',
+      hint: (silver: number, gold: number) => `Default: ${silver} % and ${gold} %.`,
+      invalid: 'Silver must be below gold.',
+      save: 'Save levels',
+    },
     qr: {
       title: 'Housekeeper QR code',
       description:
@@ -558,6 +568,9 @@ export const en = {
     done: 'Done',
     undo: 'Undo',
     empty: 'No tasks for you today yet',
+    /** Shown for a moment when a Done crosses a level threshold */
+    levelUp: (level: string) => `Level up: ${level}!`,
+    nextLevel: (percent: number) => `next level at ${percent} %`,
   },
 
   team: {

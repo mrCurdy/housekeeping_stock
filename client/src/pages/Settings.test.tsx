@@ -129,6 +129,35 @@ describe('Settings: fireworks', () => {
   });
 });
 
+describe('Settings: team levels', () => {
+  it('Team levels card saves', async () => {
+    const fetch = adminApi();
+    settings();
+    const silver = await screen.findByLabelText('Silver brush from (%)');
+    const gold = screen.getByLabelText('Golden brush from (%)');
+    expect(silver).toHaveValue(60);
+    expect(gold).toHaveValue(85);
+    const save = screen.getByRole('button', { name: 'Save levels' });
+    expect(save).toBeDisabled();
+    await userEvent.clear(silver);
+    await userEvent.type(silver, '90');
+    expect(screen.getByText('Silver must be below gold.')).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    await userEvent.clear(silver);
+    await userEvent.type(silver, '50');
+    await userEvent.clear(gold);
+    await userEvent.type(gold, '80');
+    await userEvent.click(save);
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/settings',
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ teamLevels: { silver: 50, gold: 80 } }),
+      }),
+    );
+  });
+});
+
 describe('Settings: room cards setup', () => {
   /** Admin API that also answers the room setup routes; `data` overrides the dataset. */
   function roomsApi(data: Partial<ReturnType<typeof emptyStockData>> = {}) {
