@@ -155,7 +155,7 @@ Conventions: a create answers 201 with the entity, a delete 204, an update the e
   - `Checklist.tsx` + `checklist/`: `TaskGroupCard`, `TaskList`, `TaskEditor`, `ShiftNotes`, `NoteEditor`, `TaskNote`, `noteText.ts` (instructions format).
   - `Rooms.tsx` + `rooms/`: `RoomCard`, `RoomTile`, `WhoDialog`, `CleaningHistory`, `RoomSearch`, `LevelFilter`, `RoomFilters`, `useRoomView`, `roomText.ts`, `roomView.ts` (pure view rules, also for `/cleaning`).
   - `Cleaning.tsx` + `cleaning/`: `CleaningTile`, `CleaningFilters`, `useCleaningView`, `CleaningDialog`, `RoomNotes`.
-  - `MyDay.tsx` (+ test) + `myday/`: `useMyDay` (`/me/day`, poll + focus, optimistic done/undo and month score, `levelUp`/`celebrate` moments), `ScoreStrip` (count-up points, `LevelBadge`, next level), `ProgressScale` (colour steps, shine, glowing all-done card), `TaskCard` (+points float, star burst), `LookSheet` (My colours: palette swatches + light/dark/system).
+  - `MyDay.tsx` (+ test) + `myday/`: `useMyDay` (`/me/day`, poll + focus, optimistic done/undo and month score, `levelUp`/`celebrate` moments), `ScoreStrip` (count-up points, `LevelBadge`, next level), `ProgressScale` (colour steps, shine, glowing all-done card), `TaskCard` (+points float, star burst).
   - `Team.tsx` + `team/`: `PlanBoard`, `Board` (+ test) + `DayColumn`, `MemberTabs`, `MemberPanel`, `TaskCard`, `useDropTarget`, `Library` (+ test) + `TemplateDialog`, `Schedule` (+ test) + `ScheduleCell`, `Profiles` (+ test) + `FireworksDialog`.
   - `Settings.tsx` + `settings/`: `PinForm`, `RolesCard`, `QrCard`, `DataCard`, `SaluteCard`, `TeamLevelsCard`, `RoomSetupCard` (+ `RoomDialog`, `UnitGroups`, `MasterList`, `CleaningThresholds`).
   - `Login.tsx` (PIN keypad), `NotFound.tsx`.

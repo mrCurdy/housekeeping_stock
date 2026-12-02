@@ -1,6 +1,6 @@
 import { DEFAULT_SALUTE_TEXT, salutePalette } from '@app/shared';
-import { ClipboardCheck, Paintbrush, Palette } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ClipboardCheck, Paintbrush } from 'lucide-react';
+import { useEffect } from 'react';
 import { Salute } from '@/components/Salute';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert, Button, EmptyState, LEVEL_TONES, Spinner } from '@/components/ui';
@@ -10,7 +10,6 @@ import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
 import { formatLongDate } from '@/lib/format';
 import { prefersReducedMotion } from '@/lib/motion';
-import { LookSheet } from './myday/LookSheet';
 import { ProgressScale } from './myday/ProgressScale';
 import { ScoreStrip } from './myday/ScoreStrip';
 import { TaskCard } from './myday/TaskCard';
@@ -24,10 +23,10 @@ const LEVEL_UP_MS = 3000;
 
 /**
  * A member's own day (phone first): greeting, the month score, today's scale and task cards with
- * Done / Undo. Only member sessions reach it (`needsMember` in NAV). A Done that crosses a level
+ * Done / Undo. Only member sessions reach it (`needsMember` in NAV). The scale is sticky under the
+ * top bar. A Done that crosses a level
  * shows "Level up" for a moment; the last Done of the day fires the `Salute` (not with reduced
- * motion) with the member's own text/colours set by the admin, or none when they're off. "My
- * colours" (next to the greeting) opens `LookSheet`, the member's own app palette and theme.
+ * motion) with the member's own text/colours set by the admin, or none when they're off.
  */
 export default function MyDay() {
   const { t, locale } = useI18n();
@@ -38,7 +37,6 @@ export default function MyDay() {
   const { data } = useStock();
   const name = member?.name ?? day?.member.name ?? '';
   const salute = day?.member.salute;
-  const [lookOpen, setLookOpen] = useState(false);
 
   useEffect(() => {
     if (!levelUp) return;
@@ -48,21 +46,15 @@ export default function MyDay() {
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+      {day && day.tasks.length > 0 && (
+        <div className="sticky top-0 z-10 -mt-6 border-b border-border bg-bg pb-2 pt-3">
+          <ProgressScale progress={day.progress} />
+        </div>
+      )}
       <PageHeader
         title={tx.greeting[partOfDay(new Date().getHours())](name)}
         description={day && formatLongDate(day.date, locale)}
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<Palette className="h-4 w-4 text-primary" aria-hidden />}
-            onClick={() => setLookOpen(true)}
-          >
-            {tx.look.open}
-          </Button>
-        }
       />
-      <LookSheet open={lookOpen} onClose={() => setLookOpen(false)} />
       {loadError && !day ? (
         <Alert tone="danger" title={t.common.loadFailed}>
           {loadError}{' '}
@@ -92,18 +84,15 @@ export default function MyDay() {
           {day.tasks.length === 0 ? (
             <EmptyState icon={<ClipboardCheck />} title={tx.empty} />
           ) : (
-            <>
-              <ProgressScale progress={day.progress} />
-              <div className="flex flex-col gap-3">
-                {day.tasks.map((task) => (
-                  <TaskCard
-                    key={task.id}
-                    task={task}
-                    onDone={(done) => void setDone(task.id, done)}
-                  />
-                ))}
-              </div>
-            </>
+            <div className="flex flex-col gap-3">
+              {day.tasks.map((task) => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  onDone={(done) => void setDone(task.id, done)}
+                />
+              ))}
+            </div>
           )}
         </>
       )}

@@ -245,19 +245,17 @@ describe('My day', () => {
     expect(await screen.findByText('No tasks for you today yet')).toBeInTheDocument();
   });
 
-  it('My colours sheet picks forest', async () => {
-    const fetch = await open([task('t1', 'Beds', 30)]);
-    await userEvent.click(await screen.findByRole('button', { name: 'My colours' }));
-    const sheet = await screen.findByRole('dialog');
-    await userEvent.click(within(sheet).getByRole('radio', { name: 'Forest' }));
-    await waitFor(() => expect(document.documentElement.dataset.palette).toBe('forest'));
-    expect(within(sheet).getByRole('radio', { name: 'Forest' })).toBeChecked();
-    await userEvent.click(within(sheet).getByRole('radio', { name: 'Dark' }));
-    const sent = fetch.mock.calls
-      .filter(([url, init]) => String(url).endsWith('/me/look') && init?.method === 'PUT')
-      .map(([, init]) => JSON.parse(String(init!.body)));
-    expect(sent).toEqual([{ palette: 'forest' }, { theme: 'dark' }]);
-    expect(localStorage.getItem('palette')).toBeNull();
-    delete document.documentElement.dataset.palette;
+  it('no My colours button on My day', async () => {
+    await open([task('t1', 'Beds', 30)]);
+    await screen.findByRole('article', { name: 'Beds' });
+    expect(screen.queryByRole('button', { name: 'My colours' })).not.toBeInTheDocument();
+  });
+
+  it('progress bar comes before the greeting and is sticky', async () => {
+    await open([task('t1', 'Beds', 30)]);
+    const bar = await screen.findByRole('progressbar');
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(bar.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(bar.closest('.sticky')).not.toBeNull();
   });
 });
