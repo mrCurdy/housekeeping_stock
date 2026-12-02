@@ -22,7 +22,7 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 014 | Players choose their own app theme colour                     | feature | P2  | ui     | open   | 010        |
 | 016 | PINs of members that no longer exist stay "taken"             | bug     | P2  | auth   | open   | 003        |
 
-## Next stage
+## Roadmap (next stage)
 
 Logged for the stage after "Team"; not dispatched with the current batch.
 
@@ -38,3 +38,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 002 | Team storage: tables, Db methods, backups, /data for admins only | feature | fixed  | Nothing visible yet (old backups restore without touching the team) |
 | 003 | Member profiles and personal PIN login (server)                  | feature | fixed  | Nothing visible yet (API only)                                      |
 | 004 | Planning API: templates, day tasks, schedule                     | feature | fixed  | Nothing visible yet (API only)                                      |
+| 017 | Client tests fail at random under high machine load             | bug     | fixed  | None                                                                |

@@ -134,7 +134,7 @@ plurals). Never read the et/ru files whole.
 
 ## Tests
 
-- Client tests live next to the code (`*.test.tsx`).
+- Client tests live next to the code (`*.test.tsx`). `src/test/setup.ts` sets Testing Library `asyncUtilTimeout` to 4000 ms and `vite.config.ts` `testTimeout` to 15 s, so `findBy*` survives a loaded machine; do not lower them.
   - Fake the server with `mockApi((method, path, body) => reply)` from `@/test/fetch`.
   - Wrap the component in only the providers it uses. `Settings.test.tsx` is the pattern: Toast → Confirm → Auth.
   - A context's own behaviour (`StockContext`): `context/StockContext.test.tsx` renders a small consumer of `useStock()` under I18n → Toast → Auth → Date → Stock. Its `fakeApi` can hold a request open (a `deferred` reply), and it drives the poll with `vi.useFakeTimers({ shouldAdvanceTime: true })` + `POLL_MS`. A change to `StockContext` must keep this file green.
