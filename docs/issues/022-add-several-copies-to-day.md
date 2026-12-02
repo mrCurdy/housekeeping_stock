@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area        | Size | Status | Depends on | Reported                      |
 | ------- | -------- | ----------- | ---- | ------ | ---------- | ----------------------------- |
-| feature | P1       | server · ui | S    | open   | –          | user 2026-12-02 (manual test) |
+| feature | P1       | server · ui | S    | fixed  | –          | user 2026-12-02 (manual test) |
 
 **Kickoff:** `Fix issue 022 (docs/issues/022-add-several-copies-to-day.md) using the fix-issue skill.`
 
@@ -54,4 +54,19 @@ employees; ⋮ → Add another on one of them.
 
 ## Resolution
 
-_(filled by the fixer)_
+- `dayTaskCreateSchema` gains `count` (int 1–20). `POST /team/days/:date/tasks` with `count` → 201 `TeamDayTask[]`
+  via the new `db.team.addDayTasks` (one `write()`, copies placed at `index`, `index+1`, … or at the end); without
+  `count` the reply is unchanged (`addDayTask` now shares the same `copyTemplate` helper).
+- Client: `addDayTasks(date, templateId, count, memberId?, index?)` mutation (count 1 = the old single request, so
+  the body stays `{ templateId }`), placing the server's rows with `placeDayTask` in order.
+- New `client/src/pages/team/AddToDay.tsx`: the library card's "Add to day" opens a popover "How many?" with
+  − [n] + (1–20, default 1, typing allowed, clamped), "Add ×n"; Enter adds, Escape or a click outside closes.
+- `TaskCard` ⋮ menu: "Add another" → `addDayTask(date, templateId, task.memberId, ownIndex + 1)`.
+- Texts in en/et/ru: `howMany`, `fewer`, `more`, `addCount`, `addAnother`.
+- Tests (all seen failing first): server `team.planning.test.ts` (count 6 order + array; 0/21/2.5 → 400 and
+  unknown template with count → 404; no count → one object); client `Library.test.tsx` (×3 via + sends count 3,
+  three copies in Day; typed 6 + Enter, Escape closes); `Board.test.tsx` (Add another right after it with
+  `index: 1`; not offered when the task has no library template). The existing "Add to day (menu)" Board test now
+  clicks "Add ×1".
+- Differs from the plan: "Add another" is hidden when the task's template was deleted from the library (the server
+  would 404). The library card has no ⋮ menu, so only drags still add exactly one.

@@ -203,6 +203,14 @@ export interface StockMutations {
    * list), ticking and removing are optimistic.
    */
   addDayTask(date: string, templateId: string, memberId?: string, index?: number): Promise<void>;
+  /** `count` identical copies one after another (1 = the same request as `addDayTask`). */
+  addDayTasks(
+    date: string,
+    templateId: string,
+    count: number,
+    memberId?: string,
+    index?: number,
+  ): Promise<void>;
   moveDayTask(date: string, id: string, memberId: string | null, index?: number): void;
   setDayTaskDone(date: string, id: string, done: boolean): void;
   removeDayTask(date: string, id: string): void;
@@ -787,6 +795,34 @@ function teamMutations({ edit, send, data }: Deps) {
         api.post<TeamDayTask>(`/team/days/${date}/tasks`, { templateId, memberId, index }),
       );
       if (row) day(date, (tasks) => placeDayTask(tasks, row, index));
+    },
+    addDayTasks: async (
+      date: string,
+      templateId: string,
+      count: number,
+      memberId?: string,
+      index?: number,
+    ) => {
+      const rows =
+        count === 1
+          ? await send(() =>
+              api.post<TeamDayTask>(`/team/days/${date}/tasks`, { templateId, memberId, index }),
+            ).then((row) => row && [row])
+          : await send(() =>
+              api.post<TeamDayTask[]>(`/team/days/${date}/tasks`, {
+                templateId,
+                memberId,
+                index,
+                count,
+              }),
+            );
+      if (rows)
+        day(date, (tasks) =>
+          rows.reduce(
+            (all, row, i) => placeDayTask(all, row, index === undefined ? undefined : index + i),
+            tasks,
+          ),
+        );
     },
     moveDayTask: (date: string, id: string, memberId: string | null, index?: number) => {
       day(date, (tasks) => {

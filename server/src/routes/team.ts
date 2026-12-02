@@ -31,7 +31,7 @@ import { validateBody } from '../middleware/validate';
  * The Team stage (mounted with `allow('team')`). Members: POST /members { name, pin } ·
  * PATCH /members/:id { name?, archived? } · PUT /members/:id/pin { pin } · DELETE /members/:id ·
  * PUT /members/order { ids }. Library: POST /templates · PATCH /templates/:id · DELETE
- * /templates/:id · PUT /templates/order { ids }. Days: POST /days/:date/tasks · PATCH
+ * /templates/:id · PUT /templates/order { ids }. Days: POST /days/:date/tasks (`count` → an array of copies) · PATCH
  * /days/:date/tasks/:id { memberId, index? } · PUT /days/:date/tasks/:id/done { done } · DELETE
  * /days/:date/tasks/:id. Schedule: PUT /schedule/:memberId/:date { hours }.
  */
@@ -111,8 +111,13 @@ export function teamRouter({ db }: AppContext) {
   // A day's tasks (copies of templates), in the pool or with a member.
   r.post('/days/:date/tasks', validateBody(dayTaskCreateSchema), async (req, res) => {
     const date = dateParam(req);
-    const { templateId, memberId, index } = req.body as DayTaskCreateInput;
+    const { templateId, memberId, index, count } = req.body as DayTaskCreateInput;
     if (memberId) await assertActiveMember(memberId);
+    if (count !== undefined) {
+      const tasks = await db.team.addDayTasks(date, templateId, count, memberId, index);
+      res.status(201).json(found(tasks ?? null, 'Template'));
+      return;
+    }
     const task = await db.team.addDayTask(date, templateId, memberId, index);
     res.status(201).json(found(task ?? null, 'Template'));
   });

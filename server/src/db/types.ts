@@ -224,6 +224,14 @@ export interface TeamRepo {
     memberId?: string,
     index?: number,
   ): Promise<TeamDayTask | undefined>;
+  /** `count` copies of the template, consecutive from `index` (default: last), in one transaction. */
+  addDayTasks(
+    date: string,
+    templateId: string,
+    count: number,
+    memberId?: string,
+    index?: number,
+  ): Promise<TeamDayTask[] | undefined>;
   /** To a member or the pool (null), at `index` of that list (default: last). null = not found. */
   moveDayTask(
     date: string,

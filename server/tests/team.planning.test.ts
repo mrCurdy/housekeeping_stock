@@ -67,6 +67,55 @@ describe('Team planning API: templates, day tasks, schedule', () => {
     expect((await day()).map((t) => t.id)).toEqual([a.id, b.id]);
   });
 
+  it('count 6 creates six copies in order and returns an array', async () => {
+    const mari = await addMember('Mari', '4321');
+    const mop = await addTemplate('Mop');
+    const bins = await addTemplate('Bins');
+    const first = await addTask({ templateId: bins.id, memberId: mari.id });
+    const last = await addTask({ templateId: bins.id, memberId: mari.id });
+    const res = await env
+      .api()
+      .post(`/api/team/days/${D}/tasks`)
+      .send({ templateId: mop.id, memberId: mari.id, index: 1, count: 6 })
+      .expect(201);
+    const copies = res.body as TeamDayTask[];
+    expect(Array.isArray(copies)).toBe(true);
+    expect(copies).toHaveLength(6);
+    expect(new Set(copies.map((c) => c.id)).size).toBe(6);
+    for (const c of copies) {
+      expect(c).toMatchObject({ templateId: mop.id, title: 'Mop', memberId: mari.id });
+    }
+    expect((await day()).map((t) => t.id)).toEqual([first.id, ...copies.map((c) => c.id), last.id]);
+    const end = (
+      await env.api().post(`/api/team/days/${D}/tasks`).send({ templateId: bins.id, count: 2 })
+    ).body as TeamDayTask[];
+    expect((await day()).slice(-2).map((t) => t.id)).toEqual(end.map((c) => c.id));
+  });
+
+  it('count 0 or 21 → 400', async () => {
+    const mop = await addTemplate('Mop');
+    for (const count of [0, 21, 2.5]) {
+      await env
+        .api()
+        .post(`/api/team/days/${D}/tasks`)
+        .send({ templateId: mop.id, count })
+        .expect(400);
+    }
+    await env
+      .api()
+      .post(`/api/team/days/${D}/tasks`)
+      .send({ templateId: 'nope', count: 3 })
+      .expect(404);
+    expect(await day()).toEqual([]);
+  });
+
+  it('no count still returns one task', async () => {
+    const mop = await addTemplate('Mop');
+    const a = await addTask({ templateId: mop.id });
+    expect(Array.isArray(a)).toBe(false);
+    expect(a).toMatchObject({ templateId: mop.id, title: 'Mop' });
+  });
+
   it('assign, move to another member, unassign, reorder by index', async () => {
     const mari = await addMember('Mari', '4321');
     const ann = await addMember('Ann', '4322');

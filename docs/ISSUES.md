@@ -8,9 +8,8 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                           | Type    | Sev | Area        | Status | Depends on |
-| --- | ----------------------------------------------- | ------- | --- | ----------- | ------ | ---------- |
-| 022 | Add several copies of a task to the day at once | feature | P1  | server · ui | open   | –          |
+| ID  | Title | Type | Sev | Area | Status | Depends on |
+| --- | ----- | ---- | --- | ---- | ------ | ---------- |
 
 ## Roadmap (next stage)
 
@@ -46,3 +45,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 021 | My day: bigger stars that fly to the total; done tasks fall to the bottom     | change  | fixed  | Phone as Anna: bigger stars; special Done → "+N"/burst stay where tapped, star flies to the total, total pops and counts up; done card slides to the bottom after a beat, Undo slides it back; reduced motion → nothing flies or slides    |
 | 024 | Levels per day instead of per month                                           | change  | fixed  | Phone as Maria: badge shows today's level and "Today: N %"; finishing tasks crosses Silver/Gold during the day; month strip shows only points and ⭐. Admin board: badges change when switching days                                       |
 | 023 | My day: bigger, slower points animation and a clearly visible brush level-up  | change  | fixed  | Phone as Maria: Done past 60 % → big overlay, brush turns silver, flies into the score card, badge pulses; "+N" large and slow; points count up visibly; reduced motion → static overlay, closes on tap/3 s                                |
+| 022 | Add several copies of a task to the day at once                               | feature | fixed  | Plan tab: Add to day → 6 → six copies in Day (+3 h 30 min for a 35-min task); drag to two employees; ⋮ → Add another lands right after it                                                                                                  |

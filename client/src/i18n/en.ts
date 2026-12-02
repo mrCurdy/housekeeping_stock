@@ -601,6 +601,11 @@ export const en = {
       removeFromDay: 'Remove from day',
       done: (title: string) => `Done: ${title}`,
       addToDay: (title: string) => `Add ${title} to day`,
+      howMany: 'How many?',
+      fewer: 'Fewer',
+      more: 'More',
+      addCount: (n: number) => `Add ×${n}`,
+      addAnother: 'Add another',
       drag: 'Drag onto a team member or back to the day',
     },
     library: {

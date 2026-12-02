@@ -613,6 +613,11 @@ export const ru: Messages = {
       removeFromDay: 'Убрать из дня',
       done: (title) => `Сделано: ${title}`,
       addToDay: (title) => `Добавить в день: ${title}`,
+      howMany: 'Сколько?',
+      fewer: 'Меньше',
+      more: 'Больше',
+      addCount: (n) => `Добавить ×${n}`,
+      addAnother: 'Добавить ещё одну',
       drag: 'Перетащите на сотрудника или обратно в день',
     },
     library: {

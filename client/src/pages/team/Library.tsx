@@ -1,14 +1,5 @@
 import type { TaskTemplate } from '@app/shared';
-import {
-  CalendarPlus,
-  Library as LibraryIcon,
-  Pencil,
-  Plus,
-  Search,
-  SearchX,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Library as LibraryIcon, Pencil, Plus, Search, SearchX, Trash2, X } from 'lucide-react';
 import { useState, type DragEvent } from 'react';
 import { Button, Card, CardBody, CardHeader, CardTitle, EmptyState, Input } from '@/components/ui';
 import { useConfirm } from '@/context/ConfirmContext';
@@ -17,6 +8,7 @@ import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
 import { matchesText } from '@/lib/search';
+import { AddToDay } from './AddToDay';
 import { TemplateDialog } from './TemplateDialog';
 
 /** The drag data type of a library card; its value is the template id (the day pool takes it). */
@@ -27,14 +19,14 @@ const carries = (e: DragEvent) => e.dataTransfer.types.includes(TEMPLATE_DRAG);
 /**
  * The Plan tab's left column: a search (title + description, case- and accent-insensitive, ×
  * clears), then every matching library task in order (title, minutes, points, ⭐ when special, one
- * muted line of description), "New task", add to the selected day, ✎ edit (dialog) and delete
+ * muted line of description), "New task", add n copies to the selected day (`AddToDay`), ✎ edit (dialog) and delete
  * (confirmed). Cards are HTML5-draggable: dropping one on another card reorders the library (not
  * while searching); dropping it on the board copies it into the day. The list scrolls on its own.
  */
 export function Library() {
   const { t } = useI18n();
   const tx = t.team.library;
-  const { data, removeTemplate, moveTemplate, addDayTask } = useStock();
+  const { data, removeTemplate, moveTemplate } = useStock();
   const { date } = useSelectedDate();
   const confirm = useConfirm();
   const templates = data.team?.templates ?? [];
@@ -138,15 +130,7 @@ export function Library() {
                     <p className="truncate text-sm text-fg-muted">{tpl.description}</p>
                   )}
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => void addDayTask(date, tpl.id)}
-                  aria-label={t.team.plan.addToDay(tpl.title)}
-                  title={t.team.plan.addToDay(tpl.title)}
-                >
-                  <CalendarPlus className="h-4 w-4" />
-                </Button>
+                <AddToDay date={date} template={tpl} />
                 <Button
                   variant="ghost"
                   size="icon-sm"

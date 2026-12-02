@@ -598,6 +598,11 @@ export const et: Messages = {
       removeFromDay: 'Eemalda päevast',
       done: (title) => `Tehtud: ${title}`,
       addToDay: (title) => `Lisa päeva: ${title}`,
+      howMany: 'Mitu?',
+      fewer: 'Vähem',
+      more: 'Rohkem',
+      addCount: (n) => `Lisa ×${n}`,
+      addAnother: 'Lisa veel üks',
       drag: 'Lohista meeskonnaliikmele või tagasi päeva',
     },
     library: {

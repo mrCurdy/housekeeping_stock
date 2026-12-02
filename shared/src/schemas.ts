@@ -293,6 +293,8 @@ export const dayTaskCreateSchema = z.object({
   templateId: z.string().min(1),
   memberId: z.string().min(1).optional(),
   index: listIndex,
+  /** Identical copies placed one after another; given → the reply is an array. */
+  count: z.number().int().min(1).max(20).optional(),
 });
 export type DayTaskCreateInput = z.infer<typeof dayTaskCreateSchema>;
 

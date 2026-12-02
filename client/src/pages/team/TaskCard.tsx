@@ -23,12 +23,21 @@ interface Props {
 
 /**
  * One day task on the board: title (⭐), minutes, points, a done tick, and a menu (assign,
- * unassign, remove) for keyboard and touch. Draggable with `TASK_DRAG`; a drop target too.
+ * unassign, add another copy when its template still exists, remove) for keyboard and touch. Draggable with `TASK_DRAG`; a drop target too.
  */
 export function TaskCard({ date, task, members, onDrop }: Props) {
   const { t } = useI18n();
   const tx = t.team.plan;
-  const { moveDayTask, setDayTaskDone, removeDayTask } = useStock();
+  const { data, addDayTask, moveDayTask, setDayTaskDone, removeDayTask } = useStock();
+  const templateId = task.templateId;
+  const canCopy = !!templateId && !!data.team?.templates.some((x) => x.id === templateId);
+
+  /** One more copy of the same template, same owner, right after this one. */
+  const addAnother = () => {
+    const owner = (data.team?.days[date] ?? []).filter((x) => x.memberId === task.memberId);
+    const at = owner.findIndex((x) => x.id === task.id);
+    void addDayTask(date, templateId!, task.memberId, at + 1);
+  };
   const drop = useDropTarget(BOARD_DRAGS, onDrop);
 
   const items: (DropdownItem | 'separator')[] = [
@@ -41,6 +50,7 @@ export function TaskCard({ date, task, members, onDrop }: Props) {
     ...(task.memberId
       ? [{ label: tx.unassign, onSelect: () => moveDayTask(date, task.id, null) }]
       : []),
+    ...(canCopy ? [{ label: tx.addAnother, onSelect: addAnother }] : []),
     'separator',
     { label: tx.removeFromDay, danger: true, onSelect: () => removeDayTask(date, task.id) },
   ];

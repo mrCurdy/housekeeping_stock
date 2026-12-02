@@ -60,6 +60,30 @@ export function createTeam(ctx: Ctx): TeamRepo {
     );
   };
 
+  /** `count` copies of a template, placed one after another from `index`; undefined = no template. */
+  const copyTemplate = (
+    date: string,
+    templateId: string,
+    count: number,
+    memberId: string | undefined,
+    index: number | undefined,
+  ) => {
+    const template = readTemplate(templateId);
+    if (!template) return undefined;
+    const { id: _id, ...fields } = template;
+    return Array.from({ length: count }, (_, i) => {
+      const task: TeamDayTask = {
+        id: randomUUID(),
+        templateId,
+        ...fields,
+        ...(memberId && { memberId }),
+      };
+      insertDayTask(date, task, 0);
+      place(date, task.id, memberId, index === undefined ? undefined : index + i);
+      return task;
+    });
+  };
+
   return {
     async member(id) {
       return readMember(id);
@@ -149,20 +173,11 @@ export function createTeam(ctx: Ctx): TeamRepo {
     },
 
     async addDayTask(date, templateId, memberId, index) {
-      return write(() => {
-        const template = readTemplate(templateId);
-        if (!template) return undefined;
-        const { id: _id, ...fields } = template;
-        const task: TeamDayTask = {
-          id: randomUUID(),
-          templateId,
-          ...fields,
-          ...(memberId && { memberId }),
-        };
-        insertDayTask(date, task, 0);
-        place(date, task.id, memberId, index);
-        return task;
-      });
+      return write(() => copyTemplate(date, templateId, 1, memberId, index)?.[0]);
+    },
+
+    async addDayTasks(date, templateId, count, memberId, index) {
+      return write(() => copyTemplate(date, templateId, count, memberId, index));
     },
 
     async moveDayTask(date, id, memberId, index) {

@@ -194,8 +194,36 @@ describe('Planning board', () => {
     await userEvent
       .setup()
       .click(screen.getByRole('button', { name: 'Add Reception cleaning to day' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Add ×1' }));
     expect(await within(column('Day')).findByText('Reception cleaning')).toBeInTheDocument();
     expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({ templateId: 't1' });
+  });
+
+  it('Add another copies the task right after it', async () => {
+    const copy = { ...task('a1', 'Reception cleaning', 15, 'm1'), templateId: 't1' };
+    const fetch = await open({
+      ...TEAM,
+      days: { [today]: [copy, task('a2', 'Windows', 30, 'm1'), task('d1', 'Lobby', 20)] },
+    });
+    await menu('Reception cleaning', 'Add another');
+    await waitFor(() =>
+      expect(
+        within(column('Anna'))
+          .getAllByRole('heading', { level: 4 })
+          .map((h) => h.textContent),
+      ).toEqual(['Reception cleaning', 'Reception cleaning', 'Windows']),
+    );
+    expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({
+      templateId: 't1',
+      memberId: 'm1',
+      index: 1,
+    });
+  });
+
+  it('Add another is not offered when the template is gone', async () => {
+    await open();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Actions for Windows' }));
+    expect(screen.queryByRole('menuitem', { name: 'Add another' })).not.toBeInTheDocument();
   });
 
   it('Assign to (menu) moves it and the header load updates', async () => {
