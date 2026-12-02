@@ -1,12 +1,12 @@
-import { CalendarDays } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Alert, Button, Card, EmptyState, Spinner, Tabs } from '@/components/ui';
+import { Alert, Button, Spinner, Tabs } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { PlanBoard } from './team/PlanBoard';
 import { Profiles } from './team/Profiles';
+import { Schedule } from './team/Schedule';
 
 const TABS = ['plan', 'schedule', 'profiles'] as const;
 type Tab = (typeof TABS)[number];
@@ -25,11 +25,7 @@ export default function Team() {
 
   const content: Record<Tab, ReactNode> = {
     plan: <PlanBoard />,
-    schedule: (
-      <Card>
-        <EmptyState icon={<CalendarDays />} title={tx.schedule.empty} />
-      </Card>
-    ),
+    schedule: <Schedule />,
     profiles: <Profiles />,
   };
 

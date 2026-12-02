@@ -11,7 +11,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | ID  | Title                                                         | Type    | Sev | Area   | Status | Depends on |
 | --- | ------------------------------------------------------------- | ------- | --- | ------ | ------ | ---------- |
 | 008 | Planning board: day pool, member columns, drag and drop       | feature | P1  | ui     | open   | 007        |
-| 009 | Schedule tab: monthly hours per member                        | feature | P1  | ui     | open   | 006        |
 | 010 | My day page (mobile) for a member                             | feature | P1  | ui     | open   | 005, 006   |
 | 011 | Game layer: animations, levels, celebration, level thresholds | feature | P2  | ui     | open   | 010        |
 | 012 | Per-player fireworks (admin sets them)                        | feature | P2  | ui     | open   | 011        |
@@ -39,3 +38,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 005 | Member API: my day and done/undo                                 | feature | fixed  | Nothing visible yet (API only)                                                                                                   |
 | 006 | Team page shell + Profiles tab                                   | feature | fixed  | Team → Profiles: add Anna 2001 / Maria 2002, PIN 1111 says housekeeper, rename, archive, unarchive, reload keeps tab, en/et/ru   |
 | 007 | Task library column (task generator/editor)                      | feature | fixed  | Team → Plan: create 35/15 min tasks, special 60 min → 90 ⭐, override points + reset, edit, delete, drag + ↑/↓ reorder, en/et/ru |
+| 009 | Schedule tab: monthly hours per member                           | feature | fixed  | Team → Schedule: Anna 8 h Mon–Fri (Fill), Maria 6 h some days, totals and Working counts, next/previous month, en/et/ru          |

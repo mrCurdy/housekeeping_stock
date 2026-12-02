@@ -185,6 +185,9 @@ export interface StockMutations {
   editTemplate(id: string, patch: TemplatePatchInput): void;
   removeTemplate(id: string): void;
   moveTemplate(from: number, to: number): void;
+
+  /** The schedule (admin): a member's hours on one day, optimistic; 0 = off (removed). */
+  setHours(memberId: string, date: string, hours: number): void;
 }
 
 interface Deps {
@@ -728,6 +731,18 @@ function teamMutations({ edit, send, data }: Deps) {
       if (!next) return;
       edit('team', (d) => void (d.team!.templates = next));
       void send(() => api.put('/team/templates/order', { ids: next.map((x) => x.id) }));
+    },
+
+    setHours: (memberId: string, date: string, hours: number) => {
+      edit('team', (d) => {
+        const schedule = (d.team ??= emptyTeam()).schedule;
+        if (hours > 0) (schedule[memberId] ??= {})[date] = hours;
+        else if (schedule[memberId]) {
+          delete schedule[memberId][date];
+          if (!Object.keys(schedule[memberId]).length) delete schedule[memberId];
+        }
+      });
+      void send(() => api.put(`/team/schedule/${memberId}/${date}`, { hours }));
     },
   };
 }

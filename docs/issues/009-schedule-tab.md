@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P1       | ui   | M    | open   | 006        | user 2026-12-02 |
+| feature | P1       | ui   | M    | fixed  | 006        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 009 (docs/issues/009-schedule-tab.md) using the fix-issue skill.`
 
@@ -49,4 +49,9 @@ scheduled ones appear for each day.
 
 ## Resolution
 
-_(filled by the fixer)_
+- `pages/team/Schedule.tsx`: month switcher (‹ month ›, starts at the selected day's month), a plain `<table aria-label="Schedule">` in its own horizontal scroll box, sticky name column, day headers with number + narrow weekday (weekends `bg-surface-2`, real today outlined `outline-primary`), row total ("Total hours"), per-row "Fill Mon–Fri with 8 h" (neutral confirm; only weekdays not already at 8 are sent), footer "Working" head count per day; empty state when no active members.
+- `pages/team/ScheduleCell.tsx`: empty → button sets 8 h; filled → a plain number input (step 0.25), Enter/blur saves, Escape cancels; 0/empty = off; outside 0–24 or not quarter hours → toast `invalidHours`, nothing sent (`readHours`, `hoursText`).
+- `teamMutations.setHours(memberId, date, hours)`: optimistic, removes the day (and an empty member map) on 0, `PUT /team/schedule/:memberId/:date`.
+- Texts `team.schedule.*` in en/et/ru (the old `empty` placeholder now reads "No team members yet. Add them in Profiles.").
+- Tests: `client/src/pages/team/Schedule.test.tsx` (5 tests: empty click → 8 + PUT; edit to 6 then clear → 6, 0; row total + footer count; archived not listed; month switch), all failed first (no Schedule table).
+- Differs from plan: none. The Plan board using the schedule is issue 008.
