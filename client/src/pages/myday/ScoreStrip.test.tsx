@@ -50,4 +50,25 @@ describe('ScoreStrip points label', () => {
     expect(screen.getByTestId('points-word').textContent).toBe('очков');
     expect(screen.getByTestId('points-number').style.minWidth).toBe('2ch');
   });
+
+  it('glows above the word while rising, not after settling or when counting down', () => {
+    const { rerender } = render(strip(340));
+    const num = () => screen.getByTestId('points-number');
+    expect(num().className).not.toContain('points-glow');
+    rerender(strip(375));
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(num().className).toContain('points-glow');
+    expect(num().className).toContain('z-10');
+    act(() => {
+      vi.advanceTimersByTime(COUNT_UP_MS + 100);
+    });
+    expect(num().className).not.toContain('points-glow');
+    rerender(strip(300));
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(num().className).not.toContain('points-glow');
+  });
 });

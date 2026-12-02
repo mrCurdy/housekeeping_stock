@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported                      |
 | ------ | -------- | ---- | ---- | ------ | ---------- | ----------------------------- |
-| change | P2       | ui   | S    | open   | 031        | user 2026-12-02 (manual test) |
+| change | P2       | ui   | S    | fixed  | 031        | user 2026-12-02 (manual test) |
 
 **Kickoff:** `Fix issue 032 (docs/issues/032-points-glow-while-counting.md) using the fix-issue skill.`
 
@@ -56,4 +56,4 @@ glow fades and the word is back; nothing next to it moves.
 
 ## Resolution
 
-_(filled by the fixer)_
+ScoreStrip's number span is now `relative`; while rising it gets `z-10 points-glow` (new `@utility` in `index.css`: `--primary-soft` background, a 4px soft ring plus a 14px primary blur as `box-shadow`), otherwise a transparent background and transparent shadow, so background/shadow fade with the scale (transition 300 ms, same as the scale; no padding, so nothing moves). Counting down and reduced motion never set "rising", so no glow. Test added in `ScoreStrip.test.tsx` (failed first: no `points-glow`). `docs/behaviour.md` /my-day line updated. No new constants in `motionTiming.ts`: the 300 ms transition stays inline as for the scale.
