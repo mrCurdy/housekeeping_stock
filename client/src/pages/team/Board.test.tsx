@@ -1,4 +1,4 @@
-import type { TeamData, TeamDayTask } from '@app/shared';
+import { addDays, formatDate, parseDateLocal, type TeamData, type TeamDayTask } from '@app/shared';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -158,7 +158,7 @@ describe('Planning board', () => {
     );
   });
 
-  it("member headers show each member's month level badge", async () => {
+  it("member headers show each member's level badge", async () => {
     const days = {
       [today]: TEAM.days[today]!.map((t) =>
         t.id === 'd3' ? { ...t, doneAt: '2026-01-01T08:00:00.000Z' } : t,
@@ -168,6 +168,25 @@ describe('Planning board', () => {
     expect(within(column('Anna')).getByText('Bronze brush')).toBeInTheDocument();
     await userEvent.setup().click(tab('Maria'));
     expect(within(column('Maria')).getByText('Golden brush')).toBeInTheDocument();
+  });
+
+  it("badge is the selected day's level", async () => {
+    const yesterday = formatDate(addDays(parseDateLocal(today), -1));
+    const done = '2026-01-01T08:00:00.000Z';
+    const team: TeamData = {
+      ...TEAM,
+      days: {
+        ...TEAM.days,
+        [yesterday]: [{ ...task('y1', 'Beds', 420, 'm1'), doneAt: done }],
+      },
+      schedule: { ...TEAM.schedule, m1: { [today]: 8, [yesterday]: 8 } },
+    };
+    await open(team);
+    expect(within(column('Anna')).getByText('Bronze brush')).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Previous day' }));
+    await waitFor(() =>
+      expect(within(column('Anna')).getByText('Golden brush')).toBeInTheDocument(),
+    );
   });
 
   it('Add to day (menu) sends POST and shows the copy', async () => {

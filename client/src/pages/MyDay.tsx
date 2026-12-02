@@ -114,6 +114,7 @@ export default function MyDay() {
       ) : (
         <>
           <ScoreStrip
+            today={day.today}
             month={day.month}
             levels={day.levels}
             inFlight={flights.length}

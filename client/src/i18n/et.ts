@@ -513,7 +513,7 @@ export const et: Messages = {
     teamLevels: {
       title: 'Meeskonna tasemed',
       description:
-        'Kui suure osa kuu võimalikest punktidest vajab meeskonnaliige lehel Minu päev iga harja jaoks. Iga kuu 1. kuupäeval alustavad kõik pronksharjaga.',
+        'Kui suure osa päeva planeeritud ajast (1 punkt minutis) peab meeskonnaliige lehel Minu päev iga harja jaoks teenima. Iga päev alustavad kõik pronksharjaga.',
       silver: 'Hõbehari alates (%)',
       gold: 'Kuldhari alates (%)',
       hint: (silver, gold) => `Vaikimisi: ${silver} % ja ${gold} %.`,
@@ -554,7 +554,7 @@ export const et: Messages = {
     points: (n) => p(n, { one: 'punkt', other: 'punkti' }),
     stars: (n) => `Tähti: ${n}`,
     levels: { bronze: 'Pronkshari', silver: 'Hõbehari', gold: 'Kuldhari' },
-    monthPercent: (n) => `See kuu: ${n} %`,
+    todayPercent: (n) => `Täna: ${n} %`,
     progress: 'Tänane edenemine',
     progressText: (done, total, percent) => `${done} / ${total} min · ${percent} %`,
     allDone: (duration) => `Kõik tehtud · ${duration} · 100 %`,

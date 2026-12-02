@@ -18,25 +18,21 @@ const task = (id: string, title: string, minutes: number, extra: Partial<TeamDay
     ...extra,
   }) as TeamDayTask;
 
-/** The `/me/day` answer for these tasks: 120 points earlier this month of 300 possible. */
+/** The `/me/day` answer for these tasks: 100 points possible today; 120 points earlier this month. */
 let member: { id: string; name: string; salute?: object } = ANNA;
 
 const day = (tasks: TeamDayTask[]) => {
   const done = tasks.filter((t) => t.doneAt);
-  const points = 120 + done.reduce((s, t) => s + t.points, 0);
-  const ratio = Math.min(1, points / 300);
+  const points = done.reduce((s, t) => s + t.points, 0);
+  const stars = done.filter((t) => t.special).length;
+  const ratio = Math.min(1, points / 100);
   return {
     member,
     date: today,
     tasks,
     progress: dayProgress(tasks),
-    month: {
-      points,
-      stars: 2 + done.filter((t) => t.special).length,
-      possible: 300,
-      ratio,
-      level: levelFor(ratio),
-    },
+    today: { points, stars, possible: 100, ratio, level: levelFor(ratio) },
+    month: { points: 120 + points, stars: 2 + stars },
     levels: { silver: 60, gold: 85 },
   };
 };
@@ -206,11 +202,26 @@ describe('My day', () => {
     expect(screen.getByText('next level at 60 %')).toBeInTheDocument();
   });
 
-  it('crossing 60 % shows level up', async () => {
-    await open([task('t1', 'Beds', 60), task('t2', 'Bins', 30)]);
-    const beds = await screen.findByRole('article', { name: 'Beds' });
+  it("badge shows today's level and Today %", async () => {
+    await open([
+      task('t1', 'Beds', 70, { doneAt: '2026-01-01T08:00:00.000Z' }),
+      task('t2', 'Bins', 30),
+    ]);
+    expect(await screen.findByText('Silver brush')).toBeInTheDocument();
+    expect(screen.getByText('Today: 70 %')).toBeInTheDocument();
+    expect(screen.getByText('next level at 85 %')).toBeInTheDocument();
+    expect(screen.getByText('190 points')).toBeInTheDocument();
+    expect(screen.queryByText(/This month/)).toBeNull();
+  });
+
+  it('crossing 60 % of today shows level up', async () => {
+    await open([
+      task('t1', 'Beds', 30, { doneAt: '2026-01-01T08:00:00.000Z' }),
+      task('t2', 'Bins', 30),
+    ]);
+    const bins = await screen.findByRole('article', { name: 'Bins' });
     expect(screen.queryByText('Level up: Silver brush!')).toBeNull();
-    await userEvent.click(within(beds).getByRole('button', { name: 'Done' }));
+    await userEvent.click(within(bins).getByRole('button', { name: 'Done' }));
     expect(await screen.findByText('Level up: Silver brush!')).toBeInTheDocument();
   });
 

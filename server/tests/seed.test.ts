@@ -7,6 +7,7 @@ import {
   backupSchema,
   createStockMath,
   formatDate,
+  dayScore,
   monthScore,
   parseDateLocal,
   roomStatusList,
@@ -126,8 +127,10 @@ describe('seed team', () => {
     expect(Object.keys(team.schedule[anna]!).length).toBeGreaterThan(0);
     expect(backupSchema.safeParse(seedData(today)).success).toBe(true);
     expect(monthScore(team, anna, today).points).toBeGreaterThan(0);
-    const levels = team.members.map((m) => monthScore(team, m.id, today).level);
-    expect(levels).toContain('silver');
+    // Daily levels: today is under way (Anna has points, still Bronze); finished days reach Gold.
+    expect(dayScore(team, anna, today)).toMatchObject({ level: 'bronze' });
+    expect(dayScore(team, anna, today).points).toBeGreaterThan(0);
+    expect(team.members.map((m) => dayScore(team, m.id, day(-1)).level)).toContain('gold');
   });
 
   it('seed creates the team; Anna logs in with 2001 and /me/day has tasks', async () => {

@@ -14,7 +14,8 @@ interface MeDay {
   date: string;
   tasks: TeamDayTask[];
   progress: { percent: number; points: number; stars: number; allDone: boolean };
-  month: { points: number; stars: number; possible: number; ratio: number; level: string };
+  today: { points: number; stars: number; possible: number; ratio: number; level: string };
+  month: Record<string, number>;
   levels: { silver: number; gold: number };
 }
 
@@ -74,7 +75,8 @@ describe('Member API: my day', () => {
     expect(day.date).toBe(today);
     expect(day.tasks.map((t) => t.title)).toEqual(['Mop']);
     expect(day.progress.percent).toBe(0);
-    expect(day.month).toMatchObject({ points: 0, possible: 480, level: 'bronze' });
+    expect(day.today).toEqual({ points: 0, stars: 0, possible: 480, ratio: 0, level: 'bronze' });
+    expect(day.month).toEqual({ points: 0, stars: 0 });
     expect(day.levels).toEqual({ silver: 60, gold: 85 });
   });
 
@@ -101,6 +103,25 @@ describe('Member API: my day', () => {
       .body as MeDay;
     expect(d.progress).toMatchObject({ stars: 1, points: 30 });
     expect(d.month).toMatchObject({ stars: 1, points: 30 });
+  });
+
+  it("/me/day returns today's level; month has points and stars only", async () => {
+    const mari = await addMember('Mari', '4321');
+    const t = await plan(today, mari.id, 'Mop', 40);
+    await plan(today, mari.id, 'Bins', 20);
+    await plan(yesterday, mari.id, 'Old', 50);
+    await env.api().put(`/api/team/schedule/${mari.id}/${today}`).send({ hours: 1 }).expect(200);
+    const agent = await env.login('4321');
+    const done = (await agent.put(`/api/me/tasks/${t.id}/done`).send({ done: true }).expect(200))
+      .body as MeDay;
+    expect(done.today).toEqual({
+      points: 40,
+      stars: 0,
+      possible: 60,
+      ratio: 40 / 60,
+      level: 'silver',
+    });
+    expect(done.month).toEqual({ points: 40, stars: 0 });
   });
 
   it("another member's task → 404", async () => {
@@ -136,7 +157,8 @@ describe('Member API: my day', () => {
     const snapshot = vi.spyOn(env.db, 'snapshot');
     const day = await me(agent);
     expect(day.tasks.map((x) => x.title)).toEqual(['Mop']);
-    expect(day.month).toMatchObject({ points: 0, possible: 0 });
+    expect(day.month).toEqual({ points: 0, stars: 0 });
+    expect(day.today).toMatchObject({ points: 0, possible: 30 });
     const done = (await agent.put(`/api/me/tasks/${t.id}/done`).send({ done: true }).expect(200))
       .body as MeDay;
     expect(done.month.points).toBe(30);

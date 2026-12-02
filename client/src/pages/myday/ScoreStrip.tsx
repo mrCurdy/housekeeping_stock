@@ -1,4 +1,4 @@
-import { type MonthScore, nextLevel, type TeamLevels } from '@app/shared';
+import { type DayScore, type MonthScore, nextLevel, type TeamLevels } from '@app/shared';
 import { Star } from 'lucide-react';
 import type { Ref } from 'react';
 import { LevelBadge } from '@/components/ui';
@@ -7,17 +7,19 @@ import { cn } from '@/lib/cn';
 import { useCountUp } from '@/lib/motion';
 
 /**
- * The member's month at the top of My day: points (counting up/down), ⭐ stars, the level badge,
- * the month % and the next level's threshold. `inFlight` stars are still flying here (not counted
+ * The score strip at the top of My day: the month's points (counting up/down) and ⭐ stars, then
+ * today's level badge, today's % and the next level's threshold. `inFlight` stars are still flying here (not counted
  * yet); each landing bumps `pop`, which pops the ⭐ total. `starRef` is the flights' target.
  */
 export function ScoreStrip({
+  today,
   month,
   levels,
   inFlight = 0,
   pop = 0,
   starRef,
 }: {
+  today: DayScore;
   month: MonthScore;
   levels: TeamLevels;
   inFlight?: number;
@@ -27,7 +29,7 @@ export function ScoreStrip({
   const { t } = useI18n();
   const tx = t.myDay;
   const points = useCountUp(month.points);
-  const next = nextLevel(month.level, levels);
+  const next = nextLevel(today.level, levels);
   const stars = Math.max(0, month.stars - inFlight);
   return (
     <section
@@ -52,8 +54,8 @@ export function ScoreStrip({
         />
         {stars}
       </span>
-      <LevelBadge level={month.level} />
-      <span className="text-fg-muted">{tx.monthPercent(Math.round(month.ratio * 100))}</span>
+      <LevelBadge level={today.level} />
+      <span className="text-fg-muted">{tx.todayPercent(Math.round(today.ratio * 100))}</span>
       {next && <span className="text-fg-muted">{tx.nextLevel(next.percent)}</span>}
     </section>
   );

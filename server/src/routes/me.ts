@@ -5,6 +5,7 @@ import {
   doneSchema,
   type MemberLookInput,
   memberLookSchema,
+  dayScore,
   formatDate,
   monthScore,
   teamLevels,
@@ -32,14 +33,17 @@ export function meRouter({ db }: AppContext) {
     const member = found(await db.team.member(memberId), 'Member');
     const date = formatDate(todayLocal());
     const tasks = await db.team.memberDayTasks(date, memberId);
-    const month = await db.team.memberMonth(memberId, date.slice(0, 7));
+    // The month read has only done tasks; today needs all of them (no-hours base, see `dayScore`).
+    const team = await db.team.memberMonth(memberId, date.slice(0, 7));
+    team.days[date] = tasks;
     const levels = teamLevels(await db.settings.read());
     return {
       member: { id: member.id, name: member.name, ...(member.salute && { salute: member.salute }) },
       date,
       tasks,
       progress: dayProgress(tasks),
-      month: monthScore(month, memberId, date, levels),
+      today: dayScore(team, memberId, date, levels),
+      month: monthScore(team, memberId, date),
       levels,
     };
   };

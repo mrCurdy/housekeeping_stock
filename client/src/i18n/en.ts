@@ -511,7 +511,7 @@ export const en = {
     teamLevels: {
       title: 'Team levels',
       description:
-        "The share of the month's possible points a team member needs for each brush on My day. Everyone starts at the Bronze brush on the 1st.",
+        "The share of the day's scheduled time (1 point per minute) a team member needs to earn for each brush on My day. Everyone starts each day at the Bronze brush.",
       silver: 'Silver brush from (%)',
       gold: 'Golden brush from (%)',
       hint: (silver: number, gold: number) => `Default: ${silver} % and ${gold} %.`,
@@ -552,7 +552,7 @@ export const en = {
     points: (n: number) => p(n, { one: 'point', other: 'points' }),
     stars: (n: number) => `Stars: ${n}`,
     levels: { bronze: 'Bronze brush', silver: 'Silver brush', gold: 'Golden brush' },
-    monthPercent: (n: number) => `This month: ${n} %`,
+    todayPercent: (n: number) => `Today: ${n} %`,
     progress: "Today's progress",
     progressText: (done: number, total: number, percent: number) =>
       `${done} / ${total} min · ${percent} %`,

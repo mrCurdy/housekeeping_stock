@@ -14,7 +14,7 @@ import {
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 
-/** The month level thresholds of My day: Silver % and Gold % (silver < gold; defaults = reset). */
+/** The daily level thresholds of My day: Silver % and Gold % (silver < gold; defaults = reset). */
 export function TeamLevelsCard() {
   const { t } = useI18n();
   const tx = t.settings.teamLevels;

@@ -240,7 +240,8 @@ export interface TeamRepo {
   memberDayTasks(date: string, memberId: string): Promise<TeamDayTask[]>;
   /**
    * A member's month `YYYY-MM` as a small `TeamData` (no members or library): only their done
-   * tasks and their schedule of that month, enough for `monthScore`.
+   * tasks and their schedule of that month, enough for `monthScore` (and, with that day's
+   * tasks added, `dayScore`).
    */
   memberMonth(memberId: string, month: string): Promise<TeamData>;
 }

@@ -1,6 +1,7 @@
 import {
   dayProgress,
   type DayProgress,
+  type DayScore,
   levelFor,
   type MemberSalute,
   type MonthScore,
@@ -20,11 +21,13 @@ export interface MyDayData {
   date: string;
   tasks: TeamDayTask[];
   progress: DayProgress;
+  /** Today's score and level (the level starts at Bronze every day). */
+  today: DayScore;
   month: MonthScore;
   levels: { silver: number; gold: number };
 }
 
-/** The day after ticking (or unticking) one task, the month score moved the same way. */
+/** The day after ticking (or unticking) one task, today's and the month's score moved the same way. */
 function applyDone(d: MyDayData, id: string, done: boolean): MyDayData {
   const target = d.tasks.find((task) => task.id === id);
   if (!target || !!target.doneAt === done) return d;
@@ -34,11 +37,15 @@ function applyDone(d: MyDayData, id: string, done: boolean): MyDayData {
     return done ? { ...rest, doneAt: new Date().toISOString() } : rest;
   });
   const sign = done ? 1 : -1;
-  const points = Math.max(0, d.month.points + sign * target.points);
-  const stars = Math.max(0, d.month.stars + (target.special ? sign : 0));
-  const ratio = d.month.possible > 0 ? Math.min(1, points / d.month.possible) : 0;
-  const month = { ...d.month, points, stars, ratio, level: levelFor(ratio, d.levels) };
-  return { ...d, tasks, progress: dayProgress(tasks), month };
+  const move = <T extends { points: number; stars: number }>(s: T): T => ({
+    ...s,
+    points: Math.max(0, s.points + sign * target.points),
+    stars: Math.max(0, s.stars + (target.special ? sign : 0)),
+  });
+  const day = move(d.today);
+  const ratio = day.possible > 0 ? Math.min(1, day.points / day.possible) : 0;
+  const today = { ...day, ratio, level: levelFor(ratio, d.levels) };
+  return { ...d, tasks, progress: dayProgress(tasks), today, month: move(d.month) };
 }
 
 const rank = (level: TeamLevel) => TEAM_LEVELS.indexOf(level);
@@ -46,7 +53,7 @@ const rank = (level: TeamLevel) => TEAM_LEVELS.indexOf(level);
 /**
  * The member's own day from `/me/day`, refreshed every `POLL_MS` and on focus (not while a
  * done/undo is on its way). `setDone` ticks at once, then the server's answer replaces the state;
- * a failure shows a toast and reloads. A Done that crosses a level threshold sets `levelUp`; one
+ * a failure shows a toast and reloads. A Done that crosses one of today's level thresholds sets `levelUp`; one
  * that finishes the day sets `celebrate` (both cleared by the page).
  */
 export function useMyDay() {
@@ -97,8 +104,8 @@ export function useMyDay() {
         const after = applyDone(before, id, done);
         current.current = after;
         setDay(after);
-        if (done && rank(after.month.level) > rank(before.month.level)) {
-          setLevelUp(after.month.level);
+        if (done && rank(after.today.level) > rank(before.today.level)) {
+          setLevelUp(after.today.level);
         }
         if (done && after.progress.allDone && !before.progress.allDone) setCelebrate(true);
       }

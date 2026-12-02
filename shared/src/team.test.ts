@@ -7,6 +7,7 @@ import {
   memberDay,
   memberLoad,
   monthScore,
+  dayScore,
   normalizeSalute,
   normalizeTeam,
   placeDayTask,
@@ -94,12 +95,9 @@ describe('memberLoad', () => {
 });
 
 describe('monthScore', () => {
-  it('only this month, only done tasks, possible counts scheduled days up to today', () => {
+  it('only this month, only done tasks: points and stars', () => {
     const team = emptyTeam();
-    team.schedule = {
-      m1: { '2026-11-30': 8, '2026-12-01': 2, '2026-12-02': 1, '2026-12-03': 8 },
-      m2: { '2026-12-01': 8 },
-    };
+    team.schedule = { m1: { '2026-12-01': 2 } };
     const done = { memberId: 'm1', doneAt: '2026-12-01T10:00:00Z' };
     team.days = {
       '2026-11-30': [task('old', { ...done, points: 500 })],
@@ -109,15 +107,56 @@ describe('monthScore', () => {
         task('c', { memberId: 'm1', points: 40 }),
         task('d', { memberId: 'm2', points: 40, doneAt: 'x' }),
       ],
+      '2026-12-03': [task('later', { ...done, points: 70 })],
     };
-    expect(monthScore(team, 'm1', '2026-12-02')).toEqual({
+    expect(monthScore(team, 'm1', '2026-12-02')).toEqual({ points: 90, stars: 1 });
+    expect(monthScore(team, 'm3', '2026-12-02')).toEqual({ points: 0, stars: 0 });
+  });
+});
+
+describe('dayScore', () => {
+  const done = { memberId: 'm1', doneAt: '2026-12-01T10:00:00Z' };
+
+  it('dayScore: points over scheduled minutes, capped', () => {
+    const team = emptyTeam();
+    team.schedule = { m1: { '2026-11-30': 8, '2026-12-01': 2 } };
+    team.days = {
+      '2026-11-30': [task('old', { ...done, points: 500 })],
+      '2026-12-01': [
+        task('a', { ...done, points: 60 }),
+        task('b', { ...done, points: 30, special: true }),
+        task('c', { memberId: 'm1', points: 40 }),
+        task('d', { memberId: 'm2', points: 40, doneAt: 'x' }),
+      ],
+    };
+    expect(dayScore(team, 'm1', '2026-12-01')).toEqual({
       points: 90,
       stars: 1,
-      possible: 180,
-      ratio: 0.5,
+      possible: 120,
+      ratio: 0.75,
+      level: 'silver',
+    });
+    team.days['2026-12-01']!.push(task('e', { ...done, points: 500 }));
+    expect(dayScore(team, 'm1', '2026-12-01')).toMatchObject({ ratio: 1, level: 'gold' });
+  });
+
+  it('no hours → assigned points are the base', () => {
+    const team = emptyTeam();
+    team.days['2026-12-01'] = [
+      task('a', { ...done, points: 30 }),
+      task('b', { memberId: 'm1', points: 70 }),
+    ];
+    expect(dayScore(team, 'm1', '2026-12-01')).toEqual({
+      points: 30,
+      stars: 0,
+      possible: 100,
+      ratio: 0.3,
       level: 'bronze',
     });
-    expect(monthScore(team, 'm3', '2026-12-02')).toEqual({
+  });
+
+  it('nothing → bronze 0', () => {
+    expect(dayScore(emptyTeam(), 'm1', '2026-12-01')).toEqual({
       points: 0,
       stars: 0,
       possible: 0,
@@ -126,11 +165,12 @@ describe('monthScore', () => {
     });
   });
 
-  it('caps the ratio at 1', () => {
+  it('custom thresholds', () => {
     const team = emptyTeam();
     team.schedule = { m1: { '2026-12-01': 1 } };
-    team.days['2026-12-01'] = [task('a', { memberId: 'm1', points: 500, doneAt: 'x' })];
-    expect(monthScore(team, 'm1', '2026-12-01')).toMatchObject({ ratio: 1, level: 'gold' });
+    team.days['2026-12-01'] = [task('a', { ...done, points: 39 })];
+    expect(dayScore(team, 'm1', '2026-12-01').level).toBe('silver');
+    expect(dayScore(team, 'm1', '2026-12-01', { silver: 70, gold: 90 }).level).toBe('bronze');
   });
 });
 

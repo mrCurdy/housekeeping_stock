@@ -10,7 +10,7 @@ export const LEVEL_TONES: Record<TeamLevel, string> = {
   gold: 'bg-level-gold-soft text-level-gold border-level-gold',
 };
 
-/** A member's month level: a brush icon in bronze / silver / gold with the level name. */
+/** A member's daily level: a brush icon in bronze / silver / gold with the level name. */
 export function LevelBadge({ level, className }: { level: TeamLevel; className?: string }) {
   const { t } = useI18n();
   return (

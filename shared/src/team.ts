@@ -249,41 +249,58 @@ export function levelFor(ratio: number, levels: TeamLevels = DEFAULT_TEAM_LEVELS
   return 'bronze';
 }
 
-export interface MonthScore {
-  /** Points of the member's done tasks this month (days up to `today`). */
+export interface DayScore {
+  /** Points of the member's done tasks that day. */
   points: number;
   stars: number;
-  /** Scheduled minutes this month up to and including `today` (1 pt/min). */
+  /** Scheduled minutes that day (1 pt/min); with no hours, the points of their tasks that day. */
   possible: number;
   /** points ÷ possible, capped at 1; 0 when nothing is possible. */
   ratio: number;
   level: TeamLevel;
 }
 
-/** The member's score for the month of `today`; it resets on the 1st. */
-export function monthScore(
+/** The member's score and level for `date`; everyone starts the day at Bronze. */
+export function dayScore(
   team: TeamData,
   memberId: string,
-  today: string,
+  date: string,
   levels: TeamLevels = DEFAULT_TEAM_LEVELS,
-): MonthScore {
+): DayScore {
+  const tasks = memberDay(team, date, memberId);
+  let points = 0;
+  let stars = 0;
+  for (const t of tasks) {
+    if (!t.doneAt) continue;
+    points += t.points;
+    if (t.special) stars++;
+  }
+  const hours = team.schedule[memberId]?.[date] ?? 0;
+  const possible = hours > 0 ? Math.round(hours * 60) : tasks.reduce((sum, t) => sum + t.points, 0);
+  const ratio = possible > 0 ? Math.min(1, points / possible) : 0;
+  return { points, stars, possible, ratio, level: levelFor(ratio, levels) };
+}
+
+export interface MonthScore {
+  /** Points of the member's done tasks this month (days up to `today`). */
+  points: number;
+  stars: number;
+}
+
+/** The member's points and ⭐ for the month of `today`; they reset on the 1st. */
+export function monthScore(team: TeamData, memberId: string, today: string): MonthScore {
   const monthStart = `${today.slice(0, 7)}-01`;
-  const inMonth = (d: string) => d >= monthStart && d <= today;
   let points = 0;
   let stars = 0;
   for (const [date, tasks] of Object.entries(team.days)) {
-    if (!inMonth(date)) continue;
+    if (date < monthStart || date > today) continue;
     for (const t of tasks) {
       if (t.memberId !== memberId || !t.doneAt) continue;
       points += t.points;
       if (t.special) stars++;
     }
   }
-  let possible = 0;
-  for (const [date, hours] of Object.entries(team.schedule[memberId] ?? {}))
-    if (inMonth(date)) possible += Math.round(hours * 60);
-  const ratio = possible > 0 ? Math.min(1, points / possible) : 0;
-  return { points, stars, possible, ratio, level: levelFor(ratio, levels) };
+  return { points, stars };
 }
 
 const validHours = (h: unknown): h is number =>

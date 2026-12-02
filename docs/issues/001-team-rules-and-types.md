@@ -23,6 +23,7 @@ points/progress/level rules and the new admin-only `team` permission.
 - **Monthly level** bronze → silver → gold ("golden brush"): ratio = points earned this month ÷
   points possible (scheduled minutes this month up to and including today, 1 pt/min). Bronze
   from 0, silver ≥ 60 %, gold ≥ 85 % (admin-editable: `settings.teamLevels`). Resets on the 1st.
+  **Changed by 024:** the level is daily (`dayScore`, starts at Bronze each day); the month keeps only points and ⭐.
 - Each member sees only their own score; the admin sees all.
 - Done at once (with animation), undo the same day (member, or admin any day).
 - Overload allowed, shown red. Unfinished tasks stay on their day.

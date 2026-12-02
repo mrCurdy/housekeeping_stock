@@ -1,13 +1,4 @@
-import {
-  emptyTeam,
-  formatDate,
-  memberDay,
-  memberLoad,
-  monthScore,
-  teamLevels,
-  todayLocal,
-  unassigned,
-} from '@app/shared';
+import { emptyTeam, dayScore, memberDay, memberLoad, teamLevels, unassigned } from '@app/shared';
 import { Users } from 'lucide-react';
 import type { DragEvent } from 'react';
 import { Link } from 'react-router';
@@ -32,7 +23,6 @@ export function Board() {
   const { data, addDayTask, moveDayTask } = useStock();
   const team = data.team ?? emptyTeam();
   const levels = teamLevels(data.settings);
-  const realToday = formatDate(todayLocal());
   const tasks = team.days[date] ?? [];
   const columns = team.members.filter(
     (m) =>
@@ -93,7 +83,7 @@ export function Board() {
               member: m,
               tasks: memberDay(team, date, m.id),
               load: memberLoad(team, date, m.id),
-              level: monthScore(team, m.id, realToday, levels).level,
+              level: dayScore(team, m.id, date, levels).level,
             }))}
             members={targets}
             onDrop={drop}

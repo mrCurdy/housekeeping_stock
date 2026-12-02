@@ -17,7 +17,7 @@ interface Props {
   member: TeamMember;
   tasks: TeamDayTask[];
   load: MemberLoad;
-  /** The member's month level (real today, not the board's day). */
+  /** The member's level on the board's day (`dayScore`). */
   level: TeamLevel;
   /** Assign targets for the cards' menus. */
   members: TeamMember[];
@@ -26,7 +26,7 @@ interface Props {
 
 /**
  * The open employee tab's panel, one member's day: name, "planned / scheduled" with a load bar (red when over), the done %
- * and the tasks (scrolling on their own), with the member's month level badge. A member with tasks
+ * and the tasks (scrolling on their own), with the member's level badge for that day. A member with tasks
  * but no hours is marked "Not scheduled". The whole panel is a drop target (append, or before a card).
  */
 export function MemberPanel({ date, member, tasks, load, level, members, onDrop }: Props) {
