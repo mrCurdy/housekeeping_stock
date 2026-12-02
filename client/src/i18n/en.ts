@@ -606,6 +606,17 @@ export const en = {
       more: 'More',
       addCount: (n: number) => `Add ×${n}`,
       addAnother: 'Add another',
+      /** The Day column's quantity of identical copies. */
+      times: (n: number) => `×${n}`,
+      oneMore: (title: string) => `One more ${title}`,
+      oneFewer: (title: string) => `One fewer ${title}`,
+      countOf: (title: string) => `Number of ${title}`,
+      assignAllTo: (name: string) => `Assign all to ${name}`,
+      removeAll: 'Remove all from day',
+      removeTitle: (title: string) => `Remove ${title} from the day?`,
+      removeAllTitle: (n: number, title: string) => `Remove all ${n} × ${title} from the day?`,
+      /** The library card's visible "Add to day" button. */
+      plusDay: '+ Day',
       drag: 'Drag onto a team member or back to the day',
     },
     library: {

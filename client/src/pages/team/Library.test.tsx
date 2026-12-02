@@ -202,6 +202,14 @@ describe('Task library', () => {
     }
   };
 
+  it('the "+ Day" button opens the quantity popover', async () => {
+    await open([RECEPTION], copies);
+    const button = screen.getByRole('button', { name: 'Add Reception cleaning to day' });
+    expect(button).toHaveTextContent('+ Day');
+    await userEvent.setup().click(button);
+    expect(screen.getByRole('spinbutton', { name: 'How many?' })).toHaveValue(1);
+  });
+
   it('Add to day ×3 sends count 3 and shows three copies', async () => {
     const fetch = await open([RECEPTION], copies);
     const user = userEvent.setup();
@@ -212,7 +220,7 @@ describe('Task library', () => {
     await user.click(screen.getByRole('button', { name: 'More' }));
     await user.click(screen.getByRole('button', { name: 'Add ×3' }));
     const day = screen.getByRole('region', { name: 'Day' });
-    await waitFor(() => expect(within(day).getAllByText('Reception cleaning')).toHaveLength(3));
+    await waitFor(() => expect(within(day).getByText('×3')).toBeInTheDocument());
     expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({
       templateId: 't1',
       count: 3,

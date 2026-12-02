@@ -1,5 +1,5 @@
 import type { TaskTemplate } from '@app/shared';
-import { CalendarPlus, Minus, Plus } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Input } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
@@ -9,7 +9,7 @@ const MAX = 20;
 const clamp = (n: number) => Math.min(MAX, Math.max(1, Math.round(n) || 1));
 
 /**
- * A library card's "Add to day" button: it opens a small popover with − [n] + (1–20, default 1,
+ * A library card's visible "+ Day" button: it opens a small popover with − [n] + (1–20, default 1,
  * typing allowed) and "Add ×n" (Enter adds, Escape or a click outside closes). The copies go to the
  * day pool, one after another.
  */
@@ -37,8 +37,8 @@ export function AddToDay({ date, template }: { date: string; template: TaskTempl
   return (
     <div ref={ref} className="relative">
       <Button
-        variant="ghost"
-        size="icon-sm"
+        variant="outline"
+        size="sm"
         onClick={() => {
           setText('1');
           setOpen((o) => !o);
@@ -47,7 +47,7 @@ export function AddToDay({ date, template }: { date: string; template: TaskTempl
         title={tx.addToDay(template.title)}
         aria-expanded={open}
       >
-        <CalendarPlus className="h-4 w-4" />
+        {tx.plusDay}
       </Button>
       {open && (
         <div

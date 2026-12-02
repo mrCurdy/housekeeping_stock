@@ -308,3 +308,97 @@ describe('Planning board', () => {
     expect(screen.queryByRole('tablist', { name: 'Team members' })).not.toBeInTheDocument();
   });
 });
+
+describe('Day column groups identical copies', () => {
+  const copies = Array.from({ length: 10 }, (_, i) => ({
+    ...task(`c${i + 1}`, 'Reception cleaning', 15),
+    templateId: 't1',
+  }));
+  const GROUPED: TeamData = { ...TEAM, days: { [today]: [task('d1', 'Windows', 30), ...copies] } };
+  const day = () => column('Day');
+  const card = () =>
+    within(day()).getByRole('heading', { name: 'Reception cleaning' }).closest('li')!;
+  const deleted = (fetch: ReturnType<typeof mockApp>) =>
+    fetch.mock.calls
+      .filter(([, init]) => init?.method === 'DELETE')
+      .map(([url]) => String(url).split('/').pop());
+
+  it('ten copies show as one card ×10', async () => {
+    await open(GROUPED);
+    expect(within(day()).getAllByRole('heading', { name: 'Reception cleaning' })).toHaveLength(1);
+    expect(within(card()).getByText('×10')).toBeInTheDocument();
+    expect(
+      within(card()).getByRole('spinbutton', { name: 'Number of Reception cleaning' }),
+    ).toHaveValue(10);
+    // a single copy has the stepper at 1 and no badge
+    const windows = within(day()).getByRole('heading', { name: 'Windows' }).closest('li')!;
+    expect(within(windows).getByRole('spinbutton', { name: 'Number of Windows' })).toHaveValue(1);
+    expect(within(windows).queryByText('×1')).not.toBeInTheDocument();
+  });
+
+  it('+ sends POST count 1, − sends DELETE of the last copy', async () => {
+    const fetch = await open(GROUPED);
+    const user = userEvent.setup();
+    await user.click(within(card()).getByRole('button', { name: 'One more Reception cleaning' }));
+    await waitFor(() => expect(within(card()).getByText('×11')).toBeInTheDocument());
+    expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/tasks`))).toEqual({
+      templateId: 't1',
+      index: 11,
+    });
+    await user.click(within(card()).getByRole('button', { name: 'One fewer Reception cleaning' }));
+    expect(within(card()).getByText('×10')).toBeInTheDocument();
+    await waitFor(() => expect(deleted(fetch)).toEqual(['n1']));
+  });
+
+  it('typing 4 on ×10 deletes six copies', async () => {
+    const fetch = await open(GROUPED);
+    const user = userEvent.setup();
+    const input = within(card()).getByRole('spinbutton', { name: 'Number of Reception cleaning' });
+    await user.clear(input);
+    await user.type(input, '4{Enter}');
+    expect(within(card()).getByText('×4')).toBeInTheDocument();
+    await waitFor(() => expect(deleted(fetch)).toEqual(['c5', 'c6', 'c7', 'c8', 'c9', 'c10']));
+  });
+
+  it('dragging the group to an employee moves one copy, the badge shows ×9', async () => {
+    const fetch = await open(GROUPED);
+    const setData = vi.fn();
+    fireEvent.dragStart(card(), { dataTransfer: { setData } });
+    expect(setData).toHaveBeenCalledWith('application/x-team-task', 'c1');
+    fireEvent.drop(column('Anna'), { dataTransfer: taskDrag('c1') });
+    expect(within(card()).getByText('×9')).toBeInTheDocument();
+    expect(within(column('Anna')).getAllByText('Reception cleaning')).toHaveLength(1);
+    await waitFor(() =>
+      expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/c1`))).toEqual({
+        memberId: 'm1',
+      }),
+    );
+  });
+
+  it('Assign all to Maria moves every copy', async () => {
+    const fetch = await open(GROUPED);
+    await menu('Reception cleaning', 'Assign all to Maria');
+    expect(
+      within(day()).queryByRole('heading', { name: 'Reception cleaning' }),
+    ).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        fetch.mock.calls.filter(
+          ([, init]) =>
+            init?.method === 'PATCH' &&
+            (init.body as string) === JSON.stringify({ memberId: 'm2' }),
+        ),
+      ).toHaveLength(10),
+    );
+  });
+
+  it('the Day footer total follows the count', async () => {
+    await open(GROUPED);
+    expect(within(day()).getByText('Total: 3 h')).toBeInTheDocument();
+    const user = userEvent.setup();
+    const input = within(card()).getByRole('spinbutton', { name: 'Number of Reception cleaning' });
+    await user.clear(input);
+    await user.type(input, '4{Enter}');
+    expect(within(day()).getByText('Total: 1 h 30 min')).toBeInTheDocument();
+  });
+});

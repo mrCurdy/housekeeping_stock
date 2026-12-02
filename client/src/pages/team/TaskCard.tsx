@@ -1,7 +1,8 @@
 import type { TeamDayTask, TeamMember } from '@app/shared';
 import { MoreVertical } from 'lucide-react';
-import type { DragEvent } from 'react';
-import { Button, Checkbox, Dropdown, type DropdownItem } from '@/components/ui';
+import type { DragEvent, ReactNode } from 'react';
+import { Badge, Button, Checkbox, Dropdown, type DropdownItem } from '@/components/ui';
+import { useConfirm } from '@/context/ConfirmContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
@@ -19,40 +20,67 @@ interface Props {
   members: TeamMember[];
   /** A library card or a day task dropped on this card: it goes before it. */
   onDrop: (e: DragEvent) => void;
+  /**
+   * The Day column's identical copies this card stands for (`task` = the first one). Dragging
+   * moves only the first; the menu adds "Assign all to …" and removes them all.
+   */
+  copies?: TeamDayTask[];
+  /** Under the title row (the Day column's quantity stepper). */
+  children?: ReactNode;
 }
 
 /**
  * One day task on the board: title (⭐), minutes, points, a done tick, and a menu (assign,
  * unassign, add another copy when its template still exists, remove) for keyboard and touch. Draggable with `TASK_DRAG`; a drop target too.
+ * With several `copies` it shows a ×n badge and the menu acts on the group.
  */
-export function TaskCard({ date, task, members, onDrop }: Props) {
+export function TaskCard({ date, task, members, onDrop, copies = [task], children }: Props) {
   const { t } = useI18n();
   const tx = t.team.plan;
   const { data, addDayTask, moveDayTask, setDayTaskDone, removeDayTask } = useStock();
+  const confirm = useConfirm();
+  const many = copies.length > 1;
+  const last = copies[copies.length - 1]!;
   const templateId = task.templateId;
   const canCopy = !!templateId && !!data.team?.templates.some((x) => x.id === templateId);
 
-  /** One more copy of the same template, same owner, right after this one. */
+  /** One more copy of the same template, same owner, right after this one (or its group). */
   const addAnother = () => {
     const owner = (data.team?.days[date] ?? []).filter((x) => x.memberId === task.memberId);
-    const at = owner.findIndex((x) => x.id === task.id);
+    const at = owner.findIndex((x) => x.id === last.id);
     void addDayTask(date, templateId!, task.memberId, at + 1);
   };
   const drop = useDropTarget(BOARD_DRAGS, onDrop);
+  const removeAll = async () => {
+    const ok = await confirm({
+      title: tx.removeAllTitle(copies.length, task.title),
+      confirmLabel: tx.removeAll,
+    });
+    if (ok) copies.forEach((x) => removeDayTask(date, x.id));
+  };
 
   const items: (DropdownItem | 'separator')[] = [
     ...members
       .filter((m) => m.id !== task.memberId)
-      .map((m) => ({
-        label: tx.assignTo(m.name),
-        onSelect: () => moveDayTask(date, task.id, m.id),
-      })),
+      .flatMap((m) => [
+        { label: tx.assignTo(m.name), onSelect: () => moveDayTask(date, task.id, m.id) },
+        ...(many
+          ? [
+              {
+                label: tx.assignAllTo(m.name),
+                onSelect: () => copies.forEach((x) => moveDayTask(date, x.id, m.id)),
+              },
+            ]
+          : []),
+      ]),
     ...(task.memberId
       ? [{ label: tx.unassign, onSelect: () => moveDayTask(date, task.id, null) }]
       : []),
     ...(canCopy ? [{ label: tx.addAnother, onSelect: addAnother }] : []),
     'separator',
-    { label: tx.removeFromDay, danger: true, onSelect: () => removeDayTask(date, task.id) },
+    many
+      ? { label: tx.removeAll, danger: true, onSelect: () => void removeAll() }
+      : { label: tx.removeFromDay, danger: true, onSelect: () => removeDayTask(date, task.id) },
   ];
 
   return (
@@ -78,13 +106,17 @@ export function TaskCard({ date, task, members, onDrop }: Props) {
         className="mt-1"
       />
       <div className="min-w-0 flex-1">
-        <h4 className={cn('truncate font-medium', task.doneAt && 'text-fg-muted line-through')}>
-          {task.special ? `${task.title} ⭐` : task.title}
-        </h4>
+        <div className="flex min-w-0 items-center gap-2">
+          <h4 className={cn('truncate font-medium', task.doneAt && 'text-fg-muted line-through')}>
+            {task.special ? `${task.title} ⭐` : task.title}
+          </h4>
+          {many && <Badge>{tx.times(copies.length)}</Badge>}
+        </div>
         <div className="flex gap-3 text-sm text-fg-muted">
           <span>{t.team.library.min(task.minutes)}</span>
           <span>{t.team.library.pts(task.points)}</span>
         </div>
+        {children}
       </div>
       <Dropdown
         items={items}

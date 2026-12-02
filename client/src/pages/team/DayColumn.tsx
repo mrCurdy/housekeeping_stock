@@ -4,7 +4,9 @@ import type { DragEvent } from 'react';
 import { Card, CardBody, CardHeader, CardTitle, EmptyState } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
-import { BOARD_DRAGS, TaskCard } from './TaskCard';
+import { groupDayTasks } from './groupDayTasks';
+import { BOARD_DRAGS } from './TaskCard';
+import { TaskGroupCard } from './TaskGroupCard';
 import { useDropTarget } from './useDropTarget';
 
 interface Props {
@@ -19,7 +21,8 @@ interface Props {
 }
 
 /**
- * The day pool: the day's unassigned tasks (scrolling on their own) and a footer that stays
+ * The day pool: the day's unassigned tasks, identical copies as one card with a quantity
+ * stepper (`groupDayTasks`, display only), scrolling on their own, and a footer that stays
  * visible with their total and the whole day's planned time.
  */
 export function DayColumn({ date, tasks, wholeMinutes, members, onDrop }: Props) {
@@ -41,13 +44,13 @@ export function DayColumn({ date, tasks, wholeMinutes, members, onDrop }: Props)
           <EmptyState icon={<CalendarCheck />} title={tx.dayEmpty} />
         ) : (
           <ul aria-label={tx.day} className="flex flex-col gap-2">
-            {tasks.map((task) => (
-              <TaskCard
-                key={task.id}
+            {groupDayTasks(tasks).map((copies) => (
+              <TaskGroupCard
+                key={copies[0]!.id}
                 date={date}
-                task={task}
+                copies={copies}
                 members={members}
-                onDrop={(e) => onDrop(e, task.id)}
+                onDrop={(e) => onDrop(e, copies[0]!.id)}
               />
             ))}
           </ul>
