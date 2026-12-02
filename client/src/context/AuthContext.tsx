@@ -14,8 +14,18 @@ import Login from '@/pages/Login';
 import { useI18n } from './I18nContext';
 import { PermissionsContext } from './PermissionsContext';
 
-interface Session {
+/** A personal-PIN login (a team member): it adds the My day page. */
+export interface SessionMember {
+  id: string;
+  name: string;
+}
+
+interface Me {
   role: Role;
+  member?: SessionMember;
+}
+
+interface Session extends Me {
   logout(): Promise<void>;
 }
 
@@ -48,7 +58,7 @@ function takeKey(): string | null {
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n();
-  const [role, setRole] = useState<Role | null | undefined>(undefined); // undefined = checking
+  const [me, setMe] = useState<Me | null | undefined>(undefined); // undefined = checking
   const [notice, setNotice] = useState<string>();
 
   useEffect(() => {
@@ -69,12 +79,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
       try {
-        const me = await api.get<{ role: Role }>('/auth/me');
-        if (!cancelled) setRole(me.role);
+        const res = await api.get<Me>('/auth/me');
+        if (!cancelled) setMe({ role: res.role, member: res.member });
       } catch (err) {
         if (cancelled) return;
         if (!(err instanceof ApiError && err.status === 401)) setNotice(apiErrorMessage(err, t));
-        setRole(null);
+        setMe(null);
       }
     })();
     return () => {
@@ -86,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const expired = () => {
       setNotice(undefined);
-      setRole(null);
+      setMe(null);
     };
     window.addEventListener(AUTH_EXPIRED, expired);
     return () => window.removeEventListener(AUTH_EXPIRED, expired);
@@ -94,21 +104,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (pin: string) => {
     const res = await api.post<{ role: Role }>('/auth/login', { pin });
+    // The login reply has only the role; /auth/me also names the member of a personal PIN
+    let member: SessionMember | undefined;
+    try {
+      member = (await api.get<Me>('/auth/me')).member;
+    } catch {
+      member = undefined;
+    }
     setNotice(undefined);
-    setRole(res.role);
+    setMe({ role: res.role, member });
   }, []);
 
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
     } finally {
-      setRole(null);
+      setMe(null);
     }
   }, []);
 
-  const value = useMemo(() => (role ? { role, logout } : null), [role, logout]);
+  const value = useMemo(() => (me ? { ...me, logout } : null), [me, logout]);
 
-  if (role === undefined) {
+  if (me === undefined) {
     return (
       <div className="flex h-full items-center justify-center text-fg-muted">
         <Spinner />

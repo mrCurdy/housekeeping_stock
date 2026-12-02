@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P1       | ui   | M    | open   | 005, 006   | user 2026-12-02 |
+| feature | P1       | ui   | M    | fixed  | 005, 006   | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 010 (docs/issues/010-my-day-page.md) using the fix-issue skill.`
 
@@ -59,4 +59,8 @@ menu shows Counter and Cleaning after My day; shared PIN 1111 has no My day.
 
 ## Resolution
 
-_(filled by the fixer)_
+- `AuthContext` keeps `{ role, member? }` from `GET /auth/me`; after a PIN login it asks `/auth/me` for the member (the login reply has only the role; on failure the session has no member).
+- `AppShell`: `NavItem.needsMember`, checked with `perm` in one `useAllowed()` (sidebar, `homePath`, the redirect). **My day** `/my-day` is the first NAV entry (icon `Sun`), so a member lands on it; the shared housekeeper / QR is redirected from it.
+- `pages/MyDay.tsx` + `pages/myday/`: `useMyDay` (own state from `/me/day`, `POLL_MS` + focus, skipped while a done/undo is pending; optimistic `setDone` with `dayProgress`, the server answer replaces it, failure → toast `common.notSaved` + reload), `ScoreStrip`, `ProgressScale` (`role="progressbar"`), `TaskCard` (`role="article"`, Done / ✓ + Undo, `size="lg"` = 48 px). Greeting: morning < 12, afternoon < 18, evening after.
+- Texts `nav.myDay` and `myDay.*` in en/et/ru (levels: Bronze/Silver/Golden brush; Pronkshari/Hõbehari/Kuldhari; Бронзовая/Серебряная/Золотая щётка).
+- Tests: `client/src/pages/MyDay.test.tsx` (5) and two new cases in `client/src/Roles.test.tsx`; all 7 failed first (no NAV entry/page). `mockApp` takes an optional `member`.

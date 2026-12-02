@@ -52,6 +52,7 @@ export const et: Messages = {
     rooms: 'Tubade olek',
     cleaning: 'Koristus',
     team: 'Meeskond',
+    myDay: 'Minu päev',
     noPages: 'Sulle pole veel ühtegi lehte avatud.',
   },
 
@@ -525,6 +526,32 @@ export const et: Messages = {
       download: 'Laadi alla PNG',
       printTitle: 'Skaneeri, et toateenijana sisse logida',
     },
+  },
+
+  myDay: {
+    greeting: {
+      morning: (name) => `Tere hommikust, ${name}`,
+      afternoon: (name) => `Tere päevast, ${name}`,
+      evening: (name) => `Tere õhtust, ${name}`,
+    },
+    month: 'Minu kuu',
+    points: (n) => p(n, { one: 'punkt', other: 'punkti' }),
+    stars: (n) => `Tähti: ${n}`,
+    levels: { bronze: 'Pronkshari', silver: 'Hõbehari', gold: 'Kuldhari' },
+    monthPercent: (n) => `See kuu: ${n} %`,
+    progress: 'Tänane edenemine',
+    progressText: (done, total, percent) => `${done} / ${total} min · ${percent} %`,
+    allDone: (duration) => `Kõik tehtud · ${duration} · 100 %`,
+    duration: (minutes) => {
+      const h = Math.floor(minutes / 60);
+      const m = minutes % 60;
+      return [h ? `${h} t` : '', m || !h ? `${m} min` : ''].filter(Boolean).join(' ');
+    },
+    minutes: (n) => `${n} min`,
+    special: 'Eriülesanne',
+    done: 'Tehtud',
+    undo: 'Võta tagasi',
+    empty: 'Täna pole sulle veel ülesandeid',
   },
 
   team: {

@@ -88,7 +88,9 @@ A new kind of action gets a new `Permission`.
 - Pages per role: a `NAV` entry's `perm` hides it, and `AppShell` redirects a path under a NAV
   entry the role can't open to its home page (`homePath`: the first entry whose `perm` it
   has; `/stock` needs `daily`, so admin → /stock, housekeeper → /counter, reception →
-  /checklist). A role left no page at all sees a "no pages" notice (`NoPages`) instead. The index route is `HomeRedirect`. Pages don't redirect themselves. Test:
+  /checklist). An entry with `needsMember` (My day) is also shown only to a member session
+  (`useAuth().member`, from `GET /auth/me`; after a PIN login `AuthContext` asks `/auth/me` for it),
+  so a member lands on /my-day and the shared housekeeper is redirected from it. A role left no page at all sees a "no pages" notice (`NoPages`) instead. The index route is `HomeRedirect`. Pages don't redirect themselves. Test:
   `client/src/Roles.test.tsx`.
   Hidden now: item add/rename/remove (`ItemsCard`), group controls and ⚙ (`DeparturesCard`),
   Manage rooms (`Counter`), task ✎ and "New task" (`TaskList`, `Checklist`), Restore (`pages/settings/DataCard`),

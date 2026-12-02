@@ -57,6 +57,7 @@ export const en = {
     rooms: 'Room statuses',
     cleaning: 'Cleaning',
     team: 'Team',
+    myDay: 'My day',
     /** A role the admin left no page */
     noPages: 'No pages are open to you yet.',
   },
@@ -528,6 +529,35 @@ export const en = {
       download: 'Download PNG',
       printTitle: 'Scan to log in as housekeeper',
     },
+  },
+
+  myDay: {
+    greeting: {
+      morning: (name: string) => `Good morning, ${name}`,
+      afternoon: (name: string) => `Good afternoon, ${name}`,
+      evening: (name: string) => `Good evening, ${name}`,
+    },
+    /** The score strip at the top */
+    month: 'My month',
+    points: (n: number) => p(n, { one: 'point', other: 'points' }),
+    stars: (n: number) => `Stars: ${n}`,
+    levels: { bronze: 'Bronze brush', silver: 'Silver brush', gold: 'Golden brush' },
+    monthPercent: (n: number) => `This month: ${n} %`,
+    progress: "Today's progress",
+    progressText: (done: number, total: number, percent: number) =>
+      `${done} / ${total} min · ${percent} %`,
+    allDone: (duration: string) => `All done · ${duration} · 100 %`,
+    /** 380 → "6 h 20 min" */
+    duration: (minutes: number) => {
+      const h = Math.floor(minutes / 60);
+      const m = minutes % 60;
+      return [h ? `${h} h` : '', m || !h ? `${m} min` : ''].filter(Boolean).join(' ');
+    },
+    minutes: (n: number) => `${n} min`,
+    special: 'Special task',
+    done: 'Done',
+    undo: 'Undo',
+    empty: 'No tasks for you today yet',
   },
 
   team: {

@@ -52,6 +52,7 @@ export const ru: Messages = {
     rooms: 'Статусы номеров',
     cleaning: 'Уборка',
     team: 'Команда',
+    myDay: 'Мой день',
     noPages: 'Вам пока не открыта ни одна страница.',
   },
 
@@ -546,6 +547,32 @@ export const ru: Messages = {
       download: 'Скачать PNG',
       printTitle: 'Отсканируйте, чтобы войти как горничная',
     },
+  },
+
+  myDay: {
+    greeting: {
+      morning: (name) => `Доброе утро, ${name}`,
+      afternoon: (name) => `Добрый день, ${name}`,
+      evening: (name) => `Добрый вечер, ${name}`,
+    },
+    month: 'Мой месяц',
+    points: (n) => p(n, { one: 'очко', few: 'очка', many: 'очков', other: 'очка' }),
+    stars: (n) => `Звёзд: ${n}`,
+    levels: { bronze: 'Бронзовая щётка', silver: 'Серебряная щётка', gold: 'Золотая щётка' },
+    monthPercent: (n) => `За месяц: ${n} %`,
+    progress: 'Прогресс за сегодня',
+    progressText: (done, total, percent) => `${done} / ${total} мин · ${percent} %`,
+    allDone: (duration) => `Всё сделано · ${duration} · 100 %`,
+    duration: (minutes) => {
+      const h = Math.floor(minutes / 60);
+      const m = minutes % 60;
+      return [h ? `${h} ч` : '', m || !h ? `${m} мин` : ''].filter(Boolean).join(' ');
+    },
+    minutes: (n) => `${n} мин`,
+    special: 'Особая задача',
+    done: 'Готово',
+    undo: 'Отменить',
+    empty: 'На сегодня задач для вас пока нет',
   },
 
   team: {

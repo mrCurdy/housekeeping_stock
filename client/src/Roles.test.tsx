@@ -19,15 +19,21 @@ afterEach(() => {
 });
 
 /** Opens `path` as `role` and waits until the menu is drawn (the brand link is always there). */
-async function open(role: string, path: string, data = stockFixture()) {
+async function open(
+  role: string,
+  path: string,
+  data = stockFixture(),
+  member?: { id: string; name: string },
+) {
   window.history.replaceState(null, '', path);
-  mockApp(role, data);
+  mockApp(role, data, undefined, member);
   const { default: App } = await import('./App');
   render(<App />);
   await screen.findAllByRole('link', { name: 'Fomka' });
 }
 
 const PAGES = [
+  'My day',
   'Stock',
   'Inventory count',
   'Checklist',
@@ -41,7 +47,7 @@ const nav = () => PAGES.filter((name) => screen.queryAllByRole('link', { name })
 
 describe('pages per role', () => {
   it.each([
-    ['admin', PAGES, '/stock'],
+    ['admin', PAGES.slice(1), '/stock'],
     ['housekeeper', ['Inventory count', 'Cleaning'], '/counter'],
     ['reception', ['Checklist'], '/checklist'],
   ])('%s sees only its pages and starts on its home page', async (role, pages, home) => {
@@ -67,6 +73,18 @@ describe('pages per role', () => {
   it('Team NAV only for admin; housekeeper redirected from /team', async () => {
     await open('housekeeper', '/team');
     expect(nav()).not.toContain('Team');
+    await waitFor(() => expect(window.location.pathname).toBe('/counter'));
+  });
+
+  it('member session lands on /my-day, NAV first, Counter and Cleaning follow', async () => {
+    await open('housekeeper', '/', stockFixture(), { id: 'm1', name: 'Anna' });
+    await waitFor(() => expect(nav()).toEqual(['My day', 'Inventory count', 'Cleaning']));
+    await waitFor(() => expect(window.location.pathname).toBe('/my-day'));
+  });
+
+  it('shared housekeeper session has no My day and is redirected from /my-day', async () => {
+    await open('housekeeper', '/my-day');
+    expect(nav()).not.toContain('My day');
     await waitFor(() => expect(window.location.pathname).toBe('/counter'));
   });
 
