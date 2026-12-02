@@ -71,10 +71,16 @@ start() {
   fi
 
   local host=() ; (( lan )) && host=(--host 0.0.0.0)
-  (cd "$REPO/server" && setsid npx tsx watch --clear-screen=false src/index.ts \
-    > "$DIR/server.log" 2>&1 < /dev/null & echo $! > "$DIR/server.pid")
-  (cd "$REPO/client" && VITE_API_TARGET="http://localhost:$API_PORT" setsid npx vite \
-    --port "$UI_PORT" --strictPort "${host[@]}" > "$DIR/client.log" 2>&1 < /dev/null & echo $! > "$DIR/client.pid")
+  # setsid may fork, so $! isn't the group leader: the new session's shell writes its own pid
+  # (= the process group id that `stop` kills) before exec'ing the server.
+  launch() { # name dir cmd...
+    local name=$1 dir=$2; shift 2
+    (cd "$dir" && setsid bash -c 'echo $$ > "$0"; exec "$@"' "$DIR/$name.pid" "$@" \
+      > "$DIR/$name.log" 2>&1 < /dev/null &)
+  }
+  launch server "$REPO/server" npx tsx watch --clear-screen=false src/index.ts
+  VITE_API_TARGET="http://localhost:$API_PORT" \
+    launch client "$REPO/client" npx vite --port "$UI_PORT" --strictPort "${host[@]}"
 
   for _ in $(seq 1 60); do
     if curl -sf "localhost:$API_PORT/api/health" > /dev/null && curl -sf "localhost:$UI_PORT" > /dev/null; then
