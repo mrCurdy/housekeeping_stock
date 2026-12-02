@@ -1,6 +1,9 @@
 import {
   emptyTeam,
+  placeDayTask,
   type TaskTemplate,
+  type TeamData,
+  type TeamDayTask,
   type TeamMember,
   type TemplateInput,
   type TemplatePatchInput,
@@ -188,6 +191,16 @@ export interface StockMutations {
 
   /** The schedule (admin): a member's hours on one day, optimistic; 0 = off (removed). */
   setHours(memberId: string, date: string, hours: number): void;
+
+  /**
+   * The planning board (admin). Adding a template's copy waits for the server (it gives the id);
+   * moving (`memberId` null = back to the day pool, `index` = before that task of the target
+   * list), ticking and removing are optimistic.
+   */
+  addDayTask(date: string, templateId: string, memberId?: string, index?: number): Promise<void>;
+  moveDayTask(date: string, id: string, memberId: string | null, index?: number): void;
+  setDayTaskDone(date: string, id: string, done: boolean): void;
+  removeDayTask(date: string, id: string): void;
 }
 
 interface Deps {
@@ -667,6 +680,14 @@ function teamMutations({ edit, send, data }: Deps) {
       const m = d.team?.members.find((x) => x.id === id);
       if (m) fn(m);
     });
+  /** Replaces one day's task list on screen (an empty day isn't kept). */
+  const day = (date: string, fn: (tasks: TeamDayTask[]) => TeamDayTask[]) =>
+    edit('team', (d) => {
+      const days: TeamData['days'] = (d.team ??= emptyTeam()).days;
+      const next = fn(days[date] ?? []);
+      if (next.length) days[date] = next;
+      else delete days[date];
+    });
   return {
     addMember: async (name: string, pin: string) => {
       const row = (await send(() => api.post<TeamMember>('/team/members', { name, pin }), {
@@ -743,6 +764,36 @@ function teamMutations({ edit, send, data }: Deps) {
         }
       });
       void send(() => api.put(`/team/schedule/${memberId}/${date}`, { hours }));
+    },
+
+    addDayTask: async (date: string, templateId: string, memberId?: string, index?: number) => {
+      const row = await send(() =>
+        api.post<TeamDayTask>(`/team/days/${date}/tasks`, { templateId, memberId, index }),
+      );
+      if (row) day(date, (tasks) => placeDayTask(tasks, row, index));
+    },
+    moveDayTask: (date: string, id: string, memberId: string | null, index?: number) => {
+      day(date, (tasks) => {
+        const t = tasks.find((x) => x.id === id);
+        if (!t) return tasks;
+        const { memberId: _old, ...rest } = t;
+        return placeDayTask(tasks, memberId ? { ...rest, memberId } : rest, index);
+      });
+      void send(() => api.patch(`/team/days/${date}/tasks/${id}`, { memberId, index }));
+    },
+    setDayTaskDone: (date: string, id: string, done: boolean) => {
+      day(date, (tasks) =>
+        tasks.map((t) => {
+          if (t.id !== id) return t;
+          const { doneAt: _old, ...rest } = t;
+          return done ? { ...rest, doneAt: new Date().toISOString() } : rest;
+        }),
+      );
+      void send(() => api.put(`/team/days/${date}/tasks/${id}/done`, { done }));
+    },
+    removeDayTask: (date: string, id: string) => {
+      day(date, (tasks) => tasks.filter((t) => t.id !== id));
+      void send(() => api.delete(`/team/days/${date}/tasks/${id}`));
     },
   };
 }

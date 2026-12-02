@@ -8,6 +8,7 @@ import {
   memberLoad,
   monthScore,
   normalizeTeam,
+  placeDayTask,
   pruneTeam,
   suggestPoints,
   TEAM_HISTORY_DAYS,
@@ -195,5 +196,33 @@ describe('team schemas', () => {
       days: {},
       schedule: {},
     });
+  });
+});
+
+describe('placeDayTask', () => {
+  const task = (id: string, memberId?: string): TeamDayTask => ({
+    id,
+    title: id,
+    description: '',
+    minutes: 10,
+    points: 10,
+    ...(memberId && { memberId }),
+  });
+  const ids = (tasks: TeamDayTask[]) => tasks.map((t) => `${t.id}:${t.memberId ?? '-'}`);
+  const day = [task('a'), task('b', 'm1'), task('c'), task('d', 'm1')];
+
+  it('appends to the owner list by default', () => {
+    expect(ids(placeDayTask(day, task('a', 'm1')))).toEqual(['b:m1', 'c:-', 'd:m1', 'a:m1']);
+  });
+
+  it('puts it before the index-th task of its owner, the task itself left out', () => {
+    expect(ids(placeDayTask(day, task('a', 'm1'), 1))).toEqual(['b:m1', 'c:-', 'a:m1', 'd:m1']);
+    expect(ids(placeDayTask(day, task('d', 'm1'), 0))).toEqual(['a:-', 'd:m1', 'b:m1', 'c:-']);
+    expect(ids(placeDayTask(day, task('c'), 0))).toEqual(['c:-', 'a:-', 'b:m1', 'd:m1']);
+  });
+
+  it('adds a new task and leaves the input alone', () => {
+    expect(ids(placeDayTask(day, task('n'), 1))).toEqual(['a:-', 'b:m1', 'n:-', 'c:-', 'd:m1']);
+    expect(day).toHaveLength(4);
   });
 });

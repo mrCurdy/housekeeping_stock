@@ -105,6 +105,24 @@ export const memberDay = (team: TeamData, date: string, memberId: string): TeamD
 export const unassigned = (team: TeamData, date: string): TeamDayTask[] =>
   (team.days[date] ?? []).filter((t) => !t.memberId);
 
+/**
+ * The day's tasks with `task` (new or moved; its `memberId` is the owner) put before the
+ * `index`-th task of its owner's list (the member's, or the pool), the task itself left out;
+ * default: last. Same order as the server stores. The input isn't changed.
+ */
+export function placeDayTask(
+  tasks: readonly TeamDayTask[],
+  task: TeamDayTask,
+  index?: number,
+): TeamDayTask[] {
+  const day = tasks.filter((t) => t.id !== task.id);
+  const owner = day.filter((t) => t.memberId === task.memberId);
+  const before = index !== undefined ? owner[index] : undefined;
+  const at = before ? day.indexOf(before) : day.length;
+  day.splice(at, 0, task);
+  return day;
+}
+
 export interface MemberLoad {
   /** Planned minutes. */
   minutes: number;

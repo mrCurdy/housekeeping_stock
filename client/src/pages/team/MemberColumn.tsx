@@ -1,0 +1,86 @@
+import { dayProgress, type MemberLoad, type TeamDayTask, type TeamMember } from '@app/shared';
+import type { DragEvent } from 'react';
+import { Badge, Card, CardBody, CardHeader, CardTitle } from '@/components/ui';
+import { useI18n } from '@/context/I18nContext';
+import { cn } from '@/lib/cn';
+import { BOARD_DRAGS, TaskCard } from './TaskCard';
+import { useDropTarget } from './useDropTarget';
+
+interface Props {
+  date: string;
+  member: TeamMember;
+  tasks: TeamDayTask[];
+  load: MemberLoad;
+  /** Assign targets for the cards' menus. */
+  members: TeamMember[];
+  onDrop: (e: DragEvent, beforeId?: string) => void;
+}
+
+/**
+ * One member's day: name, "planned / scheduled" with a load bar (red when over), the done %
+ * and the tasks. A member with tasks but no hours is marked "Not scheduled".
+ */
+export function MemberColumn({ date, member, tasks, load, members, onDrop }: Props) {
+  const { t } = useI18n();
+  const tx = t.team.plan;
+  const drop = useDropTarget(BOARD_DRAGS, (e) => onDrop(e));
+  const scheduled = Math.round(load.hours * 60);
+  const width =
+    scheduled > 0 ? Math.min(100, (load.minutes / scheduled) * 100) : load.over ? 100 : 0;
+  return (
+    <Card
+      role="region"
+      aria-label={member.name}
+      {...drop.props}
+      className={cn('flex w-64 shrink-0 flex-col', drop.over && 'ring-2 ring-primary')}
+    >
+      <CardHeader>
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="truncate">{member.name}</CardTitle>
+          {load.hours === 0 ? (
+            <Badge tone="warning">{tx.notScheduled}</Badge>
+          ) : (
+            load.over && <Badge tone="danger">{tx.over}</Badge>
+          )}
+        </div>
+        <p className={cn('text-sm', load.over ? 'text-danger' : 'text-fg-muted')}>
+          {tx.load(t.myDay.duration(load.minutes), t.myDay.duration(scheduled))}
+        </p>
+        <div
+          role="progressbar"
+          aria-label={tx.loadLabel(member.name)}
+          aria-valuemin={0}
+          aria-valuemax={scheduled}
+          aria-valuenow={load.minutes}
+          data-over={load.over}
+          className="h-2 overflow-hidden rounded-full bg-surface-2"
+        >
+          <div
+            className={cn('h-full rounded-full', load.over ? 'bg-danger' : 'bg-primary')}
+            style={{ width: `${width}%` }}
+          />
+        </div>
+        <p className="text-sm text-fg-muted">{tx.donePercent(dayProgress(tasks).percent)}</p>
+      </CardHeader>
+      <CardBody>
+        {tasks.length === 0 ? (
+          <p className="rounded-md border border-dashed border-border p-4 text-center text-sm text-fg-muted">
+            {tx.memberEmpty}
+          </p>
+        ) : (
+          <ul aria-label={member.name} className="flex flex-col gap-2">
+            {tasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                date={date}
+                task={task}
+                members={members}
+                onDrop={(e) => onDrop(e, task.id)}
+              />
+            ))}
+          </ul>
+        )}
+      </CardBody>
+    </Card>
+  );
+}

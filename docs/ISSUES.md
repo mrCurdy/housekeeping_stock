@@ -10,7 +10,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                                                         | Type    | Sev | Area   | Status | Depends on |
 | --- | ------------------------------------------------------------- | ------- | --- | ------ | ------ | ---------- |
-| 008 | Planning board: day pool, member columns, drag and drop       | feature | P1  | ui     | open   | 007        |
 | 011 | Game layer: animations, levels, celebration, level thresholds | feature | P2  | ui     | open   | 010        |
 | 012 | Per-player fireworks (admin sets them)                        | feature | P2  | ui     | open   | 011        |
 | 013 | Demo seed for the Team stage                                  | change  | P2  | server | open   | 012, 014   |
@@ -40,3 +39,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 009 | Schedule tab: monthly hours per member                                | feature | fixed  | Team → Schedule: Anna 8 h Mon–Fri (Fill), Maria 6 h some days, totals and Working counts, next/previous month, en/et/ru                                       |
 | 010 | My day page (mobile) for a member                                     | feature | fixed  | Phone: log in as Anna (2001) → My day greeting; Done/Undo moves the scale; all done → 100 % with total time; Counter, Cleaning follow; PIN 1111 has no My day |
 | 018 | Team data transfer: recent window in /data, full backup, light My day | change  | fixed  | Settings → Backup file has older team days; NPM gzip lines → `/api/data` shows `content-encoding: gzip`                                                       |
+| 008 | Planning board: day pool, member columns, drag and drop               | feature | fixed  | Team → Plan: schedule Anna 8 h / Maria 6 h; drag library → Day → Anna/Maria, between them and back; overfill Maria → red; tomorrow; tick one                  |

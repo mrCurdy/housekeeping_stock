@@ -1,8 +1,9 @@
 import type { TaskTemplate } from '@app/shared';
-import { Library as LibraryIcon, Pencil, Plus, Trash2 } from 'lucide-react';
+import { CalendarPlus, Library as LibraryIcon, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState, type DragEvent } from 'react';
 import { Button, Card, CardBody, CardHeader, CardTitle, EmptyState } from '@/components/ui';
 import { useConfirm } from '@/context/ConfirmContext';
+import { useSelectedDate } from '@/context/DateContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
@@ -15,13 +16,15 @@ const carries = (e: DragEvent) => e.dataTransfer.types.includes(TEMPLATE_DRAG);
 
 /**
  * The Plan tab's left column: every library task in order (title, minutes, points, ⭐ when
- * special, one muted line of description), "New task", ✎ edit (dialog) and delete (confirmed).
- * Cards are HTML5-draggable: dropping one on another card reorders the library.
+ * special, one muted line of description), "New task", add to the selected day, ✎ edit (dialog)
+ * and delete (confirmed). Cards are HTML5-draggable: dropping one on another card reorders the
+ * library; dropping it on the board copies it into the day.
  */
 export function Library() {
   const { t } = useI18n();
   const tx = t.team.library;
-  const { data, removeTemplate, moveTemplate } = useStock();
+  const { data, removeTemplate, moveTemplate, addDayTask } = useStock();
+  const { date } = useSelectedDate();
   const confirm = useConfirm();
   const templates = data.team?.templates ?? [];
   const [dialog, setDialog] = useState<{ template?: TaskTemplate }>();
@@ -91,6 +94,15 @@ export function Library() {
                     <p className="truncate text-sm text-fg-muted">{tpl.description}</p>
                   )}
                 </div>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => void addDayTask(date, tpl.id)}
+                  aria-label={t.team.plan.addToDay(tpl.title)}
+                  title={t.team.plan.addToDay(tpl.title)}
+                >
+                  <CalendarPlus className="h-4 w-4" />
+                </Button>
                 <Button
                   variant="ghost"
                   size="icon-sm"

@@ -57,7 +57,7 @@ describe('Team page', () => {
     expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { name: 'Library' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Day' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Team members' })).toBeInTheDocument();
+    expect(screen.getByText(/^Nobody scheduled/)).toBeInTheDocument();
 
     await userEvent.setup().click(screen.getByRole('tab', { name: 'Profiles' }));
     await waitFor(() => expect(window.location.pathname).toBe('/team/profiles'));

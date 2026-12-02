@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P1       | ui   | M    | open   | 007        | user 2026-12-02 |
+| feature | P1       | ui   | M    | fixed  | 007        | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 008 (docs/issues/008-planning-board.md) using the fix-issue skill.`
 
@@ -58,4 +58,9 @@ then onto Anna/Maria; drag between them and back; overfill Maria → red; pick t
 
 ## Resolution
 
-_(filled by the fixer)_
+- Plan tab = `DateSwitcher` + `Library` · `Board` (`DayColumn`, `MemberColumn`s in a sideways-scrolling row, `TaskCard`, `useDropTarget`). Day tasks drag as `application/x-team-task` (task id); library cards as before.
+- Drop on a card = before it (`index` counted without the dragged task, matching the server's `place`); drop on a column = last. New shared rule `placeDayTask` (+ test) keeps the optimistic order equal to the server's.
+- `teamMutations`: `addDayTask` (waits for the POST, the server gives the id, then inserts), `moveDayTask`, `setDayTaskDone`, `removeDayTask` (optimistic).
+- Columns: non-archived members with hours > 0, plus anyone with tasks that day ("Not scheduled" badge). Header "planned / scheduled", load bar (`data-over`, `bg-danger`), "Overloaded" badge, "Done N %".
+- Tests: `client/src/pages/team/Board.test.tsx` (8 tests, all failed first on the missing columns), `placeDayTask` in `shared/src/team.test.ts` (failed first: not a function). `Team.test.tsx` now expects the hint instead of the old "Team members" placeholder heading.
+- Differs from the plan: "Assign to ▸ <members>" is a flat menu ("Assign to Anna", …) since `Dropdown` has no submenus; the library card's "Add to day" is an icon button, not a menu; adding a copy is not optimistic (needs the server id so it can be moved right after).
