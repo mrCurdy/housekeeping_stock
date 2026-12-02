@@ -35,6 +35,7 @@ import {
   removeUnitGroupIn,
   removeUnitIn,
   renameIn,
+  retitleTemplate,
   type Room,
   type RoomColor,
   type RoomCreateInput,
@@ -700,7 +701,7 @@ function roomSetupMutations(deps: Deps) {
 }
 
 /** The Team page's member profiles (`d.team` comes in `/data` for the admin only). */
-function teamMutations({ edit, send, data }: Deps) {
+function teamMutations({ edit, send, data, lang }: Deps) {
   /** Changes one member on screen (nothing when the team or the member isn't loaded). */
   const member = (id: string, fn: (m: TeamMember) => void) =>
     edit('team', (d) => {
@@ -766,7 +767,8 @@ function teamMutations({ edit, send, data }: Deps) {
     },
 
     addTemplate: async (input: TemplateInput) => {
-      const row = (await send(() => api.post<TaskTemplate>('/team/templates', input), {
+      const body = lang ? { ...input, lang } : input;
+      const row = (await send(() => api.post<TaskTemplate>('/team/templates', body), {
         rethrow: true,
       }))!;
       edit('team', (d) => void (d.team ??= emptyTeam()).templates.push(row));
@@ -776,8 +778,11 @@ function teamMutations({ edit, send, data }: Deps) {
       edit('team', (d) => {
         const tpl = d.team?.templates.find((x) => x.id === id);
         if (!tpl) return;
-        const { special, single, color, ...rest } = patch;
-        Object.assign(tpl, rest);
+        const { special, single, color, title, description, ...rest } = patch;
+        const named = retitleTemplate(tpl, { title, description }, lang);
+        delete tpl.titles;
+        delete tpl.descriptions;
+        Object.assign(tpl, named, rest);
         if (color) tpl.color = color;
         else if (color === null) delete tpl.color;
         if (special) tpl.special = true;
@@ -785,7 +790,7 @@ function teamMutations({ edit, send, data }: Deps) {
         if (single) tpl.single = true;
         else if (single === false) delete tpl.single;
       });
-      void send(() => api.patch(`/team/templates/${id}`, patch));
+      void send(() => api.patch(`/team/templates/${id}`, lang ? { ...patch, lang } : patch));
     },
     removeTemplate: (id: string) => {
       edit('team', (d) => {

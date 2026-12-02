@@ -8,6 +8,7 @@ import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
 import { ROOM_COLOR_CLASSES } from '@/lib/roomColors';
 import { groupStatus } from '@/lib/taskGroups';
+import { useUntranslated } from '@/lib/untranslated';
 import { DaysSince } from '../cleaning/DaysSince';
 import { cleaningText } from '../rooms/roomText';
 import { taskCleaningDays } from '../rooms/roomView';
@@ -45,6 +46,7 @@ interface Props {
  */
 export function TaskCard({ date, task, members, onDrop, copies = [task], children }: Props) {
   const { t } = useI18n();
+  const untranslated = useUntranslated();
   const tx = t.team.plan;
   const { data, addDayTask, moveDayTask, removeDayTask, setDayTaskMinutes } = useStock();
   const confirm = useConfirm();
@@ -138,7 +140,9 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
               status.allDone && 'text-fg-muted line-through',
             )}
           >
-            {task.special ? `${heading} ⭐` : heading}
+            <span {...untranslated({ nameMissing: task.titleMissing })}>
+              {task.special ? `${heading} ⭐` : heading}
+            </span>
           </h4>
           {cleaning && (
             <RoomField

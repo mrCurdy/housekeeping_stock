@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import {
+  createdTitles,
   emptyTeam,
+  localizeTask,
+  retitleTemplate,
   scalePoints,
   type TaskTemplate,
   type TeamDayTask,
@@ -15,6 +18,7 @@ import {
   type TeamMemberRow,
   type TeamTemplateRow,
   lookJson,
+  namesJson,
   saluteJson,
   toDayTask,
   toTeamMember,
@@ -77,7 +81,7 @@ export function createTeam(ctx: Ctx): TeamRepo {
   ) => {
     const template = readTemplate(templateId);
     if (!template) return undefined;
-    const { id: _id, color: _color, ...fields } = template;
+    const { id: _id, color: _color, titles: _t, descriptions: _d, ...fields } = template;
     return Array.from({ length: count }, (_, i) => {
       const task: TeamDayTask = {
         id: randomUUID(),
@@ -142,11 +146,12 @@ export function createTeam(ctx: Ctx): TeamRepo {
       );
     },
 
-    async addTemplate({ special, single, color, ...fields }) {
+    async addTemplate({ special, single, color, lang, ...fields }) {
       return write(() => {
         const template: TaskTemplate = {
           id: randomUUID(),
           ...fields,
+          ...createdTitles(fields.title, fields.description, lang),
           ...(color && { color }),
           ...(special && { special: true as const }),
           ...(single && { single: true as const }),
@@ -160,10 +165,11 @@ export function createTeam(ctx: Ctx): TeamRepo {
       return write(() => {
         const old = readTemplate(id);
         if (!old) return null;
-        const next = { ...old, ...patch };
+        const { title, description, lang, ...rest } = patch;
+        const next = { ...retitleTemplate(old, { title, description }, lang), ...rest };
         run(
           `UPDATE team_templates SET title = ?, description = ?, minutes = ?, points = ?,
-           special = ?, single = ?, color = ? WHERE id = ?`,
+           special = ?, single = ?, color = ?, titles = ?, descriptions = ? WHERE id = ?`,
           next.title,
           next.description,
           next.minutes,
@@ -171,6 +177,8 @@ export function createTeam(ctx: Ctx): TeamRepo {
           next.special ? 1 : 0,
           next.single || old.kind === 'cleaning' ? 1 : 0,
           next.color ?? null,
+          namesJson(next.titles),
+          namesJson(next.descriptions),
           id,
         );
         return readTemplate(id);
@@ -336,12 +344,22 @@ export function createTeam(ctx: Ctx): TeamRepo {
       });
     },
 
-    async memberDayTasks(date, memberId) {
-      return all<TeamDayTaskRow>(
+    async memberDayTasks(date, memberId, lang) {
+      const tasks = all<TeamDayTaskRow>(
         `SELECT * FROM team_day_tasks WHERE date = ? AND member_id = ? ${DAY_TASK_ORDER}`,
         date,
         memberId,
       ).map(toDayTask);
+      if (!lang) return tasks;
+      const templates = new Map(readTemplates().map((x) => [x.id, x]));
+      return tasks.map((x) => {
+        const { titleMissing: _, ...shown } = localizeTask(
+          x,
+          x.templateId ? templates.get(x.templateId) : undefined,
+          lang,
+        );
+        return shown;
+      });
     },
 
     async memberMonth(memberId, month) {

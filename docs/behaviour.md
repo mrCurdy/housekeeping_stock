@@ -37,6 +37,7 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // newest first; 
   - Create (`POST`) also sends `lang` and stores the base **and** that version (`createdName`); the client adds the same version to the new row. No `lang` (old clients) = base only.
   - Stored as a nullable `names` JSON column (migration 7).
   - Missing translations (admin only): a name without its own version in a language (`hasOwnName`) gets `nameMissing: true` from `localizeNames` (shown data, never stored), except the default unit group and default statuses, which the app translates itself. Shown as `text-untranslated` with a tooltip; Enter in its unchanged field (`CommitInput confirmUnchanged`) saves it as that language's version.
+  - **Library tasks (#055):** `title`/`description` are the base, `titles?`/`descriptions?` the versions (migration 21). The editor sends `lang` on create (`createdTitles`) and edit (`retitleTemplate`); Save stores the shown text as that language's version (so it confirms an untranslated title). Day copies show their template's versions (`localizeTeam`/`localizeTask`), else their own base copy. `titleMissing` marks Library and board cards for the admin. `/me/day` shows the member's `look.lang`. The built-in General cleaning keeps its '' base (app-translated, never marked); renaming it in a language stores only that version.
 - **Room unit groups:** every unit has a `group` (missing or unknown = default group `units`, `unitGroupOf`). `unitGroupList` = stored groups + the default while a unit needs it; `normalizeStockData` stores it (migration 8 does the same for old DBs).
   - A group with units can't be deleted (`removeUnitGroupIn` → 'notEmpty', 409). One `pos` orders all units; groups have their own.
 - **Pruning** (driver `prune`, on start and with every write, so also after Restore; a cheap date check makes it run about once a day, after that day's backup):
@@ -206,7 +207,6 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
 
 - A done General cleaning task's `lastCleaned` can vanish: once the task's cleaning exists, the room's older cleanings past `HISTORY_DAYS` are pruned (`pruneCleanings` keeps only the latest), and Undo doesn't bring them back.
 - **`StockContext`:** any change re-renders every page that uses `useStock()`.
-- The built-in task's title is fixed to one language once saved in the editor (empty = shown translated).
 - The admin's tick on a cleaning card without a room isn't disabled (409 toast "Room not chosen yet").
 - A failed save reloads the dataset and loses unsaved typing.
 - The whole `/data` is polled every 15 s (no live updates, issue 015).

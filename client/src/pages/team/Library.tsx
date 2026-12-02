@@ -18,6 +18,7 @@ import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
 import { ROOM_COLOR_CLASSES } from '@/lib/roomColors';
 import { matchesText } from '@/lib/search';
+import { useUntranslated } from '@/lib/untranslated';
 import { TemplateDialog } from './TemplateDialog';
 
 /** The drag data type of a library card; its value is the template id (the day pool takes it). */
@@ -34,6 +35,7 @@ const carries = (e: DragEvent) => e.dataTransfer.types.includes(TEMPLATE_DRAG);
  */
 export function Library() {
   const { t } = useI18n();
+  const untranslated = useUntranslated();
   const tx = t.team.library;
   const { data, removeTemplate, moveTemplate, addDayTasks } = useStock();
   const { date } = useSelectedDate();
@@ -137,7 +139,13 @@ export function Library() {
                     {tpl.kind === 'cleaning' && (
                       <Broom aria-hidden className="h-4 w-4 shrink-0 text-fg-muted" />
                     )}
-                    <span className="line-clamp-2 min-w-0">
+                    <span
+                      title={untranslated({ nameMissing: tpl.titleMissing }).title}
+                      className={cn(
+                        'line-clamp-2 min-w-0',
+                        untranslated({ nameMissing: tpl.titleMissing }).className,
+                      )}
+                    >
                       {tpl.special ? `${tpl.title} ⭐` : tpl.title}
                     </span>
                   </h4>

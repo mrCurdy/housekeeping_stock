@@ -285,6 +285,8 @@ export const templateSchema = z.object({
   single: z.boolean().optional(),
   /** #053: the colour of its board cards. */
   color: z.enum(ROOM_COLORS).optional(),
+  /** #055: the UI language: a create stores that version too, a patch changes only it. */
+  lang,
 });
 export type TemplateInput = z.infer<typeof templateSchema>;
 
@@ -394,9 +396,19 @@ const teamMember: z.ZodType<TeamMember> = z.object({
     .catch(undefined),
   color: z.enum(ROOM_COLORS).optional().catch(undefined),
 });
+const taskNameVersion = z.string().optional().catch(undefined);
+const taskVersions = z
+  .object({ en: taskNameVersion, et: taskNameVersion, ru: taskNameVersion } satisfies Record<
+    NameLang,
+    unknown
+  >)
+  .optional()
+  .catch(undefined);
 const taskTemplate: z.ZodType<TaskTemplate> = z.object({
   ...taskFields,
   color: z.enum(ROOM_COLORS).optional().catch(undefined),
+  titles: taskVersions,
+  descriptions: taskVersions,
 });
 const dayTask: z.ZodType<TeamDayTask> = z.object({
   ...taskFields,

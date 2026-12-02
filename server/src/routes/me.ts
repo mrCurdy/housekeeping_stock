@@ -36,7 +36,7 @@ export function meRouter({ db }: AppContext) {
   const dayFor = async (memberId: string) => {
     const member = found(await db.team.member(memberId), 'Member');
     const date = formatDate(todayLocal());
-    const tasks: MyDayTask[] = await db.team.memberDayTasks(date, memberId);
+    const tasks: MyDayTask[] = await db.team.memberDayTasks(date, memberId, member.look?.lang);
     for (const task of tasks) {
       if (task.kind !== 'cleaning' || !task.roomId) continue;
       const own = task.doneAt ? { date, at: task.doneAt } : undefined;

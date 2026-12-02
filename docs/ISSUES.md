@@ -8,9 +8,8 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                               | Type    | Sev | Area                             | Status | Depends on |
-| --- | --------------------------------------------------- | ------- | --- | -------------------------------- | ------ | ---------- |
-| 055 | Task titles (and descriptions) in several languages | feature | P2  | shared · db · server · ui · i18n | open   | –          |
+| ID  | Title | Type | Sev | Area | Status | Depends on |
+| --- | ----- | ---- | --- | ---- | ------ | ---------- |
 
 ## Roadmap (next stage)
 
@@ -80,3 +79,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 058 | Day column footer: "Left" instead of "Total"                                           | change  | fixed  | Plan in ru/en/et: Day footer reads "Осталось / Left / Jäänud: …"; assigning a task lowers it                                                                                                                                               |
 | 053 | Colour for library tasks, shown on their board cards                                   | feature | fixed  | Library: Room check-in green, Corridor vacuum blue → their library, Day and employee cards show stripe + tint; recolour updates all; light and dark mode                                                                                   |
 | 054 | Colour per employee on the admin board (tabs and grey cards)                           | feature | fixed  | Profiles: Maria pink, Anna blue → Plan tabs show a dot (open tab tinted), their grey Day cards a stripe; phone as Maria shows nothing new; light and dark                                                                                  |
+| 055 | Task titles (and descriptions) in several languages                                    | feature | fixed  | Admin en: new task "Room check-in"; et: grey-marked, rename in Estonian; back to en: English stays. Maria (ru/et) sees her language or the base. General cleaning renamed in et only, en still translated                                  |

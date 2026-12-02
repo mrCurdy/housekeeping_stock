@@ -2,6 +2,7 @@ import {
   createStockMath,
   emptyStockData,
   localizeNames,
+  localizeTeam,
   type BackupInput,
   type StockData,
   type StockMath,
@@ -140,10 +141,11 @@ export function StockProvider({ children }: { children: ReactNode }) {
 
   const mutations = useMutations({ edit, send, data, lang });
   const cleaningTitle = t.team.cleaningTask.title;
-  const shown = useMemo(
-    () => withTaskTitles(localizeNames(data, lang), cleaningTitle),
-    [data, lang, cleaningTitle],
-  );
+  const shown = useMemo(() => {
+    const named = localizeNames(data, lang);
+    const team = named.team && localizeTeam(named.team, lang);
+    return withTaskTitles(team ? { ...named, team } : named, cleaningTitle);
+  }, [data, lang, cleaningTitle]);
 
   const value = useMemo<StockApi>(
     () => ({

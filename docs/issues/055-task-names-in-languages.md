@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area                             | Size | Status | Depends on | Reported        |
 | ------- | -------- | -------------------------------- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | shared · db · server · ui · i18n | M    | open   | –          | user 2026-12-02 |
+| feature | P2       | shared · db · server · ui · i18n | M    | fixed  | –          | user 2026-12-02 |
 
 **Kickoff:** `Fix issue 055 (docs/issues/055-task-names-in-languages.md) using the fix-issue skill.`
 
@@ -58,4 +58,8 @@ Admin en: new task "Room check-in"; switch to et: grey-marked, rename to Estonia
 
 ## Resolution
 
-_(filled by the fixer)_
+- `TaskTemplate.titles?`/`descriptions?` (migration 21, JSON columns); shared `createdTitles`, `retitleTemplate`, `localizeTask`, `localizeTeam`; backups keep and clean the versions.
+- Template create/patch accept `lang`; the client sends the UI language and updates optimistically with `retitleTemplate`. Day copies show the template's versions (no storage on copies).
+- `/me/day` localizes for the member's stored `look.lang` (no query param needed); `titleMissing` is stripped there.
+- Library and board cards mark `titleMissing` for the admin (`useUntranslated`). The built-in cleaning keeps its '' base; the dialog doesn't send its unchanged app-translated title. Weak spot removed.
+- Save in the dialog stores the shown title in the UI language (confirms an untranslated one). Tests: `server/tests/team.names.test.ts`, `Library.test.tsx` (#055 block).

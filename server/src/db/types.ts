@@ -211,16 +211,28 @@ export interface TeamRepo {
   removeMember(id: string): Promise<boolean | 'notEmpty'>;
   /** The listed ids first, in that order; returns every member. */
   orderMembers(ids: string[]): Promise<TeamMember[]>;
+  /** `lang`: the UI language, also stored as that version of title and description (#055). */
   addTemplate(
-    t: Omit<TaskTemplate, 'id' | 'special' | 'single'> & { special?: boolean; single?: boolean },
+    t: Omit<TaskTemplate, 'id' | 'special' | 'single' | 'titles' | 'descriptions'> & {
+      special?: boolean;
+      single?: boolean;
+      lang?: NameLang;
+    },
   ): Promise<TaskTemplate>;
-  /** `special` / `single: false` and `color: null` clear. Planned day tasks keep their copy. null = no such template. */
+  /**
+   * `special` / `single: false` and `color: null` clear. With `lang`, title and description change
+   * only that language's version (`retitleTemplate`). Planned day tasks keep their copy. null = no
+   * such template.
+   */
   patchTemplate(
     id: string,
-    patch: Partial<Omit<TaskTemplate, 'id' | 'special' | 'single' | 'color'>> & {
+    patch: Partial<
+      Omit<TaskTemplate, 'id' | 'special' | 'single' | 'color' | 'titles' | 'descriptions'>
+    > & {
       special?: boolean;
       single?: boolean;
       color?: TaskTemplate['color'] | null;
+      lang?: NameLang;
     },
   ): Promise<TaskTemplate | null>;
   /** Day tasks copied from it stay. 'builtIn' (nothing deleted) = the General cleaning template. */
@@ -285,8 +297,8 @@ export interface TeamRepo {
   removeDayTask(date: string, id: string): Promise<boolean>;
   /** 0 (or less) deletes the day (= off). */
   setHours(memberId: string, date: string, hours: number): Promise<void>;
-  /** A member's tasks on `date`, in day order. */
-  memberDayTasks(date: string, memberId: string): Promise<TeamDayTask[]>;
+  /** A member's tasks on `date`, in day order; with `lang`, titles shown in it (`localizeTask`). */
+  memberDayTasks(date: string, memberId: string, lang?: NameLang): Promise<TeamDayTask[]>;
   /**
    * A member's month `YYYY-MM` as a small `TeamData` (no members or library): only their done
    * tasks and their schedule of that month, enough for `monthScore` (and, with that day's

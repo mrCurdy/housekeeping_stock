@@ -268,4 +268,13 @@ export const migrations: { id: number; name: string; sql: string }[] = [
     name: 'team member colour',
     sql: `ALTER TABLE team_members ADD COLUMN color TEXT;`,
   },
+  {
+    // #055: a library task's per-language title and description versions (JSON; NULL = none)
+    id: 21,
+    name: 'team template title versions',
+    sql: `
+      ALTER TABLE team_templates ADD COLUMN titles TEXT;
+      ALTER TABLE team_templates ADD COLUMN descriptions TEXT;
+    `,
+  },
 ];

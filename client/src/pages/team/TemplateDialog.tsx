@@ -84,7 +84,10 @@ export function TemplateDialog({
       single,
     };
     if (template) {
-      editTemplate(template.id, { ...input, color: color ?? null });
+      // #055: the built-in task's app-translated title isn't stored unless the admin changed it
+      const { title: typed, ...other } = input;
+      const keep = builtIn && typed === template.title;
+      editTemplate(template.id, { ...other, ...(!keep && { title: typed }), color: color ?? null });
       return onClose();
     }
     setBusy(true);
