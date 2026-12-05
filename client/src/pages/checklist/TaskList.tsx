@@ -198,7 +198,7 @@ export function TaskList({
                 onTick={
                   canTick ? (item, isDone) => setDone(date, task.id, isDone, item) : undefined
                 }
-                className={cn('animate-fade-in pr-5 pb-4', canEdit ? 'pl-[4.5rem]' : 'pl-14')}
+                className={cn('animate-fade-in pr-5 pb-4', canEdit ? 'pl-18' : 'pl-14')}
               />
             )}
           </li>

@@ -54,7 +54,7 @@ const PIN_FIELD = {
   inputMode: 'numeric',
   autoComplete: 'new-password',
   maxLength: 4,
-  className: 'w-32 tracking-[0.3em]',
+  className: 'w-32 tracking-pin',
 } as const;
 
 /**

@@ -43,6 +43,12 @@
   /* A name shown from its base name: no version in the UI language yet (admin only) */
   --untranslated: oklch(0.55 0.15 55);
   --danger: oklch(0.58 0.22 25);
+  --danger-fg: oklch(0.99 0 0);
+  --knob: oklch(1 0 0);
+  --scrim: oklch(0 0 0 / 0.4);
+  --avatar-l: 0.6;
+  --avatar-c: 0.15;
+  --avatar-fg: oklch(0.99 0 0);
   --danger-hover: oklch(0.52 0.22 25);
   --danger-soft: oklch(0.95 0.03 25);
   --info: oklch(0.6 0.14 235);
@@ -100,6 +106,12 @@
   --warning-soft: oklch(0.32 0.06 80);
   --untranslated: oklch(0.8 0.13 70);
   --danger: oklch(0.68 0.19 25);
+  --danger-fg: oklch(0.16 0.02 25);
+  --knob: oklch(0.95 0 0);
+  --scrim: oklch(0 0 0 / 0.6);
+  --avatar-l: 0.5;
+  --avatar-c: 0.12;
+  --avatar-fg: oklch(0.97 0 0);
   --danger-hover: oklch(0.74 0.17 25);
   --danger-soft: oklch(0.3 0.08 25);
   --info: oklch(0.72 0.12 235);
@@ -198,6 +210,10 @@
   --color-untranslated: var(--untranslated);
   --color-danger: var(--danger);
   --color-danger-hover: var(--danger-hover);
+  --color-danger-fg: var(--danger-fg);
+  --color-knob: var(--knob);
+  --color-scrim: var(--scrim);
+  --color-avatar-fg: var(--avatar-fg);
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
@@ -241,10 +257,19 @@
   --shadow-card:
     0 1px 2px 0 rgb(0 0 0 / calc(0.04 * var(--shadow-strength))),
     0 1px 3px 0 rgb(0 0 0 / calc(0.06 * var(--shadow-strength)));
+  --shadow-pinned: 1px 0 0 var(--border);
   --shadow-pop: 0 10px 30px -10px rgb(0 0 0 / calc(0.25 * var(--shadow-strength)));
 }
 
+/*
+ * z-index scale: z-10 sticky cells · z-40 drawer / cheer layer · z-50 popovers, flights,
+ * fireworks · z-60 toasts (above dialogs).
+ */
 @theme {
+  --text-2xs: 0.6875rem;
+  --tracking-pin: 0.3em;
+  --blur-scrim: 2px;
+  --breakpoint-xs: 420px;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   /* Base unit for p-*, m-*, gap-*, h-*, w-*… scaled by the density knob */
   --spacing: calc(0.25rem * var(--density));
@@ -393,6 +418,10 @@
 }
 
 /* Reusable patterns that are not worth a component */
+@utility avatar-bg {
+  background-color: oklch(var(--avatar-l) var(--avatar-c) var(--avatar-h));
+}
+
 @utility focus-ring {
   @apply outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-bg;
 }

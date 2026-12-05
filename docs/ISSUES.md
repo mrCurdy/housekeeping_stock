@@ -12,6 +12,7 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | ID  | Title                              | Type | Sev | Area | Status | Depends on |
 | --- | ---------------------------------- | ---- | --- | ---- | ------ | ---------- |
 | 061 | Client "today" frozen at page load | bug  | P1  | ui   | open   | –          |
+| 063 | One shared DragGrip component for the drag handles | change | P2 | ui | open | 062 |
 
 ## Roadmap (next stage)
 
@@ -27,3 +28,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | --- | ------------------------------------------------------------ | ------ | ------ | ---------------------------------------------------------------------------------------------- |
 | 059 | Task dialog: remove the ↑/↓ reorder buttons                  | change | fixed  | Plan → ✎ on a library task: footer only Cancel / Save; drag still reorders                     |
 | 060 | Server "today" is UTC: My day shows yesterday after midnight | bug    | fixed  | After deploy: /api/health shows timeZone Europe/Tallinn; 00:00–02:00 My day shows the new date |
+| 062 | Design system: one-off colours and values → tokens | change | fixed | Light/dark: avatars, red Delete, Switch, dialog/menu dim+blur, toast over dialog, Login PIN spacing, Rooms grid at ~430px |

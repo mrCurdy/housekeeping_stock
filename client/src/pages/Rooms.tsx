@@ -106,7 +106,7 @@ export default function Rooms() {
               />
             </Card>
           ) : view.mode === 'compact' ? (
-            <div className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10">
+            <div className="grid grid-cols-3 gap-2 xs:grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10">
               {rooms.map((room) =>
                 room.id === openId ? (
                   <RoomCard

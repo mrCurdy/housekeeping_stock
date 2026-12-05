@@ -12,7 +12,7 @@ export const buttonVariants = cva(
         secondary: 'bg-surface-2 text-fg hover:bg-border',
         outline: 'border border-border bg-surface text-fg hover:bg-surface-2',
         ghost: 'text-fg hover:bg-surface-2',
-        danger: 'bg-danger text-white hover:bg-danger-hover shadow-card',
+        danger: 'bg-danger text-danger-fg hover:bg-danger-hover shadow-card',
         link: 'text-primary underline-offset-4 hover:underline px-0! h-auto!',
       },
       size: {

@@ -172,7 +172,7 @@ export function AppShell() {
         {mobileOpen && (
           <div className="fixed inset-0 z-40 md:hidden">
             <div
-              className="absolute inset-0 animate-fade-in bg-black/40"
+              className="absolute inset-0 animate-fade-in bg-scrim"
               onClick={() => setMobileOpen(false)}
             />
             <aside className="absolute inset-y-0 left-0 w-64 animate-slide-up border-r border-border bg-surface">

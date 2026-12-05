@@ -112,7 +112,7 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
     return rows;
   };
 
-  const pinned = 'sticky left-0 z-10 bg-surface shadow-[1px_0_0_var(--border)]';
+  const pinned = 'sticky left-0 z-10 bg-surface shadow-pinned';
   const dayTint = (str: string) =>
     cn(
       str === today && 'bg-primary-soft/50',
