@@ -138,7 +138,7 @@ export function createSqliteDb(
   /** `pruneTeam`'s rule as SQL deletes: day tasks and schedule before today − TEAM_HISTORY_DAYS. */
   const pruneTeamRows = () => {
     const keepFrom = daysAgo(TEAM_HISTORY_DAYS);
-    for (const table of ['team_day_tasks', 'team_schedule'])
+    for (const table of ['team_day_tasks', 'team_schedule', 'team_day_template_of'])
       if (get(`SELECT 1 FROM ${table} WHERE date < ? LIMIT 1`, keepFrom))
         run(`DELETE FROM ${table} WHERE date < ?`, keepFrom);
   };

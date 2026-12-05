@@ -9,9 +9,11 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                              | Type | Sev | Area | Status | Depends on |
-| --- | ---------------------------------- | ---- | --- | ---- | ------ | ---------- |
-| 061 | Client "today" frozen at page load | bug  | P1  | ui   | open   | –          |
+| ID  | Title                                    | Type    | Sev | Area      | Status | Depends on |
+| --- | ---------------------------------------- | ------- | --- | --------- | ------ | ---------- |
+| 061 | Client "today" frozen at page load       | bug     | P1  | ui        | open   | –          |
+| 066 | Day templates: buttons in the Day column | feature | P2  | ui · i18n | open   | 065        |
+| 067 | MyDay sticky-progress test fails         | bug     | P2  | ui        | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -23,10 +25,11 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 
 ## Closed
 
-| ID  | Title                                                        | Type   | Status | Manual check                                                                                                                                                   |
-| --- | ------------------------------------------------------------ | ------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 059 | Task dialog: remove the ↑/↓ reorder buttons                  | change | fixed  | Plan → ✎ on a library task: footer only Cancel / Save; drag still reorders                                                                                     |
-| 060 | Server "today" is UTC: My day shows yesterday after midnight | bug    | fixed  | After deploy: /api/health shows timeZone Europe/Tallinn; 00:00–02:00 My day shows the new date                                                                 |
-| 062 | Design system: one-off colours and values → tokens           | change | fixed  | Light/dark: avatars, red Delete, Switch, dialog/menu dim+blur, toast over dialog, Login PIN spacing, Rooms grid at ~430px                                      |
-| 063 | One shared DragGrip component for the drag handles           | change | fixed  | Drag a Stock card, checklist group and task, a unit, a member: same handle look, grabbing cursor while dragging                                                |
-| 064 | Desktop: page title centred in the top header                | change | fixed  | Desktop: each page's title centred in the top bar (sidebar open/closed), description left, DateSwitcher right; long My day greeting truncates; phone as before |
+| ID  | Title                                                        | Type    | Status | Manual check                                                                                                                                                   |
+| --- | ------------------------------------------------------------ | ------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 059 | Task dialog: remove the ↑/↓ reorder buttons                  | change  | fixed  | Plan → ✎ on a library task: footer only Cancel / Save; drag still reorders                                                                                     |
+| 060 | Server "today" is UTC: My day shows yesterday after midnight | bug     | fixed  | After deploy: /api/health shows timeZone Europe/Tallinn; 00:00–02:00 My day shows the new date                                                                 |
+| 062 | Design system: one-off colours and values → tokens           | change  | fixed  | Light/dark: avatars, red Delete, Switch, dialog/menu dim+blur, toast over dialog, Login PIN spacing, Rooms grid at ~430px                                      |
+| 063 | One shared DragGrip component for the drag handles           | change  | fixed  | Drag a Stock card, checklist group and task, a unit, a member: same handle look, grabbing cursor while dragging                                                |
+| 064 | Desktop: page title centred in the top header                | change  | fixed  | Desktop: each page's title centred in the top bar (sidebar open/closed), description left, DateSwitcher right; long My day greeting truncates; phone as before |
+| 065 | Day templates: storage, API and StockContext                 | feature | fixed  | Covered with #066 (no UI yet)                                                                                                                                  |

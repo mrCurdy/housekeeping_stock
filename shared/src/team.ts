@@ -155,6 +155,31 @@ export interface TeamData {
   days: Record<string, TeamDayTask[]>;
   /** Scheduled hours by member id, then date. Missing = off. */
   schedule: Record<string, Record<string, number>>;
+  /** #065: named Day templates, in creation order. Missing = none. */
+  dayTemplates?: DayTemplate[];
+  /** #065: the template last saved from or chosen for a day, by date. Missing = none. */
+  dayTemplateOf?: Record<string, string>;
+}
+
+/** A task of a Day template: a day task without id, person, done state or room. */
+export type DayTemplateTask = Omit<
+  TeamDayTask,
+  'id' | 'memberId' | 'doneAt' | 'roomId' | 'titleMissing'
+>;
+
+/** #065: a named snapshot of a day's tasks (Day order); choosing it plans them on a day. */
+export interface DayTemplate {
+  id: string;
+  name: string;
+  tasks: DayTemplateTask[];
+}
+
+export const DAY_TEMPLATE_NAME_MAX = 60;
+
+/** A day task as stored in a Day template (no id, person, done state or room). */
+export function toDayTemplateTask(t: TeamDayTask): DayTemplateTask {
+  const { id: _id, memberId: _m, doneAt: _d, roomId: _r, titleMissing: _t, ...fields } = t;
+  return fields;
 }
 
 export const TEAM_LEVELS = ['bronze', 'silver', 'gold'] as const;
@@ -418,6 +443,14 @@ export function normalizeTeam(team: TeamData): TeamData {
     const kept = Object.fromEntries(Object.entries(byDate).filter(([, h]) => validHours(h)));
     if (Object.keys(kept).length > 0) schedule[memberId] = kept;
   }
+  const dayTemplates = (team.dayTemplates ?? []).map((x) => ({
+    ...x,
+    tasks: x.tasks.map((t) => toDayTemplateTask(flag(t as TeamDayTask))),
+  }));
+  const ids = new Set(dayTemplates.map((x) => x.id));
+  const dayTemplateOf = Object.fromEntries(
+    Object.entries(team.dayTemplateOf ?? {}).filter(([, id]) => ids.has(id)),
+  );
   return {
     members: team.members.map(({ archived, salute, look, ...m }) => {
       const s = salute && normalizeSalute(salute);
@@ -439,6 +472,8 @@ export function normalizeTeam(team: TeamData): TeamData {
     ),
     days,
     schedule,
+    ...(dayTemplates.length > 0 && { dayTemplates }),
+    ...(Object.keys(dayTemplateOf).length > 0 && { dayTemplateOf }),
   };
 }
 

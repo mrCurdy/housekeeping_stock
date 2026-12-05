@@ -27,6 +27,8 @@ import {
   type TaskGroup,
   taskGroupList,
   type TaskTemplate,
+  type DayTemplate,
+  type DayTemplateTask,
   type TeamData,
   type TeamDayTask,
   normalizeLook,
@@ -263,7 +265,21 @@ export const TEAM_TABLES = [
   'team_templates',
   'team_day_tasks',
   'team_schedule',
+  'team_day_templates',
+  'team_day_template_of',
 ] as const;
+
+export interface TeamDayTemplateRow {
+  id: string;
+  name: string;
+  pos: number;
+  tasks: string;
+}
+export const toDayTemplate = (r: TeamDayTemplateRow): DayTemplate => ({
+  id: r.id,
+  name: r.name,
+  tasks: JSON.parse(r.tasks) as DayTemplateTask[],
+});
 
 /** Drops the PINs and sessions of members that no longer exist. */
 export const deleteOrphanMemberAuth = (run: Ctx['run']) => {
@@ -487,6 +503,14 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
       'SELECT * FROM team_schedule ORDER BY member_id, date',
     ))
       (team.schedule[r.member_id] ??= {})[r.date] = r.hours;
+    const dayTemplates = all<TeamDayTemplateRow>(
+      'SELECT * FROM team_day_templates ORDER BY pos',
+    ).map(toDayTemplate);
+    if (dayTemplates.length) team.dayTemplates = dayTemplates;
+    const of = all<{ date: string; template_id: string }>(
+      'SELECT * FROM team_day_template_of ORDER BY date',
+    );
+    if (of.length) team.dayTemplateOf = Object.fromEntries(of.map((r) => [r.date, r.template_id]));
     return team;
   };
   const insertDayTask = (date: string, t: TeamDayTask, pos: number) =>
@@ -526,6 +550,14 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
       namesJson(t.descriptions),
       pos,
     );
+  const insertDayTemplate = (x: DayTemplate, pos: number) =>
+    run(
+      'INSERT INTO team_day_templates (id, name, pos, tasks) VALUES (?, ?, ?, ?)',
+      x.id,
+      x.name,
+      pos,
+      JSON.stringify(x.tasks),
+    );
   const insertMember = (m: TeamMember, pos: number) =>
     run(
       `INSERT INTO team_members (id, name, archived, salute, look, color, pos)
@@ -548,6 +580,9 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
     const hours = prepare('INSERT INTO team_schedule (member_id, date, hours) VALUES (?, ?, ?)');
     for (const [memberId, byDate] of Object.entries(team.schedule))
       for (const [date, h] of Object.entries(byDate)) hours.run(memberId, date, h);
+    (team.dayTemplates ?? []).forEach((x, pos) => insertDayTemplate(x, pos));
+    for (const [date, id] of Object.entries(team.dayTemplateOf ?? {}))
+      run('INSERT INTO team_day_template_of (date, template_id) VALUES (?, ?)', date, id);
   };
 
   const snapshot = ({ teamFrom }: SnapshotOptions = {}): StockData => {
@@ -741,6 +776,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
     readItem,
     readTeam,
     insertDayTask,
+    insertDayTemplate,
     insertTemplate,
     insertMember,
     snapshot,

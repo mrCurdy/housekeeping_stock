@@ -277,4 +277,19 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       ALTER TABLE team_templates ADD COLUMN descriptions TEXT;
     `,
   },
+  {
+    // #065: named Day templates (tasks: JSON array of `DayTemplateTask`, Day order) and the
+    // template each day was saved from or chosen with
+    id: 22,
+    name: 'team day templates',
+    sql: `
+      CREATE TABLE team_day_templates (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        pos INTEGER NOT NULL,
+        tasks TEXT NOT NULL
+      );
+      CREATE TABLE team_day_template_of (date TEXT PRIMARY KEY, template_id TEXT NOT NULL);
+    `,
+  },
 ];

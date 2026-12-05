@@ -190,6 +190,21 @@ describe('levelFor', () => {
 });
 
 describe('normalizeTeam', () => {
+  it('a day pointing to a missing template is dropped', () => {
+    const tasks = [{ title: 'T', description: '', minutes: 5, points: 5, special: false }];
+    const team = {
+      ...emptyTeam(),
+      dayTemplates: [{ id: 'dt', name: 'Short', tasks }],
+      dayTemplateOf: { '2026-12-01': 'dt', '2026-12-02': 'gone' },
+    } as unknown as TeamData;
+    const out = normalizeTeam(team);
+    expect(out.dayTemplates).toEqual([
+      { id: 'dt', name: 'Short', tasks: [{ title: 'T', description: '', minutes: 5, points: 5 }] },
+    ]);
+    expect(out.dayTemplateOf).toEqual({ '2026-12-01': 'dt' });
+    expect(normalizeTeam(emptyTeam())).not.toHaveProperty('dayTemplates');
+  });
+
   it('drops empty days and 0 hours', () => {
     const team = {
       members: [{ id: 'm1', name: 'A', archived: false }],
