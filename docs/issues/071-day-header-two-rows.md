@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported        |
 | ------ | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| change | P2       | ui   | S    | open   | –          | user 2026-12-06 |
+| change | P2       | ui   | S    | fixed  | –          | user 2026-12-06 |
 
 **Kickoff:** `Fix issue 071 (docs/issues/071-day-header-two-rows.md) using the fix-issue skill.`
 
@@ -49,4 +49,6 @@ Team → Plan in ru and en, desktop and phone width: Day header is two rows (Д�
 
 ## Resolution
 
-_(filled by the fixer)_
+Day header is now two rows (`data-row` 1 and 2): title + Apply for tomorrow, then Templates + Save as template.
+Labels use `truncate`/`min-w-0`, so a narrow column never wraps to a third row. Handlers and disabled rules unchanged.
+Test: Board.test.tsx "Day header (#071)" (failed first on missing data-row). behaviour.md updated.

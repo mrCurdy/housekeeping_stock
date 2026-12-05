@@ -12,7 +12,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | ID  | Title                                   | Type   | Sev | Area | Status | Depends on |
 | --- | --------------------------------------- | ------ | --- | ---- | ------ | ---------- |
 | 061 | Client "today" frozen at page load      | bug    | P1  | ui   | open   | –          |
-| 071 | Day column header: two tidy rows        | change | P2  | ui   | open   | –          |
 | 072 | Library card: buttons on the second row | change | P2  | ui   | open   | 069        |
 
 ## Roadmap (next stage)
@@ -38,3 +37,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 068 | Library tasks: last-done tracking (data)                     | feature | fixed  | Covered with #069 (no UI yet)                                                                                                                                  |
 | 069 | Library tasks: last-done tracking (dialog and cards)         | feature | fixed  | Team → Plan → ✎ task → switch on, every 3 days → card shows red "—"; member Done → 0 green + name; 5+ days red; off → badge gone                               |
 | 070 | Rename the "Team" page to "Dispatcher"                       | change  | fixed  | Admin: sidebar and page title say Dispatcher; et Dispetšer, ru Диспетчер; "Team members" text unchanged                                                        |
+| 071 | Day column header: two tidy rows                             | change  | fixed  | Dispatcher → Plan, ru/en, desktop and phone: Day header is two rows; past day shows only the title                                                             |

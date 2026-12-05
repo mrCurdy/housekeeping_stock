@@ -106,23 +106,28 @@ export function DayColumn({ date, tasks, all, members, everyone, onDrop }: Props
       {...drop.props}
       className={cn('flex min-h-0 min-w-0 flex-col', drop.over && 'ring-2 ring-primary')}
     >
-      <CardHeader className="flex-row items-center justify-between gap-2">
-        <CardTitle>{tx.day}</CardTitle>
-        {!past && (
-          <div className="flex flex-wrap items-center justify-end gap-2">
+      <CardHeader className="flex-col items-stretch gap-2">
+        <div data-row="1" className="flex min-w-0 items-center justify-between gap-2">
+          <CardTitle>{tx.day}</CardTitle>
+          {!past && (
             <Button
               size="sm"
               variant="secondary"
+              className="min-w-0"
               disabled={all.length === 0}
-              onClick={() => setDialog('save')}
+              onClick={() => void apply()}
             >
-              {dx.save}
+              <span className="truncate">{tx.applyTomorrow}</span>
             </Button>
+          )}
+        </div>
+        {!past && (
+          <div data-row="2" className="flex min-w-0 items-center justify-between gap-2">
             <Dropdown
               trigger={(props) => (
-                <Button size="sm" variant="secondary" {...props}>
-                  {dx.choose}
-                  <ChevronDown className="h-4 w-4" aria-hidden />
+                <Button size="sm" variant="secondary" className="min-w-0" {...props}>
+                  <span className="truncate">{dx.choose}</span>
+                  <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
                 </Button>
               )}
               items={
@@ -137,10 +142,11 @@ export function DayColumn({ date, tasks, all, members, everyone, onDrop }: Props
             <Button
               size="sm"
               variant="secondary"
+              className="min-w-0"
               disabled={all.length === 0}
-              onClick={() => void apply()}
+              onClick={() => setDialog('save')}
             >
-              {tx.applyTomorrow}
+              <span className="truncate">{dx.save}</span>
             </Button>
           </div>
         )}

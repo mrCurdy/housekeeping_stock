@@ -838,6 +838,23 @@ describe('Day column (no automatic daily plan, #048)', () => {
   });
 });
 
+describe('Day header (#071)', () => {
+  it('has two rows: title + Apply for tomorrow, then Templates + Save as template', async () => {
+    await open(TEAM);
+    const col = within(column('Day'));
+    const row = (name: string) => col.getByRole('button', { name }).closest('[data-row]');
+    const first = row('Apply for tomorrow');
+    const second = row('Templates');
+    expect(first?.getAttribute('data-row')).toBe('1');
+    expect(second?.getAttribute('data-row')).toBe('2');
+    expect(row('Save as template')).toBe(second);
+    expect(first?.textContent).toContain('Day');
+    const buttons = second!.querySelectorAll('button');
+    expect(buttons[0]).toBe(col.getByRole('button', { name: 'Templates' }));
+    expect(buttons[1]).toBe(col.getByRole('button', { name: 'Save as template' }));
+  });
+});
+
 describe('Day templates', () => {
   const tpl = {
     id: 'dt1',
