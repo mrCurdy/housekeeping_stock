@@ -838,6 +838,106 @@ describe('Day column (no automatic daily plan, #048)', () => {
   });
 });
 
+describe('Day templates', () => {
+  const tpl = {
+    id: 'dt1',
+    name: 'Short day',
+    tasks: [task('x', 'Windows', 10), task('y', 'Lobby', 5)],
+  };
+
+  it('Save as template names and saves the day', async () => {
+    const fetch = await open(TEAM, (method, path) => {
+      if (method === 'POST' && path === '/team/day-templates')
+        return { status: 201, body: { id: 'dt1', name: 'Short day', tasks: [] } };
+    });
+    const user = userEvent.setup();
+    await user.click(within(column('Day')).getByRole('button', { name: 'Save as template' }));
+    await user.type(screen.getByLabelText('Name'), 'Short day');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent(fetch, 'POST', '/team/day-templates')).toBeDefined());
+    expect(bodyOf(sent(fetch, 'POST', '/team/day-templates'))).toEqual({
+      name: 'Short day',
+      date: today,
+    });
+    expect(await within(column('Day')).findByText('Template: Short day')).toBeInTheDocument();
+  });
+
+  it('a taken name is shown under the field', async () => {
+    await open(TEAM, (method, path) => {
+      if (method === 'POST' && path === '/team/day-templates')
+        return {
+          status: 400,
+          body: { error: { code: 'bad_request', message: 'taken', details: { nameTaken: true } } },
+        };
+    });
+    const user = userEvent.setup();
+    await user.click(within(column('Day')).getByRole('button', { name: 'Save as template' }));
+    await user.type(screen.getByLabelText('Name'), 'Short day');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('A template with this name already exists')).toBeInTheDocument();
+  });
+
+  it('choosing a template asks before replacing open tasks, then plans them', async () => {
+    const fetch = await open({ ...TEAM, dayTemplates: [tpl] }, (method, path) => {
+      if (method === 'POST' && path === `/team/days/${today}/apply-template`)
+        return { status: 200, body: { tasks: tpl.tasks } };
+    });
+    const user = userEvent.setup();
+    await user.click(within(column('Day')).getByRole('button', { name: 'Templates' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Short day' }));
+    expect(
+      await screen.findByText("Replace the day's open tasks with ‘Short day’?"),
+    ).toBeInTheDocument();
+    expect(sent(fetch, 'POST', `/team/days/${today}/apply-template`)).toBeUndefined();
+    await user.click(screen.getByRole('button', { name: 'Replace' }));
+    await waitFor(() =>
+      expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/apply-template`))).toEqual({
+        templateId: 'dt1',
+      }),
+    );
+    expect(await screen.findByText('‘Short day’: 2 tasks planned')).toBeInTheDocument();
+  });
+
+  it('the footer shows the chosen template with Edit (rename, update from day) and Delete', async () => {
+    const fetch = await open(
+      { ...TEAM, dayTemplates: [tpl], dayTemplateOf: { [today]: 'dt1' } },
+      (method, path) => {
+        if (method === 'PATCH' && path === '/team/day-templates/dt1')
+          return { status: 200, body: { ...tpl, name: 'Quick' } };
+        if (method === 'DELETE' && path === '/team/day-templates/dt1') return { status: 204 };
+      },
+    );
+    const user = userEvent.setup();
+    const day = column('Day');
+    expect(within(day).getByText('Template: Short day')).toBeInTheDocument();
+    await user.click(within(day).getByRole('button', { name: 'Edit template' }));
+    const name = screen.getByLabelText('Name');
+    await user.clear(name);
+    await user.type(name, 'Quick');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(bodyOf(sent(fetch, 'PATCH', '/team/day-templates/dt1'))).toEqual({ name: 'Quick' }),
+    );
+    expect(await within(day).findByText('Template: Quick')).toBeInTheDocument();
+
+    await user.click(within(day).getByRole('button', { name: 'Edit template' }));
+    await user.click(screen.getByRole('button', { name: 'Update from this day' }));
+    await user.click(screen.getByRole('button', { name: 'Update' }));
+    await waitFor(() =>
+      expect(
+        bodyOf(fetch.mock.calls.filter(([, i]) => i?.method === 'PATCH').at(-1) as never),
+      ).toEqual({
+        fromDate: today,
+      }),
+    );
+
+    await user.click(within(day).getByRole('button', { name: 'Delete template' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(sent(fetch, 'DELETE', '/team/day-templates/dt1')).toBeDefined());
+    await waitFor(() => expect(within(day).queryByText(/^Template:/)).not.toBeInTheDocument());
+  });
+});
+
 describe("Editing a card's time", () => {
   const copies = Array.from({ length: 5 }, (_, i) => ({
     ...task(`e${i + 1}`, 'Reception cleaning', 30, 'm2'),

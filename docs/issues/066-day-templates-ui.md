@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area      | Size | Status | Depends on | Reported        |
 | ------- | -------- | --------- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | ui · i18n | M    | open   | 065        | user 2026-12-06 |
+| feature | P2       | ui · i18n | M    | fixed  | 065        | user 2026-12-06 |
 
 **Kickoff:** `Fix issue 066 (docs/issues/066-day-templates-ui.md) using the fix-issue skill.`
 
@@ -51,4 +51,7 @@ Team → Plan: plan a day (shorter minutes on some tasks), Save as template "Sho
 
 ## Resolution
 
-_(filled by the fixer)_
+Header "Save as template" + "Templates" dropdown and a footer "Template: Name" row with Edit/Delete in `DayColumn`; new `DayTemplateDialog` (save/edit, "Update from this day" confirmed). A taken name (400 `details.nameTaken`) shows under the field.
+Keys live under `team.plan.dayTemplates` (there is no `team.board`), en/et/ru.
+Tests: 4 in `Board.test.tsx` ("Day templates"), seen failing first.
+Toast count = the template's task count.

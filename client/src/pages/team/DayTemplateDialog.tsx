@@ -1,0 +1,102 @@
+import { DAY_TEMPLATE_NAME_MAX, type DayTemplate } from '@app/shared';
+import { useId, useState, type FormEvent } from 'react';
+import { Button, FormField, Input, Modal } from '@/components/ui';
+import { useConfirm } from '@/context/ConfirmContext';
+import { useI18n } from '@/context/I18nContext';
+import { useStock } from '@/context/StockContext';
+import { useToast } from '@/context/ToastContext';
+import { ApiError, apiErrorMessage } from '@/lib/api';
+
+/**
+ * Name a Day template: save `date` as a new one (`template` missing) or edit one (rename, and
+ * "Update from this day" overwrites its tasks with `date`'s). A taken name shows under the field.
+ */
+export function DayTemplateDialog({
+  date,
+  template,
+  onClose,
+}: {
+  date: string;
+  template?: DayTemplate;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const tx = t.team.plan.dayTemplates;
+  const confirm = useConfirm();
+  const toast = useToast();
+  const { saveDayTemplate, editDayTemplate } = useStock();
+  const formId = useId();
+  const [name, setName] = useState(template?.name ?? '');
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
+
+  /** Runs a save; a taken name (400 `details.nameTaken`) is shown under the field. */
+  const run = async (action: () => Promise<unknown>, done?: () => void) => {
+    setBusy(true);
+    try {
+      await action();
+      done?.();
+      onClose();
+    } catch (err) {
+      const taken = err instanceof ApiError && (err.details as { nameTaken?: boolean })?.nameTaken;
+      setError(taken ? tx.nameTaken : apiErrorMessage(err, t));
+      setBusy(false);
+    }
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = name.trim();
+    if (!trimmed) return setError(tx.nameNeeded);
+    if (!template) return void run(() => saveDayTemplate(trimmed, date));
+    if (trimmed === template.name) return onClose();
+    void run(() => editDayTemplate(template.id, { name: trimmed }));
+  };
+
+  const update = async () => {
+    if (!template) return;
+    const ok = await confirm({
+      title: tx.updateTitle(template.name),
+      confirmLabel: tx.updateConfirm,
+    });
+    if (ok)
+      void run(
+        () => editDayTemplate(template.id, { fromDate: date }),
+        () => toast.success(tx.updated),
+      );
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={template ? tx.editTitle : tx.saveTitle}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            {t.common.cancel}
+          </Button>
+          <Button type="submit" form={formId} loading={busy}>
+            {t.common.save}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <FormField label={tx.name} error={error}>
+          <Input
+            value={name}
+            maxLength={DAY_TEMPLATE_NAME_MAX}
+            autoFocus
+            onChange={(e) => setName(e.target.value)}
+          />
+        </FormField>
+        {template && (
+          <Button type="button" variant="secondary" onClick={() => void update()}>
+            {tx.update}
+          </Button>
+        )}
+      </form>
+    </Modal>
+  );
+}

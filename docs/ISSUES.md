@@ -9,12 +9,12 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                    | Type    | Sev | Area      | Status | Depends on |
-| --- | ---------------------------------------- | ------- | --- | --------- | ------ | ---------- |
-| 061 | Client "today" frozen at page load       | bug     | P1  | ui        | open   | –          |
-| 066 | Day templates: buttons in the Day column | feature | P2  | ui · i18n | open   | 065        |
-| 068 | Library tasks: last-done tracking (data) | feature | P2 | shared · db · server | open | 067 |
-| 069 | Library tasks: last-done tracking (dialog and cards) | feature | P2 | ui · i18n | open | 068 |
+| ID  | Title                                                | Type    | Sev | Area                 | Status | Depends on |
+| --- | ---------------------------------------------------- | ------- | --- | -------------------- | ------ | ---------- |
+| 061 | Client "today" frozen at page load                   | bug     | P1  | ui                   | open   | –          |
+| 068 | Library tasks: last-done tracking (data)             | feature | P2  | shared · db · server | open   | 067        |
+| 069 | Library tasks: last-done tracking (dialog and cards) | feature | P2  | ui · i18n            | open   | 068        |
+| 070 | Rename the "Team" page to "Dispatcher"               | change  | P2  | i18n                 | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -34,4 +34,5 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 063 | One shared DragGrip component for the drag handles           | change  | fixed  | Drag a Stock card, checklist group and task, a unit, a member: same handle look, grabbing cursor while dragging                                                |
 | 064 | Desktop: page title centred in the top header                | change  | fixed  | Desktop: each page's title centred in the top bar (sidebar open/closed), description left, DateSwitcher right; long My day greeting truncates; phone as before |
 | 065 | Day templates: storage, API and StockContext                 | feature | fixed  | Covered with #066 (no UI yet)                                                                                                                                  |
-| 067 | MyDay sticky-progress test fails                             | bug     | fixed  | My day on a phone: progress bar above the greeting, stays at the top when scrolling |
+| 067 | MyDay sticky-progress test fails                             | bug     | fixed  | My day on a phone: progress bar above the greeting, stays at the top when scrolling                                                                            |
+| 066 | Day templates: buttons in the Day column                     | feature | fixed  | Team → Plan: Save as template, pick on another day, footer Edit/Delete; phone width, et/ru                                                                     |
