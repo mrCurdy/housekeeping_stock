@@ -5,6 +5,8 @@ import {
   CLEANING_TEMPLATE_ID,
   cleaningTemplate,
   dayProgress,
+  lastDone,
+  lastDoneLevel,
   levelFor,
   memberDay,
   memberLoad,
@@ -412,5 +414,37 @@ describe('scalePoints', () => {
     expect(scalePoints(10, 30, 35)).toBe(12);
     expect(scalePoints(1, 30, 1)).toBe(1);
     expect(scalePoints(0, 30, 35)).toBe(1);
+  });
+});
+
+describe('lastDone', () => {
+  const team = (days: TeamData['days']): TeamData =>
+    ({ members: [], templates: [], days, schedule: {} }) as unknown as TeamData;
+
+  it('lastDone finds the latest done copy on or before today', () => {
+    const t = team({
+      '2026-03-01': [
+        task('a', { templateId: 'T', doneAt: '2026-03-01T09:00:00Z', memberId: 'm1' }),
+      ],
+      '2026-03-05': [
+        task('b', { templateId: 'T', doneAt: '2026-03-05T08:00:00Z', memberId: 'm1' }),
+        task('c', { templateId: 'T', doneAt: '2026-03-05T12:00:00Z', memberId: 'm2' }),
+        task('d', { templateId: 'T' }),
+        task('e', { templateId: 'U', doneAt: '2026-03-05T13:00:00Z' }),
+      ],
+      '2026-03-09': [task('f', { templateId: 'T', doneAt: '2026-03-09T08:00:00Z' })],
+    });
+    expect(lastDone(t, 'T', '2026-03-07')).toEqual({ date: '2026-03-05', memberId: 'm2' });
+    expect(lastDone(t, 'T', '2026-03-05')).toEqual({ date: '2026-03-05', memberId: 'm2' });
+    expect(lastDone(t, 'T', '2026-03-02')).toEqual({ date: '2026-03-01', memberId: 'm1' });
+    expect(lastDone(t, 'T', '2026-02-28')).toBeUndefined();
+    expect(lastDone(t, 'none', '2026-03-07')).toBeUndefined();
+  });
+
+  it('lastDoneLevel is green up to N days, yellow on N+1, red after, red when never', () => {
+    expect(lastDoneLevel('2026-03-01', '2026-03-08', 7)).toEqual({ days: 7, color: 'green' });
+    expect(lastDoneLevel('2026-03-01', '2026-03-09', 7)).toEqual({ days: 8, color: 'yellow' });
+    expect(lastDoneLevel('2026-03-01', '2026-03-10', 7)).toEqual({ days: 9, color: 'red' });
+    expect(lastDoneLevel(undefined, '2026-03-10', 7)).toEqual({ days: null, color: 'red' });
   });
 });

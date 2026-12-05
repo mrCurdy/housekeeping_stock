@@ -228,11 +228,15 @@ export interface TeamRepo {
   patchTemplate(
     id: string,
     patch: Partial<
-      Omit<TaskTemplate, 'id' | 'special' | 'single' | 'color' | 'titles' | 'descriptions'>
+      Omit<
+        TaskTemplate,
+        'id' | 'special' | 'single' | 'color' | 'titles' | 'descriptions' | 'everyDays'
+      >
     > & {
       special?: boolean;
       single?: boolean;
       color?: TaskTemplate['color'] | null;
+      everyDays?: number | null;
       lang?: NameLang;
     },
   ): Promise<TaskTemplate | null>;

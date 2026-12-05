@@ -9,12 +9,11 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                | Type    | Sev | Area                 | Status | Depends on |
-| --- | ---------------------------------------------------- | ------- | --- | -------------------- | ------ | ---------- |
-| 061 | Client "today" frozen at page load                   | bug     | P1  | ui                   | open   | –          |
-| 068 | Library tasks: last-done tracking (data)             | feature | P2  | shared · db · server | open   | 067        |
-| 069 | Library tasks: last-done tracking (dialog and cards) | feature | P2  | ui · i18n            | open   | 068        |
-| 070 | Rename the "Team" page to "Dispatcher"               | change  | P2  | i18n                 | open   | –          |
+| ID  | Title                                                | Type    | Sev | Area      | Status | Depends on |
+| --- | ---------------------------------------------------- | ------- | --- | --------- | ------ | ---------- |
+| 061 | Client "today" frozen at page load                   | bug     | P1  | ui        | open   | –          |
+| 069 | Library tasks: last-done tracking (dialog and cards) | feature | P2  | ui · i18n | open   | 068        |
+| 070 | Rename the "Team" page to "Dispatcher"               | change  | P2  | i18n      | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -36,3 +35,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 065 | Day templates: storage, API and StockContext                 | feature | fixed  | Covered with #066 (no UI yet)                                                                                                                                  |
 | 067 | MyDay sticky-progress test fails                             | bug     | fixed  | My day on a phone: progress bar above the greeting, stays at the top when scrolling                                                                            |
 | 066 | Day templates: buttons in the Day column                     | feature | fixed  | Team → Plan: Save as template, pick on another day, footer Edit/Delete; phone width, et/ru                                                                     |
+| 068 | Library tasks: last-done tracking (data)                     | feature | fixed  | Covered with #069 (no UI yet)                                                                                                                                  |

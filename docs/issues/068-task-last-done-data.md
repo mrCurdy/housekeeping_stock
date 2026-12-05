@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area                 | Size | Status | Depends on | Reported        |
 | ------- | -------- | -------------------- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | shared · db · server | S    | open   | 067        | user 2026-12-06 |
+| feature | P2       | shared · db · server | S    | fixed  | 067        | user 2026-12-06 |
 
 **Kickoff:** `Fix issue 068 (docs/issues/068-task-last-done-data.md) using the fix-issue skill.`
 
@@ -52,4 +52,6 @@ Covered with #069.
 
 ## Resolution
 
-_(filled by the fixer)_
+`TaskTemplate.everyDays` (1-365, absent = off): zod in create/patch (patch `null` clears) and backup (invalid dropped, also in `normalizeTeam`); migration 23 `team_templates.every_days`; day copies don't carry it.
+Shared helpers `lastDone(team, templateId, today)` and `lastDoneLevel(lastDate, today, everyDays)` (green <= N, yellow N+1, red later/never).
+Tests: `shared/src/team.test.ts` (2), `server/tests/team.colors.test.ts` (1); all failed first. No UI yet (#069).

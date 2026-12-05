@@ -292,4 +292,10 @@ export const migrations: { id: number; name: string; sql: string }[] = [
       CREATE TABLE team_day_template_of (date TEXT PRIMARY KEY, template_id TEXT NOT NULL);
     `,
   },
+  {
+    // #068: a library task's "last done" tracking: due every N days (NULL = off)
+    id: 23,
+    name: 'team template every days',
+    sql: `ALTER TABLE team_templates ADD COLUMN every_days INTEGER;`,
+  },
 ];

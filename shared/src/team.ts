@@ -118,6 +118,8 @@ export interface TaskTemplate {
   /** #055: per-language versions of `title` / `description` (like `Localized.names`). */
   titles?: LocalizedNames;
   descriptions?: LocalizedNames;
+  /** #068: tracked: the admin sees when it was last done, due every this many days (1–365). */
+  everyDays?: number;
   /** Shown data only (`localizeTeam`): no title version in the UI language. */
   titleMissing?: boolean;
 }
@@ -412,6 +414,9 @@ export function monthScore(team: TeamData, memberId: string, today: string): Mon
   return { points, stars };
 }
 
+export const validEveryDays = (n: unknown): n is number =>
+  typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 365;
+
 const validHours = (h: unknown): h is number =>
   typeof h === 'number' && Number.isFinite(h) && h > 0 && h <= 24;
 
@@ -464,10 +469,15 @@ export function normalizeTeam(team: TeamData): TeamData {
     }),
     templates: withCleaningTemplate(
       team.templates.map((x) => {
-        const { titles, descriptions, titleMissing: _, ...rest } = flag(x);
+        const { titles, descriptions, titleMissing: _, everyDays, ...rest } = flag(x);
         const t = cleanNames(titles);
         const d = cleanNames(descriptions);
-        return { ...rest, ...(t && { titles: t }), ...(d && { descriptions: d }) };
+        return {
+          ...rest,
+          ...(t && { titles: t }),
+          ...(d && { descriptions: d }),
+          ...(validEveryDays(everyDays) && { everyDays }),
+        };
       }),
     ),
     days,
@@ -561,4 +571,38 @@ export function pruneTeam(team: TeamData, today: string): TeamData {
     if (Object.keys(kept).length > 0) schedule[memberId] = kept;
   }
   return { ...team, days, schedule };
+}
+
+/**
+ * #068: the latest day on or before `today` with a done copy of the template (the latest `doneAt`
+ * of that day wins), and who did it. Undefined = never done.
+ */
+export function lastDone(
+  team: TeamData,
+  templateId: string,
+  today: string,
+): { date: string; memberId?: string } | undefined {
+  let best: { date: string; doneAt: string; memberId?: string } | undefined;
+  for (const [date, tasks] of Object.entries(team.days)) {
+    if (date > today) continue;
+    for (const t of tasks) {
+      if (t.templateId !== templateId || !t.doneAt) continue;
+      if (!best || date > best.date || (date === best.date && t.doneAt > best.doneAt))
+        best = { date, doneAt: t.doneAt, memberId: t.memberId };
+    }
+  }
+  return best && { date: best.date, ...(best.memberId && { memberId: best.memberId }) };
+}
+
+/** #068: days since `lastDate` and the colour: green up to `everyDays`, yellow +1, red later or never. */
+export function lastDoneLevel(
+  lastDate: string | undefined,
+  today: string,
+  everyDays: number,
+): { days: number | null; color: 'green' | 'yellow' | 'red' } {
+  if (!lastDate) return { days: null, color: 'red' };
+  const days = Math.round(
+    (parseDateLocal(today).getTime() - parseDateLocal(lastDate).getTime()) / 86_400_000,
+  );
+  return { days, color: days <= everyDays ? 'green' : days === everyDays + 1 ? 'yellow' : 'red' };
 }

@@ -288,6 +288,8 @@ export const templateSchema = z.object({
   single: z.boolean().optional(),
   /** #053: the colour of its board cards. */
   color: z.enum(ROOM_COLORS).optional(),
+  /** #068: tracked "last done", due every N days. */
+  everyDays: z.number().int().min(1).max(365).optional(),
   /** #055: the UI language: a create stores that version too, a patch changes only it. */
   lang,
 });
@@ -297,6 +299,8 @@ export const templatePatchSchema = templateSchema.partial().extend({
   description: z.string().trim().max(300).optional(),
   /** null = no colour. */
   color: z.enum(ROOM_COLORS).nullable().optional(),
+  /** null = not tracked. */
+  everyDays: z.number().int().min(1).max(365).nullable().optional(),
 });
 export type TemplatePatchInput = z.infer<typeof templatePatchSchema>;
 
@@ -431,6 +435,7 @@ const taskTemplate: z.ZodType<TaskTemplate> = z.object({
   color: z.enum(ROOM_COLORS).optional().catch(undefined),
   titles: taskVersions,
   descriptions: taskVersions,
+  everyDays: z.number().int().min(1).max(365).optional().catch(undefined),
 });
 const dayTask: z.ZodType<TeamDayTask> = z.object({
   ...taskFields,

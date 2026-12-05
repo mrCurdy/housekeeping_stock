@@ -119,7 +119,14 @@ export function createTeam(ctx: Ctx): TeamRepo {
   ) => {
     const template = readTemplate(templateId);
     if (!template) return undefined;
-    const { id: _id, color: _color, titles: _t, descriptions: _d, ...fields } = template;
+    const {
+      id: _id,
+      color: _color,
+      titles: _t,
+      descriptions: _d,
+      everyDays: _e,
+      ...fields
+    } = template;
     return Array.from({ length: count }, (_, i) => {
       const task: TeamDayTask = {
         id: randomUUID(),
@@ -204,10 +211,12 @@ export function createTeam(ctx: Ctx): TeamRepo {
         const old = readTemplate(id);
         if (!old) return null;
         const { title, description, lang, ...rest } = patch;
-        const next = { ...retitleTemplate(old, { title, description }, lang), ...rest };
+        const { everyDays, ...other } = rest;
+        const next = { ...retitleTemplate(old, { title, description }, lang), ...other };
+        const every = everyDays === undefined ? old.everyDays : everyDays;
         run(
           `UPDATE team_templates SET title = ?, description = ?, minutes = ?, points = ?,
-           special = ?, single = ?, color = ?, titles = ?, descriptions = ? WHERE id = ?`,
+           special = ?, single = ?, color = ?, titles = ?, descriptions = ?, every_days = ? WHERE id = ?`,
           next.title,
           next.description,
           next.minutes,
@@ -217,6 +226,7 @@ export function createTeam(ctx: Ctx): TeamRepo {
           next.color ?? null,
           namesJson(next.titles),
           namesJson(next.descriptions),
+          every ?? null,
           id,
         );
         return readTemplate(id);

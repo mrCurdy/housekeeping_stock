@@ -174,11 +174,12 @@ export interface TeamTemplateRow {
   color: string | null;
   titles: string | null;
   descriptions: string | null;
+  every_days: number | null;
   pos: number;
 }
 export interface TeamDayTaskRow extends Omit<
   TeamTemplateRow,
-  'pos' | 'color' | 'titles' | 'descriptions'
+  'pos' | 'color' | 'titles' | 'descriptions' | 'every_days'
 > {
   date: string;
   room_id: string | null;
@@ -241,6 +242,7 @@ export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
   ...(isRoomColor(r.color) && { color: r.color }),
   ...(r.titles && { titles: JSON.parse(r.titles) as LocalizedNames }),
   ...(r.descriptions && { descriptions: JSON.parse(r.descriptions) as LocalizedNames }),
+  ...(r.every_days && { everyDays: r.every_days }),
 });
 export const toDayTask = (r: TeamDayTaskRow): TeamDayTask => ({
   id: r.id,
@@ -536,7 +538,8 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
   const insertTemplate = (t: TaskTemplate, pos: number) =>
     run(
       `INSERT INTO team_templates (id, title, description, minutes, points, special, single, kind,
-       color, titles, descriptions, pos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       color, titles, descriptions, every_days, pos)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       t.id,
       t.title,
       t.description,
@@ -548,6 +551,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
       t.color ?? null,
       namesJson(t.titles),
       namesJson(t.descriptions),
+      t.everyDays ?? null,
       pos,
     );
   const insertDayTemplate = (x: DayTemplate, pos: number) =>

@@ -124,4 +124,46 @@ describe('Team: member board colours (#054)', () => {
     await env.api().patch(`/api/team/members/${m.id}`).send({ color: null }).expect(200);
     expect('color' in (await members()).find((x) => x.id === m.id)!).toBe(false);
   });
+
+  it("a template's everyDays is saved, edited, cleared and kept in backups", async () => {
+    const tpl = (
+      await env
+        .api()
+        .post('/api/team/templates')
+        .send({ title: 'Linen', minutes: 20, points: 20, everyDays: 7 })
+        .expect(201)
+    ).body as TaskTemplate;
+    expect(tpl.everyDays).toBe(7);
+    const templates = async () =>
+      ((await env.api().get('/api/data').expect(200)).body.team.templates ?? []) as TaskTemplate[];
+    const every = async () => (await templates()).find((x) => x.id === tpl.id)?.everyDays;
+    expect(await every()).toBe(7);
+
+    await env.api().patch(`/api/team/templates/${tpl.id}`).send({ everyDays: 3 }).expect(200);
+    expect(await every()).toBe(3);
+
+    const backup = (await env.api().get('/api/data').expect(200)).body;
+    await env.api().post('/api/restore').send(backup).expect(200);
+    expect(await every()).toBe(3);
+
+    // A day copy doesn't carry it
+    const copy = (
+      await env
+        .api()
+        .post('/api/team/days/2099-03-10/tasks')
+        .send({ templateId: tpl.id })
+        .expect(201)
+    ).body as TeamDayTask & { everyDays?: number };
+    expect(copy.everyDays).toBeUndefined();
+
+    await env.api().patch(`/api/team/templates/${tpl.id}`).send({ everyDays: null }).expect(200);
+    expect(await every()).toBeUndefined();
+
+    for (const bad of [0, 366, 1.5])
+      await env
+        .api()
+        .post('/api/team/templates')
+        .send({ title: 'X', minutes: 20, points: 20, everyDays: bad })
+        .expect(400);
+  });
 });
