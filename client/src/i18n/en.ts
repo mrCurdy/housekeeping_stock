@@ -56,7 +56,7 @@ export const en = {
     settings: 'Settings',
     rooms: 'Room statuses',
     cleaning: 'General cleaning',
-    team: 'Team',
+    team: 'Dispatcher',
     myDay: 'My day',
     /** A role the admin left no page */
     noPages: 'No pages are open to you yet.',
@@ -583,7 +583,7 @@ export const en = {
   },
 
   team: {
-    title: 'Team',
+    title: 'Dispatcher',
     description: "Plan the housekeepers' day tasks, their schedule and their profiles.",
     tabs: { plan: 'Plan', schedule: 'Schedule', profiles: 'Profiles' },
     /** The built-in General cleaning task (a room per card) */

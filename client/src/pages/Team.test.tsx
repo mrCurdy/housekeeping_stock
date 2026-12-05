@@ -52,6 +52,12 @@ async function addMember(name: string, pin: string) {
 }
 
 describe('Team page', () => {
+  it('the page is called Dispatcher', async () => {
+    await open('/team');
+    expect(screen.getByRole('heading', { level: 1, name: 'Dispatcher' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Dispatcher' })).toBeInTheDocument();
+  });
+
   it('admin sees tabs and switches by URL', async () => {
     await open('/team');
     expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');

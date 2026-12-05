@@ -51,7 +51,7 @@ export const ru: Messages = {
     settings: 'Настройки',
     rooms: 'Статусы номеров',
     cleaning: 'Генеральная уборка',
-    team: 'Команда',
+    team: 'Диспетчер',
     myDay: 'Мой день',
     noPages: 'Вам пока не открыта ни одна страница.',
   },
@@ -593,7 +593,7 @@ export const ru: Messages = {
   },
 
   team: {
-    title: 'Команда',
+    title: 'Диспетчер',
     description: 'Планируйте задачи горничных на день, их график и профили.',
     tabs: { plan: 'План', schedule: 'График', profiles: 'Профили' },
     cleaningTask: {

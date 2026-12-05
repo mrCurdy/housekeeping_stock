@@ -9,10 +9,11 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                  | Type   | Sev | Area | Status | Depends on |
-| --- | -------------------------------------- | ------ | --- | ---- | ------ | ---------- |
-| 061 | Client "today" frozen at page load     | bug    | P1  | ui   | open   | –          |
-| 070 | Rename the "Team" page to "Dispatcher" | change | P2  | i18n | open   | –          |
+| ID  | Title                                   | Type   | Sev | Area | Status | Depends on |
+| --- | --------------------------------------- | ------ | --- | ---- | ------ | ---------- |
+| 061 | Client "today" frozen at page load      | bug    | P1  | ui   | open   | –          |
+| 071 | Day column header: two tidy rows        | change | P2  | ui   | open   | –          |
+| 072 | Library card: buttons on the second row | change | P2  | ui   | open   | 069        |
 
 ## Roadmap (next stage)
 
@@ -36,3 +37,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 066 | Day templates: buttons in the Day column                     | feature | fixed  | Team → Plan: Save as template, pick on another day, footer Edit/Delete; phone width, et/ru                                                                     |
 | 068 | Library tasks: last-done tracking (data)                     | feature | fixed  | Covered with #069 (no UI yet)                                                                                                                                  |
 | 069 | Library tasks: last-done tracking (dialog and cards)         | feature | fixed  | Team → Plan → ✎ task → switch on, every 3 days → card shows red "—"; member Done → 0 green + name; 5+ days red; off → badge gone                               |
+| 070 | Rename the "Team" page to "Dispatcher"                       | change  | fixed  | Admin: sidebar and page title say Dispatcher; et Dispetšer, ru Диспетчер; "Team members" text unchanged                                                        |

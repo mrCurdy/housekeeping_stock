@@ -133,7 +133,7 @@ Member sessions only (personal PIN; NAV `needsMember`, first in NAV = their home
 - **My colours and language:** palette (Violet · Ocean · Berry · Forest · Sunset), theme and language are picked only in the top bar and go to `PUT /me/look` (failure → toast, old look back). A member's look (from `/auth/me`) wins over the device's `localStorage` while logged in (`ThemeContext`, `I18nContext` `bindMember`). Other roles keep per-device choices. Stored as `team_members.look` (migration 14), defaults not stored.
 - General cleaning task: see Team → General cleaning task.
 
-### `/team` "Team"
+### `/team` "Dispatcher"
 
 Admin only (`team`). Tabs Plan · Schedule · Profiles in the URL (`/team`, `/team/schedule`, `/team/profiles`). Rules: see Team.
 

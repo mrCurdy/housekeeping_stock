@@ -25,7 +25,7 @@ async function start(menu = 'Close menu') {
   render(<App />);
   await screen.findByRole('button', { name: menu });
 }
-const teamLink = () => screen.queryByRole('link', { name: 'Team' });
+const teamLink = () => screen.queryByRole('link', { name: 'Dispatcher' });
 
 describe('AppShell desktop sidebar', () => {
   it('the hamburger hides the sidebar and shows it again', async () => {

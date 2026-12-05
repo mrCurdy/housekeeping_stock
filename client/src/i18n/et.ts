@@ -51,7 +51,7 @@ export const et: Messages = {
     settings: 'Seaded',
     rooms: 'Tubade olek',
     cleaning: 'Suurpuhastus',
-    team: 'Meeskond',
+    team: 'Dispetšer',
     myDay: 'Minu päev',
     noPages: 'Sulle pole veel ühtegi lehte avatud.',
   },
@@ -580,7 +580,7 @@ export const et: Messages = {
   },
 
   team: {
-    title: 'Meeskond',
+    title: 'Dispetšer',
     description: 'Planeeri toateenijate päeva ülesanded, nende graafik ja profiilid.',
     tabs: { plan: 'Plaan', schedule: 'Graafik', profiles: 'Profiilid' },
     cleaningTask: {

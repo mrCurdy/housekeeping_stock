@@ -39,7 +39,7 @@ const PAGES = [
   'Checklist',
   'Room statuses',
   'General cleaning',
-  'Team',
+  'Dispatcher',
   'Settings',
 ];
 /** The NAV entries shown (the desktop sidebar; the drawer is closed). */
@@ -72,7 +72,7 @@ describe('pages per role', () => {
 
   it('Team NAV only for admin; housekeeper redirected from /team', async () => {
     await open('housekeeper', '/team');
-    expect(nav()).not.toContain('Team');
+    expect(nav()).not.toContain('Dispatcher');
     await waitFor(() => expect(window.location.pathname).toBe('/counter'));
   });
 
