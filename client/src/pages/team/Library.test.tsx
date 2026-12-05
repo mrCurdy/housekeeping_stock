@@ -356,4 +356,16 @@ describe('Last-done tracking (#069)', () => {
     const list = await screen.findByRole('list', { name: 'Library' });
     expect(within(list).queryByText(/Done .* ago|Never done/)).toBeNull();
   });
+
+  it('a library card shows the buttons in the minutes/points row, not in the title row', async () => {
+    await open([RECEPTION]);
+    const list = await screen.findByRole('list', { name: 'Library' });
+    const card = within(list).getAllByRole('listitem')[0]!;
+    const meta = within(card).getByText('15 min').parentElement!.parentElement!;
+    const add = within(card).getByRole('button', { name: /Add .* to/i });
+    expect(meta.contains(add)).toBe(true);
+    expect(meta.contains(within(card).getByRole('button', { name: /Edit/ }))).toBe(true);
+    expect(meta.contains(within(card).getByText('Reception cleaning'))).toBe(false);
+    expect(within(card).getByRole('heading').contains(add)).toBe(false);
+  });
 });

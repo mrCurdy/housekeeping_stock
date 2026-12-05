@@ -126,7 +126,7 @@ export function Library() {
                 onDragEnd={() => setOver(undefined)}
                 onDrop={(e) => drop(e, i)}
                 className={cn(
-                  'flex cursor-grab items-start gap-2 rounded-md border border-border bg-surface p-3',
+                  'cursor-grab rounded-md border border-border bg-surface p-3',
                   tpl.color && [
                     'border-l-4',
                     ROOM_COLOR_CLASSES[tpl.color].stripe,
@@ -150,44 +150,48 @@ export function Library() {
                       {tpl.special ? `${tpl.title} ⭐` : tpl.title}
                     </span>
                   </h4>
-                  <div className="flex gap-3 text-sm text-fg-muted">
-                    <span>{tx.min(tpl.minutes)}</span>
-                    <span>{tx.pts(tpl.points)}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-3 text-sm text-fg-muted">
+                      <span>{tx.min(tpl.minutes)}</span>
+                      <span>{tx.pts(tpl.points)}</span>
+                      <LastDone templateId={tpl.id} />
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="icon-sm"
+                        onClick={() => void addDayTasks(date, tpl.id, 1)}
+                        aria-label={t.team.plan.addToDay(tpl.title)}
+                        title={t.team.plan.addToDay(tpl.title)}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => setDialog({ template: tpl })}
+                        aria-label={tx.edit(tpl.title)}
+                        title={tx.edit(tpl.title)}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      {tpl.kind !== 'cleaning' && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => void remove(tpl)}
+                          aria-label={tx.remove(tpl.title)}
+                          title={tx.remove(tpl.title)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                  <LastDone templateId={tpl.id} />
                   {tpl.description && (
                     <p className="truncate text-sm text-fg-muted">{tpl.description}</p>
                   )}
                 </div>
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  onClick={() => void addDayTasks(date, tpl.id, 1)}
-                  aria-label={t.team.plan.addToDay(tpl.title)}
-                  title={t.team.plan.addToDay(tpl.title)}
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => setDialog({ template: tpl })}
-                  aria-label={tx.edit(tpl.title)}
-                  title={tx.edit(tpl.title)}
-                >
-                  <Pencil className="h-4 w-4" />
-                </Button>
-                {tpl.kind !== 'cleaning' && (
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={() => void remove(tpl)}
-                    aria-label={tx.remove(tpl.title)}
-                    title={tx.remove(tpl.title)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                )}
               </li>
             ))}
           </ul>

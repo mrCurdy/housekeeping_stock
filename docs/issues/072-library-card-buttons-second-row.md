@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported        |
 | ------ | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| change | P2       | ui   | S    | open   | 069        | user 2026-12-06 |
+| change | P2       | ui   | S    | fixed  | 069        | user 2026-12-06 |
 
 **Kickoff:** `Fix issue 072 (docs/issues/072-library-card-buttons-second-row.md) using the fix-issue skill.`
 
@@ -49,4 +49,5 @@ Team → Plan, ru: "Утренний ресепшен" fits on one line; the but
 
 ## Resolution
 
-_(filled by the fixer)_
+Library card markup: title row alone, then a meta row (min, pts, #069 last-done badge on the left; + ✎ 🗑 on the right), then the description. Card is no longer a flex row; buttons, labels, handlers and drag unchanged.
+Test added in Library.test.tsx (failed first). No docs change needed.
