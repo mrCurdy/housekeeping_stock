@@ -7,6 +7,7 @@ import {
   Button,
   ClearableInput,
   ColorSwatches,
+  DragGrip,
   FormField,
   Input,
   LevelBadge,
@@ -111,5 +112,20 @@ describe('UI components', () => {
   it('danger Button uses text-danger-fg', () => {
     render(<Button variant="danger">Delete</Button>);
     expect(screen.getByRole('button', { name: 'Delete' }).className).toContain('text-danger-fg');
+  });
+
+  it('DragGrip is a labelled button that shows grabbing while dragging', () => {
+    const { rerender } = render(
+      <DragGrip aria-label="Drag Bob" title="Drag" data-x="1" className="-ml-3" />,
+    );
+    const b = screen.getByRole('button', { name: 'Drag Bob' });
+    expect(b).toHaveAttribute('type', 'button');
+    expect(b).toHaveAttribute('data-x', '1');
+    expect(b.className).toContain('cursor-grab');
+    expect(b.className).toContain('h-9');
+    expect(b.className).toContain('-ml-3');
+    expect(b.className).not.toContain('cursor-grabbing');
+    rerender(<DragGrip aria-label="Drag Bob" dragging />);
+    expect(screen.getByRole('button').className).toContain('cursor-grabbing');
   });
 });

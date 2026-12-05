@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported        |
 | ------ | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| change | P2       | ui   | S    | open   | 062        | user 2026-12-05 |
+| change | P2       | ui   | S    | fixed  | 062        | user 2026-12-05 |
 
 **Kickoff:** `Fix issue 063 (docs/issues/063-shared-drag-grip.md) using the fix-issue skill.`
 
@@ -52,4 +52,6 @@ Drag a Stock card, a checklist group and a task, a unit (Settings), a member (Te
 
 ## Resolution
 
-_(filled by the fixer)_
+Added `components/ui/DragGrip.tsx` (exported from the barrel); the six handles use it, `GRIP` is gone.
+Tests: `DragGrip` case in `ui.test.tsx`; "cursor-grab is only styled in DragGrip" in `designTokens.test.ts` (failed first on the six copies).
+Decision: the test also skips `team/TaskCard.tsx` and `team/Library.tsx`, whose draggable cards (not grips) legitimately use `cursor-grab`.

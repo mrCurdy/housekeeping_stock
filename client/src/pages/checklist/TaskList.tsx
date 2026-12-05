@@ -1,7 +1,7 @@
 import { itemCheckKey, type DayTask } from '@app/shared';
-import { ChevronDown, GripVertical, Pencil } from 'lucide-react';
+import { ChevronDown, Pencil } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui';
+import { Button, DragGrip } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useSelectedDate } from '@/context/DateContext';
 import { useI18n } from '@/context/I18nContext';
@@ -126,19 +126,14 @@ export function TaskList({
             )}
             <div className={cn('flex items-center gap-3 py-2 pr-5', canEdit ? 'pl-1' : 'pl-5')}>
               {canEdit && (
-                <button
-                  type="button"
+                <DragGrip
                   title={tx.manage.dragTask}
                   aria-label={tx.manage.dragTaskNamed(name)}
                   data-task-grip={task.id}
-                  className={cn(
-                    'focus-ring -mr-2 flex h-11 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-fg-muted select-none hover:text-fg',
-                    dragging(index) && 'cursor-grabbing',
-                  )}
+                  dragging={dragging(index)}
+                  className="-mr-2 h-11"
                   {...sort.handleProps(list, index)}
-                >
-                  <GripVertical className="h-4 w-4" />
-                </button>
+                />
               )}
               <input
                 id={checkId}

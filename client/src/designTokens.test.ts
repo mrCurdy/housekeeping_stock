@@ -31,4 +31,8 @@ describe('design tokens', () => {
   it('no one-off z-index, text size, tracking, border width or breakpoint values', () => {
     expect(offenders(/\b(z-\[|text-\[|tracking-\[|border-\[|min-\[)/)).toEqual([]);
   });
+
+  it('cursor-grab is only styled in DragGrip (and the draggable cards)', () => {
+    expect(offenders(/cursor-grab/, ['DragGrip.tsx', 'TaskCard.tsx', 'Library.tsx'])).toEqual([]);
+  });
 });
