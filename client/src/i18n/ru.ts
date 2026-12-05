@@ -711,6 +711,13 @@ export const ru: Messages = {
       removeConfirm: 'Удалить',
       drag: 'Перетащите для порядка или на день',
       color: 'Цвет',
+      lastDone: 'Показывать, когда сделано в последний раз',
+      everyDays: 'Нужно делать каждые (дней)',
+      everyNeeded: 'Введите 1–365 дней',
+      neverDone: 'Ещё не делали',
+      doneToday: (by) => `Сделано сегодня${by ? ` · ${by}` : ''}`,
+      doneDaysAgo: (days, by) =>
+        `Сделано ${p(days, { one: 'день', few: 'дня', many: 'дней', other: 'дня' })} назад${by ? ` · ${by}` : ''}`,
       noColor: 'Без цвета',
     },
     schedule: {

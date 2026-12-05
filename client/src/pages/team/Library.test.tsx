@@ -1,4 +1,4 @@
-import type { TaskTemplate } from '@app/shared';
+import { addDays, formatDate, parseDateLocal, type TaskTemplate } from '@app/shared';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -285,5 +285,75 @@ describe('Task library: titles in several languages (#055)', () => {
       lang: 'en',
     });
     expect(await screen.findByText('Front desk')).toBeInTheDocument();
+  });
+});
+
+describe('Last-done tracking (#069)', () => {
+  const back = (n: number) => formatDate(addDays(parseDateLocal(today), -n));
+  const team = (every?: number) => ({
+    members: [{ id: 'm2', name: 'Maria' }],
+    templates: [{ ...RECEPTION, ...(every && { everyDays: every }) }],
+    days: {
+      [back(5)]: [
+        {
+          id: 'd1',
+          title: 'Reception cleaning',
+          description: '',
+          minutes: 15,
+          points: 15,
+          templateId: 't1',
+          memberId: 'm2',
+          doneAt: '2026-01-01T10:00:00.000Z',
+        },
+      ],
+    },
+    schedule: {},
+  });
+
+  it('the task dialog turns on last-done tracking with every N days', async () => {
+    const fetch = await open([RECEPTION]);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Edit Reception cleaning' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByLabelText('Should be done every (days)')).toBeNull();
+    await user.click(within(dialog).getByRole('switch', { name: 'Show when it was last done' }));
+    const every = within(dialog).getByLabelText('Should be done every (days)');
+    expect(every).toHaveValue(7);
+    await user.clear(every);
+    await user.type(every, '3');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent(fetch, 'PATCH', '/team/templates/t1')).toBeTruthy());
+    expect(bodyOf(sent(fetch, 'PATCH', '/team/templates/t1'))).toMatchObject({ everyDays: 3 });
+  });
+
+  it('turning tracking off clears everyDays', async () => {
+    const fetch = await open([{ ...RECEPTION, everyDays: 3 }]);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Edit Reception cleaning' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('switch', { name: 'Show when it was last done' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent(fetch, 'PATCH', '/team/templates/t1')).toBeTruthy());
+    expect(bodyOf(sent(fetch, 'PATCH', '/team/templates/t1'))).toMatchObject({ everyDays: null });
+  });
+
+  it("a tracked task's library card shows days since its last done copy and who", async () => {
+    window.history.replaceState(null, '', '/team');
+    mockApp('admin', stockFixture({ team: team(3) }));
+    const { default: App } = await import('../../App');
+    render(<App />);
+    const list = await screen.findByRole('list', { name: 'Library' });
+    const card = within(list).getAllByRole('listitem')[0]!;
+    expect(within(card).getByText('Done 5 days ago · Maria')).toBeInTheDocument();
+    expect(within(card).getByText('5')).toHaveClass('text-status-red');
+  });
+
+  it('an untracked task shows no badge', async () => {
+    window.history.replaceState(null, '', '/team');
+    mockApp('admin', stockFixture({ team: team() }));
+    const { default: App } = await import('../../App');
+    render(<App />);
+    const list = await screen.findByRole('list', { name: 'Library' });
+    expect(within(list).queryByText(/Done .* ago|Never done/)).toBeNull();
   });
 });

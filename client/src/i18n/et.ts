@@ -699,6 +699,13 @@ allega ‘${name}’?`,
       removeConfirm: 'Kustuta',
       drag: 'Lohista järjestamiseks või päevale',
       color: 'Värv',
+      lastDone: 'Näita, millal viimati tehtud',
+      everyDays: 'Tuleb teha iga (päeva)',
+      everyNeeded: 'Sisesta 1–365 päeva',
+      neverDone: 'Pole veel tehtud',
+      doneToday: (by) => `Tehtud täna${by ? ` · ${by}` : ''}`,
+      doneDaysAgo: (days, by) =>
+        `Tehtud ${p(days, { one: 'päev', other: 'päeva' })} tagasi${by ? ` · ${by}` : ''}`,
       noColor: 'Värvita',
     },
     schedule: {

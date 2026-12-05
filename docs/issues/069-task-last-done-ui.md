@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area      | Size | Status | Depends on | Reported        |
 | ------- | -------- | --------- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | ui · i18n | M    | open   | 068        | user 2026-12-06 |
+| feature | P2       | ui · i18n | M    | fixed  | 068        | user 2026-12-06 |
 
 **Kickoff:** `Fix issue 069 (docs/issues/069-task-last-done-ui.md) using the fix-issue skill.`
 
@@ -50,4 +50,6 @@ Team → Plan → ✎ a task → turn on "Show when it was last done", every 3 d
 
 ## Resolution
 
-_(filled by the fixer)_
+`TemplateDialog` got a "Show when it was last done" Switch with an every-N-days field (default 7; off sends `everyDays: null`). New `team/LastDone.tsx` (`DaysSince` now takes an `icon`, History for tracked tasks) is on the Library card and `TaskCard` (Day pool, grey assigned, member panel). i18n en/et/ru under `team.library`.
+Tests: Library.test (dialog on/off, card badge, untracked none), Board.test (Day card); all failed first.
+Addition: a validation message `everyNeeded` for an out-of-range value.

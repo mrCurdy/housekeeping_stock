@@ -1008,3 +1008,30 @@ describe('Member colours (#054)', () => {
     );
   });
 });
+
+describe('Last-done badge (#069)', () => {
+  it("a tracked task's Day card shows the last-done badge; untracked ones don't", async () => {
+    const done = formatDate(addDays(parseDateLocal(today), -4));
+    const copy = (id: string, templateId: string): TeamDayTask => ({
+      ...task(id, templateId === 't1' ? 'Tracked' : 'Plain', 10),
+      templateId,
+    });
+    await open({
+      members: [{ id: 'm2', name: 'Maria' }],
+      templates: [
+        { id: 't1', title: 'Tracked', description: '', minutes: 10, points: 10, everyDays: 3 },
+        { id: 't2', title: 'Plain', description: '', minutes: 10, points: 10 },
+      ],
+      days: {
+        [done]: [{ ...copy('o1', 't1'), memberId: 'm2', doneAt: '2026-01-01T10:00:00.000Z' }],
+        [today]: [copy('d1', 't1'), copy('d2', 't2')],
+      },
+      schedule: {},
+    });
+    const day = column('Day');
+    expect(within(day).getAllByText('Done 4 days ago · Maria')).toHaveLength(1);
+    expect(within(day).getByText('4')).toHaveClass('text-status-yellow');
+    const plain = within(day).getByText('Plain').closest('li')!;
+    expect(within(plain).queryByText(/Done|Never done/)).toBeNull();
+  });
+});

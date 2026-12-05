@@ -712,6 +712,13 @@ export const en = {
       removeConfirm: 'Delete',
       drag: 'Drag to reorder or onto a day',
       color: 'Colour',
+      lastDone: 'Show when it was last done',
+      everyDays: 'Should be done every (days)',
+      everyNeeded: 'Enter 1–365 days',
+      neverDone: 'Never done',
+      doneToday: (by?: string) => `Done today${by ? ` · ${by}` : ''}`,
+      doneDaysAgo: (days: number, by?: string) =>
+        `Done ${p(days, { one: 'day', other: 'days' })} ago${by ? ` · ${by}` : ''}`,
       noColor: 'No colour',
     },
     schedule: {

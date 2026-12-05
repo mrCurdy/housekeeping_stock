@@ -13,6 +13,7 @@ import { DaysSince } from '../cleaning/DaysSince';
 import { cleaningText } from '../rooms/roomText';
 import { taskCleaningDays } from '../rooms/roomView';
 import { TEMPLATE_DRAG } from './Library';
+import { LastDone } from './LastDone';
 import { RoomPicker } from './RoomPicker';
 import { useDropTarget } from './useDropTarget';
 
@@ -153,6 +154,7 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
               onPick={() => setPicking(true)}
             />
           )}
+          <LastDone templateId={task.templateId} />
           {memberGroup && (
             <p className="text-sm font-medium">{t.myDay.groupDone(status.done, status.total)}</p>
           )}

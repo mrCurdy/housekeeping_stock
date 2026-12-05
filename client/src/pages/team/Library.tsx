@@ -19,6 +19,7 @@ import { cn } from '@/lib/cn';
 import { ROOM_COLOR_CLASSES } from '@/lib/roomColors';
 import { matchesText } from '@/lib/search';
 import { useUntranslated } from '@/lib/untranslated';
+import { LastDone } from './LastDone';
 import { TemplateDialog } from './TemplateDialog';
 
 /** The drag data type of a library card; its value is the template id (the day pool takes it). */
@@ -153,6 +154,7 @@ export function Library() {
                     <span>{tx.min(tpl.minutes)}</span>
                     <span>{tx.pts(tpl.points)}</span>
                   </div>
+                  <LastDone templateId={tpl.id} />
                   {tpl.description && (
                     <p className="truncate text-sm text-fg-muted">{tpl.description}</p>
                   )}
