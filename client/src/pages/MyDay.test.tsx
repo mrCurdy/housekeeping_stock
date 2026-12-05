@@ -490,12 +490,29 @@ describe('My day', () => {
     expect(document.querySelector('[data-star-flight]')).toBeNull();
   });
 
-  it('progress bar comes before the greeting and is sticky', async () => {
+  it('desktop: greeting in the banner, progress bar sticky and before the date', async () => {
     await open([task('t1', 'Beds', 30)]);
     const bar = await screen.findByRole('progressbar');
     const heading = screen.getByRole('heading', { level: 1 });
-    expect(bar.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('banner').contains(heading)).toBe(true);
+    const date = screen.getByRole('main').querySelector('p.text-fg-muted')!;
+    expect(bar.compareDocumentPosition(date) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(bar.closest('.sticky')).not.toBeNull();
+  });
+
+  it('phone: progress bar comes before the greeting and is sticky', async () => {
+    const width = window.innerWidth;
+    window.innerWidth = 500;
+    try {
+      await open([task('t1', 'Beds', 30)]);
+      const bar = await screen.findByRole('progressbar');
+      const heading = screen.getByRole('heading', { level: 1 });
+      expect(screen.getByRole('main').contains(heading)).toBe(true);
+      expect(bar.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(bar.closest('.sticky')).not.toBeNull();
+    } finally {
+      window.innerWidth = width;
+    }
   });
 });
 
