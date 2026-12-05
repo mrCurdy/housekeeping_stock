@@ -18,12 +18,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function start() {
+async function start(menu = 'Close menu') {
   window.history.replaceState(null, '', '/stock');
   mockApp('admin', stockFixture());
   const { default: App } = await import('@/App');
   render(<App />);
-  await screen.findByRole('button', { name: 'Close menu' });
+  await screen.findByRole('button', { name: menu });
 }
 const teamLink = () => screen.queryByRole('link', { name: 'Team' });
 
@@ -67,5 +67,30 @@ describe('AppShell content width', () => {
     fireEvent.click(await screen.findByRole('tab', { name: /schedule/i }));
     await waitFor(() => expect(window.location.pathname).toBe('/team/schedule'));
     await waitFor(() => expect(box().className).toContain('max-w-7xl'));
+  });
+});
+
+describe('AppShell page title', () => {
+  it('on desktop the page title is in the header, the description stays in the page', async () => {
+    await start();
+    const h1 = await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('banner').contains(h1)).toBe(true);
+    expect(screen.getByRole('main').contains(h1)).toBe(false);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    const desc = screen.getByRole('main').querySelector('p.text-fg-muted');
+    expect(desc).not.toBeNull();
+  });
+
+  it('on a phone the page title stays in the page', async () => {
+    const width = window.innerWidth;
+    window.innerWidth = 500;
+    try {
+      await start('Open menu');
+      const h1 = await screen.findByRole('heading', { level: 1 });
+      expect(screen.getByRole('main').contains(h1)).toBe(true);
+      expect(screen.getByRole('banner').contains(h1)).toBe(false);
+    } finally {
+      window.innerWidth = width;
+    }
   });
 });
