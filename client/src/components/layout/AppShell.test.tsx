@@ -94,3 +94,12 @@ describe('AppShell page title', () => {
     }
   });
 });
+
+describe('AppShell window scroll (#080)', () => {
+  it('the shell contains and clips everything, so the browser window never scrolls', async () => {
+    await start();
+    const shell = screen.getByRole('main').closest('div.h-full') as HTMLElement;
+    expect(shell.className).toContain('relative');
+    expect(shell.className).toContain('overflow-clip');
+  });
+});
