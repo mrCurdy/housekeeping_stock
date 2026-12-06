@@ -231,6 +231,18 @@ describe('Team storage', () => {
       ],
     },
     schedule: { 'm-2': { [TODAY]: 8, [day(1)]: 7.5 }, 'm-1': { [day(-1)]: 4 } },
+    dayTemplates: [
+      {
+        id: 'dt-1',
+        name: 'Short day',
+        tasks: [
+          { templateId: 'tp-1', title: 'Mop', description: '', minutes: 10, points: 10 },
+          { title: 'Old copy', description: '', minutes: 5, points: 5, special: true },
+        ],
+      },
+      { id: 'dt-2', name: 'Empty', tasks: [] },
+    ],
+    dayTemplateOf: { [TODAY]: 'dt-1' },
   });
 
   it('snapshot → fill round-trips team', async () => {

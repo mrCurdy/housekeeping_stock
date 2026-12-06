@@ -1,5 +1,5 @@
 import type { TeamDayTask, TeamMember } from '@app/shared';
-import { Minus, Plus } from 'lucide-react';
+import { ArrowRight, Minus, Plus } from 'lucide-react';
 import { useState, type DragEvent } from 'react';
 import { Button, Input } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
@@ -18,6 +18,8 @@ interface Props {
   /** Member mode (the board's member panel): the stepper moves copies from/to the Day pool. */
   member?: TeamMember;
   onDrop: (e: DragEvent) => void;
+  /** Day column only: the member whose tab is open; "→" sends one copy to the end of their list. */
+  target?: TeamMember;
 }
 
 /**
@@ -34,7 +36,7 @@ interface Props {
  *
  * A `single` (one per card) task is always one copy per card and has no stepper.
  */
-export function TaskGroupCard({ date, copies, members, member, onDrop }: Props) {
+export function TaskGroupCard({ date, copies, members, member, onDrop, target }: Props) {
   const { t } = useI18n();
   const tx = t.team.plan;
   const { data, addDayTasks, removeDayTask, moveDayTask } = useStock();
@@ -91,8 +93,28 @@ export function TaskGroupCard({ date, copies, members, member, onDrop }: Props) 
     if (n !== count) void setCount(n);
   };
 
+  const assign = target && !member && (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      onClick={() => moveDayTask(date, copies[count - 1]!.id, target.id)}
+      aria-label={tx.assignTo(target.name)}
+      title={tx.assignTo(target.name)}
+    >
+      <ArrowRight className="h-4 w-4" />
+    </Button>
+  );
+
   if (first.single)
-    return <TaskCard date={date} task={first} copies={copies} members={members} onDrop={onDrop} />;
+    return (
+      <TaskCard date={date} task={first} copies={copies} members={members} onDrop={onDrop}>
+        {assign && (
+          <div className="ml-auto flex items-center gap-1" onDragStart={(e) => e.preventDefault()}>
+            {assign}
+          </div>
+        )}
+      </TaskCard>
+    );
 
   return (
     <TaskCard date={date} task={first} copies={copies} members={members} onDrop={onDrop}>
@@ -139,6 +161,7 @@ export function TaskGroupCard({ date, copies, members, member, onDrop }: Props) 
         >
           <Plus className="h-4 w-4" />
         </Button>
+        {assign}
       </div>
     </TaskCard>
   );

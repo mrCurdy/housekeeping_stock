@@ -1,20 +1,12 @@
 import { pinSchema, type TeamMember } from '@app/shared';
-import {
-  Archive,
-  ArchiveRestore,
-  GripVertical,
-  KeyRound,
-  Palette,
-  Sparkles,
-  Trash2,
-  Users,
-} from 'lucide-react';
+import { Archive, ArchiveRestore, KeyRound, Palette, Sparkles, Trash2, Users } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import {
   Alert,
   Badge,
   Button,
   Card,
+  DragGrip,
   CardBody,
   CardDescription,
   CardHeader,
@@ -35,7 +27,6 @@ import { ApiError, apiErrorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { ROOM_COLOR_CLASSES } from '@/lib/roomColors';
 import { useDragSort } from '@/lib/useDragSort';
-import { GRIP } from '../settings/UnitGroups';
 import { FireworksDialog } from './FireworksDialog';
 
 type Taken = keyof Messages['team']['profiles']['takenBy'];
@@ -54,7 +45,7 @@ const PIN_FIELD = {
   inputMode: 'numeric',
   autoComplete: 'new-password',
   maxLength: 4,
-  className: 'w-32 tracking-[0.3em]',
+  className: 'w-32 tracking-pin',
 } as const;
 
 /**
@@ -258,15 +249,12 @@ export function Profiles() {
                 )}
               >
                 {members.length > 1 && (
-                  <button
-                    type="button"
+                  <DragGrip
                     title={tx.drag}
                     aria-label={tx.dragNamed(m.name)}
-                    className={cn(GRIP, sort.dragging === i && 'cursor-grabbing')}
+                    dragging={sort.dragging === i}
                     {...sort.handleProps(i)}
-                  >
-                    <GripVertical className="h-4 w-4" />
-                  </button>
+                  />
                 )}
                 <span
                   data-swatch={m.look?.palette ?? 'violet'}

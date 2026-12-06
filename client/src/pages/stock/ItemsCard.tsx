@@ -153,7 +153,7 @@ export function ItemsCard({ grip }: { grip?: ReactNode }) {
                     />
                     {rooms && (
                       <div
-                        className="mt-1 cursor-help text-center text-[0.6875rem] text-primary"
+                        className="mt-1 cursor-help text-center text-2xs text-primary"
                         title={rooms.title}
                       >
                         {rooms.label}

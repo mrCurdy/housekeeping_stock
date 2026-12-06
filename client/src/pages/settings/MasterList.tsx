@@ -1,11 +1,10 @@
-import { GripVertical, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { AddForm, Button, CommitInput } from '@/components/ui';
+import { AddForm, Button, CommitInput, DragGrip } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
 import { useDragSort } from '@/lib/useDragSort';
 import { useUntranslated } from '@/lib/untranslated';
-import { GRIP } from './UnitGroups';
 
 /** One row of a master list: its id and the name shown (and edited) in the field. */
 export interface MasterRow {
@@ -73,15 +72,12 @@ export function MasterList({
               )}
             >
               {rows.length > 1 && (
-                <button
-                  type="button"
+                <DragGrip
                   title={tx.dragUnit}
                   aria-label={tx.dragUnitNamed(row.name)}
-                  className={cn(GRIP, sort.dragging === i && 'cursor-grabbing')}
+                  dragging={sort.dragging === i}
                   {...sort.handleProps(i)}
-                >
-                  <GripVertical className="h-4 w-4" />
-                </button>
+                />
               )}
               {extra?.(row)}
               <CommitInput

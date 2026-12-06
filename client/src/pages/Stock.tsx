@@ -1,9 +1,8 @@
 import { stockCardOrder, type StockCard } from '@app/shared';
-import { GripVertical } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { DateSwitcher } from '@/components/layout/DateSwitcher';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Alert, Button, Spinner } from '@/components/ui';
+import { Alert, Button, DragGrip, Spinner } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useSelectedDate } from '@/context/DateContext';
 import { formatLongDate } from '@/lib/format';
@@ -54,18 +53,13 @@ export default function Stock() {
   };
   const grip = (index: number): ReactNode =>
     canMove && shown.length > 1 ? (
-      <button
-        type="button"
+      <DragGrip
         title={t.stock.moveCard}
         aria-label={t.stock.moveCardNamed(title[shown[index]!])}
-        className={cn(
-          'focus-ring -my-1 -ml-3 flex h-8 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-fg-muted select-none hover:text-fg',
-          sort.dragging === index && 'cursor-grabbing',
-        )}
+        dragging={sort.dragging === index}
+        className="-my-1 -ml-3 h-8"
         {...sort.handleProps(index)}
-      >
-        <GripVertical className="h-4 w-4" />
-      </button>
+      />
     ) : undefined;
   const card = (index: number) => {
     const id = shown[index]!;

@@ -21,6 +21,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import type { Messages } from '@/i18n/en';
 import { cn } from '@/lib/cn';
+import { PageTitleContext } from './PageTitleContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { PaletteToggle } from './PaletteToggle';
 import { ThemeToggle } from './ThemeToggle';
@@ -97,6 +98,7 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, toggleSidebar] = useSidebar();
   const [desktop, setDesktop] = useState(isDesktop);
+  const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
   useEffect(() => {
     const onResize = () => setDesktop(isDesktop());
     window.addEventListener('resize', onResize);
@@ -134,8 +136,8 @@ export function AppShell() {
   );
 
   return (
-    <div className="flex h-full flex-col overflow-x-clip">
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4">
+    <div className="relative flex h-full flex-col overflow-clip">
+      <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4">
         <Button
           variant="ghost"
           size="icon"
@@ -147,6 +149,12 @@ export function AppShell() {
         </Button>
         <Brand home={home} />
         <div className="flex-1" />
+        {desktop && (
+          <div
+            ref={setTitleSlot}
+            className="pointer-events-none absolute inset-y-0 left-1/2 flex w-[40%] -translate-x-1/2 items-center justify-center"
+          />
+        )}
         <LanguageSwitcher />
         <PaletteToggle />
         <ThemeToggle />
@@ -172,7 +180,7 @@ export function AppShell() {
         {mobileOpen && (
           <div className="fixed inset-0 z-40 md:hidden">
             <div
-              className="absolute inset-0 animate-fade-in bg-black/40"
+              className="absolute inset-0 animate-fade-in bg-scrim"
               onClick={() => setMobileOpen(false)}
             />
             <aside className="absolute inset-y-0 left-0 w-64 animate-slide-up border-r border-border bg-surface">
@@ -200,7 +208,9 @@ export function AppShell() {
                 pathname !== '/team' && 'max-w-7xl',
               )}
             >
-              {blocked ? <NoPages /> : <Outlet />}
+              <PageTitleContext.Provider value={desktop ? titleSlot : null}>
+                {blocked ? <NoPages /> : <Outlet />}
+              </PageTitleContext.Provider>
             </div>
           </main>
         </div>

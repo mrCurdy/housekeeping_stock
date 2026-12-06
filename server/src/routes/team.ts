@@ -5,6 +5,12 @@ import {
   parseDateLocal,
   todayLocal,
   type DayTaskCreateInput,
+  type DayTemplateApplyInput,
+  dayTemplateApplySchema,
+  type DayTemplateCreateInput,
+  dayTemplateCreateSchema,
+  type DayTemplatePatchInput,
+  dayTemplatePatchSchema,
   dayTaskCreateSchema,
   type DayTaskMinutesInput,
   type DayTaskMoveInput,
@@ -40,7 +46,9 @@ import { validateBody } from '../middleware/validate';
  * PUT /members/order { ids }. Library: POST /templates · PATCH /templates/:id · DELETE
  * /templates/:id · PUT /templates/order { ids }. Days: POST /days/:date/copy-to-next (the day's tasks → the next day, unassigned) · POST /days/:date/tasks (`count` → an array of copies) · PATCH
  * /days/:date/tasks/:id { memberId, index? } | { roomId } · PUT /days/:date/tasks/:id/done { done } · DELETE
- * /days/:date/tasks/:id. Schedule: PUT /schedule/:memberId/:date { hours }.
+ * /days/:date/tasks/:id. Day templates (#065): POST /day-templates { name, date } · PATCH
+ * /day-templates/:id { name?, fromDate? } · DELETE /day-templates/:id · POST
+ * /days/:date/apply-template { templateId }. Schedule: PUT /schedule/:memberId/:date { hours }.
  */
 export function teamRouter({ db }: AppContext) {
   const r = Router();
@@ -144,6 +152,38 @@ export function teamRouter({ db }: AppContext) {
     const next = formatDate(addDays(parseDateLocal(date), 1));
     if (next < formatDate(todayLocal())) throw HttpError.badRequest('That day is in the past');
     res.json({ tasks: await db.team.copyDayToNext(date, next) });
+  });
+
+  /** A Day template's name is in use → 400 with `details.nameTaken`. */
+  const nameFree = <T>(value: T | 'nameTaken'): T => {
+    if (value === 'nameTaken')
+      throw HttpError.badRequest('A day template with this name exists', { nameTaken: true });
+    return value;
+  };
+
+  /** Saves the day's tasks as a new named template (the day remembers it) → the template. */
+  r.post('/day-templates', validateBody(dayTemplateCreateSchema), async (req, res) => {
+    const { name, date } = req.body as DayTemplateCreateInput;
+    res.status(201).json(nameFree(await db.team.saveDayTemplate(name, date)));
+  });
+
+  /** Rename and/or overwrite its tasks with `fromDate`'s → the template. */
+  r.patch('/day-templates/:id', validateBody(dayTemplatePatchSchema), async (req, res) => {
+    const patch = req.body as DayTemplatePatchInput;
+    res.json(found(nameFree(await db.team.patchDayTemplate(param(req, 'id'), patch)), 'Template'));
+  });
+
+  /** Deletes it; days that pointed to it forget it (their tasks stay). */
+  r.delete('/day-templates/:id', async (req, res) => {
+    found(await db.team.removeDayTemplate(param(req, 'id')), 'Template');
+    res.status(204).end();
+  });
+
+  /** Replaces the day's open tasks with the template's (pool, unassigned) → `{ tasks }`. */
+  r.post('/days/:date/apply-template', validateBody(dayTemplateApplySchema), async (req, res) => {
+    const { templateId } = req.body as DayTemplateApplyInput;
+    const tasks = await db.team.applyDayTemplate(dateParam(req), templateId);
+    res.json({ tasks: found(tasks, 'Template') });
   });
 
   /** One card's time: every copy in `ids` gets `minutes`, points scale with it. */

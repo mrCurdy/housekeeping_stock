@@ -10,6 +10,9 @@ import {
   SALUTE_COLOR_SETS,
   THEME_PREFERENCES,
   type TaskTemplate,
+  DAY_TEMPLATE_NAME_MAX,
+  type DayTemplate,
+  type DayTemplateTask,
   type TeamData,
   type TeamDayTask,
   type TeamMember,
@@ -285,6 +288,8 @@ export const templateSchema = z.object({
   single: z.boolean().optional(),
   /** #053: the colour of its board cards. */
   color: z.enum(ROOM_COLORS).optional(),
+  /** #068: tracked "last done", due every N days. */
+  everyDays: z.number().int().min(1).max(365).optional(),
   /** #055: the UI language: a create stores that version too, a patch changes only it. */
   lang,
 });
@@ -294,6 +299,8 @@ export const templatePatchSchema = templateSchema.partial().extend({
   description: z.string().trim().max(300).optional(),
   /** null = no colour. */
   color: z.enum(ROOM_COLORS).nullable().optional(),
+  /** null = not tracked. */
+  everyDays: z.number().int().min(1).max(365).nullable().optional(),
 });
 export type TemplatePatchInput = z.infer<typeof templatePatchSchema>;
 
@@ -330,6 +337,25 @@ export const dayTaskMinutesSchema = z
   })
   .strict();
 export type DayTaskMinutesInput = z.infer<typeof dayTaskMinutesSchema>;
+
+/** #065: a Day template's name (trimmed; unique case-insensitive, checked by the server). */
+const dayTemplateName = z.string().trim().min(1).max(DAY_TEMPLATE_NAME_MAX);
+
+/** `POST /team/day-templates`: save `date`'s tasks as a new template. */
+export const dayTemplateCreateSchema = z
+  .object({ name: dayTemplateName, date: dateSchema })
+  .strict();
+export type DayTemplateCreateInput = z.infer<typeof dayTemplateCreateSchema>;
+
+/** `PATCH /team/day-templates/:id`: rename and/or overwrite its tasks with `fromDate`'s. */
+export const dayTemplatePatchSchema = z
+  .object({ name: dayTemplateName.optional(), fromDate: dateSchema.optional() })
+  .strict();
+export type DayTemplatePatchInput = z.infer<typeof dayTemplatePatchSchema>;
+
+/** `POST /team/days/:date/apply-template`. */
+export const dayTemplateApplySchema = z.object({ templateId: z.string().min(1).max(100) }).strict();
+export type DayTemplateApplyInput = z.infer<typeof dayTemplateApplySchema>;
 
 /** PATCH of a day task: its room, or a move. */
 export const dayTaskPatchSchema = z.union([dayTaskRoomSchema, dayTaskMoveSchema]);
@@ -409,6 +435,7 @@ const taskTemplate: z.ZodType<TaskTemplate> = z.object({
   color: z.enum(ROOM_COLORS).optional().catch(undefined),
   titles: taskVersions,
   descriptions: taskVersions,
+  everyDays: z.number().int().min(1).max(365).optional().catch(undefined),
 });
 const dayTask: z.ZodType<TeamDayTask> = z.object({
   ...taskFields,
@@ -422,11 +449,26 @@ const dayTask: z.ZodType<TeamDayTask> = z.object({
  * The team part of a backup: lenient like the settings part (bad entries are dropped). Old
  * `plans`/`daysFilled` (#048) are stripped like any unknown key.
  */
+const { id: _taskId, ...dayTemplateTaskFields } = taskFields;
+const dayTemplate: z.ZodType<DayTemplate> = z.object({
+  id: z.string().min(1),
+  name: z.string().catch(''),
+  tasks: lenientList(
+    z.object({
+      ...dayTemplateTaskFields,
+      templateId: z.string().optional().catch(undefined),
+    }) as z.ZodType<DayTemplateTask>,
+  ),
+});
+
 export const teamSchema: z.ZodType<TeamData> = z.object({
   members: lenientList(teamMember),
   templates: lenientList(taskTemplate),
   days: z.record(dateSchema, lenientList(dayTask)).catch({}),
   schedule: z.record(z.string(), z.record(dateSchema, z.number().finite()).catch({})).catch({}),
+  // #065 (added later: missing = none)
+  dayTemplates: lenientList(dayTemplate).optional(),
+  dayTemplateOf: z.record(dateSchema, z.string().min(1)).optional().catch(undefined),
 });
 
 // ---- Backups ----

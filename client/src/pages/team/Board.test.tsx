@@ -746,9 +746,10 @@ describe('General cleaning card', () => {
     expect(
       within(lib).queryByRole('button', { name: /Delete General cleaning/ }),
     ).not.toBeInTheDocument();
+    // #074: delete lives in the task editor, not on the card
     expect(
-      within(lib).getByRole('button', { name: /Delete Reception cleaning/ }),
-    ).toBeInTheDocument();
+      within(lib).queryByRole('button', { name: /Delete Reception cleaning/ }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -838,6 +839,193 @@ describe('Day column (no automatic daily plan, #048)', () => {
   });
 });
 
+describe('Day header (#071)', () => {
+  it('has two rows: title + Apply for tomorrow, then Templates + Save as template', async () => {
+    await open(TEAM);
+    const col = within(column('Day'));
+    const row = (name: string) => col.getByRole('button', { name }).closest('[data-row]');
+    const first = row('Apply for tomorrow');
+    const second = row('Templates');
+    expect(first?.getAttribute('data-row')).toBe('1');
+    expect(second?.getAttribute('data-row')).toBe('2');
+    expect(row('Save as template')).toBe(second);
+    expect(first?.textContent).toContain('Day');
+    const buttons = second!.querySelectorAll('button');
+    expect(buttons[0]).toBe(col.getByRole('button', { name: 'Templates' }));
+    expect(buttons[1]).toBe(col.getByRole('button', { name: 'Save as template' }));
+  });
+});
+
+describe('Day templates', () => {
+  const tpl = {
+    id: 'dt1',
+    name: 'Short day',
+    tasks: [task('x', 'Windows', 10), task('y', 'Lobby', 5)],
+  };
+
+  it('Save as template names and saves the day', async () => {
+    const fetch = await open(TEAM, (method, path) => {
+      if (method === 'POST' && path === '/team/day-templates')
+        return { status: 201, body: { id: 'dt1', name: 'Short day', tasks: [] } };
+    });
+    const user = userEvent.setup();
+    await user.click(within(column('Day')).getByRole('button', { name: 'Save as template' }));
+    await user.type(screen.getByLabelText('Name'), 'Short day');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent(fetch, 'POST', '/team/day-templates')).toBeDefined());
+    expect(bodyOf(sent(fetch, 'POST', '/team/day-templates'))).toEqual({
+      name: 'Short day',
+      date: today,
+    });
+    expect(await within(column('Day')).findByText('Template: Short day')).toBeInTheDocument();
+  });
+
+  describe('Save as template on a templated day (#079)', () => {
+    const differs = { ...tpl, tasks: [task('x', 'Windows', 10)] };
+    const same = {
+      ...tpl,
+      tasks: [
+        task('d1', 'Windows', 30),
+        task('d2', 'Lobby', 20, 'm3'),
+        task('d3', 'Bathrooms', 60, 'm2'),
+      ].map(({ id: _i, memberId: _m, ...rest }) => rest),
+    };
+
+    it('a changed day offers Update and Save as new; Update overwrites it', async () => {
+      const fetch = await open(
+        { ...TEAM, dayTemplates: [differs], dayTemplateOf: { [today]: 'dt1' } },
+        (method, path) => {
+          if (method === 'PATCH' && path === '/team/day-templates/dt1')
+            return { status: 200, body: differs };
+        },
+      );
+      const user = userEvent.setup();
+      await user.click(within(column('Day')).getByRole('button', { name: 'Save as template' }));
+      expect(screen.getByText('This day differs from ‘Short day’.')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Update ‘Short day’' }));
+      await waitFor(() =>
+        expect(bodyOf(sent(fetch, 'PATCH', '/team/day-templates/dt1'))).toEqual({
+          fromDate: today,
+        }),
+      );
+      expect(await screen.findByText('Template updated')).toBeInTheDocument();
+    });
+
+    it('Save as new creates a second template and the day shows it', async () => {
+      const fetch = await open(
+        { ...TEAM, dayTemplates: [differs], dayTemplateOf: { [today]: 'dt1' } },
+        (method, path) => {
+          if (method === 'POST' && path === '/team/day-templates')
+            return { status: 201, body: { id: 'dt2', name: 'Other', tasks: [] } };
+        },
+      );
+      const user = userEvent.setup();
+      await user.click(within(column('Day')).getByRole('button', { name: 'Save as template' }));
+      expect(screen.getByLabelText('Name')).toHaveValue('');
+      await user.type(screen.getByLabelText('Name'), 'Other');
+      await user.click(screen.getByRole('button', { name: 'Save as new' }));
+      await waitFor(() =>
+        expect(bodyOf(sent(fetch, 'POST', '/team/day-templates'))).toEqual({
+          name: 'Other',
+          date: today,
+        }),
+      );
+      expect(await within(column('Day')).findByText('Template: Other')).toBeInTheDocument();
+    });
+
+    it('an unchanged templated day shows the plain name dialog', async () => {
+      await open({ ...TEAM, dayTemplates: [same], dayTemplateOf: { [today]: 'dt1' } });
+      const user = userEvent.setup();
+      await user.click(within(column('Day')).getByRole('button', { name: 'Save as template' }));
+      expect(screen.queryByText(/This day differs/)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    });
+
+    it('a day without a template shows the plain name dialog', async () => {
+      await open(TEAM);
+      const user = userEvent.setup();
+      await user.click(within(column('Day')).getByRole('button', { name: 'Save as template' }));
+      expect(screen.queryByText(/This day differs/)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    });
+  });
+
+  it('a taken name is shown under the field', async () => {
+    await open(TEAM, (method, path) => {
+      if (method === 'POST' && path === '/team/day-templates')
+        return {
+          status: 400,
+          body: { error: { code: 'bad_request', message: 'taken', details: { nameTaken: true } } },
+        };
+    });
+    const user = userEvent.setup();
+    await user.click(within(column('Day')).getByRole('button', { name: 'Save as template' }));
+    await user.type(screen.getByLabelText('Name'), 'Short day');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('A template with this name already exists')).toBeInTheDocument();
+  });
+
+  it('choosing a template asks before replacing open tasks, then plans them', async () => {
+    const fetch = await open({ ...TEAM, dayTemplates: [tpl] }, (method, path) => {
+      if (method === 'POST' && path === `/team/days/${today}/apply-template`)
+        return { status: 200, body: { tasks: tpl.tasks } };
+    });
+    const user = userEvent.setup();
+    await user.click(within(column('Day')).getByRole('button', { name: 'Templates' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Short day' }));
+    expect(
+      await screen.findByText("Replace the day's open tasks with ‘Short day’?"),
+    ).toBeInTheDocument();
+    expect(sent(fetch, 'POST', `/team/days/${today}/apply-template`)).toBeUndefined();
+    await user.click(screen.getByRole('button', { name: 'Replace' }));
+    await waitFor(() =>
+      expect(bodyOf(sent(fetch, 'POST', `/team/days/${today}/apply-template`))).toEqual({
+        templateId: 'dt1',
+      }),
+    );
+    expect(await screen.findByText('‘Short day’: 2 tasks planned')).toBeInTheDocument();
+  });
+
+  it('the footer shows the chosen template with Edit (rename, update from day) and Delete', async () => {
+    const fetch = await open(
+      { ...TEAM, dayTemplates: [tpl], dayTemplateOf: { [today]: 'dt1' } },
+      (method, path) => {
+        if (method === 'PATCH' && path === '/team/day-templates/dt1')
+          return { status: 200, body: { ...tpl, name: 'Quick' } };
+        if (method === 'DELETE' && path === '/team/day-templates/dt1') return { status: 204 };
+      },
+    );
+    const user = userEvent.setup();
+    const day = column('Day');
+    expect(within(day).getByText('Template: Short day')).toBeInTheDocument();
+    await user.click(within(day).getByRole('button', { name: 'Edit template' }));
+    const name = screen.getByLabelText('Name');
+    await user.clear(name);
+    await user.type(name, 'Quick');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(bodyOf(sent(fetch, 'PATCH', '/team/day-templates/dt1'))).toEqual({ name: 'Quick' }),
+    );
+    expect(await within(day).findByText('Template: Quick')).toBeInTheDocument();
+
+    await user.click(within(day).getByRole('button', { name: 'Edit template' }));
+    await user.click(screen.getByRole('button', { name: 'Update from this day' }));
+    await user.click(screen.getByRole('button', { name: 'Update' }));
+    await waitFor(() =>
+      expect(
+        bodyOf(fetch.mock.calls.filter(([, i]) => i?.method === 'PATCH').at(-1) as never),
+      ).toEqual({
+        fromDate: today,
+      }),
+    );
+
+    await user.click(within(day).getByRole('button', { name: 'Delete template' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(sent(fetch, 'DELETE', '/team/day-templates/dt1')).toBeDefined());
+    await waitFor(() => expect(within(day).queryByText(/^Template:/)).not.toBeInTheDocument());
+  });
+});
+
 describe("Editing a card's time", () => {
   const copies = Array.from({ length: 5 }, (_, i) => ({
     ...task(`e${i + 1}`, 'Reception cleaning', 30, 'm2'),
@@ -906,5 +1094,173 @@ describe('Member colours (#054)', () => {
     expect(within(column('Day')).getByText(/Lobby/).closest('li')!.className).not.toMatch(
       /status-/,
     );
+  });
+});
+
+describe('Last-done badge (#069)', () => {
+  it("a tracked task's Day card shows the last-done badge; untracked ones don't", async () => {
+    const done = formatDate(addDays(parseDateLocal(today), -4));
+    const copy = (id: string, templateId: string): TeamDayTask => ({
+      ...task(id, templateId === 't1' ? 'Tracked' : 'Plain', 10),
+      templateId,
+    });
+    await open({
+      members: [{ id: 'm2', name: 'Maria' }],
+      templates: [
+        { id: 't1', title: 'Tracked', description: '', minutes: 10, points: 10, everyDays: 3 },
+        { id: 't2', title: 'Plain', description: '', minutes: 10, points: 10 },
+      ],
+      days: {
+        [done]: [{ ...copy('o1', 't1'), memberId: 'm2', doneAt: '2026-01-01T10:00:00.000Z' }],
+        [today]: [copy('d1', 't1'), copy('d2', 't2')],
+      },
+      schedule: {},
+    });
+    const day = column('Day');
+    expect(within(day).getAllByText('Done 4 days ago · Maria')).toHaveLength(1);
+    expect(within(day).getByText('4')).toHaveClass('text-status-yellow');
+    const plain = within(day).getByText('Plain').closest('li')!;
+    expect(within(plain).queryByText(/Done|Never done/)).toBeNull();
+  });
+});
+
+describe('dropping a day task on the Library removes it from the day (#075)', () => {
+  beforeEach(() => {
+    // jsdom has no <dialog> methods
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.open = false;
+    };
+  });
+  const copies = Array.from({ length: 3 }, (_, i) => ({
+    ...task(`c${i + 1}`, 'Reception cleaning', 15, 'm2'),
+    templateId: 't1',
+    ...(i === 0 && { doneAt: '2026-01-01T08:00:00.000Z' }),
+  }));
+  const LIBRARY: TeamData = {
+    ...TEAM,
+    templates: [
+      ...TEAM.templates,
+      { id: 't2', title: 'Lobby polish', description: '', minutes: 10, points: 10 },
+    ],
+    days: {
+      [today]: [
+        ...TEAM.days[today]!,
+        { ...task('dd', 'Done one', 5), doneAt: '2026-01-01T08:00:00.000Z' },
+        ...copies,
+      ],
+    },
+  };
+  const library = () => screen.getByRole('list', { name: 'Library' });
+  const deleted = (fetch: ReturnType<typeof mockApp>) =>
+    fetch.mock.calls
+      .filter(([, init]) => init?.method === 'DELETE')
+      .map(([url]) => String(url).split('/').pop());
+  const dropOn = (el: HTMLElement, ids: string) => {
+    fireEvent.dragOver(el, { dataTransfer: taskDrag(ids) });
+    fireEvent.drop(el, { dataTransfer: taskDrag(ids) });
+  };
+
+  it('dropping a one-copy day task on the Library removes it from the day without a confirm', async () => {
+    const fetch = await open(LIBRARY);
+    dropOn(library(), 'd1');
+    expect(within(column('Day')).queryByText('Windows')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(deleted(fetch)).toEqual(['d1']));
+  });
+
+  it('dropping a group card on the Library asks to confirm, then removes every open copy; done copies stay', async () => {
+    const fetch = await open(LIBRARY);
+    const user = userEvent.setup();
+    await user.click(tab('Maria'));
+    const card = within(column('Maria'))
+      .getByRole('heading', { name: 'Reception cleaning' })
+      .closest('li')!;
+    const setData = vi.fn();
+    fireEvent.dragStart(card, { dataTransfer: { setData } });
+    expect(setData).toHaveBeenCalledWith('application/x-team-task', 'c2,c3');
+    dropOn(library(), 'c2,c3');
+    const confirm = await screen.findByRole('dialog');
+    expect(
+      within(confirm).getByText('Remove all 2 × Reception cleaning from the day?'),
+    ).toBeInTheDocument();
+    await user.click(within(confirm).getByRole('button', { name: 'Remove all from day' }));
+    await waitFor(() => expect(deleted(fetch)).toEqual(['c2', 'c3']));
+    expect(
+      within(column('Maria')).getAllByRole('heading', { name: 'Reception cleaning' }),
+    ).toHaveLength(1);
+  });
+
+  it('a done task dropped on the Library stays', async () => {
+    const fetch = await open(LIBRARY);
+    dropOn(library(), 'dd');
+    expect(within(column('Day')).getByText('Done one')).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(deleted(fetch)).toEqual([]);
+  });
+
+  it('dropping a template card on another library card still reorders, not removes', async () => {
+    const fetch = await open(LIBRARY);
+    const items = () => within(library()).getAllByRole('listitem');
+    const dataTransfer = { types: [TEMPLATE_DRAG], getData: () => 't2', dropEffect: 'move' };
+    fireEvent.dragOver(items()[0]!, { dataTransfer });
+    fireEvent.drop(items()[0]!, { dataTransfer });
+    expect(items()[0]).toHaveTextContent('Lobby polish');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(deleted(fetch)).toEqual([]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  describe('Day card "→" (#077)', () => {
+    const arrow = (name: string) =>
+      within(column('Day')).getByRole('button', { name: `Assign to ${name}` });
+
+    it('assigns it last to the open member tab', async () => {
+      const fetch = await open();
+      const user = userEvent.setup();
+      await user.click(tab('Maria'));
+      await user.click(arrow('Maria'));
+      const text = within(column('Maria')).getByRole('list').textContent!;
+      expect(text.indexOf('Bathrooms')).toBeGreaterThanOrEqual(0);
+      expect(text.indexOf('Windows')).toBeGreaterThan(text.indexOf('Bathrooms'));
+      await waitFor(() =>
+        expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/d1`))).toEqual({
+          memberId: 'm2',
+        }),
+      );
+    });
+
+    it("a group card's → sends one copy; the rest stay in the Day", async () => {
+      const group = Array.from({ length: 3 }, (_, i) => ({
+        ...task(`g${i + 1}`, 'Reception cleaning', 15),
+        templateId: 't1',
+      }));
+      await open({ ...TEAM, days: { [today]: group } });
+      await userEvent.setup().click(arrow('Anna'));
+      const pool = within(column('Day'))
+        .getByRole('heading', { name: 'Reception cleaning' })
+        .closest('li')!;
+      expect(within(pool).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(2);
+      expect(within(column('Day')).getByText('Reception cleaning · Anna')).toBeInTheDocument();
+    });
+
+    it('switching tabs retargets it', async () => {
+      await open();
+      expect(arrow('Anna')).toBeInTheDocument();
+      await userEvent.setup().click(tab('Maria'));
+      expect(arrow('Maria')).toBeInTheDocument();
+      expect(
+        within(column('Day')).queryByRole('button', { name: 'Assign to Anna' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('is not offered without member tabs', async () => {
+      await open({ ...TEAM, schedule: {}, days: { [today]: [task('d1', 'Windows', 30)] } });
+      expect(
+        within(column('Day')).queryByRole('button', { name: /^Assign to / }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

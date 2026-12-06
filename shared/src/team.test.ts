@@ -4,7 +4,10 @@ import { teamLevelsSchema, teamSchema, templateSchema } from './schemas';
 import {
   CLEANING_TEMPLATE_ID,
   cleaningTemplate,
+  dayMatchesTemplate,
   dayProgress,
+  lastDone,
+  lastDoneLevel,
   levelFor,
   memberDay,
   memberLoad,
@@ -20,6 +23,7 @@ import {
   suggestPoints,
   TEAM_HISTORY_DAYS,
   unassigned,
+  toDayTemplateTask,
   type TeamDayTask,
   type TeamData,
 } from './team';
@@ -190,6 +194,21 @@ describe('levelFor', () => {
 });
 
 describe('normalizeTeam', () => {
+  it('a day pointing to a missing template is dropped', () => {
+    const tasks = [{ title: 'T', description: '', minutes: 5, points: 5, special: false }];
+    const team = {
+      ...emptyTeam(),
+      dayTemplates: [{ id: 'dt', name: 'Short', tasks }],
+      dayTemplateOf: { '2026-12-01': 'dt', '2026-12-02': 'gone' },
+    } as unknown as TeamData;
+    const out = normalizeTeam(team);
+    expect(out.dayTemplates).toEqual([
+      { id: 'dt', name: 'Short', tasks: [{ title: 'T', description: '', minutes: 5, points: 5 }] },
+    ]);
+    expect(out.dayTemplateOf).toEqual({ '2026-12-01': 'dt' });
+    expect(normalizeTeam(emptyTeam())).not.toHaveProperty('dayTemplates');
+  });
+
   it('drops empty days and 0 hours', () => {
     const team = {
       members: [{ id: 'm1', name: 'A', archived: false }],
@@ -397,5 +416,54 @@ describe('scalePoints', () => {
     expect(scalePoints(10, 30, 35)).toBe(12);
     expect(scalePoints(1, 30, 1)).toBe(1);
     expect(scalePoints(0, 30, 35)).toBe(1);
+  });
+});
+
+describe('lastDone', () => {
+  const team = (days: TeamData['days']): TeamData =>
+    ({ members: [], templates: [], days, schedule: {} }) as unknown as TeamData;
+
+  it('lastDone finds the latest done copy on or before today', () => {
+    const t = team({
+      '2026-03-01': [
+        task('a', { templateId: 'T', doneAt: '2026-03-01T09:00:00Z', memberId: 'm1' }),
+      ],
+      '2026-03-05': [
+        task('b', { templateId: 'T', doneAt: '2026-03-05T08:00:00Z', memberId: 'm1' }),
+        task('c', { templateId: 'T', doneAt: '2026-03-05T12:00:00Z', memberId: 'm2' }),
+        task('d', { templateId: 'T' }),
+        task('e', { templateId: 'U', doneAt: '2026-03-05T13:00:00Z' }),
+      ],
+      '2026-03-09': [task('f', { templateId: 'T', doneAt: '2026-03-09T08:00:00Z' })],
+    });
+    expect(lastDone(t, 'T', '2026-03-07')).toEqual({ date: '2026-03-05', memberId: 'm2' });
+    expect(lastDone(t, 'T', '2026-03-05')).toEqual({ date: '2026-03-05', memberId: 'm2' });
+    expect(lastDone(t, 'T', '2026-03-02')).toEqual({ date: '2026-03-01', memberId: 'm1' });
+    expect(lastDone(t, 'T', '2026-02-28')).toBeUndefined();
+    expect(lastDone(t, 'none', '2026-03-07')).toBeUndefined();
+  });
+
+  it('lastDoneLevel is green up to N days, yellow on N+1, red after, red when never', () => {
+    expect(lastDoneLevel('2026-03-01', '2026-03-08', 7)).toEqual({ days: 7, color: 'green' });
+    expect(lastDoneLevel('2026-03-01', '2026-03-09', 7)).toEqual({ days: 8, color: 'yellow' });
+    expect(lastDoneLevel('2026-03-01', '2026-03-10', 7)).toEqual({ days: 9, color: 'red' });
+    expect(lastDoneLevel(undefined, '2026-03-10', 7)).toEqual({ days: null, color: 'red' });
+  });
+});
+
+describe('dayMatchesTemplate (#079)', () => {
+  const day = [task('a'), task('b', { minutes: 10, points: 10 })];
+  const tpl = { id: 't', name: 'T', tasks: day.map(toDayTemplateTask) };
+
+  it('same tasks in order (ids, people, done state ignored) -> true', () => {
+    const other = day.map((x, i) => ({ ...x, id: `z${i}`, memberId: 'm1', doneAt: '2026-03-10T05:00' }));
+    expect(dayMatchesTemplate(other, tpl)).toBe(true);
+  });
+
+  it('reordered, added, removed or edited minutes -> false', () => {
+    expect(dayMatchesTemplate([day[1]!, day[0]!], tpl)).toBe(false);
+    expect(dayMatchesTemplate([...day, task('c')], tpl)).toBe(false);
+    expect(dayMatchesTemplate([day[0]!], tpl)).toBe(false);
+    expect(dayMatchesTemplate([day[0]!, { ...day[1]!, minutes: 11 }], tpl)).toBe(false);
   });
 });

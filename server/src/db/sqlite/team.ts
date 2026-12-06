@@ -5,8 +5,10 @@ import {
   localizeTask,
   retitleTemplate,
   scalePoints,
+  type DayTemplate,
   type TaskTemplate,
   type TeamDayTask,
+  toDayTemplateTask,
   type TeamMember,
 } from '@app/shared';
 import type { TeamRepo } from '../types';
@@ -15,12 +17,14 @@ import {
   createRows,
   DAY_TASK_ORDER,
   type TeamDayTaskRow,
+  type TeamDayTemplateRow,
   type TeamMemberRow,
   type TeamTemplateRow,
   lookJson,
   namesJson,
   saluteJson,
   toDayTask,
+  toDayTemplate,
   toTeamMember,
   toTemplate,
 } from './rows';
@@ -28,7 +32,8 @@ import {
 /** Team members, the task library, day tasks and the schedule. */
 export function createTeam(ctx: Ctx): TeamRepo {
   const { all, get, run, write } = ctx;
-  const { reorderRows, insertDayTask, insertTemplate, insertMember } = createRows(ctx);
+  const { reorderRows, insertDayTask, insertDayTemplate, insertTemplate, insertMember } =
+    createRows(ctx);
 
   const nextPos = (table: 'team_members' | 'team_templates') =>
     get<{ n: number }>(`SELECT COALESCE(MAX(pos) + 1, 0) AS n FROM ${table}`)!.n;
@@ -43,6 +48,39 @@ export function createTeam(ctx: Ctx): TeamRepo {
   const hasRoom = (id: string) => !!get('SELECT 1 FROM rooms WHERE id = ?', id);
   const readTemplates = () =>
     all<TeamTemplateRow>('SELECT * FROM team_templates ORDER BY pos').map(toTemplate);
+  const readDay = (date: string) =>
+    all<TeamDayTaskRow>(`SELECT * FROM team_day_tasks WHERE date = ? ${DAY_TASK_ORDER}`, date).map(
+      toDayTask,
+    );
+  /** Replaces `date`'s open tasks (done ones stay) with pool copies of `tasks`; the whole day. */
+  const replaceOpen = (date: string, tasks: Omit<TeamDayTask, 'id'>[]) => {
+    run('DELETE FROM team_day_tasks WHERE date = ? AND done_at IS NULL', date);
+    const kept = get<{ n: number }>(
+      'SELECT COALESCE(MAX(pos) + 1, 0) AS n FROM team_day_tasks WHERE date = ?',
+      date,
+    )!.n;
+    tasks.forEach((t, i) => {
+      const { memberId: _m, doneAt: _d, roomId: _r, ...fields } = t;
+      insertDayTask(date, { ...fields, id: randomUUID() }, kept + i);
+    });
+    return readDay(date);
+  };
+  const readDayTemplate = (id: string) => {
+    const row = get<TeamDayTemplateRow>('SELECT * FROM team_day_templates WHERE id = ?', id);
+    return row ? toDayTemplate(row) : null;
+  };
+  /** Another template already has this name (case-insensitive). */
+  const nameTaken = (name: string, except?: string) =>
+    all<{ id: string; name: string }>('SELECT id, name FROM team_day_templates').some(
+      (r) => r.id !== except && r.name.toLowerCase() === name.toLowerCase(),
+    );
+  const markDay = (date: string, id: string) =>
+    run(
+      `INSERT INTO team_day_template_of (date, template_id) VALUES (?, ?)
+       ON CONFLICT (date) DO UPDATE SET template_id = excluded.template_id`,
+      date,
+      id,
+    );
   const readDayTask = (date: string, id: string) => {
     const row = get<TeamDayTaskRow>(
       'SELECT * FROM team_day_tasks WHERE date = ? AND id = ?',
@@ -81,7 +119,14 @@ export function createTeam(ctx: Ctx): TeamRepo {
   ) => {
     const template = readTemplate(templateId);
     if (!template) return undefined;
-    const { id: _id, color: _color, titles: _t, descriptions: _d, ...fields } = template;
+    const {
+      id: _id,
+      color: _color,
+      titles: _t,
+      descriptions: _d,
+      everyDays: _e,
+      ...fields
+    } = template;
     return Array.from({ length: count }, (_, i) => {
       const task: TeamDayTask = {
         id: randomUUID(),
@@ -166,10 +211,12 @@ export function createTeam(ctx: Ctx): TeamRepo {
         const old = readTemplate(id);
         if (!old) return null;
         const { title, description, lang, ...rest } = patch;
-        const next = { ...retitleTemplate(old, { title, description }, lang), ...rest };
+        const { everyDays, ...other } = rest;
+        const next = { ...retitleTemplate(old, { title, description }, lang), ...other };
+        const every = everyDays === undefined ? old.everyDays : everyDays;
         run(
           `UPDATE team_templates SET title = ?, description = ?, minutes = ?, points = ?,
-           special = ?, single = ?, color = ?, titles = ?, descriptions = ? WHERE id = ?`,
+           special = ?, single = ?, color = ?, titles = ?, descriptions = ?, every_days = ? WHERE id = ?`,
           next.title,
           next.description,
           next.minutes,
@@ -179,6 +226,7 @@ export function createTeam(ctx: Ctx): TeamRepo {
           next.color ?? null,
           namesJson(next.titles),
           namesJson(next.descriptions),
+          every ?? null,
           id,
         );
         return readTemplate(id);
@@ -211,24 +259,58 @@ export function createTeam(ctx: Ctx): TeamRepo {
     },
 
     async copyDayToNext(date, next) {
+      return write(() => replaceOpen(next, readDay(date)));
+    },
+
+    async saveDayTemplate(name, date) {
       return write(() => {
-        const source = all<TeamDayTaskRow>(
-          `SELECT * FROM team_day_tasks WHERE date = ? ${DAY_TASK_ORDER}`,
-          date,
-        ).map(toDayTask);
-        run('DELETE FROM team_day_tasks WHERE date = ? AND done_at IS NULL', next);
-        const kept = get<{ n: number }>(
-          'SELECT COALESCE(MAX(pos) + 1, 0) AS n FROM team_day_tasks WHERE date = ?',
-          next,
+        if (nameTaken(name)) return 'nameTaken' as const;
+        const template: DayTemplate = {
+          id: randomUUID(),
+          name,
+          tasks: readDay(date).map(toDayTemplateTask),
+        };
+        const pos = get<{ n: number }>(
+          'SELECT COALESCE(MAX(pos) + 1, 0) AS n FROM team_day_templates',
         )!.n;
-        source.forEach((t, i) => {
-          const { memberId: _m, doneAt: _d, roomId: _r, ...fields } = t;
-          insertDayTask(next, { ...fields, id: randomUUID() }, kept + i);
-        });
-        return all<TeamDayTaskRow>(
-          `SELECT * FROM team_day_tasks WHERE date = ? ${DAY_TASK_ORDER}`,
-          next,
-        ).map(toDayTask);
+        insertDayTemplate(template, pos);
+        markDay(date, template.id);
+        return template;
+      });
+    },
+
+    async patchDayTemplate(id, { name, fromDate }) {
+      return write(() => {
+        if (!readDayTemplate(id)) return null;
+        if (name !== undefined) {
+          if (nameTaken(name, id)) return 'nameTaken' as const;
+          run('UPDATE team_day_templates SET name = ? WHERE id = ?', name, id);
+        }
+        if (fromDate !== undefined)
+          run(
+            'UPDATE team_day_templates SET tasks = ? WHERE id = ?',
+            JSON.stringify(readDay(fromDate).map(toDayTemplateTask)),
+            id,
+          );
+        return readDayTemplate(id);
+      });
+    },
+
+    async removeDayTemplate(id) {
+      return write(() => {
+        if (run('DELETE FROM team_day_templates WHERE id = ?', id).changes === 0) return false;
+        run('DELETE FROM team_day_template_of WHERE template_id = ?', id);
+        return true;
+      });
+    },
+
+    async applyDayTemplate(date, id) {
+      return write(() => {
+        const template = readDayTemplate(id);
+        if (!template) return null;
+        const tasks = replaceOpen(date, template.tasks);
+        markDay(date, id);
+        return tasks;
       });
     },
 

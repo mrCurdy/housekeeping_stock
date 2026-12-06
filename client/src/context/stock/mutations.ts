@@ -55,6 +55,7 @@ import {
   taskGroupList,
   type TaskPatchInput,
   type TaskTemplate,
+  type DayTemplate,
   type TeamData,
   type TeamDayTask,
   type TeamMember,
@@ -219,6 +220,17 @@ export interface StockMutations {
   ): Promise<void>;
   /** Copies the day's tasks to the next day (replacing its open ones); resolves to how many. */
   copyDayToNext(date: string): Promise<number | undefined>;
+  /**
+   * #065: saves `date`'s tasks as a named Day template (the day remembers it). Throws on a server
+   * error (400 `details.nameTaken` = name in use) so the dialog can show it.
+   */
+  saveDayTemplate(name: string, date: string): Promise<DayTemplate>;
+  /** Rename and/or overwrite its tasks with `fromDate`'s. Throws like `saveDayTemplate`. */
+  editDayTemplate(id: string, patch: { name?: string; fromDate?: string }): Promise<DayTemplate>;
+  /** Deletes it (days forget it) once the server has. */
+  removeDayTemplate(id: string): Promise<void>;
+  /** Replaces the day's open tasks with the template's (pool); resolves to whether it worked. */
+  applyDayTemplate(date: string, id: string): Promise<boolean>;
   moveDayTask(date: string, id: string, memberId: string | null, index?: number): void;
   setDayTaskDone(date: string, id: string, done: boolean): void;
   /** A General cleaning card's room (null clears it). */
@@ -859,6 +871,52 @@ function teamMutations({ edit, send, data, lang }: Deps) {
       if (!res) return undefined;
       day(next, () => res.tasks);
       return (data.team?.days[date] ?? []).length;
+    },
+    saveDayTemplate: async (name: string, date: string) => {
+      const tpl = (await send(() => api.post<DayTemplate>('/team/day-templates', { name, date }), {
+        rethrow: true,
+      }))!;
+      edit('team', (d) => {
+        const team = (d.team ??= emptyTeam());
+        team.dayTemplates = [...(team.dayTemplates ?? []), tpl];
+        team.dayTemplateOf = { ...team.dayTemplateOf, [date]: tpl.id };
+      });
+      return tpl;
+    },
+    editDayTemplate: async (id: string, patch: { name?: string; fromDate?: string }) => {
+      const tpl = (await send(() => api.patch<DayTemplate>(`/team/day-templates/${id}`, patch), {
+        rethrow: true,
+      }))!;
+      edit('team', (d) => {
+        const team = (d.team ??= emptyTeam());
+        team.dayTemplates = (team.dayTemplates ?? []).map((x) => (x.id === id ? tpl : x));
+      });
+      return tpl;
+    },
+    removeDayTemplate: async (id: string) => {
+      const ok = await send(() => api.delete(`/team/day-templates/${id}`).then(() => true));
+      if (!ok) return;
+      edit('team', (d) => {
+        const team = (d.team ??= emptyTeam());
+        const left = (team.dayTemplates ?? []).filter((x) => x.id !== id);
+        const of = Object.entries(team.dayTemplateOf ?? {}).filter(([, t]) => t !== id);
+        delete team.dayTemplates;
+        delete team.dayTemplateOf;
+        if (left.length) team.dayTemplates = left;
+        if (of.length) team.dayTemplateOf = Object.fromEntries(of);
+      });
+    },
+    applyDayTemplate: async (date: string, id: string) => {
+      const res = await send(() =>
+        api.post<{ tasks: TeamDayTask[] }>(`/team/days/${date}/apply-template`, { templateId: id }),
+      );
+      if (!res) return false;
+      day(date, () => res.tasks);
+      edit('team', (d) => {
+        const team = (d.team ??= emptyTeam());
+        team.dayTemplateOf = { ...team.dayTemplateOf, [date]: id };
+      });
+      return true;
     },
     moveDayTask: (date: string, id: string, memberId: string | null, index?: number) => {
       edit('team', (d) => {

@@ -1,4 +1,5 @@
 import { suggestPoints, type RoomColor, type TaskTemplate } from '@app/shared';
+import { Trash2 } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import {
   Alert,
@@ -10,6 +11,7 @@ import {
   Switch,
   Textarea,
 } from '@/components/ui';
+import { useConfirm } from '@/context/ConfirmContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { apiErrorMessage } from '@/lib/api';
@@ -24,7 +26,7 @@ const whole = (v: string, min: number, max: number) => {
  * special)` until the admin types their own; then a "Suggested: N" line offers to go back. When
  * editing, ↑/↓ move the task in the library at once. "One per card" (`single`, off by default)
  * keeps every copy its own card, without a stepper (on and locked for the built-in General cleaning).
- * The colour (optional, #053) tints every board card of the task.
+ * Edit mode has a trash (left of the footer, confirmed; not for General cleaning). The colour (optional, #053) tints every board card of the task.
  */
 export function TemplateDialog({
   template,
@@ -35,13 +37,17 @@ export function TemplateDialog({
 }) {
   const { t } = useI18n();
   const tx = t.team.library;
-  const { addTemplate, editTemplate } = useStock();
+  const { addTemplate, editTemplate, removeTemplate } = useStock();
+  const confirm = useConfirm();
   const formId = useId();
   const [title, setTitle] = useState(template?.title ?? '');
   const [description, setDescription] = useState(template?.description ?? '');
   const [minutes, setMinutes] = useState(template ? String(template.minutes) : '');
   const [special, setSpecial] = useState(!!template?.special);
   const [single, setSingle] = useState(!!template?.single);
+  const [every, setEvery] = useState<string | undefined>(
+    template?.everyDays ? String(template.everyDays) : undefined,
+  );
   const [color, setColor] = useState<RoomColor | undefined>(template?.color);
   /** The built-in General cleaning task: always one per card. */
   const builtIn = template?.kind === 'cleaning';
@@ -54,6 +60,7 @@ export function TemplateDialog({
     title?: string;
     minutes?: string;
     points?: string;
+    every?: string;
     server?: string;
   }>({});
   const [busy, setBusy] = useState(false);
@@ -65,13 +72,15 @@ export function TemplateDialog({
     e.preventDefault();
     const m = whole(minutes, 1, 600);
     const p = whole(points, 0, 10000);
+    const ev = every === undefined ? undefined : whole(every, 1, 365);
     const next = {
+      every: every !== undefined && ev === undefined ? tx.everyNeeded : undefined,
       title: title.trim() ? undefined : tx.titleNeeded,
       minutes: m === undefined ? tx.minutesNeeded : undefined,
       points: p === undefined ? tx.pointsNeeded : undefined,
     };
     setErrors(next);
-    if (next.title || next.minutes || next.points) return;
+    if (next.title || next.minutes || next.points || next.every) return;
     const input = {
       title: title.trim(),
       description: description.trim(),
@@ -84,17 +93,34 @@ export function TemplateDialog({
       // #055: the built-in task's app-translated title isn't stored unless the admin changed it
       const { title: typed, ...other } = input;
       const keep = builtIn && typed === template.title;
-      editTemplate(template.id, { ...other, ...(!keep && { title: typed }), color: color ?? null });
+      editTemplate(template.id, {
+        ...other,
+        ...(!keep && { title: typed }),
+        color: color ?? null,
+        everyDays: ev ?? null,
+      });
       return onClose();
     }
     setBusy(true);
     try {
-      await addTemplate({ ...input, ...(color && { color }) });
+      await addTemplate({ ...input, ...(color && { color }), ...(ev && { everyDays: ev }) });
       onClose();
     } catch (err) {
       setErrors({ server: apiErrorMessage(err, t) });
       setBusy(false);
     }
+  };
+
+  const remove = async () => {
+    if (!template) return;
+    const ok = await confirm({
+      title: tx.removeTitle(template.title),
+      description: tx.removeText,
+      confirmLabel: tx.removeConfirm,
+    });
+    if (!ok) return;
+    removeTemplate(template.id);
+    onClose();
   };
 
   return (
@@ -104,6 +130,18 @@ export function TemplateDialog({
       title={template ? tx.editTitle : tx.newTitle}
       footer={
         <>
+          {template && !builtIn && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="mr-auto text-fg-muted hover:text-danger"
+              onClick={() => void remove()}
+              aria-label={tx.remove(template.title)}
+              title={tx.remove(template.title)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
           <Button variant="ghost" onClick={onClose}>
             {t.common.cancel}
           </Button>
@@ -169,6 +207,26 @@ export function TemplateDialog({
             disabled={builtIn}
           />
           <p className="text-sm text-fg-muted">{tx.singleHint}</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Switch
+            checked={every !== undefined}
+            onCheckedChange={(on) => setEvery(on ? '7' : undefined)}
+            label={tx.lastDone}
+          />
+          {every !== undefined && (
+            <FormField label={tx.everyDays} error={errors.every}>
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={365}
+                className="w-28"
+                value={every}
+                onChange={(ev) => setEvery(ev.target.value)}
+              />
+            </FormField>
+          )}
         </div>
         <div className="flex flex-col gap-2">
           <span className="text-sm font-medium">{tx.color}</span>

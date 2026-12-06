@@ -29,6 +29,7 @@ import type {
   SettingsPatchInput,
   StockData,
   TaskTemplate,
+  DayTemplate,
   TeamData,
   TeamDayTask,
   TeamMember,
@@ -227,11 +228,15 @@ export interface TeamRepo {
   patchTemplate(
     id: string,
     patch: Partial<
-      Omit<TaskTemplate, 'id' | 'special' | 'single' | 'color' | 'titles' | 'descriptions'>
+      Omit<
+        TaskTemplate,
+        'id' | 'special' | 'single' | 'color' | 'titles' | 'descriptions' | 'everyDays'
+      >
     > & {
       special?: boolean;
       single?: boolean;
       color?: TaskTemplate['color'] | null;
+      everyDays?: number | null;
       lang?: NameLang;
     },
   ): Promise<TaskTemplate | null>;
@@ -262,6 +267,23 @@ export interface TeamRepo {
    * deleting the open tasks there (done ones stay). Returns the whole of `next`.
    */
   copyDayToNext(date: string, next: string): Promise<TeamDayTask[]>;
+  /**
+   * #065: a new Day template named `name` from `date`'s tasks (`toDayTemplateTask`, Day order);
+   * `date` remembers it. 'nameTaken' = another template has that name (case-insensitive).
+   */
+  saveDayTemplate(name: string, date: string): Promise<DayTemplate | 'nameTaken'>;
+  /** Rename and/or overwrite the tasks with `fromDate`'s. null = not found. */
+  patchDayTemplate(
+    id: string,
+    patch: { name?: string; fromDate?: string },
+  ): Promise<DayTemplate | null | 'nameTaken'>;
+  /** Deletes it; days that pointed to it forget it (their tasks stay). */
+  removeDayTemplate(id: string): Promise<boolean>;
+  /**
+   * Replaces `date`'s open tasks (done ones stay) with copies of the template's tasks in the pool,
+   * and `date` remembers it. Returns the whole day; null = no such template.
+   */
+  applyDayTemplate(date: string, id: string): Promise<TeamDayTask[] | null>;
   /** To a member or the pool (null), at `index` of that list (default: last). null = not found. */
   moveDayTask(
     date: string,

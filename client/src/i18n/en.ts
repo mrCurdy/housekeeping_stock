@@ -37,6 +37,9 @@ export const en = {
   },
 
   errors: {
+    pageLoadTitle: 'Page could not load',
+    pageLoad: 'A new version may have been installed. Reload the page.',
+    reload: 'Reload',
     offline: "Can't reach the server. Check the Wi-Fi and try again.",
     badRequest: 'The server did not accept this value.',
     notFound: 'It was removed on another device.',
@@ -56,7 +59,7 @@ export const en = {
     settings: 'Settings',
     rooms: 'Room statuses',
     cleaning: 'General cleaning',
-    team: 'Team',
+    team: 'Dispatcher',
     myDay: 'My day',
     /** A role the admin left no page */
     noPages: 'No pages are open to you yet.',
@@ -583,7 +586,7 @@ export const en = {
   },
 
   team: {
-    title: 'Team',
+    title: 'Dispatcher',
     description: "Plan the housekeepers' day tasks, their schedule and their profiles.",
     tabs: { plan: 'Plan', schedule: 'Schedule', profiles: 'Profiles' },
     /** The built-in General cleaning task (a room per card) */
@@ -609,6 +612,33 @@ export const en = {
       close: 'Close',
     },
     plan: {
+      dayTemplates: {
+        save: 'Save as template',
+        saveTitle: 'Save the day as a template',
+        name: 'Name',
+        nameNeeded: 'Enter a name',
+        nameTaken: 'A template with this name already exists',
+        choose: 'Templates',
+        none: 'No templates yet',
+        replaceTitle: (name: string) => `Replace the day's open tasks with ‘${name}’?`,
+        replaceText: 'The open tasks of this day will be replaced; done ones stay.',
+        replaceConfirm: 'Replace',
+        planned: (name: string, n: number) => `‘${name}’: ${n} tasks planned`,
+        current: (name: string) => `Template: ${name}`,
+        edit: 'Edit template',
+        editTitle: 'Edit template',
+        remove: 'Delete template',
+        removeTitle: (name: string) => `Delete template ‘${name}’?`,
+        removeText: 'The days keep their planned tasks.',
+        removeConfirm: 'Delete',
+        update: 'Update from this day',
+        updateTitle: (name: string) => `Overwrite ‘${name}’ with this day's tasks?`,
+        updateConfirm: 'Update',
+        updated: 'Template updated',
+        differs: (name: string) => `This day differs from ‘${name}’.`,
+        updateNamed: (name: string) => `Update ‘${name}’`,
+        saveAsNew: 'Save as new',
+      },
       library: 'Library',
       libraryEmpty: 'No tasks in the library yet.',
       day: 'Day',
@@ -688,6 +718,13 @@ export const en = {
       removeConfirm: 'Delete',
       drag: 'Drag to reorder or onto a day',
       color: 'Colour',
+      lastDone: 'Show when it was last done',
+      everyDays: 'Should be done every (days)',
+      everyNeeded: 'Enter 1–365 days',
+      neverDone: 'Never done',
+      doneToday: (by?: string) => `Done today${by ? ` · ${by}` : ''}`,
+      doneDaysAgo: (days: number, by?: string) =>
+        `Done ${p(days, { one: 'day', other: 'days' })} ago${by ? ` · ${by}` : ''}`,
       noColor: 'No colour',
     },
     schedule: {

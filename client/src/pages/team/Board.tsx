@@ -1,6 +1,6 @@
 import { emptyTeam, dayScore, memberDay, memberLoad, teamLevels, unassigned } from '@app/shared';
 import { Users } from 'lucide-react';
-import type { DragEvent } from 'react';
+import { useState, type DragEvent } from 'react';
 import { Link } from 'react-router';
 import { Card, CardBody, EmptyState } from '@/components/ui';
 import { useSelectedDate } from '@/context/DateContext';
@@ -29,6 +29,9 @@ export function Board() {
       ((team.schedule[m.id]?.[date] ?? 0) > 0 && !m.archived) ||
       tasks.some((x) => x.memberId === m.id),
   );
+  const [picked, setPicked] = useState<string>();
+  /** The open member tab; a member not shown that day falls back to the first tab. */
+  const active = columns.find((m) => m.id === picked) ?? columns[0];
   const targets = columns.filter((m) => !m.archived);
   const scheduled = columns.some((m) => (team.schedule[m.id]?.[date] ?? 0) > 0);
 
@@ -59,6 +62,7 @@ export function Board() {
         all={tasks}
         members={targets}
         everyone={team.members}
+        target={active}
         onDrop={(e, before) => drop(e, undefined, before)}
       />
       <div className="flex min-h-0 min-w-0 flex-col gap-4">
@@ -90,6 +94,8 @@ export function Board() {
             }))}
             members={targets}
             onDrop={drop}
+            active={active!.id}
+            onPick={setPicked}
           />
         )}
       </div>

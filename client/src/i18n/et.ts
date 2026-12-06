@@ -32,6 +32,9 @@ export const et: Messages = {
   },
 
   errors: {
+    pageLoadTitle: 'Lehte ei saanud laadida',
+    pageLoad: 'Võib-olla paigaldati uus versioon. Laadi leht uuesti.',
+    reload: 'Laadi uuesti',
     offline: 'Server ei vasta. Kontrolli WiFi-ühendust ja proovi uuesti.',
     badRequest: 'Server ei aktsepteerinud seda väärtust.',
     notFound: 'See eemaldati teises seadmes.',
@@ -51,7 +54,7 @@ export const et: Messages = {
     settings: 'Seaded',
     rooms: 'Tubade olek',
     cleaning: 'Suurpuhastus',
-    team: 'Meeskond',
+    team: 'Dispetšer',
     myDay: 'Minu päev',
     noPages: 'Sulle pole veel ühtegi lehte avatud.',
   },
@@ -580,7 +583,7 @@ export const et: Messages = {
   },
 
   team: {
-    title: 'Meeskond',
+    title: 'Dispetšer',
     description: 'Planeeri toateenijate päeva ülesanded, nende graafik ja profiilid.',
     tabs: { plan: 'Plaan', schedule: 'Graafik', profiles: 'Profiilid' },
     cleaningTask: {
@@ -603,6 +606,34 @@ export const et: Messages = {
       close: 'Sulge',
     },
     plan: {
+      dayTemplates: {
+        save: 'Salvesta mallina',
+        saveTitle: 'Salvesta päev mallina',
+        name: 'Nimi',
+        nameNeeded: 'Sisesta nimi',
+        nameTaken: 'Selle nimega mall on juba olemas',
+        choose: 'Mallid',
+        none: 'Malle pole veel',
+        replaceTitle: (name: string) => `Asenda päeva lahtised ülesanded m
+allega ‘${name}’?`,
+        replaceText: 'Päeva lahtised ülesanded asendatakse; tehtud jäävad.',
+        replaceConfirm: 'Asenda',
+        planned: (name: string, n: number) => `‘${name}’: ${n} ülesannet planeeritud`,
+        current: (name: string) => `Mall: ${name}`,
+        edit: 'Muuda malli',
+        editTitle: 'Muuda malli',
+        remove: 'Kustuta mall',
+        removeTitle: (name: string) => `Kustutada mall ‘${name}’?`,
+        removeText: 'Päevad säilitavad planeeritud ülesanded.',
+        removeConfirm: 'Kustuta',
+        update: 'Uuenda sellest päevast',
+        updateTitle: (name: string) => `Kirjuta ‘${name}’ üle selle päeva ülesannetega?`,
+        updateConfirm: 'Uuenda',
+        updated: 'Mall uuendatud',
+        differs: (name: string) => `See päev erineb mallist ‘${name}’.`,
+        updateNamed: (name: string) => `Uuenda ‘${name}’`,
+        saveAsNew: 'Salvesta uuena',
+      },
       library: 'Ülesannete kogu',
       libraryEmpty: 'Kogus pole veel ülesandeid.',
       day: 'Päev',
@@ -674,6 +705,13 @@ export const et: Messages = {
       removeConfirm: 'Kustuta',
       drag: 'Lohista järjestamiseks või päevale',
       color: 'Värv',
+      lastDone: 'Näita, millal viimati tehtud',
+      everyDays: 'Tuleb teha iga (päeva)',
+      everyNeeded: 'Sisesta 1–365 päeva',
+      neverDone: 'Pole veel tehtud',
+      doneToday: (by) => `Tehtud täna${by ? ` · ${by}` : ''}`,
+      doneDaysAgo: (days, by) =>
+        `Tehtud ${p(days, { one: 'päev', other: 'päeva' })} tagasi${by ? ` · ${by}` : ''}`,
       noColor: 'Värvita',
     },
     schedule: {

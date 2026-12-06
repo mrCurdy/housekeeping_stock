@@ -118,6 +118,8 @@ export interface TaskTemplate {
   /** #055: per-language versions of `title` / `description` (like `Localized.names`). */
   titles?: LocalizedNames;
   descriptions?: LocalizedNames;
+  /** #068: tracked: the admin sees when it was last done, due every this many days (1–365). */
+  everyDays?: number;
   /** Shown data only (`localizeTeam`): no title version in the UI language. */
   titleMissing?: boolean;
 }
@@ -155,6 +157,42 @@ export interface TeamData {
   days: Record<string, TeamDayTask[]>;
   /** Scheduled hours by member id, then date. Missing = off. */
   schedule: Record<string, Record<string, number>>;
+  /** #065: named Day templates, in creation order. Missing = none. */
+  dayTemplates?: DayTemplate[];
+  /** #065: the template last saved from or chosen for a day, by date. Missing = none. */
+  dayTemplateOf?: Record<string, string>;
+}
+
+/** A task of a Day template: a day task without id, person, done state or room. */
+export type DayTemplateTask = Omit<
+  TeamDayTask,
+  'id' | 'memberId' | 'doneAt' | 'roomId' | 'titleMissing'
+>;
+
+/** #065: a named snapshot of a day's tasks (Day order); choosing it plans them on a day. */
+export interface DayTemplate {
+  id: string;
+  name: string;
+  tasks: DayTemplateTask[];
+}
+
+export const DAY_TEMPLATE_NAME_MAX = 60;
+
+/** A day task as stored in a Day template (no id, person, done state or room). */
+export function toDayTemplateTask(t: TeamDayTask): DayTemplateTask {
+  const { id: _id, memberId: _m, doneAt: _d, roomId: _r, titleMissing: _t, ...fields } = t;
+  return fields;
+}
+
+/** #079: the day's tasks (Day order) still equal the template's: every field and the order. */
+export function dayMatchesTemplate(tasks: readonly TeamDayTask[], template: DayTemplate): boolean {
+  if (tasks.length !== template.tasks.length) return false;
+  return tasks.every((t, i) => {
+    const a = toDayTemplateTask(t) as unknown as Record<string, unknown>;
+    const b = template.tasks[i] as unknown as Record<string, unknown>;
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    return [...keys].every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
+  });
 }
 
 export const TEAM_LEVELS = ['bronze', 'silver', 'gold'] as const;
@@ -387,6 +425,9 @@ export function monthScore(team: TeamData, memberId: string, today: string): Mon
   return { points, stars };
 }
 
+export const validEveryDays = (n: unknown): n is number =>
+  typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 365;
+
 const validHours = (h: unknown): h is number =>
   typeof h === 'number' && Number.isFinite(h) && h > 0 && h <= 24;
 
@@ -418,6 +459,14 @@ export function normalizeTeam(team: TeamData): TeamData {
     const kept = Object.fromEntries(Object.entries(byDate).filter(([, h]) => validHours(h)));
     if (Object.keys(kept).length > 0) schedule[memberId] = kept;
   }
+  const dayTemplates = (team.dayTemplates ?? []).map((x) => ({
+    ...x,
+    tasks: x.tasks.map((t) => toDayTemplateTask(flag(t as TeamDayTask))),
+  }));
+  const ids = new Set(dayTemplates.map((x) => x.id));
+  const dayTemplateOf = Object.fromEntries(
+    Object.entries(team.dayTemplateOf ?? {}).filter(([, id]) => ids.has(id)),
+  );
   return {
     members: team.members.map(({ archived, salute, look, ...m }) => {
       const s = salute && normalizeSalute(salute);
@@ -431,14 +480,21 @@ export function normalizeTeam(team: TeamData): TeamData {
     }),
     templates: withCleaningTemplate(
       team.templates.map((x) => {
-        const { titles, descriptions, titleMissing: _, ...rest } = flag(x);
+        const { titles, descriptions, titleMissing: _, everyDays, ...rest } = flag(x);
         const t = cleanNames(titles);
         const d = cleanNames(descriptions);
-        return { ...rest, ...(t && { titles: t }), ...(d && { descriptions: d }) };
+        return {
+          ...rest,
+          ...(t && { titles: t }),
+          ...(d && { descriptions: d }),
+          ...(validEveryDays(everyDays) && { everyDays }),
+        };
       }),
     ),
     days,
     schedule,
+    ...(dayTemplates.length > 0 && { dayTemplates }),
+    ...(Object.keys(dayTemplateOf).length > 0 && { dayTemplateOf }),
   };
 }
 
@@ -526,4 +582,38 @@ export function pruneTeam(team: TeamData, today: string): TeamData {
     if (Object.keys(kept).length > 0) schedule[memberId] = kept;
   }
   return { ...team, days, schedule };
+}
+
+/**
+ * #068: the latest day on or before `today` with a done copy of the template (the latest `doneAt`
+ * of that day wins), and who did it. Undefined = never done.
+ */
+export function lastDone(
+  team: TeamData,
+  templateId: string,
+  today: string,
+): { date: string; memberId?: string } | undefined {
+  let best: { date: string; doneAt: string; memberId?: string } | undefined;
+  for (const [date, tasks] of Object.entries(team.days)) {
+    if (date > today) continue;
+    for (const t of tasks) {
+      if (t.templateId !== templateId || !t.doneAt) continue;
+      if (!best || date > best.date || (date === best.date && t.doneAt > best.doneAt))
+        best = { date, doneAt: t.doneAt, memberId: t.memberId };
+    }
+  }
+  return best && { date: best.date, ...(best.memberId && { memberId: best.memberId }) };
+}
+
+/** #068: days since `lastDate` and the colour: green up to `everyDays`, yellow +1, red later or never. */
+export function lastDoneLevel(
+  lastDate: string | undefined,
+  today: string,
+  everyDays: number,
+): { days: number | null; color: 'green' | 'yellow' | 'red' } {
+  if (!lastDate) return { days: null, color: 'red' };
+  const days = Math.round(
+    (parseDateLocal(today).getTime() - parseDateLocal(lastDate).getTime()) / 86_400_000,
+  );
+  return { days, color: days <= everyDays ? 'green' : days === everyDays + 1 ? 'yellow' : 'red' };
 }

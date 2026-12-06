@@ -341,3 +341,67 @@ describe('room mutations', () => {
     expect(state.data.team!.members).toHaveLength(1);
   });
 });
+
+describe('day template mutations', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const D = '2026-12-10';
+  const tpl = { id: 'dt1', name: 'Short', tasks: [] };
+  const task = (id: string, extra = {}) => ({
+    id,
+    title: id,
+    description: '',
+    minutes: 5,
+    points: 5,
+    ...extra,
+  });
+
+  function setup() {
+    const state = { data: emptyStockData() };
+    state.data.team = {
+      members: [],
+      templates: [],
+      days: { [D]: [task('a', { memberId: 'm1' })] },
+      schedule: {},
+    };
+    const calls: { method: string; path: string; body: unknown }[] = [];
+    const edit: Edit = (keys, fn) => void (state.data = editData(state.data, keys, fn));
+    const send: Send = (request) => request();
+    mockApi((method, path, body) => {
+      calls.push({ method, path, body });
+      if (method === 'POST' && path === '/team/day-templates')
+        return { status: 201, body: { ...tpl, name: (body as { name: string }).name } };
+      if (method === 'PATCH' && path === '/team/day-templates/dt1')
+        return { status: 200, body: { ...tpl, name: 'Renamed' } };
+      if (method === 'POST' && path === `/team/days/${D}/apply-template`)
+        return { status: 200, body: { tasks: [task('b')] } };
+      return { status: 204 };
+    });
+    return { state, calls, m: () => createMutations({ edit, send, data: state.data }) };
+  }
+
+  it('save, apply, edit and remove keep dayTemplates and dayTemplateOf in step', async () => {
+    const { state, calls, m } = setup();
+    const saved = await m().saveDayTemplate('Short', D);
+    expect(saved).toEqual(tpl);
+    expect(state.data.team?.dayTemplates).toEqual([tpl]);
+    expect(state.data.team?.dayTemplateOf).toEqual({ [D]: 'dt1' });
+
+    const ok = await m().applyDayTemplate(D, 'dt1');
+    expect(ok).toBe(true);
+    expect(state.data.team?.days[D]).toEqual([task('b')]);
+
+    await m().editDayTemplate('dt1', { name: 'Renamed' });
+    expect(state.data.team?.dayTemplates).toEqual([{ ...tpl, name: 'Renamed' }]);
+
+    await m().removeDayTemplate('dt1');
+    expect(state.data.team?.dayTemplates ?? []).toEqual([]);
+    expect(state.data.team?.dayTemplateOf ?? {}).toEqual({});
+    expect(calls.map((c) => [c.method, c.path])).toEqual([
+      ['POST', '/team/day-templates'],
+      ['POST', `/team/days/${D}/apply-template`],
+      ['PATCH', '/team/day-templates/dt1'],
+      ['DELETE', '/team/day-templates/dt1'],
+    ]);
+  });
+});
