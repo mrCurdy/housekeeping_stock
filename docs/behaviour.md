@@ -202,6 +202,8 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
 - **Backups:** `StockData.team` is in the daily snapshot and Backup (`GET /data?full=1`). A restore without `team` keeps the stored team; with it, replaces it. `seed -- --force` empties it.
 - **`GET /data`** sends `team` only to admin. The polled answer is windowed: `team.days` from `today − HISTORY_DAYS − 2` on (future all), the rest in full (`snapshot({ teamFrom })`); `?full=1` has every day; optimistic edits only touch days in the window.
 - **`/me/day`** and done/undo never read the whole dataset: `db.team.member`, `memberDayTasks`, `memberMonth` feed `monthScore` and `dayScore`.
+- **Stale lazy page** (dev HMR, new deploy): the failed `import()` reloads the tab once (sessionStorage guard, 10 s); a second failure or any route error shows `RouteError` inside the layout with a Reload button.
+
 
 ## Known weak spots
 

@@ -32,6 +32,9 @@ export const et: Messages = {
   },
 
   errors: {
+    pageLoadTitle: 'Lehte ei saanud laadida',
+    pageLoad: 'Võib-olla paigaldati uus versioon. Laadi leht uuesti.',
+    reload: 'Laadi uuesti',
     offline: 'Server ei vasta. Kontrolli WiFi-ühendust ja proovi uuesti.',
     badRequest: 'Server ei aktsepteerinud seda väärtust.',
     notFound: 'See eemaldati teises seadmes.',

@@ -37,6 +37,9 @@ export const en = {
   },
 
   errors: {
+    pageLoadTitle: 'Page could not load',
+    pageLoad: 'A new version may have been installed. Reload the page.',
+    reload: 'Reload',
     offline: "Can't reach the server. Check the Wi-Fi and try again.",
     badRequest: 'The server did not accept this value.',
     notFound: 'It was removed on another device.',
