@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | ui   | M    | open   | –          | user 2026-12-06 |
+| feature | P2       | ui   | M    | fixed  | –          | user 2026-12-06 |
 
 **Kickoff:** `Fix issue 078 (docs/issues/078-plan-drag-autoscroll.md) using the fix-issue skill.`
 
@@ -50,4 +50,7 @@ member tasks; same on a phone width (page scrolls).
 
 ## Resolution
 
-_(filled by the fixer)_
+- New `client/src/pages/team/useDragAutoScroll.ts`, called once in `PlanBoard`: a document capture-phase `dragover` listener (board drags only) drives a rAF loop; near (48 px) a scrolling ancestor's top/bottom edge it scrolls that column, else near the window edge the window; speed grows to 16 px/frame at the edge.
+- Stops on drop/dragend, or 250 ms without dragover (pointer left the window). Never calls preventDefault/stopPropagation, so the Library drop target (#075) and the other targets are untouched; the wheel isn't intercepted.
+- A column already at its end falls through to the window.
+- Tests: `useDragAutoScroll.test.ts` (column down/up, window, stop on drop/dragend, ignores non-board drags, doesn't cancel dragover); failed first (missing module).

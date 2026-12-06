@@ -9,11 +9,10 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                              | Type | Sev | Area | Status | Depends on |
-| --- | ---------------------------------- | ---- | --- | ---- | ------ | ---------- |
-| 078 | Plan: scroll while dragging a task | feature | P2 | ui | open | – |
-| 077 | Day card: "→" assigns to the open member tab | feature | P2 | ui | open | – |
-| 079 | Save as template on a changed day: update or new | feature | P2 | shared · ui · i18n | open | – |
+| ID  | Title                                            | Type    | Sev | Area               | Status | Depends on |
+| --- | ------------------------------------------------ | ------- | --- | ------------------ | ------ | ---------- |
+| 077 | Day card: "→" assigns to the open member tab     | feature | P2  | ui                 | open   | –          |
+| 079 | Save as template on a changed day: update or new | feature | P2  | shared · ui · i18n | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -41,7 +40,8 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 071 | Day column header: two tidy rows                             | change  | fixed  | Dispatcher → Plan, ru/en, desktop and phone: Day header is two rows; past day shows only the title                                                             |
 | 072 | Library card: buttons on the second row                      | change  | fixed  | Dispatcher → Plan: title alone on row 1; "30 min 30 pts" (+ last-done badge) left and + ✎ 🗑 right on row 2; buttons and drag still work                        |
 | 073 | Lazy page fails to load: raw dev error screen                | bug     | fixed  | Edit a lazy page file while the app is open, navigate to it: tab reloads by itself or shows the "Reload" screen inside the layout, never the dev error         |
-| 074 | Library task: Delete moves into the task editor | change | fixed | Dispatcher → Plan → Library: cards show + ✎ only; ✎ → trash bottom left → confirm → task gone, dialog closed; "New task" has no trash |
-| 061 | Client "today" frozen at page load | bug | fixed | Leave Stock open past midnight, switch back: the date shows the new day without a reload |
-| 076 | Library card: ✎ top-right, + bottom-right | change | fixed | Plan → Library: ✎ top right, + bottom right (meta row, or description row), long titles wrap left of ✎ |
-| 075 | Plan: drag a day task onto the Library to remove it | feature | fixed | Plan: drag a Day task onto the Library → gone; ×3 group (one done) from a member tab → confirm → done copy stays; library cards still reorder |
+| 074 | Library task: Delete moves into the task editor              | change  | fixed  | Dispatcher → Plan → Library: cards show + ✎ only; ✎ → trash bottom left → confirm → task gone, dialog closed; "New task" has no trash                          |
+| 061 | Client "today" frozen at page load                           | bug     | fixed  | Leave Stock open past midnight, switch back: the date shows the new day without a reload                                                                       |
+| 076 | Library card: ✎ top-right, + bottom-right                    | change  | fixed  | Plan → Library: ✎ top right, + bottom right (meta row, or description row), long titles wrap left of ✎                                                         |
+| 075 | Plan: drag a day task onto the Library to remove it          | feature | fixed  | Plan: drag a Day task onto the Library → gone; ×3 group (one done) from a member tab → confirm → done copy stays; library cards still reorder                  |
+| 078 | Plan: scroll while dragging a task                           | feature | fixed  | Plan with long Day/member lists: drag a library card near a column's bottom edge → it scrolls, drop at the end; phone width: the page scrolls                  |
