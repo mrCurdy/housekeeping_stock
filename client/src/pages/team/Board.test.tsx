@@ -1053,3 +1053,93 @@ describe('Last-done badge (#069)', () => {
     expect(within(plain).queryByText(/Done|Never done/)).toBeNull();
   });
 });
+
+describe('dropping a day task on the Library removes it from the day (#075)', () => {
+  beforeEach(() => {
+    // jsdom has no <dialog> methods
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.open = false;
+    };
+  });
+  const copies = Array.from({ length: 3 }, (_, i) => ({
+    ...task(`c${i + 1}`, 'Reception cleaning', 15, 'm2'),
+    templateId: 't1',
+    ...(i === 0 && { doneAt: '2026-01-01T08:00:00.000Z' }),
+  }));
+  const LIBRARY: TeamData = {
+    ...TEAM,
+    templates: [
+      ...TEAM.templates,
+      { id: 't2', title: 'Lobby polish', description: '', minutes: 10, points: 10 },
+    ],
+    days: {
+      [today]: [
+        ...TEAM.days[today]!,
+        { ...task('dd', 'Done one', 5), doneAt: '2026-01-01T08:00:00.000Z' },
+        ...copies,
+      ],
+    },
+  };
+  const library = () => screen.getByRole('list', { name: 'Library' });
+  const deleted = (fetch: ReturnType<typeof mockApp>) =>
+    fetch.mock.calls
+      .filter(([, init]) => init?.method === 'DELETE')
+      .map(([url]) => String(url).split('/').pop());
+  const dropOn = (el: HTMLElement, ids: string) => {
+    fireEvent.dragOver(el, { dataTransfer: taskDrag(ids) });
+    fireEvent.drop(el, { dataTransfer: taskDrag(ids) });
+  };
+
+  it('dropping a one-copy day task on the Library removes it from the day without a confirm', async () => {
+    const fetch = await open(LIBRARY);
+    dropOn(library(), 'd1');
+    expect(within(column('Day')).queryByText('Windows')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(deleted(fetch)).toEqual(['d1']));
+  });
+
+  it('dropping a group card on the Library asks to confirm, then removes every open copy; done copies stay', async () => {
+    const fetch = await open(LIBRARY);
+    const user = userEvent.setup();
+    await user.click(tab('Maria'));
+    const card = within(column('Maria'))
+      .getByRole('heading', { name: 'Reception cleaning' })
+      .closest('li')!;
+    const setData = vi.fn();
+    fireEvent.dragStart(card, { dataTransfer: { setData } });
+    expect(setData).toHaveBeenCalledWith('application/x-team-task', 'c2,c3');
+    dropOn(library(), 'c2,c3');
+    const confirm = await screen.findByRole('dialog');
+    expect(
+      within(confirm).getByText('Remove all 2 × Reception cleaning from the day?'),
+    ).toBeInTheDocument();
+    await user.click(within(confirm).getByRole('button', { name: 'Remove all from day' }));
+    await waitFor(() => expect(deleted(fetch)).toEqual(['c2', 'c3']));
+    expect(
+      within(column('Maria')).getAllByRole('heading', { name: 'Reception cleaning' }),
+    ).toHaveLength(1);
+  });
+
+  it('a done task dropped on the Library stays', async () => {
+    const fetch = await open(LIBRARY);
+    dropOn(library(), 'dd');
+    expect(within(column('Day')).getByText('Done one')).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(deleted(fetch)).toEqual([]);
+  });
+
+  it('dropping a template card on another library card still reorders, not removes', async () => {
+    const fetch = await open(LIBRARY);
+    const items = () => within(library()).getAllByRole('listitem');
+    const dataTransfer = { types: [TEMPLATE_DRAG], getData: () => 't2', dropEffect: 'move' };
+    fireEvent.dragOver(items()[0]!, { dataTransfer });
+    fireEvent.drop(items()[0]!, { dataTransfer });
+    expect(items()[0]).toHaveTextContent('Lobby polish');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(deleted(fetch)).toEqual([]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});

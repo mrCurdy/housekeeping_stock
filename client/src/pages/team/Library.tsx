@@ -2,6 +2,7 @@ import type { TaskTemplate } from '@app/shared';
 import { Broom, Library as LibraryIcon, Pencil, Plus, Search, SearchX, X } from 'lucide-react';
 import { useState, type DragEvent } from 'react';
 import { Button, Card, CardBody, CardHeader, CardTitle, EmptyState, Input } from '@/components/ui';
+import { useConfirm } from '@/context/ConfirmContext';
 import { useSelectedDate } from '@/context/DateContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
@@ -10,7 +11,9 @@ import { ROOM_COLOR_CLASSES } from '@/lib/roomColors';
 import { matchesText } from '@/lib/search';
 import { useUntranslated } from '@/lib/untranslated';
 import { LastDone } from './LastDone';
+import { TASK_DRAG } from './TaskCard';
 import { TemplateDialog } from './TemplateDialog';
+import { useDropTarget } from './useDropTarget';
 
 /** The drag data type of a library card; its value is the template id (the day pool takes it). */
 export const TEMPLATE_DRAG = 'application/x-team-template';
@@ -23,13 +26,16 @@ const carries = (e: DragEvent) => e.dataTransfer.types.includes(TEMPLATE_DRAG);
  * muted line of description), "New task", "+" (one copy to the selected day at once), ✎ edit (dialog; delete lives in
  * the dialog, #074). The built-in General cleaning task (🧹, `kind: 'cleaning'`) has no delete. Cards are HTML5-draggable: dropping one on another card reorders the library (not
  * while searching); dropping it on the board copies it into the day. The list scrolls on its own.
+ * A day task dropped anywhere on this card leaves the day (#075): only its open copies; several ask
+ * to confirm like ⋮ "Remove all"; a done task stays.
  */
 export function Library() {
   const { t } = useI18n();
   const untranslated = useUntranslated();
   const tx = t.team.library;
-  const { data, moveTemplate, addDayTasks } = useStock();
+  const { data, moveTemplate, addDayTasks, removeDayTask } = useStock();
   const { date } = useSelectedDate();
+  const confirm = useConfirm();
   const templates = data.team?.templates ?? [];
   const [dialog, setDialog] = useState<{ template?: TaskTemplate }>();
   const [over, setOver] = useState<number>();
@@ -57,8 +63,30 @@ export function Library() {
     if (from >= 0 && from !== to) moveTemplate(from, to);
   };
 
+  /** A day task dropped here: remove its open copies from the day (confirm when several). */
+  const removeDrop = async (e: DragEvent) => {
+    const ids = e.dataTransfer.getData(TASK_DRAG).split(',').filter(Boolean);
+    const day = data.team?.days[date] ?? [];
+    const open = ids
+      .map((id) => day.find((x) => x.id === id))
+      .filter((x): x is NonNullable<typeof x> => !!x && !x.doneAt);
+    if (!open.length) return;
+    if (open.length > 1) {
+      const ok = await confirm({
+        title: t.team.plan.removeAllTitle(open.length, open[0]!.title),
+        confirmLabel: t.team.plan.removeAll,
+      });
+      if (!ok) return;
+    }
+    open.forEach((x) => removeDayTask(date, x.id));
+  };
+  const taskDrop = useDropTarget([TASK_DRAG], (e) => void removeDrop(e));
+
   return (
-    <Card className="flex min-h-0 min-w-0 flex-col">
+    <Card
+      {...taskDrop.props}
+      className={cn('flex min-h-0 min-w-0 flex-col', taskDrop.over && 'ring-2 ring-danger')}
+    >
       <CardHeader className="gap-3">
         <div className="flex items-center justify-between gap-2">
           <CardTitle>{t.team.plan.library}</CardTitle>

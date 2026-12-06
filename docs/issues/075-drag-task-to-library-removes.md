@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | ui   | M    | open   | 074        | user 2026-12-06 |
+| feature | P2       | ui   | M    | fixed  | 074        | user 2026-12-06 |
 
 **Kickoff:** `Fix issue 075 (docs/issues/075-drag-task-to-library-removes.md) using the fix-issue skill.`
 
@@ -52,4 +52,7 @@ library cards still reorder by drag.
 
 ## Resolution
 
-_(filled by the fixer)_
+- `Library.tsx`: the whole Library card is a `useDropTarget([TASK_DRAG])` (red ring while hovered);
+  a drop removes the dragged ids that are still open (`removeDayTask`), several → `removeAllTitle` confirm.
+- Library cards' own handlers ignore `TASK_DRAG`, so it bubbles to the card; template drags still reorder.
+- Tests: 4 in `Board.test.tsx` (#075 describe), seen failing first.

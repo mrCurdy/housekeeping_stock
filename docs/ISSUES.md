@@ -11,7 +11,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                              | Type | Sev | Area | Status | Depends on |
 | --- | ---------------------------------- | ---- | --- | ---- | ------ | ---------- |
-| 075 | Plan: drag a day task onto the Library to remove it | feature | P2 | ui | open | 074 |
+| 078 | Plan: scroll while dragging a task | feature | P2 | ui | open | – |
+| 077 | Day card: "→" assigns to the open member tab | feature | P2 | ui | open | – |
+| 079 | Save as template on a changed day: update or new | feature | P2 | shared · ui · i18n | open | – |
 
 ## Roadmap (next stage)
 
@@ -42,3 +44,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 074 | Library task: Delete moves into the task editor | change | fixed | Dispatcher → Plan → Library: cards show + ✎ only; ✎ → trash bottom left → confirm → task gone, dialog closed; "New task" has no trash |
 | 061 | Client "today" frozen at page load | bug | fixed | Leave Stock open past midnight, switch back: the date shows the new day without a reload |
 | 076 | Library card: ✎ top-right, + bottom-right | change | fixed | Plan → Library: ✎ top right, + bottom right (meta row, or description row), long titles wrap left of ✎ |
+| 075 | Plan: drag a day task onto the Library to remove it | feature | fixed | Plan: drag a Day task onto the Library → gone; ×3 group (one done) from a member tab → confirm → done copy stays; library cards still reorder |
