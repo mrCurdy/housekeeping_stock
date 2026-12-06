@@ -71,6 +71,8 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // newest first; 
 
 Three cards in `stockCards` order, then the legend.
 
+The selected day (`DateContext`) rolls over when the local day changes (checked on focus and every minute): if it was today it follows to the new today, a picked day stays (clamped into the new range).
+
 - Departures and Stock share a row on wide screens (1fr / 2fr) while adjacent; Overview takes a full row.
 - With `setup` (admin) each card header has a grip (drag onto another card, or ↑/↓); the order is global (`PUT /stock-cards/order`). Hidden cards keep their place.
 - Departures per group (⚙ opens items-per-departure).

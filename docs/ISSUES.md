@@ -11,7 +11,7 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                              | Type | Sev | Area | Status | Depends on |
 | --- | ---------------------------------- | ---- | --- | ---- | ------ | ---------- |
-| 061 | Client "today" frozen at page load | bug  | P1  | ui   | open   | –          |
+| 075 | Plan: drag a day task onto the Library to remove it | feature | P2 | ui | open | 074 |
 
 ## Roadmap (next stage)
 
@@ -40,3 +40,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 072 | Library card: buttons on the second row                      | change  | fixed  | Dispatcher → Plan: title alone on row 1; "30 min 30 pts" (+ last-done badge) left and + ✎ 🗑 right on row 2; buttons and drag still work                        |
 | 073 | Lazy page fails to load: raw dev error screen                | bug     | fixed  | Edit a lazy page file while the app is open, navigate to it: tab reloads by itself or shows the "Reload" screen inside the layout, never the dev error         |
 | 074 | Library task: Delete moves into the task editor | change | fixed | Dispatcher → Plan → Library: cards show + ✎ only; ✎ → trash bottom left → confirm → task gone, dialog closed; "New task" has no trash |
+| 061 | Client "today" frozen at page load | bug | fixed | Leave Stock open past midnight, switch back: the date shows the new day without a reload |

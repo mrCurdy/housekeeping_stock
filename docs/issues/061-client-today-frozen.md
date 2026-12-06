@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported        |
 | ---- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| bug  | P1       | ui   | S    | open   | –          | user 2026-12-03 |
+| bug  | P1       | ui   | S    | fixed  | –          | user 2026-12-03 |
 
 **Kickoff:** `Fix issue 061 (docs/issues/061-client-today-frozen.md) using the fix-issue skill.`
 
@@ -45,4 +45,6 @@ Open Stock in the evening and leave the tab open; after midnight switch back to 
 
 ## Resolution
 
-_(filled by the fixer)_
+`DateProvider` keeps `today` in state; a 60 s interval plus window focus / visibilitychange re-read the local day. min/max derive from it. If the selected day was the old today it follows; a picked day stays, clamped into the new range.
+Tests: `client/src/context/DateContext.test.tsx` (rollover with fake timers; picked past day stays), failed first.
+Docs: `docs/behaviour.md` line under Stock. No new files to list in structure.md.
