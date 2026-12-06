@@ -14,10 +14,13 @@ import { ApiError, apiErrorMessage } from '@/lib/api';
 export function DayTemplateDialog({
   date,
   template,
+  differsFrom,
   onClose,
 }: {
   date: string;
   template?: DayTemplate;
+  /** #079: save mode on a day that differs from its chosen template: offer to update it. */
+  differsFrom?: DayTemplate;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -53,17 +56,19 @@ export function DayTemplateDialog({
     void run(() => editDayTemplate(template.id, { name: trimmed }));
   };
 
+  const overwrite = (target: DayTemplate) =>
+    void run(
+      () => editDayTemplate(target.id, { fromDate: date }),
+      () => toast.success(tx.updated),
+    );
+
   const update = async () => {
     if (!template) return;
     const ok = await confirm({
       title: tx.updateTitle(template.name),
       confirmLabel: tx.updateConfirm,
     });
-    if (ok)
-      void run(
-        () => editDayTemplate(template.id, { fromDate: date }),
-        () => toast.success(tx.updated),
-      );
+    if (ok) overwrite(template);
   };
 
   return (
@@ -76,13 +81,19 @@ export function DayTemplateDialog({
           <Button variant="ghost" onClick={onClose}>
             {t.common.cancel}
           </Button>
+          {differsFrom && (
+            <Button variant="outline" disabled={busy} onClick={() => overwrite(differsFrom)}>
+              {tx.updateNamed(differsFrom.name)}
+            </Button>
+          )}
           <Button type="submit" form={formId} loading={busy}>
-            {t.common.save}
+            {differsFrom ? tx.saveAsNew : t.common.save}
           </Button>
         </>
       }
     >
       <form id={formId} onSubmit={submit} noValidate className="flex flex-col gap-4">
+        {differsFrom && <p className="text-sm text-fg-muted">{tx.differs(differsFrom.name)}</p>}
         <FormField label={tx.name} error={error}>
           <Input
             value={name}

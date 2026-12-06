@@ -184,6 +184,17 @@ export function toDayTemplateTask(t: TeamDayTask): DayTemplateTask {
   return fields;
 }
 
+/** #079: the day's tasks (Day order) still equal the template's: every field and the order. */
+export function dayMatchesTemplate(tasks: readonly TeamDayTask[], template: DayTemplate): boolean {
+  if (tasks.length !== template.tasks.length) return false;
+  return tasks.every((t, i) => {
+    const a = toDayTemplateTask(t) as unknown as Record<string, unknown>;
+    const b = template.tasks[i] as unknown as Record<string, unknown>;
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    return [...keys].every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]));
+  });
+}
+
 export const TEAM_LEVELS = ['bronze', 'silver', 'gold'] as const;
 export type TeamLevel = (typeof TEAM_LEVELS)[number];
 

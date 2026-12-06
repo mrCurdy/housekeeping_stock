@@ -1,5 +1,6 @@
 import {
   addDays,
+  dayMatchesTemplate,
   dayProgress,
   formatDate,
   parseDateLocal,
@@ -213,6 +214,9 @@ export function DayColumn({ date, tasks, all, members, everyone, target, onDrop 
         <DayTemplateDialog
           date={date}
           template={dialog === 'edit' ? chosen : undefined}
+          differsFrom={
+            dialog === 'save' && chosen && !dayMatchesTemplate(all, chosen) ? chosen : undefined
+          }
           onClose={() => setDialog(undefined)}
         />
       )}

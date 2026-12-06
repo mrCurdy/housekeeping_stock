@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area             | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---------------- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | shared · ui · i18n | M  | open   | –          | user 2026-12-06 |
+| feature | P2       | shared · ui · i18n | M  | fixed  | –          | user 2026-12-06 |
 
 **Kickoff:** `Fix issue 079 (docs/issues/079-save-template-update-or-new.md) using the fix-issue skill.`
 
@@ -53,4 +53,7 @@ Plan: choose a template, reorder or add a task, "Save as template" → Update �
 
 ## Resolution
 
-_(filled by the fixer)_
+`dayMatchesTemplate(tasks, template)` in `shared/src/team.ts`. `DayColumn` passes `differsFrom` (the chosen template,
+when the day's `all` tasks differ) to `DayTemplateDialog` in save mode: a "differs" line, outline "Update ‘Name’"
+(`fromDate`, `updated` toast, no confirm) and primary "Save as new". Otherwise the plain dialog. en/et/ru strings.
+Tests: 2 in `shared/src/team.test.ts`, 4 in `Board.test.tsx` (failed first). Docs: behaviour.md Day templates.

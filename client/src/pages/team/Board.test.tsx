@@ -880,6 +880,76 @@ describe('Day templates', () => {
     expect(await within(column('Day')).findByText('Template: Short day')).toBeInTheDocument();
   });
 
+  describe('Save as template on a templated day (#079)', () => {
+    const differs = { ...tpl, tasks: [task('x', 'Windows', 10)] };
+    const same = {
+      ...tpl,
+      tasks: [
+        task('d1', 'Windows', 30),
+        task('d2', 'Lobby', 20, 'm3'),
+        task('d3', 'Bathrooms', 60, 'm2'),
+      ].map(({ id: _i, memberId: _m, ...rest }) => rest),
+    };
+
+    it('a changed day offers Update and Save as new; Update overwrites it', async () => {
+      const fetch = await open(
+        { ...TEAM, dayTemplates: [differs], dayTemplateOf: { [today]: 'dt1' } },
+        (method, path) => {
+          if (method === 'PATCH' && path === '/team/day-templates/dt1')
+            return { status: 200, body: differs };
+        },
+      );
+      const user = userEvent.setup();
+      await user.click(within(column('Day')).getByRole('button', { name: 'Save as template' }));
+      expect(screen.getByText('This day differs from ‘Short day’.')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Update ‘Short day’' }));
+      await waitFor(() =>
+        expect(bodyOf(sent(fetch, 'PATCH', '/team/day-templates/dt1'))).toEqual({
+          fromDate: today,
+        }),
+      );
+      expect(await screen.findByText('Template updated')).toBeInTheDocument();
+    });
+
+    it('Save as new creates a second template and the day shows it', async () => {
+      const fetch = await open(
+        { ...TEAM, dayTemplates: [differs], dayTemplateOf: { [today]: 'dt1' } },
+        (method, path) => {
+          if (method === 'POST' && path === '/team/day-templates')
+            return { status: 201, body: { id: 'dt2', name: 'Other', tasks: [] } };
+        },
+      );
+      const user = userEvent.setup();
+      await user.click(within(column('Day')).getByRole('button', { name: 'Save as template' }));
+      expect(screen.getByLabelText('Name')).toHaveValue('');
+      await user.type(screen.getByLabelText('Name'), 'Other');
+      await user.click(screen.getByRole('button', { name: 'Save as new' }));
+      await waitFor(() =>
+        expect(bodyOf(sent(fetch, 'POST', '/team/day-templates'))).toEqual({
+          name: 'Other',
+          date: today,
+        }),
+      );
+      expect(await within(column('Day')).findByText('Template: Other')).toBeInTheDocument();
+    });
+
+    it('an unchanged templated day shows the plain name dialog', async () => {
+      await open({ ...TEAM, dayTemplates: [same], dayTemplateOf: { [today]: 'dt1' } });
+      const user = userEvent.setup();
+      await user.click(within(column('Day')).getByRole('button', { name: 'Save as template' }));
+      expect(screen.queryByText(/This day differs/)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    });
+
+    it('a day without a template shows the plain name dialog', async () => {
+      await open(TEAM);
+      const user = userEvent.setup();
+      await user.click(within(column('Day')).getByRole('button', { name: 'Save as template' }));
+      expect(screen.queryByText(/This day differs/)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    });
+  });
+
   it('a taken name is shown under the field', async () => {
     await open(TEAM, (method, path) => {
       if (method === 'POST' && path === '/team/day-templates')

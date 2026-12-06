@@ -11,7 +11,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                                            | Type    | Sev | Area               | Status | Depends on |
 | --- | ------------------------------------------------ | ------- | --- | ------------------ | ------ | ---------- |
-| 079 | Save as template on a changed day: update or new | feature | P2  | shared · ui · i18n | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -46,3 +45,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 078 | Plan: scroll while dragging a task                           | feature | fixed  | Plan with long Day/member lists: drag a library card near a column's bottom edge → it scrolls, drop at the end; phone width: the page scrolls                  |
 
 | 077 | Day card: "→" assigns to the open member tab | feature | fixed | Plan: open Maria's tab, → on a Day card → last in her list; group ×3 → one copy moves; switch to Anna, → goes to Anna |
+| 079 | Save as template on a changed day: update or new | feature | fixed | Plan: choose a template, reorder/add a task, Save as template → Update ‘Name’ or Save as new; untouched day shows the plain dialog |
