@@ -1,4 +1,5 @@
 import { suggestPoints, type RoomColor, type TaskTemplate } from '@app/shared';
+import { Trash2 } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import {
   Alert,
@@ -10,6 +11,7 @@ import {
   Switch,
   Textarea,
 } from '@/components/ui';
+import { useConfirm } from '@/context/ConfirmContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { apiErrorMessage } from '@/lib/api';
@@ -24,7 +26,7 @@ const whole = (v: string, min: number, max: number) => {
  * special)` until the admin types their own; then a "Suggested: N" line offers to go back. When
  * editing, ↑/↓ move the task in the library at once. "One per card" (`single`, off by default)
  * keeps every copy its own card, without a stepper (on and locked for the built-in General cleaning).
- * The colour (optional, #053) tints every board card of the task.
+ * Edit mode has a trash (left of the footer, confirmed; not for General cleaning). The colour (optional, #053) tints every board card of the task.
  */
 export function TemplateDialog({
   template,
@@ -35,7 +37,8 @@ export function TemplateDialog({
 }) {
   const { t } = useI18n();
   const tx = t.team.library;
-  const { addTemplate, editTemplate } = useStock();
+  const { addTemplate, editTemplate, removeTemplate } = useStock();
+  const confirm = useConfirm();
   const formId = useId();
   const [title, setTitle] = useState(template?.title ?? '');
   const [description, setDescription] = useState(template?.description ?? '');
@@ -108,6 +111,18 @@ export function TemplateDialog({
     }
   };
 
+  const remove = async () => {
+    if (!template) return;
+    const ok = await confirm({
+      title: tx.removeTitle(template.title),
+      description: tx.removeText,
+      confirmLabel: tx.removeConfirm,
+    });
+    if (!ok) return;
+    removeTemplate(template.id);
+    onClose();
+  };
+
   return (
     <Modal
       open
@@ -115,6 +130,18 @@ export function TemplateDialog({
       title={template ? tx.editTitle : tx.newTitle}
       footer={
         <>
+          {template && !builtIn && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="mr-auto text-fg-muted hover:text-danger"
+              onClick={() => void remove()}
+              aria-label={tx.remove(template.title)}
+              title={tx.remove(template.title)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          )}
           <Button variant="ghost" onClick={onClose}>
             {t.common.cancel}
           </Button>

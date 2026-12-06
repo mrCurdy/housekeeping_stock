@@ -194,7 +194,7 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
   - Day copies carry `kind`; the admin sets the room (`PATCH …/tasks/:id { roomId }`): a room once per day → 409; on an ordinary task → 400; while done → 409; a removed room reads as none (no FK).
   - Done without a room → 409 "Room not chosen yet". Done records a general cleaning of that room in the same transaction (date = task's day, by = member's name else 'Admin', at = `doneAt`); Undo deletes exactly that one (room + date + `at`).
   - `/me/day` gives each cleaning task with a room `room: { id, number, type?, lastCleaned?, notes }` (latest cleaning other than its own, last 20 notes); `POST /me/tasks/:id/note` adds a room note once done. A DB with only the built-in counts as empty.
-  - Board card: room field ("Choose a room" / "Room 305" + days-since badge; done = read-only), picker disables rooms already on a cleaning card that day. Library card first with 🧹, no delete.
+  - Board card: room field ("Choose a room" / "Room 305" + days-since badge; done = read-only), picker disables rooms already on a cleaning card that day. Library card first with 🧹, no delete (library task delete is a trash in the task editor, #074).
   - My day: "Room 305" + badge; no room → "Room not chosen yet" (removed → "Room removed — ask the admin"), Done disabled; Done opens the notes window (room notes, a note ≤ 500).
 - **No daily plan** (#048): a new day starts empty on the board and in My day; nothing is copied from other days. Old backups' `plans`/`daysFilled` are ignored (migration 18 dropped `team_plans`, `team_days_filled`).
 - Permission `team` is admin-only.

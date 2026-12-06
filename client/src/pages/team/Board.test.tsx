@@ -746,9 +746,10 @@ describe('General cleaning card', () => {
     expect(
       within(lib).queryByRole('button', { name: /Delete General cleaning/ }),
     ).not.toBeInTheDocument();
+    // #074: delete lives in the task editor, not on the card
     expect(
-      within(lib).getByRole('button', { name: /Delete Reception cleaning/ }),
-    ).toBeInTheDocument();
+      within(lib).queryByRole('button', { name: /Delete Reception cleaning/ }),
+    ).not.toBeInTheDocument();
   });
 });
 

@@ -230,11 +230,48 @@ describe('Task library', () => {
       points: 15,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Delete Lobby cleaning' }));
-    const confirm = await screen.findByRole('dialog');
+    await user.click(screen.getByRole('button', { name: 'Edit Lobby cleaning' }));
+    const editor = await screen.findByRole('dialog');
+    await user.click(within(editor).getByRole('button', { name: 'Delete Lobby cleaning' }));
+    const confirm = (await screen.findAllByRole('dialog')).at(-1)!;
     await user.click(within(confirm).getByRole('button', { name: 'Delete' }));
     expect(await screen.findByText('No tasks in the library yet.')).toBeInTheDocument();
     expect(sent(fetch, 'DELETE', '/team/templates/t1')).toBeDefined();
+  });
+
+  it('a library card has no delete button', async () => {
+    await open([RECEPTION]);
+    await screen.findByRole('button', { name: 'Edit Reception cleaning' });
+    expect(screen.queryByRole('button', { name: 'Delete Reception cleaning' })).toBeNull();
+  });
+
+  it("the task editor's trash asks to confirm, removes the task and closes", async () => {
+    const fetch = await open([RECEPTION]);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Edit Reception cleaning' }));
+    const editor = await screen.findByRole('dialog');
+    await user.click(within(editor).getByRole('button', { name: 'Delete Reception cleaning' }));
+    const confirm = (await screen.findAllByRole('dialog')).at(-1)!;
+    await user.click(within(confirm).getByRole('button', { name: 'Cancel' }));
+    expect(sent(fetch, 'DELETE', '/team/templates/t1')).toBeUndefined();
+    expect(screen.getByLabelText('Title')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete Reception cleaning' }));
+    const again = (await screen.findAllByRole('dialog')).at(-1)!;
+    await user.click(within(again).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(screen.queryByLabelText('Title')).toBeNull());
+    expect(sent(fetch, 'DELETE', '/team/templates/t1')).toBeDefined();
+  });
+
+  it('the new-task editor and the General cleaning editor have no trash button', async () => {
+    await open([{ ...RECEPTION, kind: 'cleaning' }]);
+    const user = userEvent.setup();
+    const dialog = await newTask();
+    expect(within(dialog).queryByRole('button', { name: /^Delete/ })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit Reception cleaning' }));
+    expect(
+      within(await screen.findByRole('dialog')).queryByRole('button', { name: /^Delete/ }),
+    ).toBeNull();
   });
 
   /** The server's reply to POST without `count`: one copy. */
