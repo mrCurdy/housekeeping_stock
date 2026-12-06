@@ -41,3 +41,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 073 | Lazy page fails to load: raw dev error screen                | bug     | fixed  | Edit a lazy page file while the app is open, navigate to it: tab reloads by itself or shows the "Reload" screen inside the layout, never the dev error         |
 | 074 | Library task: Delete moves into the task editor | change | fixed | Dispatcher → Plan → Library: cards show + ✎ only; ✎ → trash bottom left → confirm → task gone, dialog closed; "New task" has no trash |
 | 061 | Client "today" frozen at page load | bug | fixed | Leave Stock open past midnight, switch back: the date shows the new day without a reload |
+| 076 | Library card: ✎ top-right, + bottom-right | change | fixed | Plan → Library: ✎ top right, + bottom right (meta row, or description row), long titles wrap left of ✎ |

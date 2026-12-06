@@ -36,6 +36,18 @@ export function Library() {
   const [query, setQuery] = useState('');
   const searching = query.trim() !== '';
   const shown = templates.filter((x) => matchesText(query, x.title, x.description));
+  const addButton = (tpl: TaskTemplate) => (
+    <Button
+      variant="outline"
+      size="icon-sm"
+      className="shrink-0"
+      onClick={() => void addDayTasks(date, tpl.id, 1)}
+      aria-label={t.team.plan.addToDay(tpl.title)}
+      title={t.team.plan.addToDay(tpl.title)}
+    >
+      <Plus className="h-4 w-4" />
+    </Button>
+  );
 
   const drop = (e: DragEvent, to: number) => {
     setOver(undefined);
@@ -115,8 +127,8 @@ export function Library() {
                   over === i && 'ring-2 ring-primary',
                 )}
               >
-                <div className="min-w-0 flex-1">
-                  <h4 className="flex min-w-0 items-center gap-1.5 font-medium">
+                <div className="flex items-start justify-between gap-2">
+                  <h4 className="flex min-w-0 flex-1 items-center gap-1.5 font-medium">
                     {tpl.kind === 'cleaning' && (
                       <Broom aria-hidden className="h-4 w-4 shrink-0 text-fg-muted" />
                     )}
@@ -130,37 +142,33 @@ export function Library() {
                       {tpl.special ? `${tpl.title} ⭐` : tpl.title}
                     </span>
                   </h4>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex min-w-0 flex-wrap items-center gap-x-3 text-sm text-fg-muted">
-                      <span>{tx.min(tpl.minutes)}</span>
-                      <span>{tx.pts(tpl.points)}</span>
-                      <LastDone templateId={tpl.id} />
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="icon-sm"
-                        onClick={() => void addDayTasks(date, tpl.id, 1)}
-                        aria-label={t.team.plan.addToDay(tpl.title)}
-                        title={t.team.plan.addToDay(tpl.title)}
-                      >
-                        <Plus className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => setDialog({ template: tpl })}
-                        aria-label={tx.edit(tpl.title)}
-                        title={tx.edit(tpl.title)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                  {tpl.description && (
-                    <p className="truncate text-sm text-fg-muted">{tpl.description}</p>
-                  )}
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="shrink-0"
+                    onClick={() => setDialog({ template: tpl })}
+                    aria-label={tx.edit(tpl.title)}
+                    title={tx.edit(tpl.title)}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
                 </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 text-sm text-fg-muted">
+                    <span>{tx.min(tpl.minutes)}</span>
+                    <span>{tx.pts(tpl.points)}</span>
+                    <LastDone templateId={tpl.id} />
+                  </div>
+                  {!tpl.description && addButton(tpl)}
+                </div>
+                {tpl.description && (
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="min-w-0 flex-1 truncate text-sm text-fg-muted">
+                      {tpl.description}
+                    </p>
+                    {addButton(tpl)}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

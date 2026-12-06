@@ -394,15 +394,30 @@ describe('Last-done tracking (#069)', () => {
     expect(within(list).queryByText(/Done .* ago|Never done/)).toBeNull();
   });
 
-  it('a library card shows the buttons in the minutes/points row, not in the title row', async () => {
+  it("the edit button shares the title's row", async () => {
     await open([RECEPTION]);
     const list = await screen.findByRole('list', { name: 'Library' });
     const card = within(list).getAllByRole('listitem')[0]!;
-    const meta = within(card).getByText('15 min').parentElement!.parentElement!;
-    const add = within(card).getByRole('button', { name: /Add .* to/i });
-    expect(meta.contains(add)).toBe(true);
-    expect(meta.contains(within(card).getByRole('button', { name: /Edit/ }))).toBe(true);
-    expect(meta.contains(within(card).getByText('Reception cleaning'))).toBe(false);
-    expect(within(card).getByRole('heading').contains(add)).toBe(false);
+    const edit = within(card).getByRole('button', { name: /Edit/ });
+    const heading = within(card).getByRole('heading');
+    expect(edit.parentElement!.contains(heading)).toBe(true);
+    expect(heading.contains(edit)).toBe(false);
+  });
+
+  it('the add button is on the last row: the meta row, or the description row when there is one', async () => {
+    await open([RECEPTION]);
+    const list = await screen.findByRole('list', { name: 'Library' });
+    for (const card of within(list).getAllByRole('listitem')) {
+      const add = within(card).getByRole('button', { name: /Add .* to/i });
+      const row = add.parentElement!;
+      const desc = card.querySelector('p');
+      const meta = within(card).getByText(/ min$/).parentElement!.parentElement!;
+      if (desc) {
+        expect(row.contains(desc)).toBe(true);
+        expect(meta.contains(add)).toBe(false);
+      } else {
+        expect(row).toBe(meta);
+      }
+    }
   });
 });
