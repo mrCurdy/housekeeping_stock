@@ -11,7 +11,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                                            | Type    | Sev | Area               | Status | Depends on |
 | --- | ------------------------------------------------ | ------- | --- | ------------------ | ------ | ---------- |
-| 081 | shared/src/team.test.ts:460 typecheck error (doneAt number vs string) | bug | P3 | shared | open | – |
 
 ## Roadmap (next stage)
 
@@ -48,3 +47,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 077 | Day card: "→" assigns to the open member tab | feature | fixed | Plan: open Maria's tab, → on a Day card → last in her list; group ×3 → one copy moves; switch to Anna, → goes to Anna |
 | 079 | Save as template on a changed day: update or new | feature | fixed | Plan: choose a template, reorder/add a task, Save as template → Update ‘Name’ or Save as new; untouched day shows the plain dialog |
 | 080 | Dispatcher: extra browser vertical scroll bar | bug | fixed | Desktop, Dispatcher → Plan / Schedule / Profiles: no scroll bar on the browser window, only the app's own |
+| 081 | shared/src/team.test.ts:460 typecheck error (doneAt number vs string) | bug | fixed | None (test data only) |

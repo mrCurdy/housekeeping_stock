@@ -456,7 +456,7 @@ describe('dayMatchesTemplate (#079)', () => {
   const tpl = { id: 't', name: 'T', tasks: day.map(toDayTemplateTask) };
 
   it('same tasks in order (ids, people, done state ignored) -> true', () => {
-    const other = day.map((x, i) => ({ ...x, id: `z${i}`, memberId: 'm1', doneAt: 5 }));
+    const other = day.map((x, i) => ({ ...x, id: `z${i}`, memberId: 'm1', doneAt: '2026-03-10T05:00' }));
     expect(dayMatchesTemplate(other, tpl)).toBe(true);
   });
 
