@@ -1142,4 +1142,55 @@ describe('dropping a day task on the Library removes it from the day (#075)', ()
     expect(deleted(fetch)).toEqual([]);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  describe('Day card "→" (#077)', () => {
+    const arrow = (name: string) =>
+      within(column('Day')).getByRole('button', { name: `Assign to ${name}` });
+
+    it('assigns it last to the open member tab', async () => {
+      const fetch = await open();
+      const user = userEvent.setup();
+      await user.click(tab('Maria'));
+      await user.click(arrow('Maria'));
+      const text = within(column('Maria')).getByRole('list').textContent!;
+      expect(text.indexOf('Bathrooms')).toBeGreaterThanOrEqual(0);
+      expect(text.indexOf('Windows')).toBeGreaterThan(text.indexOf('Bathrooms'));
+      await waitFor(() =>
+        expect(bodyOf(sent(fetch, 'PATCH', `/team/days/${today}/tasks/d1`))).toEqual({
+          memberId: 'm2',
+        }),
+      );
+    });
+
+    it("a group card's → sends one copy; the rest stay in the Day", async () => {
+      const group = Array.from({ length: 3 }, (_, i) => ({
+        ...task(`g${i + 1}`, 'Reception cleaning', 15),
+        templateId: 't1',
+      }));
+      await open({ ...TEAM, days: { [today]: group } });
+      await userEvent.setup().click(arrow('Anna'));
+      const pool = within(column('Day'))
+        .getByRole('heading', { name: 'Reception cleaning' })
+        .closest('li')!;
+      expect(within(pool).getByRole('spinbutton', { name: /^Number of / })).toHaveValue(2);
+      expect(within(column('Day')).getByText('Reception cleaning · Anna')).toBeInTheDocument();
+    });
+
+    it('switching tabs retargets it', async () => {
+      await open();
+      expect(arrow('Anna')).toBeInTheDocument();
+      await userEvent.setup().click(tab('Maria'));
+      expect(arrow('Maria')).toBeInTheDocument();
+      expect(
+        within(column('Day')).queryByRole('button', { name: 'Assign to Anna' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('is not offered without member tabs', async () => {
+      await open({ ...TEAM, schedule: {}, days: { [today]: [task('d1', 'Windows', 30)] } });
+      expect(
+        within(column('Day')).queryByRole('button', { name: /^Assign to / }),
+      ).not.toBeInTheDocument();
+    });
+  });
 });

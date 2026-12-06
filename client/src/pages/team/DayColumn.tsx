@@ -40,6 +40,8 @@ interface Props {
   members: TeamMember[];
   /** Every member, for the grey cards' names. */
   everyone: TeamMember[];
+  /** The member whose tab is open: the cards' "→" assigns to them. */
+  target?: TeamMember;
   /** A drop on the column (`beforeId` missing) or on one of its cards. */
   onDrop: (e: DragEvent, beforeId?: string) => void;
 }
@@ -51,7 +53,7 @@ interface Props {
  * Day order. Scrolls on its own; the footer stays visible with the pool's total and the whole
  * day's planned time.
  */
-export function DayColumn({ date, tasks, all, members, everyone, onDrop }: Props) {
+export function DayColumn({ date, tasks, all, members, everyone, target, onDrop }: Props) {
   const { t } = useI18n();
   const tx = t.team.plan;
   const confirm = useConfirm();
@@ -170,6 +172,7 @@ export function DayColumn({ date, tasks, all, members, everyone, onDrop }: Props
                   date={date}
                   copies={copies}
                   members={members}
+                  target={target}
                   onDrop={(e) => onDrop(e, copies[0]!.id)}
                 />
               ),

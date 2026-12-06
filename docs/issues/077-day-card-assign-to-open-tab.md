@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | ui   | M    | open   | –          | user 2026-12-06 |
+| feature | P2       | ui   | M    | fixed  | –          | user 2026-12-06 |
 
 **Kickoff:** `Fix issue 077 (docs/issues/077-day-card-assign-to-open-tab.md) using the fix-issue skill.`
 
@@ -50,4 +50,7 @@ Plan: open Maria's tab, → on a Day card → it appears last in Maria's list; g
 
 ## Resolution
 
-_(filled by the fixer)_
+The open tab is lifted to `Board` (`MemberTabs` now takes `active`/`onPick`); `DayColumn` passes it as `target`
+to `TaskGroupCard`, which shows an `ArrowRight` ghost button (right of the +, alone on single cards) calling
+`moveDayTask(date, lastCopy.id, target.id)`. Label "Assign to Name"; not shown in member mode or without tabs.
+Tests: 4 in `Board.test.tsx` ("Day card →"), failed first. No deviations.
