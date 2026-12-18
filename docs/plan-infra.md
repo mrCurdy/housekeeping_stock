@@ -67,7 +67,7 @@ p=1`) when `NODE_ENV === 'test'` (Vitest sets it; helpers pass `NODE_ENV: 'test'
   - Docs: update the `client/src/context/` entry in `docs/structure.md`; update the `ui` skill only
     if it names `mutations.ts`/its line layout.
 
-- [ ] **4. Share drag geometry and edge-scroll helpers** (skill `ui`)
+- [x] **4. Share drag geometry and edge-scroll helpers** (skill `ui`)
   - Add pure helpers under `client/src/lib/` (e.g. `dragScroll.ts`): edge auto-scroll step from
     pointer position/viewport/edge, and the row-rect midpoint/placement calculation used by the
     pointer hooks. Add unit tests first for the pure helpers (inside edge = no scroll, above/below
