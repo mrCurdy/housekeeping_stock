@@ -13,13 +13,17 @@ import {
   type Location,
   type LocalizedNames,
   type NameLang,
+  normalizeGuides,
   renameIn,
+  type Guide,
+  type GuideData,
+  type GuidePhoto,
+  type GuideTopic,
   type Room,
   type RoomNote,
   type RoomStatus,
   roomStatusList,
   type StockCard,
-  type StockData,
   type Task,
   type RoomType,
   type RoomUnit,
@@ -36,7 +40,7 @@ import {
   type TeamMember,
   withCleaningTemplate,
 } from '@app/shared';
-import type { NamedRepo, SnapshotOptions } from '../types';
+import type { NamedRepo, SnapshotData, SnapshotOptions } from '../types';
 
 /* Row shapes as stored (snake_case, missing values as NULL) */
 export interface NamedRow {
@@ -175,6 +179,7 @@ export interface TeamTemplateRow {
   titles: string | null;
   descriptions: string | null;
   every_days: number | null;
+  guide_topic_id: string | null;
   pos: number;
 }
 export interface TeamDayTaskRow extends Omit<
@@ -243,6 +248,7 @@ export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
   ...(r.titles && { titles: JSON.parse(r.titles) as LocalizedNames }),
   ...(r.descriptions && { descriptions: JSON.parse(r.descriptions) as LocalizedNames }),
   ...(r.every_days && { everyDays: r.every_days }),
+  ...(r.guide_topic_id && { guideTopicId: r.guide_topic_id }),
 });
 export const toDayTask = (r: TeamDayTaskRow): TeamDayTask => ({
   id: r.id,
@@ -283,15 +289,55 @@ export const toDayTemplate = (r: TeamDayTemplateRow): DayTemplate => ({
   tasks: JSON.parse(r.tasks) as DayTemplateTask[],
 });
 
-/** Drops the PINs and sessions of members that no longer exist. */
+/** Drops the PINs, sessions and guide reads of members that no longer exist. */
 export const deleteOrphanMemberAuth = (run: Ctx['run']) => {
   run(
     'DELETE FROM sessions WHERE member_id IS NOT NULL AND member_id NOT IN (SELECT id FROM team_members)',
   );
   run('DELETE FROM member_pins WHERE member_id NOT IN (SELECT id FROM team_members)');
+  run('DELETE FROM guide_reads WHERE member_id NOT IN (SELECT id FROM team_members)');
 };
 
-/** Tables holding the dataset (not the auth tables), in the order `replace()` fills them. */
+export interface GuideRow {
+  id: string;
+  title: string;
+  titles: string | null;
+  pos: number;
+}
+export interface GuideTopicRow {
+  id: string;
+  guide_id: string;
+  title: string;
+  titles: string | null;
+  text: string;
+  texts: string | null;
+  photos: string;
+  checklist: string | null;
+  revised_at: string;
+  pos: number;
+}
+export const toGuide = (r: GuideRow): Guide => ({
+  id: r.id,
+  title: r.title,
+  ...(r.titles && { titles: JSON.parse(r.titles) as LocalizedNames }),
+  pos: r.pos,
+});
+export const toTopic = (r: GuideTopicRow): GuideTopic => ({
+  id: r.id,
+  guideId: r.guide_id,
+  title: r.title,
+  ...(r.titles && { titles: JSON.parse(r.titles) as LocalizedNames }),
+  text: r.text ?? '',
+  ...(r.texts && { texts: JSON.parse(r.texts) as LocalizedNames }),
+  photos: r.photos ? (JSON.parse(r.photos) as GuidePhoto[]) : [],
+  ...(r.checklist && { checklist: JSON.parse(r.checklist) as GuideTopic['checklist'] }),
+  revisedAt: r.revised_at,
+  pos: r.pos,
+});
+
+/** The guides' tables: `fill()` leaves them alone when the data has no `guides` (an old backup). */
+export const GUIDE_TABLES = ['guides', 'guide_topics'] as const;
+/** Tables holding text of the guides in the dataset (never image bytes or read marks). */
 export const DATA_TABLES = [
   'items',
   'multipliers',
@@ -315,6 +361,7 @@ export const DATA_TABLES = [
   'cleanings',
   'room_notes',
   ...TEAM_TABLES,
+  ...GUIDE_TABLES,
 ] as const;
 export type NamedTable =
   | 'items'
@@ -538,8 +585,8 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
   const insertTemplate = (t: TaskTemplate, pos: number) =>
     run(
       `INSERT INTO team_templates (id, title, description, minutes, points, special, single, kind,
-       color, titles, descriptions, every_days, pos)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       color, titles, descriptions, every_days, guide_topic_id, pos)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       t.id,
       t.title,
       t.description,
@@ -552,6 +599,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
       namesJson(t.titles),
       namesJson(t.descriptions),
       t.everyDays ?? null,
+      t.guideTopicId ?? null,
       pos,
     );
   const insertDayTemplate = (x: DayTemplate, pos: number) =>
@@ -574,6 +622,55 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
       m.color ?? null,
       pos,
     );
+  /** The guides and their topics, in `pos` order, normalized (never image bytes). */
+  const readGuides = (): GuideData => {
+    const guides = all<GuideRow>('SELECT * FROM guides ORDER BY pos').map(toGuide);
+    const topics = all<GuideTopicRow>(
+      `SELECT t.* FROM guide_topics t JOIN guides g ON g.id = t.guide_id
+       ORDER BY g.pos, t.pos`,
+    ).map(toTopic);
+    return normalizeGuides({ guides, topics });
+  };
+  /** Replaces the guide text tables with `data` (normalized); images and reads are left alone. */
+  const writeGuides = (data: GuideData) => {
+    const clean = normalizeGuides(data);
+    run('DELETE FROM guide_topics');
+    run('DELETE FROM guides');
+    const g = prepare('INSERT INTO guides (id, title, titles, pos) VALUES (?, ?, ?, ?)');
+    for (const x of clean.guides) g.run(x.id, x.title, namesJson(x.titles), x.pos);
+    const t = prepare(
+      `INSERT INTO guide_topics (id, guide_id, title, titles, text, texts, photos, checklist, revised_at, pos)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    for (const x of clean.topics)
+      t.run(
+        x.id,
+        x.guideId,
+        x.title,
+        namesJson(x.titles),
+        x.text,
+        namesJson(x.texts),
+        JSON.stringify(x.photos),
+        x.checklist?.length ? JSON.stringify(x.checklist) : null,
+        x.revisedAt,
+        x.pos,
+      );
+  };
+  /** Deletes the images no topic's photos refer to any more. */
+  const cleanupGuideImages = () => {
+    const used = new Set<string>();
+    for (const row of all<{ photos: string }>('SELECT photos FROM guide_topics')) {
+      try {
+        for (const p of JSON.parse(row.photos) as GuidePhoto[]) if (p?.imageId) used.add(p.imageId);
+      } catch {
+        // unreadable photos JSON: its images count as unused
+      }
+    }
+    const ids = all<{ id: string }>('SELECT id FROM guide_images').map((r) => r.id);
+    const del = prepare('DELETE FROM guide_images WHERE id = ?');
+    for (const id of ids) if (!used.has(id)) del.run(id);
+  };
+
   /** Replaces the team tables with `team`. */
   const writeTeam = (team: TeamData) => {
     for (const table of TEAM_TABLES) run(`DELETE FROM ${table}`);
@@ -589,8 +686,8 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
       run('INSERT INTO team_day_template_of (date, template_id) VALUES (?, ?)', date, id);
   };
 
-  const snapshot = ({ teamFrom }: SnapshotOptions = {}): StockData => {
-    const data = emptyStockData();
+  const snapshot = ({ teamFrom, guides }: SnapshotOptions = {}): SnapshotData => {
+    const data: SnapshotData = emptyStockData();
     const items = new Map<string, Item>();
     for (const r of readNamed('items')) {
       const item: Item = { ...r, multipliers: {} };
@@ -649,19 +746,28 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
       (data.roomNotes[r.room_id] ??= []).push({ id: r.id, date: r.date, by: r.by, text: r.text });
     }
     data.team = readTeam(teamFrom);
+    if (guides) data.guides = readGuides();
     return data;
   };
 
   /**
    * Deletes everything and inserts `data` (no backup, no transaction: callers wrap it). Without
-   * `data.team` (an old backup) the stored team stays as it is.
+   * `data.team` (an old backup) the stored team stays as it is; without `data.guides` the stored
+   * guides stay too.
    */
-  const fill = (data: StockData) => {
+  const fill = (data: SnapshotData) => {
     const team = new Set<string>(TEAM_TABLES);
-    for (const table of DATA_TABLES) if (!team.has(table)) run(`DELETE FROM ${table}`);
+    const guide = new Set<string>(GUIDE_TABLES);
+    for (const table of DATA_TABLES)
+      if (!team.has(table) && !guide.has(table)) run(`DELETE FROM ${table}`);
     if (data.team) {
       writeTeam(data.team);
       deleteOrphanMemberAuth(run);
+    }
+    if (data.guides) {
+      writeGuides(data.guides);
+      cleanupGuideImages();
+      run('DELETE FROM guide_reads WHERE topic_id NOT IN (SELECT id FROM guide_topics)');
     }
     const named = (table: NamedTable, rows: (NamedRow & { names?: LocalizedNames })[]) => {
       if (LOCALIZED_TABLES.has(table)) {
@@ -783,6 +889,9 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
     insertDayTemplate,
     insertTemplate,
     insertMember,
+    readGuides,
+    writeGuides,
+    cleanupGuideImages,
     snapshot,
     fill,
   };

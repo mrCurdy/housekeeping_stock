@@ -29,6 +29,7 @@ import type { Db } from '../types';
 import { createAuth } from './auth';
 import { createChecklist } from './checklist';
 import { createCounts } from './counts';
+import { createGuides } from './guides';
 import { createGroups, createItems, createLocations } from './items';
 import { migrations } from './migrations';
 import { createDepartures, createRecords } from './records';
@@ -164,7 +165,7 @@ export function createSqliteDb(
     const target = join(backupDir, backupName(day));
     if (!existsSync(target)) {
       // tmp + rename: a crash never leaves half a backup; an existing one was made before a restart
-      writeFileSync(`${target}.tmp`, JSON.stringify(snapshot(), null, 2));
+      writeFileSync(`${target}.tmp`, JSON.stringify(snapshot({ guides: true }), null, 2));
       renameSync(`${target}.tmp`, target);
     }
     lastBackup = day;
@@ -248,7 +249,10 @@ export function createSqliteDb(
     },
 
     async replace(next) {
-      write(() => fill(normalizeStockData(next)));
+      write(() => {
+        const { guides } = next;
+        fill({ ...normalizeStockData(next), ...(guides && { guides }) });
+      });
     },
 
     items: createItems(ctx),
@@ -268,6 +272,7 @@ export function createSqliteDb(
     roomTypes: createRoomTypes(ctx),
     roomStatuses: createRoomStatuses(ctx),
     team: createTeam(ctx),
+    guides: createGuides(ctx),
     auth: createAuth(ctx),
   };
 }

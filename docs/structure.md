@@ -56,15 +56,15 @@ Express 5.
 - `db/types.ts`: the `Db` interface (routes use only this). `db/index.ts`: creates the driver.
 - `db/sqlite/`: one `createX(ctx)` per area, `ctx = { all, get, run, prepare, transaction, write }` (`Ctx` in `rows.ts`).
   - `index.ts`: connection, `write()`, `init`, `prune` (+ `pruneStockRows`/`pruneCleaningRows`/`pruneTeamRows`), `dailyBackup`, `importJson`; the `today` option is the clock (tests move it).
-  - `rows.ts`: row types, `DATA_TABLES`, `createRows` (`snapshot` rows → `StockData`, `fill` reverse), `namedRepo`.
-  - `items.ts` (items, groups, locations), `records.ts`, `counts.ts`, `tasks.ts` (tasks, task groups), `checklist.ts` (ticks, notes), `settings.ts` (card order, app settings; thresholds stored as text), `rooms.ts` (cards, unit statuses, cleanings, notes, units, groups, types, statuses), `team.ts`, `auth.ts`, `migrations.ts` (numbered).
+  - `rows.ts`: row types, `DATA_TABLES` (`TEAM_TABLES`, `GUIDE_TABLES`), `createRows` (`snapshot` rows → `StockData` + optional `guides`, `fill` reverse), `namedRepo`; guide rows and `guide_topic_id` mapping.
+  - `items.ts` (items, groups, locations), `records.ts`, `counts.ts`, `tasks.ts` (tasks, task groups), `checklist.ts` (ticks, notes), `settings.ts` (card order, app settings; thresholds stored as text), `rooms.ts` (cards, unit statuses, cleanings, notes, units, groups, types, statuses), `team.ts`, `guides.ts` (guides, topics, images, per-member reads), `auth.ts`, `migrations.ts` (numbered, last 24 = guides).
 - `routes/`: `auth.ts`, `checklist.ts`, `daily.ts`, `setup.ts`, `rooms.ts` (each route its own guard), `me.ts` (no `allow`: needs `req.memberId`, else 403), `team.ts` (`allow('team')`), `data.ts`, `system.ts`.
 - `seed/` (`npm run seed`, not in the build): `data.ts` `seedData(today)` deterministic demo data (7 items, 3 departure groups, 2 count locations, 14 days, 3 checklist groups, 29 room cards with 12 units in 3 groups and some untranslated names, a team with Anna 2001 and Maria 2002); `index.ts` `seed(db, { force, today, backupDir })` refuses a DB with data unless `force`, which saves the old data as `backups/pre-seed-<time>.json`. PINs and sessions are kept.
 - `lib/`: `errors.ts` (`HttpError.*`), `params.ts` (`param()`, `dateParam()` else 400, `found()` null/false → 404), `logger.ts`.
 - `middleware/`: `validate.ts` (`validateBody(schema)` → 400 `BAD_REQUEST` with `details: [{ path, message }]`), `error.ts` (`notFoundHandler`; `errorHandler`: `HttpError` → `{ error: { message, code, details? } }`, bad JSON 400, else 500 `INTERNAL`).
 - `tests/`: `helpers.ts` (app + temp DB per `setup()`).
   - `api.test.ts`: the data routes; **one DB for the whole file**, so a new test creates its own records instead of changing shared ones.
-  - `auth`, `qr`, `roles` (old `worker` upgrade, reception PIN collision), `rolePermissions`, `team.members`, `team.planning`, `team.cleaning`, `team.plan`, `rooms`, `roomNotes`, `unitGroups`, `names` + `createNames`, `sqlite` (driver, migrations, import, backups), `seed` (all `*.test.ts`).
+  - `auth`, `qr`, `roles` (old `worker` upgrade, reception PIN collision), `rolePermissions`, `team.members`, `team.planning`, `team.cleaning`, `team.plan`, `rooms`, `roomNotes`, `unitGroups`, `names` + `createNames`, `guides.db` (guide storage), `sqlite` (driver, migrations, import, backups), `seed` (all `*.test.ts`).
 
 #### API routes (all under `/api`)
 

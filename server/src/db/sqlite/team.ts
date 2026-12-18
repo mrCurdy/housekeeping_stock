@@ -177,6 +177,7 @@ export function createTeam(ctx: Ctx): TeamRepo {
         if (get('SELECT 1 FROM team_day_tasks WHERE member_id = ? LIMIT 1', id)) return 'notEmpty';
         run('DELETE FROM team_members WHERE id = ?', id);
         run('DELETE FROM team_schedule WHERE member_id = ?', id);
+        run('DELETE FROM guide_reads WHERE member_id = ?', id);
         return true;
       });
     },

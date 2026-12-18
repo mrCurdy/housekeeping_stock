@@ -103,7 +103,7 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
     and the default-permission tests moved to the new defaults. `Db.team.patchTemplate` now accepts
     `guideTopicId?: string | null` at the type level only (step 4 stores it).
 
-- [ ] **2. Storage** (skill `sqlite-db`)
+- [x] **2. Storage** (skill `sqlite-db`)
   - Migration: `guides` (id, title, titles, pos), `guide_topics` (id, guide_id, title, titles, text,
     texts, photos JSON, checklist JSON, revised_at, pos), `guide_images` (id, mime, w, h, data BLOB,
     thumb BLOB, created_at), `guide_reads` (member_id, topic_id, read_at; PK both),
@@ -117,6 +117,10 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
   - `rows.ts` snapshot/fill: guide text in the daily snapshot and `importJson`/restore, images never.
   - Tests in `server/tests/guides.db.test.ts`: CRUD, order, `revisedAt` vs `minor`, orphan images
     removed, restore without `guides` keeps them.
+  - Notes: `snapshot({ guides: true })` includes the text (the daily backup does; `GET /data?full=1`
+    in step 3 will too); `fill` replaces the guide text only when `guides` is present and then
+    drops unused images and orphan reads. `team_templates.guide_topic_id` is mapped by `rows.ts`
+    (`toTemplate`/`insertTemplate`) but `patchTemplate` stores it in step 4.
 
 - [ ] **3. API** (skill `auth`)
   - `server/src/routes/guides.ts`, mounted in `app.ts`:
