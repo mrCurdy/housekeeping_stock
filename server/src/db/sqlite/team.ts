@@ -217,7 +217,8 @@ export function createTeam(ctx: Ctx): TeamRepo {
         const every = everyDays === undefined ? old.everyDays : everyDays;
         run(
           `UPDATE team_templates SET title = ?, description = ?, minutes = ?, points = ?,
-           special = ?, single = ?, color = ?, titles = ?, descriptions = ?, every_days = ? WHERE id = ?`,
+           special = ?, single = ?, color = ?, titles = ?, descriptions = ?, every_days = ?,
+           guide_topic_id = ? WHERE id = ?`,
           next.title,
           next.description,
           next.minutes,
@@ -228,6 +229,7 @@ export function createTeam(ctx: Ctx): TeamRepo {
           namesJson(next.titles),
           namesJson(next.descriptions),
           every ?? null,
+          next.guideTopicId ?? null,
           id,
         );
         return readTemplate(id);
@@ -239,6 +241,14 @@ export function createTeam(ctx: Ctx): TeamRepo {
         if (readTemplate(id)?.kind === 'cleaning') return 'builtIn';
         return run('DELETE FROM team_templates WHERE id = ?', id).changes > 0;
       });
+    },
+
+    async templateLinks() {
+      return Object.fromEntries(
+        all<{ id: string; guide_topic_id: string }>(
+          'SELECT id, guide_topic_id FROM team_templates WHERE guide_topic_id IS NOT NULL',
+        ).map((r) => [r.id, r.guide_topic_id]),
+      );
     },
 
     async orderTemplates(ids) {

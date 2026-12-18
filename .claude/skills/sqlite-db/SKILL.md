@@ -54,7 +54,9 @@ dataset table must be added there. The `team_*` tables are `TEAM_TABLES` and `gu
 are `GUIDE_TABLES` (all part of `DATA_TABLES`):
 `fill()` clears and rewrites them only when `data.team` / `data.guides` is set, so restoring an old
 backup without `team` (or without `guides`) keeps the stored team (or guides). `guide_images` and
-`guide_reads` are not in it: images/read marks are never restored.
+`guide_reads` are not in it: images/read marks are never restored. Guide read marks and task links go
+through `db.guides.reads/setRead/hasTopic/revisions` and `db.team.templateLinks`;
+`patchTemplate`/`addTemplate` store `team_templates.guide_topic_id`.
 
 ## Adding a migration
 

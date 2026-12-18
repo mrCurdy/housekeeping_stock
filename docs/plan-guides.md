@@ -140,7 +140,7 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
     to reception); the image body is `guideImageSchema` in `shared/src/schemas.ts`, and the thumb
     must be the same format as the full photo (one `mime` per stored image).
 
-- [ ] **4. Task links and read marks on the server** (skills `auth`, `sqlite-db`)
+- [x] **4. Task links and read marks on the server** (skills `auth`, `sqlite-db`)
   - Template `POST`/`PATCH` take `guideTopicId` (string or `null` = remove; unknown topic → 404).
   - `PUT /me/guide-reads/:topicId` (member sessions, `guides`) → `{ topicId, readAt }` (server time).
   - `GET /me/day` (and the `PUT /me/tasks/:id/done` answer): each task whose template links an

@@ -69,8 +69,9 @@ A new kind of action gets a new `Permission`.
   role PINs and every member's, archived included, but not PINs of members that no longer exist (`memberPins()` joins `team_members`; `fill()` with `team` and `init()` delete orphan `member_pins` and their sessions) — differ: `pinTakenBy`/`assertPinFree` → 400
   with `details.pinTakenBy` (`admin`/`housekeeper`/`reception`/`member`), also on `PUT /auth/pins`.
   Tests: `tests/team.members.test.ts`.
-- Member-only routes (`/me/*`, `routes/me.ts`) have no `allow(perm)`: a router guard answers 403 unless
-  `req.memberId` is set (incl. `POST /me/tasks/:id/note`). A cleaning day task's room is set by
+- Member-only routes (`/me/*`, `routes/me.ts`) have no router `allow`: a guard answers 403 unless
+  `req.memberId` is set (incl. `POST /me/tasks/:id/note`); `GET /me/guide-reads` and
+  `PUT /me/guide-reads/:topicId` also carry `allow('guides')`. A cleaning day task's room is set by
   the admin only (`PATCH /team/days/:date/tasks/:id { roomId }`, `allow('team')`). Tests:
   `tests/team.me.test.ts`, `tests/team.cleaning.test.ts`, `tests/team.plan.test.ts`.
 - QR: at most one row in `qr_links` (SHA-256 of the token; the token itself is only returned by

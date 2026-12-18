@@ -260,6 +260,8 @@ export interface TeamRepo {
   ): Promise<TaskTemplate | null>;
   /** Day tasks copied from it stay. 'builtIn' (nothing deleted) = the General cleaning template. */
   removeTemplate(id: string): Promise<boolean | 'builtIn'>;
+  /** Library tasks linking a guide topic: `{ [templateId]: topicId }` (for `/me/day`). */
+  templateLinks(): Promise<Record<string, string>>;
   /** The listed ids first, in that order; returns the library. */
   orderTemplates(ids: string[]): Promise<TaskTemplate[]>;
   /**
@@ -395,6 +397,10 @@ export interface GuideRepo {
   addImage(input: GuideImageInput): Promise<GuideImageInfo>;
   /** null = no such image. `size` defaults to `'full'`. */
   getImage(id: string, size?: 'full' | 'thumb'): Promise<GuideImageFile | null>;
+  /** Whether a topic with this id exists (task link validation). */
+  hasTopic(id: string): Promise<boolean>;
+  /** The topics' revision times: `{ [topicId]: revisedAt }` (for task guide marks). */
+  revisions(): Promise<Record<string, string>>;
   /** A member's read marks: `{ [topicId]: readAt }`. */
   reads(memberId: string): Promise<Record<string, string>>;
   /** Marks a topic read (default: now) and returns the mark; null = no such topic. */

@@ -279,6 +279,18 @@ export function createGuides(ctx: Ctx): GuideRepo {
       return row ? { mime: row.mime, data: row.data } : null;
     },
 
+    async hasTopic(id) {
+      return !!get('SELECT 1 FROM guide_topics WHERE id = ?', id);
+    },
+
+    async revisions() {
+      return Object.fromEntries(
+        all<{ id: string; revised_at: string }>('SELECT id, revised_at FROM guide_topics').map(
+          (r) => [r.id, r.revised_at],
+        ),
+      );
+    },
+
     async reads(memberId) {
       return Object.fromEntries(
         all<{ topic_id: string; read_at: string }>(
