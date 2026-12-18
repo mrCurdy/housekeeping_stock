@@ -35,7 +35,7 @@ The `ui` skill's "Page files" has each page file's details; here only the names.
 `@app/shared`, imported as TS source by server and client.
 
 - `types.ts`: `StockData` and parts (`docs/behaviour.md` "Data model"); guide types (`Guide`, `GuideTopic`, `GuidePhoto`, `GuidePoint`, `GuideData`, `GuideMark` — not in `StockData`); `HISTORY_DAYS` (30) is the one history window (date switcher, `CHECKLIST_DAYS`, stock pruning).
-- `schemas.ts`: zod request schemas (guide/topic bodies too); `backupSchema` (reads old backups with `''` blanks; carries optional `guides` text); `normalizeStockData`/`cleanRecord` (only real values stored); `pruneChecklist`.
+- `schemas.ts`: zod request schemas (guide/topic/image bodies too); `backupSchema` (reads old backups with `''` blanks; carries optional `guides` text); `normalizeStockData`/`cleanRecord` (only real values stored); `pruneChecklist`.
 - `auth.ts`: roles (`admin`, `housekeeper`, `reception` = `PIN_ROLES`; QR opens a housekeeper session), `PERMISSIONS` (`guides`, `guidesEdit` admin-only), `STAFF_ROLES`/`STAFF_PERMISSIONS` (`daily`, `checklist`, `count`, `cleaning`, `guides`), `DEFAULT_ROLE_PERMISSIONS`, `permissionsFor`, `can(role, perm, settings?)` (unknown role = nothing; admin-only permissions can't be given), `pinSchema`, login/link schemas.
 - `stock.ts`: `createStockMath(state, { minDateStr })` → `dayFigures`, `calculateTotal`, `autoConsumption`, `roomSum`, `series`.
 - `prune.ts`: `pruneStock(data, keepFrom)`: drops older stock data, carries the day before as `m`.
@@ -58,13 +58,13 @@ Express 5.
   - `index.ts`: connection, `write()`, `init`, `prune` (+ `pruneStockRows`/`pruneCleaningRows`/`pruneTeamRows`), `dailyBackup`, `importJson`; the `today` option is the clock (tests move it).
   - `rows.ts`: row types, `DATA_TABLES` (`TEAM_TABLES`, `GUIDE_TABLES`), `createRows` (`snapshot` rows → `StockData` + optional `guides`, `fill` reverse), `namedRepo`; guide rows and `guide_topic_id` mapping.
   - `items.ts` (items, groups, locations), `records.ts`, `counts.ts`, `tasks.ts` (tasks, task groups), `checklist.ts` (ticks, notes), `settings.ts` (card order, app settings; thresholds stored as text), `rooms.ts` (cards, unit statuses, cleanings, notes, units, groups, types, statuses), `team.ts`, `guides.ts` (guides, topics, images, per-member reads), `auth.ts`, `migrations.ts` (numbered, last 24 = guides).
-- `routes/`: `auth.ts`, `checklist.ts`, `daily.ts`, `setup.ts`, `rooms.ts` (each route its own guard), `me.ts` (no `allow`: needs `req.memberId`, else 403), `team.ts` (`allow('team')`), `data.ts`, `system.ts`.
+- `routes/`: `auth.ts`, `checklist.ts`, `daily.ts`, `setup.ts`, `rooms.ts` (each route its own guard), `guides.ts` (`/guides`, `/guide-topics`, `/guide-images`; each route its own guard: reads `allow('guides')`, edits `allow('guidesEdit')`), `me.ts` (no `allow`: needs `req.memberId`, else 403), `team.ts` (`allow('team')`), `data.ts`, `system.ts`.
 - `seed/` (`npm run seed`, not in the build): `data.ts` `seedData(today)` deterministic demo data (7 items, 3 departure groups, 2 count locations, 14 days, 3 checklist groups, 29 room cards with 12 units in 3 groups and some untranslated names, a team with Anna 2001 and Maria 2002); `index.ts` `seed(db, { force, today, backupDir })` refuses a DB with data unless `force`, which saves the old data as `backups/pre-seed-<time>.json`. PINs and sessions are kept.
 - `lib/`: `errors.ts` (`HttpError.*`), `params.ts` (`param()`, `dateParam()` else 400, `found()` null/false → 404), `logger.ts`.
 - `middleware/`: `validate.ts` (`validateBody(schema)` → 400 `BAD_REQUEST` with `details: [{ path, message }]`), `error.ts` (`notFoundHandler`; `errorHandler`: `HttpError` → `{ error: { message, code, details? } }`, bad JSON 400, else 500 `INTERNAL`).
 - `tests/`: `helpers.ts` (app + temp DB per `setup()`).
   - `api.test.ts`: the data routes; **one DB for the whole file**, so a new test creates its own records instead of changing shared ones.
-  - `auth`, `qr`, `roles` (old `worker` upgrade, reception PIN collision), `rolePermissions`, `team.members`, `team.planning`, `team.cleaning`, `team.plan`, `rooms`, `roomNotes`, `unitGroups`, `names` + `createNames`, `guides.db` (guide storage), `sqlite` (driver, migrations, import, backups), `seed` (all `*.test.ts`).
+  - `auth`, `qr`, `roles` (old `worker` upgrade, reception PIN collision), `rolePermissions`, `team.members`, `team.planning`, `team.cleaning`, `team.plan`, `rooms`, `roomNotes`, `unitGroups`, `names` + `createNames`, `guides` (guide API), `guides.db` (guide storage), `sqlite` (driver, migrations, import, backups), `seed` (all `*.test.ts`).
 
 #### API routes (all under `/api`)
 
@@ -99,7 +99,12 @@ A create answers 201 with the entity, a delete 204, an update the entity; missin
   - `cleaning` (admin, housekeeper): `POST /rooms/:id/cleanings` `{ date, by, note? }` (earlier day allowed and sorted behind later ones, future 400; a non-blank note becomes a room note on that day; → `{ cleanings, notes }`); `POST /rooms/:id/notes` `{ by, text }` (dated today, no cleaning; → the room's notes). `DELETE /rooms/:id/cleanings` is `setup` (admin): clears the room's history, 204.
   - `setup`: `/room-units`, `/room-unit-groups`, `/room-types` (`{ name, lang? }`), `/room-statuses` (`{ name, color, lang? }`), each `POST`, `PATCH /:id`, `DELETE /:id`, `PUT /order` `{ ids }`. Last status → 409; a unit group with units → 409; `POST /room-units { name, group?, lang? }` (none/unknown group = first group or a new default); `PUT /room-units/order` also takes `move: { id, group }`.
 - **`daily`:** `PATCH /records/:itemId/:date`; `PUT /departures/:groupId/:date`; `PUT /counts/:date/:locationId/:itemId` → the whole day's counts.
-- **`data`:** `GET /data` (`team` only with the `team` permission; team days windowed to HISTORY_DAYS + 2, `?full=1` all, for Backup), `POST /restore`. **`system`:** `GET /health` → `{ status, db, uptimeSec, builtAt, commit }`.
+- **`guides`** (reads `guides`, edits `guidesEdit`; each route guarded in `routes/guides.ts`):
+  - `GET /guides` → `GuideData` (text only, ordered by `pos`).
+  - `POST /guides` `{ title, lang? }`; `PATCH /guides/:id` `{ title?, lang? }`; `DELETE /guides/:id` → 204 (topics and images go too); `PUT /guides/order` `{ ids }` → guides.
+  - `POST /guides/:id/topics` `{ title, text?, lang? }` → 201 the topic; `PATCH /guide-topics/:id` `{ title?, text?, photos?, checklist?, lang?, minor? }` (saves content, sets `revisedAt` unless `minor`); `DELETE /guide-topics/:id` → 204; `PUT /guides/:id/topics/order` `{ ids }` → topics. Unknown guide/topic → 404.
+  - `POST /guide-images` `{ full, thumb, w, h }` (base64 JPEG/PNG/WebP of the same format, full ≤ 8 MB) → 201 `{ id, w, h }`, else 400. `GET /guide-images/:id` (or `?size=thumb`) → the bytes with `Content-Type` and `Cache-Control: private, max-age=31536000, immutable`; 404 unknown.
+- **`data`:** `GET /data` (`team` only with the `team` permission; team days windowed to HISTORY_DAYS + 2, `?full=1` all, for Backup; guide text as `guides` only on `?full=1` and when the role has `guides`), `POST /restore` (accepts optional `guides`; without it the stored guides stay). **`system`:** `GET /health` → `{ status, db, uptimeSec, builtAt, commit }`.
 
 #### Server details
 

@@ -546,6 +546,15 @@ export const topicPatchSchema = z.object({
 });
 export type TopicPatchInput = z.infer<typeof topicPatchSchema>;
 
+/** A resized guide photo and its thumbnail as base64 (the server checks format and the 8 MB cap). */
+export const guideImageSchema = z.object({
+  full: z.string().min(1),
+  thumb: z.string().min(1),
+  w: z.number().int().min(1).max(20000),
+  h: z.number().int().min(1).max(20000),
+});
+export type GuideImageCreateInput = z.infer<typeof guideImageSchema>;
+
 // ---- Backups ----
 
 /** Old backups stored blank inputs as '' (and numbers as strings): read those as "not entered". */

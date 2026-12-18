@@ -18,10 +18,12 @@ description: Fomka's PIN login and roles (admin, housekeeper, reception; the QR 
 | `checklist` | ticks, notes                                                                                                                                                                                                  | ✓     |             | ✓         |
 | `count`     | room counts                                                                                                                                                                                                   | ✓     | ✓           |           |
 | `cleaning`  | register general cleanings with a note (`POST /rooms/:id/cleanings`)                                                                                                                                          | ✓     | ✓           |           |
+| `guides`    | read the guides and their photos (`GET /guides`, `GET /guide-images/:id`)                                                                                                                                     | ✓     | ✓           |           |
+| `guidesEdit`| write guides, topics and photo uploads (`POST/PATCH/DELETE /guides…`, `/guide-topics…`, `POST /guide-images`)                                                                                                 | ✓     |             |           |
 | `team`      | Team stage: members, task library, day planning, schedule, level thresholds                                                                                                                                   | ✓     |             |           |
 
-**Editable staff permissions:** the admin can change the housekeeper/reception columns for the four
-`STAFF_PERMISSIONS` (`daily`, `checklist`, `count`, `cleaning`) in Settings → Roles (`RolesCard`).
+**Editable staff permissions:** the admin can change the housekeeper/reception columns for the five
+`STAFF_PERMISSIONS` (`daily`, `checklist`, `count`, `cleaning`, `guides`) in Settings → Roles (`RolesCard`).
 They are `settings.rolePermissions` (`rolePermissionsSchema`, stored as JSON in the `settings` table,
 carried by backups; unset or equal to `DEFAULT_ROLE_PERMISSIONS` = not stored). Admin-only permissions
 and the `admin` role are fixed. `can(role, perm, settings?)` / `permissionsFor(role, settings)`
@@ -31,7 +33,7 @@ read it; without settings they give the defaults.
 became `housekeeper` (migration 6 renamed its PIN and sessions), and the old today-only QR
 `counter` role too (migration 9 renamed its sessions); `can()` gives an unknown role nothing.
 
-Reading (`GET /data`, Excel, Backup) needs only a login. To change the fixed part or the defaults, edit `FIXED` / `DEFAULT_ROLE_PERMISSIONS`
+Reading (`GET /data`, Excel, Backup) needs only a login; `?full=1` adds the team only with `team` and guide text only with `guides`. To change the fixed part or the defaults, edit `FIXED` / `DEFAULT_ROLE_PERMISSIONS`
 and `shared/src/auth.test.ts`; never check role names directly elsewhere, always `can(role, perm)`.
 A new kind of action gets a new `Permission`.
 
@@ -45,7 +47,8 @@ A new kind of action gets a new `Permission`.
 - **Guarding a new route:** a router mounted on its own path gets the guard in `app.ts`
   (`api.use('/things', allow('setup'), thingsRouter(ctx))`). A router mounted at `'/'` guards each
   route inside its file (`r.put('/x/:date', allow('daily'), validateBody(…), …)`), because a guard on
-  a `'/'` mount would also turn unknown routes into 403.
+  a `'/'` mount would also turn unknown routes into 403. Guides (`routes/guides.ts`) do this: read
+  routes `allow('guides')`, edit routes `allow('guidesEdit')`.
 - Tests: `server/tests/helpers.ts` gives `api()` (admin agent), `request()` (no session) and
   `login(pin)` (`ADMIN_PIN` 1234 / `HOUSEKEEPER_PIN` 1111 / `RECEPTION_PIN` 0000). Add a 403 case
   to the `adminOnly` list in `tests/auth.test.ts` for every admin-only route (it runs for both

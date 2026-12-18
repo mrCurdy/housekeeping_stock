@@ -122,7 +122,7 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
     drops unused images and orphan reads. `team_templates.guide_topic_id` is mapped by `rows.ts`
     (`toTemplate`/`insertTemplate`) but `patchTemplate` stores it in step 4.
 
-- [ ] **3. API** (skill `auth`)
+- [x] **3. API** (skill `auth`)
   - `server/src/routes/guides.ts`, mounted in `app.ts`:
     - `GET /guides` (`guides` or `guidesEdit`) → `GuideData` (text only).
     - `guidesEdit`: `POST/PATCH/DELETE /guides/:id`, `PUT /guides/order`;
@@ -135,6 +135,10 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
   - `GET /data?full=1` adds `guides` (text) for Backup; `POST /restore` accepts it.
   - Tests `server/tests/guides.test.ts`: role matrix (reception 403 by default, housekeeper reads,
     only admin edits), 404s, image round trip and cache header, bad image 400.
+  - Notes: the read routes use `allow('guides')` (admin has every permission, so `guidesEdit`
+    implies it); `GET /data?full=1` adds `guides` only when the role has `guides` (no backup leak
+    to reception); the image body is `guideImageSchema` in `shared/src/schemas.ts`, and the thumb
+    must be the same format as the full photo (one `mime` per stored image).
 
 - [ ] **4. Task links and read marks on the server** (skills `auth`, `sqlite-db`)
   - Template `POST`/`PATCH` take `guideTopicId` (string or `null` = remove; unknown topic → 404).

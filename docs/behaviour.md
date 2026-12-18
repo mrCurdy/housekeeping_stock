@@ -218,7 +218,7 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
 
 ## Guides
 
-Job guides the staff read on phones: a guide has topics, a topic is mostly a photo album with a description and an optional checklist. A library task can link one topic. Code so far: `shared/src/guides.ts` (+ test), types in `shared/src/types.ts`, zod bodies in `shared/src/schemas.ts`. (Pages, storage and API come in the next steps of `docs/plan-guides.md`.)
+Job guides the staff read on phones: a guide has topics, a topic is mostly a photo album with a description and an optional checklist. A library task can link one topic. Code so far: `shared/src/guides.ts` (+ test), types in `shared/src/types.ts`, zod bodies in `shared/src/schemas.ts`, storage in `db/sqlite/guides.ts`, API in `routes/guides.ts`. (Pages come in the next steps of `docs/plan-guides.md`.)
 
 ```ts
 GuideData (GET /guides; never in StockData or the polled /data)
@@ -234,7 +234,8 @@ GuideMark:    'unread' | 'read' | 'updated'
 - `normalizeGuides` keeps only real content: drops photos without an `imageId`, empty checklist points, topics of missing guides and an empty checklist (order kept; the server orders by `pos`). `topicImageIds` lists the images in use for orphan cleanup.
 - **Permissions:** `guides` is a staff permission (housekeeper on by default, reception off); `guidesEdit` is admin-only.
 - **Storage** (migration 24, `db/sqlite/guides.ts`): `guides` (`id, title, titles, pos`), `guide_topics` (`guide_id`, title/text + versions, `photos` JSON with captions/tone, `checklist` JSON, `revised_at`, `pos` per guide), `guide_images` (`mime, w, h, data` and `thumb` BLOBs, never in backups), `guide_reads` (`member_id, topic_id, read_at`, PK both), `team_templates.guide_topic_id`. Saving a topic sets `revised_at` unless `minor`; dropping photos or a guide/topic deletes the images no topic uses in the same transaction; deleting a guide/topic leaves template links (readers treat them as no link). Removing (or a restore dropping) a member drops their reads.
-- **Links and backups:** `TaskTemplate.guideTopicId` (missing or removed topic = no link); `/me/day` tasks carry `guide: { topicId, mark }` (added in plan step 4). Backups (`snapshot({ guides: true })`, daily snapshot) carry guide text as an optional `guides` key; old backups without it load, and a restore without it keeps the stored guides. Photo bytes stay in the DB file only.
+- **API** (`routes/guides.ts`): `GET /guides` returns the guide text (`allow('guides')`; admin always has it, so `guidesEdit` too). Edits (`allow('guidesEdit')`) are `POST/PATCH/DELETE /guides/:id`, `PUT /guides/order`, `POST /guides/:id/topics`, `PATCH/DELETE /guide-topics/:id`, `PUT /guides/:id/topics/order`. `POST /guide-images { full, thumb, w, h }` takes base64 JPEG/PNG/WebP (same format, magic-byte checked, full ≤ 8 MB) → `{ id, w, h }`; `GET /guide-images/:id?size=thumb` serves the bytes with `Cache-Control: private, max-age=31536000, immutable` (ids never reused).
+- **Links and backups:** `TaskTemplate.guideTopicId` (missing or removed topic = no link); `/me/day` tasks carry `guide: { topicId, mark }` (added in plan step 4). Backups (`snapshot({ guides: true })`, daily snapshot, `GET /data?full=1` for roles with `guides`) carry guide text as an optional `guides` key; old backups without it load, and a restore without it keeps the stored guides. Photo bytes stay in the DB file only.
 
 ## Known weak spots
 
