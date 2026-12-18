@@ -140,8 +140,9 @@ plurals). Never read the et/ru files whole.
 ## Tests
 
 - Client tests live next to the code (`*.test.tsx`). `src/test/setup.ts` sets Testing Library `asyncUtilTimeout` to 4000 ms and `vite.config.ts` `testTimeout` to 15 s, so `findBy*` survives a loaded machine; do not lower them.
-  - Fake the server with `mockApi((method, path, body) => reply)` from `@/test/fetch`.
-  - Wrap the component in only the providers it uses. `Settings.test.tsx` is the pattern: Toast → Confirm → Auth.
+  - Fake the server with `mockApi((method, path, body) => reply)` from `@/test/fetch`. For a page reachable without the router, `mockPageApi({ role, data, full, restore, route })` from `@/test/fixtures` builds `/auth/me`, `/data`, `/data?full=1`, `/auth/qr` and `POST /restore` on top of it.
+  - Wrap a page with `renderPage(<Page />)` from `@/test/render`: it renders the full provider stack (I18n → Theme → Toast → Confirm → Auth → Date → Stock) and installs the common jsdom shims (`matchMedia`, `<dialog>` `showModal`/`close`, `Element.scrollTo`). `Settings.test.tsx` is the pattern. A whole-app test that renders `<App/>` calls `installShims()` in `beforeEach` instead.
+  - Wait for async data and buttons with `await screen.findByRole(...)` before clicking; don't call `getByRole` inside a `waitFor` callback around a click.
   - A context's own behaviour (`StockContext`): `context/StockContext.test.tsx` renders a small consumer of `useStock()` under I18n → Toast → Auth → Date → Stock. Its `fakeApi` can hold a request open (a `deferred` reply), and it drives the poll with `vi.useFakeTimers({ shouldAdvanceTime: true })` + `POLL_MS`. A change to `StockContext` must keep this file green.
   - A whole page with real data (`StockContext`, routes, roles): set the URL with `window.history.replaceState`, answer `/auth/me` and `/data` in `mockApi`, then `await import('../App')` and render it. `pages/Checklist.test.tsx` is the pattern (it also shows faking row positions for a pointer drag).
   - For page data use `@/test/fixtures`: `mockApp(role, stockFixture({ …overrides }), route?)` answers `/auth/me` and `/data` (`today`/`yesterday` are the fixture's dates). `pages/Stock.test.tsx` → "stock items" is the short pattern.

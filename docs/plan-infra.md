@@ -34,7 +34,7 @@ p=1`) when `NODE_ENV === 'test'` (Vitest sets it; helpers pass `NODE_ENV: 'test'
   - Docs: update the `auth/pins.ts` line in `docs/structure.md` (and the `auth` skill if it names the
     hash format). Don't change env vars or config.
 
-- [ ] **2. Shared client test harness and fix the flaky Excel test** (skills `ui`, maybe `i18n` only if text changes)
+- [x] **2. Shared client test harness and fix the flaky Excel test** (skills `ui`, maybe `i18n` only if text changes)
   - Reproduce the full-run failure first: `cd client && npx vitest run` fails intermittently on
     `Settings.test.tsx` → "Excel with rooms but no items downloads a workbook" (line ~407, missing
     `Excel` button). Passes alone. Find the race and make the test deterministic.

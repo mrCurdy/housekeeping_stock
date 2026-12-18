@@ -1,14 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { emptyStockData } from '@app/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthProvider } from '@/context/AuthContext';
-import { ConfirmProvider } from '@/context/ConfirmContext';
-import { DateProvider } from '@/context/DateContext';
-import { StockProvider } from '@/context/StockContext';
-import { ToastProvider } from '@/context/ToastContext';
-import { mockApi } from '@/test/fetch';
-import { stockFixture } from '@/test/fixtures';
+import { mockPageApi, stockFixture } from '@/test/fixtures';
+import { renderPage } from '@/test/render';
 import Settings from './Settings';
 
 const download = vi.hoisted(() => vi.fn());
@@ -16,32 +11,24 @@ vi.mock('@/lib/download', () => ({ downloadBlob: download }));
 
 afterEach(() => vi.unstubAllGlobals());
 
-const settings = () =>
-  render(
-    <ToastProvider>
-      <ConfirmProvider>
-        <AuthProvider>
-          <DateProvider>
-            <StockProvider>
-              <Settings />
-            </StockProvider>
-          </DateProvider>
-        </AuthProvider>
-      </ConfirmProvider>
-    </ToastProvider>,
-  );
+const settings = () => renderPage(<Settings />);
+
+/** Waits until the initial `/data` request has been applied to StockProvider. */
+async function loaded(fetch: ReturnType<typeof mockPageApi>) {
+  await waitFor(() => expect(fetch.mock.calls.some(([url]) => url === '/api/data')).toBe(true));
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
 
 /** Fake API for an admin; `pins` answers `PUT /auth/pins`. */
 function adminApi(pins: () => { status: number; body?: unknown } = () => ({ status: 204 })) {
-  return mockApi((method, path) => {
-    if (path === '/auth/me') return { status: 200, body: { role: 'admin' } };
-    if (path === '/data') return { status: 200, body: { ...emptyStockData(), settings: {} } };
-    if (path === '/auth/qr' && method === 'GET') return { status: 200, body: { active: false } };
-    if (path === '/auth/qr' && method === 'POST') {
-      return { status: 201, body: { token: 'tok', createdAt: '2026-10-17T08:00:00.000Z' } };
-    }
-    if (path === '/auth/pins' && method === 'PUT') return pins();
-    if (path === '/settings' && method === 'PATCH') return { status: 200, body: {} };
+  return mockPageApi({
+    data: { ...emptyStockData(), settings: {} },
+    route: (method, path) => {
+      if (path === '/auth/pins' && method === 'PUT') return pins();
+      if (path === '/settings' && method === 'PATCH') return { status: 200, body: {} };
+    },
   });
 }
 
@@ -52,7 +39,7 @@ async function fill(form: HTMLElement, pin: string, repeat: string) {
   await userEvent.click(f.getByRole('button', { name: 'Save' }));
 }
 
-const pinPuts = (fetch: ReturnType<typeof mockApi>) =>
+const pinPuts = (fetch: ReturnType<typeof mockPageApi>) =>
   fetch.mock.calls.filter(([url, init]) => url === '/api/auth/pins' && init?.method === 'PUT');
 
 describe('Settings: PINs', () => {
@@ -161,19 +148,17 @@ describe('Settings: team levels', () => {
 describe('Settings: room cards setup', () => {
   /** Admin API that also answers the room setup routes; `data` overrides the dataset. */
   function roomsApi(data: Partial<ReturnType<typeof emptyStockData>> = {}) {
-    return mockApi((method, path, body) => {
-      if (path === '/auth/me') return { status: 200, body: { role: 'admin' } };
-      if (path === '/data') {
-        return { status: 200, body: { ...emptyStockData(), settings: {}, ...data } };
-      }
-      if (path === '/auth/qr') return { status: 200, body: { active: false } };
-      if (path === '/room-units' && method === 'POST') {
-        return { status: 201, body: { id: 'u1', ...(body as object) } };
-      }
-      if (method === 'PATCH') return { status: 204 };
+    return mockPageApi({
+      data: { ...emptyStockData(), settings: {}, ...data },
+      route: (method, path, body) => {
+        if (path === '/room-units' && method === 'POST') {
+          return { status: 201, body: { id: 'u1', ...(body as object) } };
+        }
+        if (method === 'PATCH') return { status: 204 };
+      },
     });
   }
-  const sent = (fetch: ReturnType<typeof mockApi>, url: string, method: string) =>
+  const sent = (fetch: ReturnType<typeof mockPageApi>, url: string, method: string) =>
     fetch.mock.calls
       .filter(([u, init]) => u === url && init?.method === method)
       .map(([, init]) => JSON.parse(init?.body as string));
@@ -220,37 +205,22 @@ describe('Settings: room cards setup', () => {
 });
 
 describe('Settings: add a room', () => {
-  beforeEach(() => {
-    // jsdom has no <dialog> methods
-    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-      this.open = true;
-    };
-    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-      this.open = false;
-    };
-  });
-
   function roomApi() {
-    return mockApi((method, path, body) => {
-      if (path === '/auth/me') return { status: 200, body: { role: 'admin' } };
-      if (path === '/data') {
-        return {
-          status: 200,
-          body: {
-            ...emptyStockData(),
-            settings: {},
-            rooms: [{ id: 'r10', number: '10' }],
-            roomTypes: [{ id: 'dbl', name: 'Double' }],
-          },
-        };
-      }
-      if (path === '/auth/qr') return { status: 200, body: { active: false } };
-      if (path === '/rooms' && method === 'POST') {
-        return { status: 201, body: { id: 'r101', ...(body as object) } };
-      }
+    return mockPageApi({
+      data: {
+        ...emptyStockData(),
+        settings: {},
+        rooms: [{ id: 'r10', number: '10' }],
+        roomTypes: [{ id: 'dbl', name: 'Double' }],
+      },
+      route: (method, path, body) => {
+        if (path === '/rooms' && method === 'POST') {
+          return { status: 201, body: { id: 'r101', ...(body as object) } };
+        }
+      },
     });
   }
-  const posts = (fetch: ReturnType<typeof mockApi>) =>
+  const posts = (fetch: ReturnType<typeof mockPageApi>) =>
     fetch.mock.calls
       .filter(([u, init]) => u === '/api/rooms' && init?.method === 'POST')
       .map(([, init]) => JSON.parse(init?.body as string));
@@ -299,23 +269,12 @@ describe('Settings: add a room', () => {
 describe('Settings: data and backups', () => {
   beforeEach(() => {
     download.mockReset();
-    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-      this.open = true;
-    };
-    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-      this.open = false;
-    };
   });
 
   function dataApi(data = stockFixture()) {
-    return mockApi((method, path) => {
-      if (path === '/auth/me') return { status: 200, body: { role: 'admin' } };
-      if (path === '/data' || path === '/data?full=1') return { status: 200, body: data };
-      if (path === '/auth/qr') return { status: 200, body: { active: false } };
-      if (path === '/restore' && method === 'POST') return { status: 200, body: stockFixture() };
-    });
+    return mockPageApi({ data, restore: stockFixture() });
   }
-  const restores = (fetch: ReturnType<typeof mockApi>) =>
+  const restores = (fetch: ReturnType<typeof mockPageApi>) =>
     fetch.mock.calls.filter(([u, init]) => u === '/api/restore' && init?.method === 'POST');
   const pick = async (content: string, name: string) => {
     await userEvent.click(await screen.findByRole('button', { name: 'Restore' }));
@@ -333,12 +292,11 @@ describe('Settings: data and backups', () => {
   });
 
   it('Backup downloads a JSON file', async () => {
-    dataApi();
+    const fetch = dataApi();
     settings();
-    await waitFor(async () => {
-      await userEvent.click(screen.getByRole('button', { name: 'Backup' }));
-      expect(download).toHaveBeenCalled();
-    });
+    await loaded(fetch);
+    await userEvent.click(await screen.findByRole('button', { name: 'Backup' }));
+    await waitFor(() => expect(download).toHaveBeenCalled());
     const [blob, name] = download.mock.calls[0] as [Blob, string];
     expect(name).toMatch(/^stock_backup_\d{4}-\d{2}-\d{2}\.json$/);
     expect(JSON.parse(await blob.text()).items).toHaveLength(2);
@@ -346,35 +304,27 @@ describe('Settings: data and backups', () => {
 
   it('Backup downloads /data?full=1', async () => {
     const full = { ...stockFixture(), notes: { '2025-01-01': 'old' } };
-    const fetch = mockApi((_method, path) => {
-      if (path === '/auth/me') return { status: 200, body: { role: 'admin' } };
-      if (path === '/data') return { status: 200, body: stockFixture() };
-      if (path === '/data?full=1') return { status: 200, body: full };
-      if (path === '/auth/qr') return { status: 200, body: { active: false } };
-    });
+    const fetch = mockPageApi({ data: stockFixture(), full });
     settings();
-    await screen.findByRole('heading', { name: 'Data and backups' });
-    await waitFor(async () => {
-      await userEvent.click(screen.getByRole('button', { name: 'Backup' }));
-      expect(download).toHaveBeenCalled();
-    });
+    await loaded(fetch);
+    await userEvent.click(await screen.findByRole('button', { name: 'Backup' }));
+    await waitFor(() => expect(download).toHaveBeenCalled());
     expect(fetch.mock.calls.some(([url]) => url === '/api/data?full=1')).toBe(true);
     const [blob] = download.mock.calls[0] as [Blob, string];
     expect(JSON.parse(await blob.text()).notes).toEqual({ '2025-01-01': 'old' });
   });
 
   it('Backup shows an error toast when the full download fails', async () => {
-    mockApi((_method, path) => {
-      if (path === '/auth/me') return { status: 200, body: { role: 'admin' } };
-      if (path === '/data') return { status: 200, body: stockFixture() };
-      if (path === '/data?full=1')
-        return { status: 500, body: { error: { code: 'X', message: 'boom' } } };
-      if (path === '/auth/qr') return { status: 200, body: { active: false } };
+    const fetch = mockPageApi({
+      data: stockFixture(),
+      route: (_method, path) =>
+        path === '/data?full=1'
+          ? { status: 500, body: { error: { code: 'X', message: 'boom' } } }
+          : undefined,
     });
     settings();
-    await screen.findByRole('heading', { name: 'Data and backups' });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Backup' })).toBeEnabled());
-    await userEvent.click(screen.getByRole('button', { name: 'Backup' }));
+    await loaded(fetch);
+    await userEvent.click(await screen.findByRole('button', { name: 'Backup' }));
     expect(await screen.findByText('Could not load the data')).toBeInTheDocument();
     expect(download).not.toHaveBeenCalled();
   });
@@ -391,32 +341,28 @@ describe('Settings: data and backups', () => {
   });
 
   it('Backup works for a hotel that only has rooms', async () => {
-    dataApi({ ...emptyStockData(), rooms: [{ id: 'r1', number: '101' }] });
+    const fetch = dataApi({ ...emptyStockData(), rooms: [{ id: 'r1', number: '101' }] });
     settings();
-    await waitFor(async () => {
-      await userEvent.click(screen.getByRole('button', { name: 'Backup' }));
-      expect(download).toHaveBeenCalled();
-    });
+    await loaded(fetch);
+    await userEvent.click(await screen.findByRole('button', { name: 'Backup' }));
+    await waitFor(() => expect(download).toHaveBeenCalled());
     const [blob] = download.mock.calls[0] as [Blob, string];
     expect(JSON.parse(await blob.text()).rooms).toEqual([{ id: 'r1', number: '101' }]);
   });
 
   it('Excel with rooms but no items downloads a workbook', async () => {
-    dataApi({ ...emptyStockData(), rooms: [{ id: 'r1', number: '101' }] });
+    const fetch = dataApi({ ...emptyStockData(), rooms: [{ id: 'r1', number: '101' }] });
     settings();
-    await waitFor(
-      async () => {
-        await userEvent.click(screen.getByRole('button', { name: 'Excel' }));
-        expect(download).toHaveBeenCalled();
-      },
-      { timeout: 10_000 },
-    );
+    await loaded(fetch);
+    await userEvent.click(await screen.findByRole('button', { name: 'Excel' }));
+    await waitFor(() => expect(download).toHaveBeenCalled(), { timeout: 10_000 });
     expect(download.mock.calls[0]?.[1]).toMatch(/\.xlsx$/);
   }, 15_000);
 
   it('Backup with nothing at all says there is no data', async () => {
-    dataApi(emptyStockData());
+    const fetch = dataApi(emptyStockData());
     settings();
+    await loaded(fetch);
     await userEvent.click(await screen.findByRole('button', { name: 'Backup' }));
     expect(await screen.findByText('No data to back up yet')).toBeInTheDocument();
     expect(download).not.toHaveBeenCalled();
@@ -452,16 +398,6 @@ describe('Settings: data and backups', () => {
 });
 
 describe('Settings: room list', () => {
-  beforeEach(() => {
-    // jsdom has no <dialog> methods
-    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-      this.open = true;
-    };
-    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-      this.open = false;
-    };
-  });
-
   function roomApi(
     rooms = [
       { id: 'r201', number: '201' },
@@ -469,29 +405,24 @@ describe('Settings: room list', () => {
       { id: 'r102', number: '102' },
     ],
   ) {
-    return mockApi((method, path) => {
-      if (path === '/auth/me') return { status: 200, body: { role: 'admin' } };
-      if (path === '/data') {
-        return {
-          status: 200,
-          body: {
-            ...emptyStockData(),
-            settings: {},
-            rooms,
-            roomTypes: [
-              { id: 'dbl', name: 'Double' },
-              { id: 'sgl', name: 'Single' },
-            ],
-          },
-        };
-      }
-      if (path === '/auth/qr') return { status: 200, body: { active: false } };
-      if (path.startsWith('/rooms/') && (method === 'PATCH' || method === 'DELETE')) {
-        return { status: 204 };
-      }
+    return mockPageApi({
+      data: {
+        ...emptyStockData(),
+        settings: {},
+        rooms,
+        roomTypes: [
+          { id: 'dbl', name: 'Double' },
+          { id: 'sgl', name: 'Single' },
+        ],
+      },
+      route: (method, path) => {
+        if (path.startsWith('/rooms/') && (method === 'PATCH' || method === 'DELETE')) {
+          return { status: 204 };
+        }
+      },
     });
   }
-  const calls = (fetch: ReturnType<typeof mockApi>, method: string) =>
+  const calls = (fetch: ReturnType<typeof mockPageApi>, method: string) =>
     fetch.mock.calls
       .filter(([u, init]) => String(u).startsWith('/api/rooms/') && init?.method === method)
       .map(([u, init]) => [u, init?.body ? JSON.parse(init.body as string) : undefined]);
@@ -587,7 +518,7 @@ describe('Settings: room list', () => {
 });
 
 describe('Settings: roles', () => {
-  const patches = (fetch: ReturnType<typeof mockApi>) =>
+  const patches = (fetch: ReturnType<typeof mockPageApi>) =>
     fetch.mock.calls
       .filter(([url, init]) => url === '/api/settings' && init?.method === 'PATCH')
       .map(([, init]) => JSON.parse(String(init?.body)) as unknown);

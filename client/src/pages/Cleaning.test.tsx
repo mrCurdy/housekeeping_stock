@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays, formatDate, type StockData } from '@app/shared';
 import { mockApp, stockFixture, today } from '@/test/fixtures';
+import { installShims } from '@/test/render';
 
 const daysAgo = (n: number) => formatDate(addDays(new Date(), -n));
 
@@ -28,19 +29,7 @@ const hotel = (extra: Partial<StockData> = {}) =>
   });
 
 beforeEach(() => {
-  vi.stubGlobal('matchMedia', () => ({
-    matches: false,
-    addEventListener() {},
-    removeEventListener() {},
-  }));
-  // jsdom has no <dialog> methods
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-  };
-  Element.prototype.scrollTo ??= () => {};
+  installShims();
   window.history.replaceState(null, '', '/cleaning');
   localStorage.clear();
 });

@@ -132,7 +132,7 @@ React 19, Vite, Tailwind 4, React Router 7.
   - `excelRows.ts`: `hasExcelData`, `cleaningSheet` (testable without ExcelJS). `excel.ts`, `qr.ts`: only via dynamic `import()` (ExcelJS ~1 MB).
 - `i18n/`: `en.ts` (source; shape = `Messages`), `et.ts`, `ru.ts`, `plural.ts`, `i18n.test.tsx`.
 - `styles/index.css`: tokens (incl. 10 room status colours `--status-<colour>` and `-soft`, light and dark), iOS 16px fields, `val-*` / `no-spin` utilities.
-- `test/`: `setup.ts`, `fetch.ts` (`mockApi`, `unauthorized`), `fixtures.ts` (`stockFixture(extra)`, `mockApp(role, data, route, member?)`, `today`, `yesterday`). Other tests sit next to their code (`pages/*.test.tsx`, `context/*.test.tsx`); `Roles.test.tsx` (NAV and redirects per role; `vi.resetModules()` per test), `CounterSalute.test.tsx`.
+- `test/`: `setup.ts`, `fetch.ts` (`mockApi`, `unauthorized`), `fixtures.ts` (`stockFixture(extra)`, `mockApp(role, data, route, member?)` for whole-app tests, `mockPageApi({ role, member, data, full, restore, qr, route })` for the shared `/auth/me`, `/data`, `/data?full=1`, `/auth/qr` and `/restore` routes, `today`, `yesterday`), `render.tsx` (`installShims()`: `matchMedia`, `<dialog>` `showModal`/`close`, `Element.scrollTo`; `renderPage(ui)` wraps a page in the full provider stack). Page tests render a page with `renderPage` + `mockPageApi` instead of hand-building providers; whole-app tests call `installShims()` and render `<App/>`. Other tests sit next to their code (`pages/*.test.tsx`, `context/*.test.tsx`); `Roles.test.tsx` (NAV and redirects per role; `vi.resetModules()` per test), `CounterSalute.test.tsx`.
 
 ### Root
 

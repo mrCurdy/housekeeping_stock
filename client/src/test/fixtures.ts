@@ -33,6 +33,53 @@ export function stockFixture(extra: Partial<StockData> = {}): StockData {
 
 type Route = Parameters<typeof mockApi>[0];
 
+/** Options for `mockPageApi`: the responses of the routes every page test shares. */
+export interface PageApiOptions {
+  /** `/auth/me` role (default `admin`). */
+  role?: string;
+  member?: { id: string; name: string; look?: object };
+  /** `/data` body (default `stockFixture()`). */
+  data?: StockData;
+  /** `/data?full=1` body (default `data`). */
+  full?: StockData;
+  /** `POST /restore` body (default `data`). */
+  restore?: StockData;
+  /** Answer `/auth/qr` GET `{ active: false }` and POST a token (default true). */
+  qr?: boolean;
+  /** Other routes; checked first, so it can also override the defaults above. */
+  route?: Route;
+}
+
+/**
+ * Fake API for page tests: `/auth/me`, `/data`, `/data?full=1`, `/auth/qr` and `POST /restore`,
+ * with `route` answering anything else (or overriding any of them).
+ */
+export function mockPageApi({
+  role = 'admin',
+  member,
+  data = stockFixture(),
+  full = data,
+  restore = data,
+  qr = true,
+  route,
+}: PageApiOptions = {}) {
+  return mockApi((method, path, body) => {
+    const custom = route?.(method, path, body);
+    if (custom) return custom;
+    if (path === '/auth/me') return { status: 200, body: member ? { role, member } : { role } };
+    if (path === '/data') return { status: 200, body: data };
+    if (path === '/data?full=1') return { status: 200, body: full };
+    if (path === '/auth/qr' && qr && method === 'GET') {
+      return { status: 200, body: { active: false } };
+    }
+    if (path === '/auth/qr' && qr && method === 'POST') {
+      return { status: 201, body: { token: 'tok', createdAt: '2026-10-17T08:00:00.000Z' } };
+    }
+    if (path === '/restore' && method === 'POST') return { status: 200, body: restore };
+    return undefined;
+  });
+}
+
 /**
  * Fakes the API for a whole-app test: `/auth/me` answers `role`, `/data` answers `data`,
  * `route` answers the rest (undefined = `200 {}`). `member` makes it a member session (My day).
