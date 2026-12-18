@@ -53,7 +53,7 @@ p=1`) when `NODE_ENV === 'test'` (Vitest sets it; helpers pass `NODE_ENV: 'test'
   - Docs: add `client/src/test/` helpers to the `docs/structure.md` file map; mention the helper in
     `docs/structure.md`'s client tests note.
 
-- [ ] **3. Split `mutations.ts` into area modules** (skill `ui`)
+- [x] **3. Split `mutations.ts` into area modules** (skill `ui`)
   - `client/src/context/stock/`: create small modules that preserve the existing grouped functions:
     `shared.ts` (`Deps`, `Edit`, `Send`, `editData`, area helpers), `setup.ts`, `daily.ts`,
     `checklist.ts`, `settings.ts`, `rooms.ts`, `roomSetup.ts`, `team.ts`. Keep `mutations.ts` as the
