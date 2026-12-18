@@ -4,34 +4,60 @@ Working plan after the 2026-12-18 audit (`docs/audit.md`). This file is the entr
 planning; each stage has (or gets) a task list in `docs/plan-<stage>.md`. Its steps are the only
 work items to execute, one fresh agent per step or issue, low context per session.
 
-## How to run a stage
+## Roles: master → stage agent → issue agent
 
-1. **Pick the next stage** from the table below. Read only `docs/audit.md` (relevant rows) and the
-   stage plan. For a stage without a plan yet, create `docs/plan-<stage>.md` and break it into
-   issue-sized steps (`- [ ] **N. Title** (skills …)`), each with tests and files named, then commit
-   the plan.
-2. **Run the task list** with the `run-stage` skill:
-   - first unchecked step → spawn one fresh `step-runner` agent for only that step
-     (`Step N of docs/plan-<stage>.md`);
-   - the runner writes tests first, implements, runs
-     `npm run lint && npm run typecheck && npm test` green, updates docs/skills, ticks the checkbox,
-     makes one commit named for the step, and stops;
-   - main session verifies checkbox + commit + clean `git status`, reports 2–3 lines, then dispatches
-     the next fresh agent. Never run two agents at once.
-   - For a logged bug/change, use `report-issue` to write `docs/issues/NNN-*.md` + `docs/ISSUES.md`,
-     then one fresh `issue-fixer` agent per issue (`fix-issue`), one at a time, same gate and commit.
-3. **Stage gate (after every step, and again after the stage):**
-   - `npm run lint && npm run typecheck && npm test` is green (full suite, foreground);
-   - changed behaviour/files have `docs/structure.md` / `docs/behaviour.md` / matching skill updated
-     in the same commit (new env vars also in `config.ts`, `.env.example`, `docker-compose.yml`,
-     `README.md`);
-   - user-visible changes get a `manual-test` session on the isolated copy (:3100/:5174) with a
-     script in `docs/manual-test.md`; user findings become new issues via `report-issue`.
-4. **Close the stage:** update its status here and in the tracker/notes; stop. Don't push, deploy,
-   or check out `main`/`production`.
+The workflow is a strict three-level hierarchy. **One agent owns one scope; a finished agent is
+closed and never resumed.** Use a new session for every stage and every issue.
 
-Fresh-agent cost stays low because each runner reads only its plan step, the named files, and the
-named skill — not this roadmap, the audit, the whole codebase, or `i18n/et.ts`/`ru.ts`.
+| Level            | Scope                                | Does                                                                                                                                                                      | Never does                                                              |
+| ---------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Master** (you) | The whole roadmap                    | Picks the next stage, creates/updates the stage plan, launches one fresh **stage agent**, verifies its stage gate, updates this roadmap, closes it, starts the next stage | Writes application code or runs issue-level work                        |
+| **Stage agent**  | Exactly one `docs/plan-<stage>.md`   | Launches one fresh **issue agent** per unchecked step/issue, verifies checkbox + commit + clean tree after each, reports the stage summary, closes                        | Edits code itself; runs two issue agents at once; reuses an issue agent |
+| **Issue agent**  | Exactly one step or one logged issue | Writes tests first, implements, full check green, updates docs/skills, ticks the checkbox, one commit, reports, stops                                                     | Starts another step/issue; spawns agents; pushes/deploys                |
+
+A finished agent is **closed**: discard its session id, never send it a follow-up, and never ask it
+to do a second issue or stage. If it reports `BLOCKED`/`FAILED`, stop the stage and report to the
+user; the next attempt is a new agent with the answer folded into the prompt.
+
+### Master routine
+
+1. **Pick the next stage** from the table below. For a stage without a plan, create
+   `docs/plan-<stage>.md` first: issue-sized steps (`- [ ] **N. Title** (skills …)`), tests and files
+   named, then commit the plan. The master does not code.
+2. **Preflight:** `git status --porcelain` empty, branch not `main`/`production`; note the start
+   commit. Launch **one fresh stage agent** for the plan (`Stage: docs/plan-<stage>.md`), using
+   `.opencode/agents/stage-runner.md` (or `.claude/agents/stage-runner.md`).
+3. **Wait for the stage report** (don't poll). Verify the stage gate yourself:
+   - every step is `- [x]` and has its own commit;
+   - `git status --porcelain` is empty;
+   - the last full check was green; user-visible changes have a manual-test round.
+4. **Close the stage agent.** Update its status in this roadmap (one small docs commit is fine), then
+   go to step 1 for the next stage with a **new** stage agent. Never continue the old one.
+
+### Stage agent routine
+
+1. Read only the plan's first ~10 lines, its checkbox lines, and its stage row here.
+2. Take the first unchecked step. Launch **one fresh issue agent** for only that step (plan-step
+   routine) or, for a logged issue, the `issue-fixer` routine. One at a time.
+3. Wait for the issue report. Verify `- [x]` for that step, `git log -1 --oneline` names it, and
+   `git status --porcelain` is empty. Report 2–3 lines to the master. **Close the issue agent**
+   (never reuse it), then launch a fresh one for the next step.
+4. On `BLOCKED`/`FAILED` or a failed check: stop, close the issue agent, and report the stage as
+   `BLOCKED`/`FAILED` with the exact question or failing output. Do not guess.
+5. When no unchecked step remains, run the stage gate once (full check + docs + manual-test note),
+   list the stage's commits and notes, and report `DONE`. The master closes you.
+
+### Stage gate (after every issue, and again at stage end)
+
+- `npm run lint && npm run typecheck && npm test` green (full suite, foreground);
+- changed behaviour/files have `docs/structure.md` / `docs/behaviour.md` / matching skill updated in
+  the same commit (new env vars also in `config.ts`, `.env.example`, `docker-compose.yml`,
+  `README.md`);
+- user-visible changes get a `manual-test` session on the isolated copy (:3100/:5174) with a script
+  in `docs/manual-test.md`; user findings become new issues via `report-issue`.
+
+Fresh-agent cost stays low because each issue agent reads only its plan step/issue, the named files,
+and the named skill — not this roadmap, the audit, the whole codebase, or `i18n/et.ts`/`ru.ts`.
 
 ## Stages
 

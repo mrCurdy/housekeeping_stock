@@ -63,9 +63,11 @@ npm run build && npm start               # prod: built server also serves client
 - A new bug/feature/change is **not coded in the main session**: the `report-issue` skill plans and
   logs it (`docs/issues/NNN-*.md` + a row in `docs/ISSUES.md`, next ID ≥ 059), then one fresh
   `issue-fixer` agent per issue (test first, one commit), then a `manual-test` session on :5174.
-- For larger work: `docs/roadmap.md` → stage plan (`docs/plan-<stage>.md`, checkbox steps) →
-  `run-stage` (one fresh `step-runner` per step), or log issues and dispatch (above). One agent at
-  a time; verify the checkbox/commit/clean tree before the next. Audit: `docs/audit.md`.
+- Larger work uses `docs/roadmap.md`: master session → one fresh stage agent per stage
+  (`docs/plan-<stage>.md`) → one fresh issue agent per step/issue, one at a time. Agents are closed
+  when finished (never resumed); master verifies each step's checkbox/commit/clean tree and never
+  codes. Or log issues and dispatch (`report-issue` → `issue-fixer`) the same way. Audit:
+  `docs/audit.md`.
 - Load the matching skill before touching an area: `ui`, `i18n`, `sqlite-db`, `auth`,
   `report-issue`, `fix-issue`, `manual-test`, `plan-step`, `run-stage`.
 - A change that adds a file, page or rule updates `docs/structure.md` / `docs/behaviour.md` (and the

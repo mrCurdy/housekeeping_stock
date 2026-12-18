@@ -1,42 +1,46 @@
 ---
 name: run-stage
-description: Finish every unchecked step of a docs/plan-*.md, each step done by a fresh step-runner agent (clean context per step), stopping on any failure. Use when asked to "run the stage", "finish the plan", or "do all steps of docs/<plan>.md".
+description: Stage-agent routine: runs one docs/plan-<stage>.md task list by launching one fresh issue/step agent per unchecked step (clean context per issue), verifying each commit, closing finished agents, then reports the stage gate. Used by a stage agent, not the master session.
 ---
 
-# Running a whole stage
+# Running one stage (stage agent)
 
-The user writes a stage as `docs/plan-<stage>.md` with `- [ ] **N. Title**` steps. You (the main
-session) are only the orchestrator: each step is done by a **new** `step-runner` agent, which starts
-with empty context and is discarded when it reports. Never continue an old runner with SendMessage.
+You are a **stage agent** responsible for exactly one stage plan `docs/plan-<stage>.md`. You do not
+code or edit files: each issue/step is done by a **new** issue agent (clean context), which is
+closed when it reports and never reused. The master session owns the roadmap and will close you.
 
 ## Routine
 
-1. **Preflight**
-   - `git status --porcelain` must be empty, and `git branch --show-current` must not be `main` or
-     `production`. Otherwise stop and ask the user.
-   - Note the start commit: `git rev-parse --short HEAD`.
-   - Read only the step lines and the order note: `grep -n '^- \[[ x]\]' docs/<plan>.md` and the
-     first ~10 lines of the plan (it may say which steps depend on each other).
-2. **Loop, strictly one step at a time**
-   - Take the first `- [ ]` step N.
-   - Spawn: `Agent(subagent_type: "step-runner", description: "Plan step N", prompt: "Do step N of docs/<plan>.md.")`.
-     Add one line of NOTES from an earlier runner only if it matters for this step.
-   - Wait for the completion notification. Don't poll it and don't predict its result.
-   - **Verify, don't just trust the report:**
-     - `grep -n '^- \[x\] \*\*N\.' docs/<plan>.md` finds the step ticked;
-     - `git log -1 --oneline` is a new commit that names step N;
+1. **Read only the plan and its checkboxes.** `grep -n '^- \[[ x]\]' docs/plan-<stage>.md` and the
+   first ~10 lines (dependencies/order). Also note the stage's row in `docs/roadmap.md`. Don't read
+   code, diffs, or tests.
+2. **Preflight:** `git status --porcelain` empty and `git branch --show-current` not `main` or
+   `production`. Record the start commit: `git rev-parse --short HEAD`.
+3. **Loop, strictly one issue at a time:**
+   - Take the first `- [ ]` step N. For a plan stage spawn one fresh issue/step agent
+     (`step-runner`/our `issue-runner`) with: `Do step N of docs/plan-<stage>.md.` For an issue
+     stage spawn one fresh `issue-fixer`/`issue-runner` with `Fix docs/issues/NNN-*.md.` Pass only
+     notes it needs.
+   - Wait for its report. Don't poll and don't predict the result.
+   - **Verify, don't just trust:**
+     - `grep -n '^- \[x\] \*\*N\.' docs/plan-<stage>.md` finds the step ticked (or the issue file
+       and `docs/ISSUES.md` are updated);
+     - `git log -1 --oneline` is a new commit naming step N / `Issue #NNN`;
      - `git status --porcelain` is empty.
-   - Tell the user in 2–3 lines: step, commit hash, summary, notes.
-   - If `STATUS` isn't `DONE`, or a check fails: **stop the stage**. Show the runner's QUESTION or
-     failing output and wait for the user. When they answer (or fix the plan), run this skill again:
-     it continues from the first unchecked step. Pass their answer into that runner's prompt.
-3. **Stage done** when no `- [ ]` is left:
-   - list the run's commits: `git log --oneline <start>..HEAD`;
-   - repeat the NOTES worth knowing (leftovers, decisions that differ from the plan).
-   - Don't push, merge or deploy unless the user asks.
+   - Report 2–3 lines to the master: step, commit hash, summary, notes. **Close** the issue agent
+     (discard its session; never send a follow-up or reuse it).
+   - If `STATUS` isn't `DONE` or a check fails: stop the stage, close the issue agent, and report
+     `BLOCKED`/`FAILED` with the runner's QUESTION or failing output pasted. Never guess.
+4. **Stage done** when no `- [ ]` is left:
+   - run the stage gate once: `npm run lint && npm run typecheck && npm test` (foreground, timeout
+     600000), confirm docs/skills updates and manual-test status for user-visible changes;
+   - list commits: `git log --oneline <start>..HEAD`;
+   - report `DONE` with notes (leftovers, decisions that differ from the plan, manual-test needs).
+   - The master verifies and closes you. Don't push, merge or deploy.
 
-## Keep the orchestrator light
+## Keep the stage agent light
 
-- Never read code, diffs or test files yourself: only the plan's checkbox lines, git one-liners
-  and the runners' reports. The runners carry the heavy context.
-- Never run two runners at once: steps commit to the same branch and often depend on each other.
+- Never read code, diffs or test files: only the plan's checkbox lines, git one-liners and the
+  issue agents' reports.
+- Never run two issue agents at once: steps commit to the same branch and often depend on each
+  other. A finished issue agent is closed; a failed/blocked one is reported, not continued.
