@@ -10,22 +10,68 @@ const scryptAsync = promisify(scrypt) as (
   pin: string,
   salt: Buffer,
   len: number,
+  options: ScryptParams,
 ) => Promise<Buffer>;
 const KEY_LEN = 32;
+const SALT_LEN = 16;
 
-/** `scrypt$<salt hex>$<key hex>` */
+type ScryptParams = { N: number; r: number; p: number };
+
+/** Node's defaults, still used to verify old 3-part hashes that did not store parameters. */
+const LEGACY_PARAMS: ScryptParams = { N: 16384, r: 8, p: 1 };
+const TEST_PARAMS: ScryptParams = { N: 1024, r: 8, p: 1 };
+const HEX_BYTES = /^(?:[0-9a-f]{2})+$/;
+const KEY_HEX = /^[0-9a-f]{64}$/;
+
+type ParsedHash = { params: ScryptParams; salt: Buffer; expected: Buffer };
+
+/** `scrypt$<N>$<r>$<p>$<salt hex>$<key hex>`, or legacy `scrypt$<salt hex>$<key hex>`. */
+function parseHash(hash: string): ParsedHash | null {
+  const parts = hash.split('$');
+  if (parts[0] !== 'scrypt') return null;
+  let params: ScryptParams;
+  let saltHex: string | undefined;
+  let keyHex: string | undefined;
+  if (parts.length === 3) {
+    params = LEGACY_PARAMS;
+    [, saltHex, keyHex] = parts;
+  } else if (parts.length === 6) {
+    const n = parts[1] ?? '';
+    const r = parts[2] ?? '';
+    const p = parts[3] ?? '';
+    if (!/^[1-9]\d*$/.test(n) || !/^[1-9]\d*$/.test(r) || !/^[1-9]\d*$/.test(p)) return null;
+    params = { N: Number(n), r: Number(r), p: Number(p) };
+    if (params.N > 1 << 20 || (params.N & (params.N - 1)) !== 0) return null;
+    saltHex = parts[4];
+    keyHex = parts[5];
+  } else {
+    return null;
+  }
+  if (!saltHex || !keyHex || !HEX_BYTES.test(saltHex) || !KEY_HEX.test(keyHex)) return null;
+  return {
+    params,
+    salt: Buffer.from(saltHex, 'hex'),
+    expected: Buffer.from(keyHex, 'hex'),
+  };
+}
+
+/** Cheap parameters under Vitest; production hashes keep Node's defaults. */
 export async function hashPin(pin: string): Promise<string> {
-  const salt = randomBytes(16);
-  const key = await scryptAsync(pin, salt, KEY_LEN);
-  return `scrypt$${salt.toString('hex')}$${key.toString('hex')}`;
+  const params = process.env.NODE_ENV === 'test' ? TEST_PARAMS : LEGACY_PARAMS;
+  const salt = randomBytes(SALT_LEN);
+  const key = await scryptAsync(pin, salt, KEY_LEN, params);
+  return `scrypt$${params.N}$${params.r}$${params.p}$${salt.toString('hex')}$${key.toString('hex')}`;
 }
 
 export async function verifyPin(pin: string, hash: string): Promise<boolean> {
-  const [algo, salt, key] = hash.split('$');
-  if (algo !== 'scrypt' || !salt || !key) return false;
-  const expected = Buffer.from(key, 'hex');
-  const actual = await scryptAsync(pin, Buffer.from(salt, 'hex'), expected.length);
-  return timingSafeEqual(actual, expected);
+  const parsed = parseHash(hash);
+  if (!parsed) return false;
+  try {
+    const actual = await scryptAsync(pin, parsed.salt, parsed.expected.length, parsed.params);
+    return timingSafeEqual(actual, parsed.expected);
+  } catch {
+    return false;
+  }
 }
 
 /** Which role a PIN belongs to (the PINs of the roles always differ), or null. */

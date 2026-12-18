@@ -17,7 +17,7 @@ changing what the app does.
 
 ## Steps
 
-- [ ] **1. Fast PIN hashing in tests with a backward-compatible hash format** (skill `auth`)
+- [x] **1. Fast PIN hashing in tests with a backward-compatible hash format** (skill `auth`)
   - `server/src/auth/pins.ts`: store the scrypt parameters in new hashes, e.g.
     `scrypt$<N>$<r>$<p>$<salt hex>$<key hex>`; `verifyPin` must still read existing 3-part hashes
     (`scrypt$<salt hex>$<key hex>`) using Node's defaults (`N=16384, r=8, p=1`). `hashPin` keeps those
