@@ -530,12 +530,14 @@ describe('Settings: roles', () => {
     expect(daily).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Checklist: Reception' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'General cleaning: Housekeeper' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Guides: Housekeeper' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Guides: Reception' })).not.toBeChecked();
     await userEvent.click(daily);
     expect(daily).toBeChecked();
     expect(patches(fetch)).toEqual([
       {
         rolePermissions: {
-          housekeeper: ['count', 'cleaning'],
+          housekeeper: ['count', 'cleaning', 'guides'],
           reception: ['daily', 'checklist'],
         },
       },
@@ -550,7 +552,7 @@ describe('Settings: roles', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Inventory count: Housekeeper' }));
     await userEvent.click(reset);
     expect(patches(fetch).at(-1)).toEqual({
-      rolePermissions: { housekeeper: ['count', 'cleaning'], reception: ['checklist'] },
+      rolePermissions: { housekeeper: ['count', 'cleaning', 'guides'], reception: ['checklist'] },
     });
     expect(screen.getByRole('checkbox', { name: 'Inventory count: Housekeeper' })).toBeChecked();
   });

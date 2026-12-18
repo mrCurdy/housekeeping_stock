@@ -15,7 +15,8 @@ export type PinRole = (typeof PIN_ROLES)[number];
  * setup: items, groups, locations, room cards (note, number, type, delete, unit statuses), adding
  * rooms and the room master layout · tasks: edit the checklist · restore · pins · qr ·
  * daily: departures, consumption, income, manual stock · checklist: ticks, notes · count: room counts ·
- * cleaning: register general cleanings · team: members, task planning, schedule (admin only)
+ * cleaning: register general cleanings · guides: read the job guides · guidesEdit: write guides
+ * (admin only) · team: members, task planning, schedule (admin only)
  */
 export const PERMISSIONS = [
   'setup',
@@ -27,6 +28,8 @@ export const PERMISSIONS = [
   'checklist',
   'count',
   'cleaning',
+  'guides',
+  'guidesEdit',
   'team',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
@@ -36,14 +39,14 @@ export const STAFF_ROLES = ['housekeeper', 'reception'] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 /** The permissions the admin can give or take from a staff role; the others stay admin-only. */
-export const STAFF_PERMISSIONS = ['daily', 'checklist', 'count', 'cleaning'] as const;
+export const STAFF_PERMISSIONS = ['daily', 'checklist', 'count', 'cleaning', 'guides'] as const;
 export type StaffPermission = (typeof STAFF_PERMISSIONS)[number];
 
 export type RolePermissions = Record<StaffRole, StaffPermission[]>;
 
 /** What the staff roles may do until the admin changes it. */
 export const DEFAULT_ROLE_PERMISSIONS: Readonly<RolePermissions> = {
-  housekeeper: ['count', 'cleaning'],
+  housekeeper: ['count', 'cleaning', 'guides'],
   reception: ['checklist'],
 };
 

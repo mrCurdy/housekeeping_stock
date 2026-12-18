@@ -1,6 +1,15 @@
 import { z } from 'zod';
 import { isDefaultRolePermissions, pinSchema, rolePermissionsSchema, STAFF_ROLES } from './auth';
 import { pruneTasks, taskGroupList } from './checklist';
+import {
+  GUIDE_CAPTION_MAX,
+  GUIDE_PHOTOS_MAX,
+  GUIDE_POINTS_MAX,
+  GUIDE_POINT_TEXT_MAX,
+  GUIDE_TITLE_MAX,
+  GUIDE_TOPIC_TEXT_MAX,
+  normalizeGuides,
+} from './guides';
 import { cleanNames, NAME_LANGS, type LocalizedNames, type NameLang } from './names';
 import { roomStatusList, unitGroupList, unitGroupOf } from './rooms';
 import {
@@ -290,6 +299,8 @@ export const templateSchema = z.object({
   color: z.enum(ROOM_COLORS).optional(),
   /** #068: tracked "last done", due every N days. */
   everyDays: z.number().int().min(1).max(365).optional(),
+  /** A `GuideTopic` id its My day card links to. */
+  guideTopicId: z.string().min(1).max(100).optional(),
   /** #055: the UI language: a create stores that version too, a patch changes only it. */
   lang,
 });
@@ -301,6 +312,8 @@ export const templatePatchSchema = templateSchema.partial().extend({
   color: z.enum(ROOM_COLORS).nullable().optional(),
   /** null = not tracked. */
   everyDays: z.number().int().min(1).max(365).nullable().optional(),
+  /** null = remove the guide link. */
+  guideTopicId: z.string().min(1).max(100).nullable().optional(),
 });
 export type TemplatePatchInput = z.infer<typeof templatePatchSchema>;
 
@@ -436,6 +449,7 @@ const taskTemplate: z.ZodType<TaskTemplate> = z.object({
   titles: taskVersions,
   descriptions: taskVersions,
   everyDays: z.number().int().min(1).max(365).optional().catch(undefined),
+  guideTopicId: z.string().min(1).optional().catch(undefined),
 });
 const dayTask: z.ZodType<TeamDayTask> = z.object({
   ...taskFields,
@@ -471,6 +485,67 @@ export const teamSchema: z.ZodType<TeamData> = z.object({
   dayTemplateOf: z.record(dateSchema, z.string().min(1)).optional().catch(undefined),
 });
 
+// ---- Guides ----
+
+const guideTitle = z.string().trim().min(1).max(GUIDE_TITLE_MAX);
+
+/** Per-language versions of a guide text (like a library task's `titles`). */
+const languageVersions = (max: number) =>
+  z
+    .object({
+      en: z.string().trim().max(max).optional(),
+      et: z.string().trim().max(max).optional(),
+      ru: z.string().trim().max(max).optional(),
+    })
+    .optional();
+
+export const guidePhotoSchema = z.object({
+  imageId: z.string().min(1).max(100),
+  caption: z.string().trim().max(GUIDE_CAPTION_MAX).default(''),
+  captions: languageVersions(GUIDE_CAPTION_MAX),
+  w: z.number().int().min(1).max(20000),
+  h: z.number().int().min(1).max(20000),
+  /** ✅ (`do`) / ❌ (`dont`) example badge. */
+  tone: z.enum(['do', 'dont']).optional(),
+});
+export type GuidePhotoInput = z.infer<typeof guidePhotoSchema>;
+
+export const guidePointSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]{1,16}$/),
+  text: z.string().trim().max(GUIDE_POINT_TEXT_MAX).default(''),
+  texts: languageVersions(GUIDE_POINT_TEXT_MAX),
+});
+export type GuidePointInput = z.infer<typeof guidePointSchema>;
+
+/** A new guide; `lang`: the UI language it is created in (also stored as that version). */
+export const guideCreateSchema = z.object({ title: guideTitle, lang });
+export type GuideCreateInput = z.infer<typeof guideCreateSchema>;
+
+export const guidePatchSchema = z.object({ title: guideTitle.optional(), lang });
+export type GuidePatchInput = z.infer<typeof guidePatchSchema>;
+
+export const topicCreateSchema = z.object({
+  title: guideTitle,
+  text: z.string().max(GUIDE_TOPIC_TEXT_MAX).default(''),
+  lang,
+});
+export type TopicCreateInput = z.infer<typeof topicCreateSchema>;
+
+/**
+ * A topic's content: only the fields given change (`photos: []` empties the album,
+ * `checklist: []` removes it). `lang`: the UI language the texts are edited in; `minor`: save
+ * without setting `revisedAt` (a small fix, readers keep their read mark).
+ */
+export const topicPatchSchema = z.object({
+  title: guideTitle.optional(),
+  text: z.string().max(GUIDE_TOPIC_TEXT_MAX).optional(),
+  photos: z.array(guidePhotoSchema).max(GUIDE_PHOTOS_MAX).optional(),
+  checklist: z.array(guidePointSchema).max(GUIDE_POINTS_MAX).optional(),
+  lang,
+  minor: z.boolean().optional(),
+});
+export type TopicPatchInput = z.infer<typeof topicPatchSchema>;
+
 // ---- Backups ----
 
 /** Old backups stored blank inputs as '' (and numbers as strings): read those as "not entered". */
@@ -487,6 +562,46 @@ const names = z
   .optional()
   .catch(undefined);
 const localized = idName.extend({ names });
+
+/** Guide backup: text only (photos stay in the DB file); lenient like the team part. */
+const guideBackupPhoto = z.object({
+  imageId: z.string().min(1),
+  caption: z.string().catch(''),
+  captions: names,
+  w: z.number().finite().min(0).catch(0),
+  h: z.number().finite().min(0).catch(0),
+  tone: z.enum(['do', 'dont']).optional().catch(undefined),
+});
+const guideBackupPoint = z.object({
+  id: z.string().min(1),
+  text: z.string().catch(''),
+  texts: names,
+});
+const guideBackupTopic = z.object({
+  id: z.string().min(1),
+  guideId: z.string().min(1),
+  title: z.string().catch(''),
+  titles: names,
+  text: z.string().catch('').default(''),
+  texts: names,
+  photos: lenientList(guideBackupPhoto).catch([]),
+  checklist: lenientList(guideBackupPoint).optional().catch(undefined),
+  revisedAt: z.string().catch(''),
+  pos: z.number().finite().catch(0),
+});
+const guidesBackupSchema = z
+  .object({
+    guides: lenientList(
+      z.object({
+        id: z.string().min(1),
+        title: z.string().catch(''),
+        titles: names,
+        pos: z.number().finite().catch(0),
+      }),
+    ).catch([]),
+    topics: lenientList(guideBackupTopic).catch([]),
+  })
+  .transform(normalizeGuides);
 
 /** A backup file (also the format of data/db.json). Unknown fields are dropped, blanks pruned. */
 export const backupSchema = z
@@ -602,8 +717,14 @@ export const backupSchema = z
       .default({}),
     // Team (added later: a backup without it leaves the stored team as it is)
     team: teamSchema.optional().catch(undefined),
+    // Guides (text only; added later: a backup without them keeps the stored guides)
+    guides: guidesBackupSchema.optional().catch(undefined),
   })
-  .transform(normalizeStockData);
+  .transform((raw) => {
+    const { guides, ...rest } = raw;
+    const data = normalizeStockData(rest);
+    return { ...data, ...(guides && { guides }) };
+  });
 
 export type BackupInput = z.input<typeof backupSchema>;
 

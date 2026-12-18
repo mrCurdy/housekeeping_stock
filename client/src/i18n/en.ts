@@ -443,6 +443,10 @@ export const en = {
           name: 'General cleaning',
           hint: 'Mark rooms cleaned on the General cleaning page.',
         },
+        guides: {
+          name: 'Guides',
+          hint: 'Read the job guides.',
+        },
       },
       toggle: (perm: string, role: string) => `${perm}: ${role}`,
       reset: 'Reset to defaults',

@@ -20,13 +20,20 @@ describe('can', () => {
     for (const p of PERMISSIONS) expect(can('admin', p)).toBe(true);
   });
 
-  it('a housekeeper may register cleanings and count rooms only', () => {
+  it('a housekeeper may register cleanings, count rooms and read guides', () => {
     const allowed = PERMISSIONS.filter((p) => can('housekeeper', p));
-    expect(allowed.sort()).toEqual(['cleaning', 'count']);
+    expect(allowed.sort()).toEqual(['cleaning', 'count', 'guides']);
   });
 
   it('reception may keep the checklist only', () => {
     expect(PERMISSIONS.filter((p) => can('reception', p))).toEqual(['checklist']);
+  });
+
+  it('guides are a staff permission, editing them is admin-only', () => {
+    expect(STAFF_PERMISSIONS).toContain('guides');
+    expect(STAFF_PERMISSIONS as readonly string[]).not.toContain('guidesEdit');
+    expect(ROLES.filter((r) => can(r, 'guidesEdit'))).toEqual(['admin']);
+    expect(can('housekeeper', 'guidesEdit')).toBe(false);
   });
 
   it('team is admin-only and not a staff permission', () => {
@@ -86,10 +93,10 @@ describe('pinSchema', () => {
 describe('editable staff permissions', () => {
   it('the defaults are the fixed matrix', () => {
     expect(DEFAULT_ROLE_PERMISSIONS).toEqual({
-      housekeeper: ['count', 'cleaning'],
+      housekeeper: ['count', 'cleaning', 'guides'],
       reception: ['checklist'],
     });
-    expect(STAFF_PERMISSIONS).toEqual(['daily', 'checklist', 'count', 'cleaning']);
+    expect(STAFF_PERMISSIONS).toEqual(['daily', 'checklist', 'count', 'cleaning', 'guides']);
   });
 
   it('can() follows the overrides for the staff roles', () => {
@@ -115,7 +122,7 @@ describe('editable staff permissions', () => {
   });
 
   it('missing settings = the defaults', () => {
-    expect(permissionsFor('housekeeper', {})).toEqual(['count', 'cleaning']);
+    expect(permissionsFor('housekeeper', {})).toEqual(['count', 'cleaning', 'guides']);
     expect(permissionsFor('reception', undefined)).toEqual(['checklist']);
   });
 
@@ -145,7 +152,7 @@ describe('rolePermissions in the stored data', () => {
       normalizeStockData({
         ...base,
         settings: {
-          rolePermissions: { housekeeper: ['cleaning', 'count'], reception: ['checklist'] },
+          rolePermissions: { housekeeper: ['cleaning', 'count', 'guides'], reception: ['checklist'] },
         },
       }).settings,
     ).toEqual({});

@@ -232,13 +232,15 @@ export interface TeamRepo {
     patch: Partial<
       Omit<
         TaskTemplate,
-        'id' | 'special' | 'single' | 'color' | 'titles' | 'descriptions' | 'everyDays'
+        'id' | 'special' | 'single' | 'color' | 'titles' | 'descriptions' | 'everyDays' | 'guideTopicId'
       >
     > & {
       special?: boolean;
       single?: boolean;
       color?: TaskTemplate['color'] | null;
       everyDays?: number | null;
+      /** null = remove the guide link. */
+      guideTopicId?: string | null;
       lang?: NameLang;
     },
   ): Promise<TaskTemplate | null>;

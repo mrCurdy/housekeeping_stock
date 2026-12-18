@@ -445,6 +445,10 @@ export const et: Messages = {
           name: 'Suurpuhastus',
           hint: 'Tubade koristatuks märkimine lehel Suurpuhastus.',
         },
+        guides: {
+          name: 'Juhendid',
+          hint: 'Tööjuhendite lugemine.',
+        },
       },
       toggle: (perm, role) => `${perm}: ${role}`,
       reset: 'Taasta vaikimisi',

@@ -83,7 +83,7 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
 
 ## Steps
 
-- [ ] **1. Shared types, schemas and rules** (no skill)
+- [x] **1. Shared types, schemas and rules** (no skill)
   - `shared/src/types.ts`: the types above; `TaskTemplate.guideTopicId?: string`;
     `MyDayTask.guide?: { topicId; mark: GuideMark }`.
   - `shared/src/guides.ts` (+ `guides.test.ts`, export in `index.ts`):
@@ -96,6 +96,12 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
   - `shared/src/auth.ts`: `guides` in `STAFF_PERMISSIONS` (default housekeeper), `guidesEdit` admin
     only.
   - Tests: `guideMark` all three states and equal times; normalize; localize fallback; role defaults.
+  - Notes: `TaskTemplate.guideTopicId` and `MyDayTask.guide` sit in `shared/src/team.ts` (where
+    those interfaces are); `GuideMark` + the guide interfaces in `types.ts`. `normalizeGuides` keeps
+    the given order (the server orders by `pos`). `backupSchema` outputs `StockData & { guides? }`.
+    The new staff permission got its `settings.roles.perm.guides` label in en/et/ru (Roles card)
+    and the default-permission tests moved to the new defaults. `Db.team.patchTemplate` now accepts
+    `guideTopicId?: string | null` at the type level only (step 4 stores it).
 
 - [ ] **2. Storage** (skill `sqlite-db`)
   - Migration: `guides` (id, title, titles, pos), `guide_topics` (id, guide_id, title, titles, text,

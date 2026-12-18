@@ -165,7 +165,7 @@ Admin only (`team`). Tabs Plan · Schedule · Profiles in the URL (`/team`, `/te
 Admin only (`pins`; others redirect home).
 
 - PINs of admin, housekeeper, reception (typed twice; another role's PIN → "Another role already has this PIN").
-- **Roles** (`RolesCard`): what housekeeper and reception may do (daily stock, checklist, inventory count, general cleaning), a checkbox each, saved at once (`PATCH /settings { rolePermissions }`), Reset to defaults. NAV, redirects and server guards follow it.
+- **Roles** (`RolesCard`): what housekeeper and reception may do (daily stock, checklist, inventory count, general cleaning, guides), a checkbox each, saved at once (`PATCH /settings { rolePermissions }`), Reset to defaults. NAV, redirects and server guards follow it.
 - **Housekeeper QR**: Make (shown once, Print, Download PNG), Make a new one (confirmed, revokes the old), Revoke. Encodes `${origin}/?key=<token>` (old `/counter?key=` codes still work). Scanning logs the phone in as the housekeeper (Roles apply, any day selectable). Revoking/remaking logs those phones out; changing the housekeeper PIN does not.
 - **Data and backups** (`DataCard`; housekeeper and reception have no Excel/Backup):
   - Excel (from the oldest selectable day): "Stock" sheet (a row per day, Consumption/Income/Stock per item), "Departures" sheet when groups exist (both only with items and days with data), "Cleanings" sheet when rooms exist (a row per room by level: number, type, last cleaning, days ago, who, earlier dates; never = "never"). "No data" only with neither items nor rooms.
@@ -185,7 +185,7 @@ Personal profiles, a task game, a planning board, a schedule. Code: `shared/src/
 ```ts
 TeamData {
   members: { id, name, archived?: true, salute?, look?: { palette?, theme?, lang? } }[]  // array order = display order; look never violet/system
-  templates: { id, title, description, minutes, points, special?: true, single?: true, kind?: 'cleaning', color?: RoomColor }[]  // the task library (day copies don't carry color)
+  templates: { id, title, description, minutes, points, special?: true, single?: true, kind?: 'cleaning', color?: RoomColor, guideTopicId?: string }[]  // the task library (day copies don't carry color)
   days: { [YYYY-MM-DD]: TeamDayTask[] }                    // copies of templates; empty day not stored
   schedule: { [memberId]: { [YYYY-MM-DD]: hours } }        // missing = off
 }
@@ -215,6 +215,25 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
 - **`/me/day`** and done/undo never read the whole dataset: `db.team.member`, `memberDayTasks`, `memberMonth` feed `monthScore` and `dayScore`.
 - **Stale lazy page** (dev HMR, new deploy): the failed `import()` reloads the tab once (sessionStorage guard, 10 s); a second failure or any route error shows `RouteError` inside the layout with a Reload button.
 
+
+## Guides
+
+Job guides the staff read on phones: a guide has topics, a topic is mostly a photo album with a description and an optional checklist. A library task can link one topic. Code so far: `shared/src/guides.ts` (+ test), types in `shared/src/types.ts`, zod bodies in `shared/src/schemas.ts`. (Pages, storage and API come in the next steps of `docs/plan-guides.md`.)
+
+```ts
+GuideData (GET /guides; never in StockData or the polled /data)
+  guides:  { id, title, titles?, pos }[]                               // order by pos
+  topics:  { id, guideId, title, titles?, text, texts?, photos: GuidePhoto[], checklist?: GuidePoint[], revisedAt, pos }[]
+GuidePhoto:   { imageId, caption, captions?, w, h, tone?: 'do' | 'dont' }   // tone = ✅ / ❌ badge
+GuidePoint:   { id, text, texts? }
+GuideMark:    'unread' | 'read' | 'updated'
+```
+
+- **Languages:** titles, topic text, captions and checklist points have per-language versions (`titles`, `texts`, `captions`, like `LocalizedNames`); a missing version shows the base (`localizeGuides`).
+- **Read marks** (`guideMark(revisedAt, readAt?)`): never read → `unread`; read at or after `revisedAt` (equal times too) → `read`; read before → `updated`. Saving a topic's content sets `revisedAt`, except with "Small fix – don't mark as updated" (`minor`); reordering or renaming a guide doesn't.
+- `normalizeGuides` keeps only real content: drops photos without an `imageId`, empty checklist points, topics of missing guides and an empty checklist (order kept; the server orders by `pos`). `topicImageIds` lists the images in use for orphan cleanup.
+- **Permissions:** `guides` is a staff permission (housekeeper on by default, reception off); `guidesEdit` is admin-only.
+- **Links and backups:** `TaskTemplate.guideTopicId` (missing or removed topic = no link); `/me/day` tasks carry `guide: { topicId, mark }` (added in plan step 4). Backups carry guide text as an optional `guides` key; old backups without it load, and a restore without it keeps the stored guides. Photo bytes stay in the DB file only.
 
 ## Known weak spots
 

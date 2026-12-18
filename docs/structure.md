@@ -15,6 +15,7 @@ Read this instead of exploring the tree: the "Where to change X" table, the file
 | Checklist rule (task history, ticks)    | `shared/src/checklist.ts` + test                                                                                                                                                                                    | —                    |
 | Room-card rule (statuses, cleanings)    | `shared/src/rooms.ts` + test                                                                                                                                                                                        | —                    |
 | Team rule (points, progress, levels)    | `shared/src/team.ts` + test (zod bodies in `schemas.ts`)                                                                                                                                                            | —                    |
+| Guide rule (read marks, localize)       | `shared/src/guides.ts` + test (zod bodies in `schemas.ts`)                                                                                                                                                          | —                    |
 | Room card / room master setup UI        | `client/src/pages/rooms/` · `pages/Cleaning.tsx` + `pages/cleaning/` · `pages/settings/RoomSetupCard.tsx` (+ `UnitGroups`, `MasterList`, `CleaningThresholds`, `RoomDialog`) · `roomMutations`/`roomSetupMutations` | `ui`, `i18n`         |
 | My day (a member's own day, phone)      | `client/src/pages/MyDay.tsx` + `pages/myday/` · `lib/taskGroups.ts` · `LevelBadge` · `lib/motion.ts` · NAV `needsMember` in `AppShell.tsx` · `member` in `AuthContext` · `myDay.*` text                             | `ui`, `i18n`, `auth` |
 | Team page UI (Plan, Schedule, Profiles) | `client/src/pages/Team.tsx` (tab from the URL) + `pages/team/` · `teamMutations` in `context/stock/team.ts` · `team.*` text                                                                                  | `ui`, `i18n`         |
@@ -33,15 +34,16 @@ The `ui` skill's "Page files" has each page file's details; here only the names.
 
 `@app/shared`, imported as TS source by server and client.
 
-- `types.ts`: `StockData` and parts (`docs/behaviour.md` "Data model"); `HISTORY_DAYS` (30) is the one history window (date switcher, `CHECKLIST_DAYS`, stock pruning).
-- `schemas.ts`: zod request schemas; `backupSchema` (reads old backups with `''` blanks); `normalizeStockData`/`cleanRecord` (only real values stored); `pruneChecklist`.
-- `auth.ts`: roles (`admin`, `housekeeper`, `reception` = `PIN_ROLES`; QR opens a housekeeper session), `PERMISSIONS`, `STAFF_ROLES`/`STAFF_PERMISSIONS` (`daily`, `checklist`, `count`, `cleaning`), `DEFAULT_ROLE_PERMISSIONS`, `permissionsFor`, `can(role, perm, settings?)` (unknown role = nothing; admin-only permissions can't be given), `pinSchema`, login/link schemas.
+- `types.ts`: `StockData` and parts (`docs/behaviour.md` "Data model"); guide types (`Guide`, `GuideTopic`, `GuidePhoto`, `GuidePoint`, `GuideData`, `GuideMark` — not in `StockData`); `HISTORY_DAYS` (30) is the one history window (date switcher, `CHECKLIST_DAYS`, stock pruning).
+- `schemas.ts`: zod request schemas (guide/topic bodies too); `backupSchema` (reads old backups with `''` blanks; carries optional `guides` text); `normalizeStockData`/`cleanRecord` (only real values stored); `pruneChecklist`.
+- `auth.ts`: roles (`admin`, `housekeeper`, `reception` = `PIN_ROLES`; QR opens a housekeeper session), `PERMISSIONS` (`guides`, `guidesEdit` admin-only), `STAFF_ROLES`/`STAFF_PERMISSIONS` (`daily`, `checklist`, `count`, `cleaning`, `guides`), `DEFAULT_ROLE_PERMISSIONS`, `permissionsFor`, `can(role, perm, settings?)` (unknown role = nothing; admin-only permissions can't be given), `pinSchema`, login/link schemas.
 - `stock.ts`: `createStockMath(state, { minDateStr })` → `dayFigures`, `calculateTotal`, `autoConsumption`, `roomSum`, `series`.
 - `prune.ts`: `pruneStock(data, keepFrom)`: drops older stock data, carries the day before as `m`.
 - `checklist.ts`: `newTask`, `tasksOn`, `isTaskOn`, `editTask`, `removeTaskIn`, `pruneTasks`, `itemCheckKey`/`checkTaskId`; groups: `taskGroupList`, `groupOf`, `tasksByGroup`, `moveTaskTo` + `applyTaskMove`, `removeTaskGroupIn`.
 - `rooms.ts`: `roomStatusList`, `unitStatusOf`, `cleanThresholds`, `cleaningLevel`, `latestCleaning`, `sortRooms`, `removeUnitIn`/`removeStatusIn`/`removeTypeIn`/`removeRoomIn`, `pruneCleanings`; unit groups `unitGroupOf`, `unitGroupList`, `unitsByGroup`, `moveUnitTo` + `applyUnitMove`, `removeUnitGroupIn`.
 - `names.ts`: names in several languages: `NAME_LANGS`, `displayName`, `hasOwnName`, `cleanNames`, `renameIn`, `createdName`, `localizeNames`.
 - `team.ts`: team types, `DEFAULT_TEAM_LEVELS`, `teamLevels`, `nextLevel`, `TEAM_HISTORY_DAYS`, `emptyTeam`; rules `suggestPoints`, `dayProgress`, `memberDay`/`unassigned`, `memberLoad`, `placeDayTask`, `dayScore`, `monthScore`, `levelFor`, `normalizeTeam`, `pruneTeam`. Zod bodies in `schemas.ts`.
+- `guides.ts`: guide limits (`GUIDE_*`), `guideMark`, `normalizeGuides`, `localizeGuides`, `topicImageIds`. Zod bodies in `schemas.ts`.
 - `dates.ts`: local date helpers (`formatDate`, `parseDateLocal`, `addDays`, `todayLocal`, `dateRange`). `index.ts`: barrel.
 - Each rule file has a `*.test.ts` next to it.
 

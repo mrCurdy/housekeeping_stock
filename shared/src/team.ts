@@ -1,7 +1,7 @@
 // The Team stage: members, the task library, day tasks, the schedule, and the score rules (pure).
 import { addDays, formatDate, parseDateLocal } from './dates';
 import { cleanNames, NAME_LANGS, type LocalizedNames, type NameLang } from './names';
-import { type RoomColor, type RoomNote, SALUTE_TEXT_MAX } from './types';
+import { type RoomColor, type GuideMark, type RoomNote, SALUTE_TEXT_MAX } from './types';
 
 /** The colour sets a member's fireworks can use; `theme` = the app's theme colours. */
 export const SALUTE_COLOR_SETS = ['theme', 'gold', 'rainbow', 'pink', 'ocean', 'forest'] as const;
@@ -120,6 +120,8 @@ export interface TaskTemplate {
   descriptions?: LocalizedNames;
   /** #068: tracked: the admin sees when it was last done, due every this many days (1–365). */
   everyDays?: number;
+  /** A `GuideTopic` id its My day card links to (a removed topic = no button). */
+  guideTopicId?: string;
   /** Shown data only (`localizeTeam`): no title version in the UI language. */
   titleMissing?: boolean;
 }
@@ -280,6 +282,8 @@ export interface TaskRoom {
 /** A task in `/me/day`: a cleaning task with an existing room carries it. */
 export interface MyDayTask extends TeamDayTask {
   room?: TaskRoom;
+  /** The topic its library task links to, with how the member's read mark looks. */
+  guide?: { topicId: string; mark: GuideMark };
 }
 
 export interface DayProgress {
