@@ -822,6 +822,10 @@ export const ru: Messages = {
     },
   },
 
+  guides: {
+    viewer: 'Фотографии',
+  },
+
   notFound: {
     title: '404 — Страница не найдена',
     description: 'Такой страницы нет или она была перемещена.',

@@ -149,7 +149,7 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
   - Tests: link set/cleared/unknown; mark goes unread → read → updated (patch without `minor`) →
     read; `minor` keeps read; another member's reads separate; removed topic → no `guide`.
 
-- [ ] **5. Client foundation: photos and the viewer** (skill `ui`)
+- [x] **5. Client foundation: photos and the viewer** (skill `ui`)
   - `client/src/lib/images.ts`: `prepareImage(file) → { full: Blob, thumb: Blob, w, h }` (canvas,
     EXIF rotation, max 2560 / 480 px, JPEG 0.85 / 0.8). Unit test with a mocked canvas.
   - `client/src/context/GuidesContext.tsx` (or `pages/guides/useGuides.ts` if only pages use it):
@@ -162,6 +162,13 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
     (at 1×), tap toggles the caption and the top bar ("3 / 12", ✕); thumb shown until the full image
     loads, neighbours preloaded; arrows / Esc on desktop; `motion-safe:` transitions. Pointer events
     only, no library. Opens with a history entry so the phone's back gesture closes it.
+  - Notes: `GuidesContext` is in `context/` (used by the topic sheet on any page and My day's
+    marks) and `useGuides()` / `useGuideReads()` auto-call `ensureLoaded()` so a guide page or the
+    topic sheet triggers the first `GET /guides` + `/me/guide-reads`; the context also carries the
+    guide/topic mutations and `uploadGuideImage` for the editor. `PhotoViewer` takes photo URLs
+    (`guideImageUrl` in `lib/images.ts`), `index`, `onClose`, optional `label`; the dark overlay also
+    adds `--viewer-fg`. A tap toggles the bars at once and a double-tap toggles them back while it
+    zooms.
 
 - [ ] **6. Reader: Guides page and topic sheet** (skills `ui`, `i18n`)
   - `client/src/pages/Guides.tsx` + `pages/guides/`: route `/guides` (list of guides) and

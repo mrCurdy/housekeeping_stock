@@ -6,6 +6,7 @@ import { Spinner } from '@/components/ui';
 import { AuthProvider } from '@/context/AuthContext';
 import { ConfirmProvider } from '@/context/ConfirmContext';
 import { DateProvider } from '@/context/DateContext';
+import { GuidesProvider } from '@/context/GuidesContext';
 import { I18nProvider } from '@/context/I18nContext';
 import { StockProvider } from '@/context/StockContext';
 import { ThemeProvider } from '@/context/ThemeContext';
@@ -64,7 +65,9 @@ export default function App() {
             <AuthProvider>
               <DateProvider>
                 <StockProvider>
-                  <RouterProvider router={router} />
+                  <GuidesProvider>
+                    <RouterProvider router={router} />
+                  </GuidesProvider>
                 </StockProvider>
               </DateProvider>
             </AuthProvider>

@@ -17,6 +17,7 @@ export * from './FormField';
 export * from './Input';
 export * from './LevelBadge';
 export * from './Modal';
+export * from './PhotoViewer';
 export * from './Select';
 export * from './Skeleton';
 export * from './Slider';

@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { AuthProvider } from '@/context/AuthContext';
 import { ConfirmProvider } from '@/context/ConfirmContext';
 import { DateProvider } from '@/context/DateContext';
+import { GuidesProvider } from '@/context/GuidesContext';
 import { I18nProvider } from '@/context/I18nContext';
 import { StockProvider } from '@/context/StockContext';
 import { ThemeProvider } from '@/context/ThemeContext';
@@ -42,7 +43,9 @@ export function PageProviders({ children }: { children: ReactNode }) {
           <ConfirmProvider>
             <AuthProvider>
               <DateProvider>
-                <StockProvider>{children}</StockProvider>
+                <StockProvider>
+                  <GuidesProvider>{children}</GuidesProvider>
+                </StockProvider>
               </DateProvider>
             </AuthProvider>
           </ConfirmProvider>

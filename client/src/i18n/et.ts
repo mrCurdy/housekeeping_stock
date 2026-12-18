@@ -809,6 +809,10 @@ allega ‘${name}’?`,
     },
   },
 
+  guides: {
+    viewer: 'Fotod',
+  },
+
   notFound: {
     title: '404 — Lehte ei leitud',
     description: 'Otsitavat lehte ei ole olemas või see on teisaldatud.',
