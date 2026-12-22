@@ -42,7 +42,8 @@ const router = createBrowserRouter([
           // /counter = all rooms; /counter/<roomId> = one room's counting list (bookmark it per floor)
           { path: 'counter/:locationId?', lazy: page(() => import('@/pages/Counter')) },
           { path: 'checklist', lazy: page(() => import('@/pages/Checklist')) },
-          { path: 'rooms', lazy: page(() => import('@/pages/Rooms')) }, // admin only
+          // /rooms = Status, /rooms/inspection (admin only)
+          { path: 'rooms/:tab?', lazy: page(() => import('@/pages/Rooms')) },
           { path: 'cleaning', lazy: page(() => import('@/pages/Cleaning')) },
           // /team = Plan, /team/schedule, /team/profiles (admin only)
           { path: 'team/:tab?', lazy: page(() => import('@/pages/Team')) },

@@ -305,6 +305,13 @@ export const en = {
   },
 
   rooms: {
+    tabs: { status: 'Status', inspection: 'Inspection' },
+    statusView: {
+      status: 'By status',
+      count: 'By number of rooms',
+      group: 'Group',
+      nothing: 'Nothing to fix',
+    },
     title: 'Room statuses',
     description: 'What each room needs: the status of every unit',
     empty: 'No rooms yet',

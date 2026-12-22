@@ -305,6 +305,13 @@ export const et: Messages = {
   },
 
   rooms: {
+    tabs: { status: 'Seis', inspection: 'Ülevaatus' },
+    statusView: {
+      status: 'Oleku järgi',
+      count: 'Tubade arvu järgi',
+      group: 'Rühm',
+      nothing: 'Pole midagi parandada',
+    },
     title: 'Tubade olek',
     description: 'Mis igas toas vajab tähelepanu: iga osa olek',
     empty: 'Tube pole veel',
