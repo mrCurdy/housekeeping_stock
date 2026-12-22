@@ -305,6 +305,8 @@ export const en = {
   },
 
   rooms: {
+    tabs: { status: 'Status', inspection: 'Inspection' },
+    statusSoon: 'The status view is coming soon',
     title: 'Room statuses',
     description: 'What each room needs: the status of every unit',
     empty: 'No rooms yet',

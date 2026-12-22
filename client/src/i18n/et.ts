@@ -305,6 +305,8 @@ export const et: Messages = {
   },
 
   rooms: {
+    tabs: { status: 'Seis', inspection: 'Ülevaatus' },
+    statusSoon: 'Seisu vaade on peagi valmis',
     title: 'Tubade olek',
     description: 'Mis igas toas vajab tähelepanu: iga osa olek',
     empty: 'Tube pole veel',

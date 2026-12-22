@@ -102,7 +102,9 @@ The selected day (`DateContext`) rolls over when the local day changes (checked 
 
 ### `/rooms` "Room statuses"
 
-`setup` only (others redirect to `/cleaning`). One card per room, by level then number (`sortByLevel`), 1/2/3-column grid.
+`setup` only (others redirect to `/cleaning`). Two tabs: Status (`/rooms`, the default; a placeholder until #083) and Inspection (`/rooms/inspection`), kept by the URL.
+
+Inspection: one card per room, by level then number (`sortByLevel`), 1/2/3-column grid.
 
 - Search (when rooms exist, not remembered): room numbers only, from the first digit (`3` → 301, 315, not 103), any case, numeric keypad on phones; ignores the level filter while typed; sort and hide-green still apply.
 - Filter bar (remembered per device): "All" or one level (first characters of room numbers); sort toggle "Needs attention first" (red, yellow, extra colours, green; again = level order); "Hide all-green rooms" (unit statuses only). No match: "No rooms match" + Show all (clears search, level, hide-green; keeps sort).
