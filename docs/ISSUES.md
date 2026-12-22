@@ -50,3 +50,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 081 | shared/src/team.test.ts:460 typecheck error (doneAt number vs string) | bug | fixed | None (test data only) |
 | 082 | /rooms: two tabs, Inspection and Status | feature | fixed | Admin: /rooms opens Status; Inspection → the old page; reload and back keep the tab; et/ru labels |
 | 083 | /rooms Status tab: non-green rooms per unit | feature | fixed | Admin: /rooms Status; red room listed under its unit, set OK → gone; sorts and group filter survive reload; phone, et/ru |
+| 084 | /rooms Status: room chips in a grid, status dropdown | change | fixed | Admin: /rooms Status; small room buttons in a grid; click → status menu; OK → chip gone after the name dialog; phone, dark mode |
