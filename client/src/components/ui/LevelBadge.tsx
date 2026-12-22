@@ -12,7 +12,7 @@ export const LEVEL_TONES: Record<TeamLevel, string> = {
 
 /**
  * A member's daily level: a brush icon in bronze / silver / gold with the level name. `size="lg"`:
- * a big tile (96 px brush over the name), for the "Level up" overlay.
+ * a big tile (96 px brush over the name).
  */
 export function LevelBadge({
   level,

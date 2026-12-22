@@ -1,6 +1,6 @@
 import { emptyTeam, dayScore, memberDay, memberLoad, teamLevels, unassigned } from '@app/shared';
 import { Users } from 'lucide-react';
-import type { DragEvent } from 'react';
+import { useState, type DragEvent } from 'react';
 import { Link } from 'react-router';
 import { Card, CardBody, EmptyState } from '@/components/ui';
 import { useSelectedDate } from '@/context/DateContext';
@@ -29,15 +29,18 @@ export function Board() {
       ((team.schedule[m.id]?.[date] ?? 0) > 0 && !m.archived) ||
       tasks.some((x) => x.memberId === m.id),
   );
+  const [picked, setPicked] = useState<string>();
+  /** The open member tab; a member not shown that day falls back to the first tab. */
+  const active = columns.find((m) => m.id === picked) ?? columns[0];
   const targets = columns.filter((m) => !m.archived);
   const scheduled = columns.some((m) => (team.schedule[m.id]?.[date] ?? 0) > 0);
 
   /** A drop into `memberId`'s list (undefined = the pool), before task `beforeId` if given. */
   const drop = (e: DragEvent, memberId: string | undefined, beforeId?: string) => {
     const list = tasks.filter((x) => x.memberId === memberId);
-    const indexOf = (moving?: string) => {
+    const indexOf = (moving: string[] = []) => {
       if (!beforeId) return undefined;
-      const i = list.filter((x) => x.id !== moving).findIndex((x) => x.id === beforeId);
+      const i = list.filter((x) => !moving.includes(x.id)).findIndex((x) => x.id === beforeId);
       return i < 0 ? undefined : i;
     };
     if (e.dataTransfer.types.includes(TEMPLATE_DRAG)) {
@@ -45,8 +48,10 @@ export function Board() {
       if (templateId) void addDayTask(date, templateId, memberId, indexOf());
       return;
     }
-    const id = e.dataTransfer.getData(TASK_DRAG);
-    if (id && id !== beforeId) moveDayTask(date, id, memberId ?? null, indexOf(id));
+    const ids = e.dataTransfer.getData(TASK_DRAG).split(',').filter(Boolean);
+    if (!ids.length || (beforeId && ids.includes(beforeId))) return;
+    const at = indexOf(ids);
+    ids.forEach((id, k) => moveDayTask(date, id, memberId ?? null, at === undefined ? at : at + k));
   };
 
   return (
@@ -54,8 +59,10 @@ export function Board() {
       <DayColumn
         date={date}
         tasks={unassigned(team, date)}
-        wholeMinutes={tasks.reduce((sum, x) => sum + x.minutes, 0)}
+        all={tasks}
         members={targets}
+        everyone={team.members}
+        target={active}
         onDrop={(e, before) => drop(e, undefined, before)}
       />
       <div className="flex min-h-0 min-w-0 flex-col gap-4">
@@ -87,6 +94,8 @@ export function Board() {
             }))}
             members={targets}
             onDrop={drop}
+            active={active!.id}
+            onPick={setPicked}
           />
         )}
       </div>

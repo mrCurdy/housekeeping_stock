@@ -34,7 +34,7 @@ beforeEach(() => {
     this.open = false;
   };
   Element.prototype.scrollTo ??= () => {}; // a housekeeper is redirected to the Counter page
-  window.history.replaceState(null, '', '/rooms');
+  window.history.replaceState(null, '', '/rooms/inspection');
   localStorage.clear();
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -494,11 +494,49 @@ describe('rooms compact tiles', () => {
 });
 
 // Last: the App's router is created once per file and keeps the /counter it was redirected to.
+describe('rooms tabs', () => {
+  const tab = (name: string) => screen.getByRole('tab', { name });
+  // the router is made when App is imported: a fresh one reads the URL set by the test
+  beforeEach(() => vi.resetModules());
+
+  it('/rooms opens the Status tab', async () => {
+    window.history.replaceState(null, '', '/rooms');
+    mockApp('admin', rooms());
+    await renderApp();
+    await screen.findByRole('tablist');
+    expect(tab('Status')).toHaveAttribute('aria-selected', 'true');
+    expect(tab('Inspection')).toHaveAttribute('aria-selected', 'false');
+    expect(screen.queryByRole('article', { name: 'Room 2' })).not.toBeInTheDocument();
+  });
+
+  it('/rooms/inspection shows the cards', async () => {
+    mockApp('admin', rooms());
+    await renderApp();
+    await screen.findByRole('article', { name: 'Room 2' });
+    expect(tab('Inspection')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('the tabs switch the URL, and back returns to the previous tab', async () => {
+    window.history.replaceState(null, '', '/rooms');
+    mockApp('admin', rooms());
+    await renderApp();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Inspection' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/rooms/inspection'));
+    expect(card('2')).toBeInTheDocument();
+    await userEvent.click(tab('Status'));
+    await waitFor(() => expect(window.location.pathname).toBe('/rooms'));
+    window.history.back();
+    await waitFor(() => expect(tab('Inspection')).toHaveAttribute('aria-selected', 'true'));
+  });
+});
+
 describe('rooms page for a housekeeper', () => {
   it('a housekeeper opening /rooms is redirected, and has no Room statuses NAV entry', async () => {
     mockApp('housekeeper', rooms());
     await renderApp();
-    expect((await screen.findAllByRole('link', { name: 'Cleaning' })).length).toBeGreaterThan(0);
+    expect(
+      (await screen.findAllByRole('link', { name: 'General cleaning' })).length,
+    ).toBeGreaterThan(0);
     await waitFor(() => expect(window.location.pathname).toBe('/counter'));
     expect(screen.queryByRole('link', { name: 'Room statuses' })).toBeNull();
   });

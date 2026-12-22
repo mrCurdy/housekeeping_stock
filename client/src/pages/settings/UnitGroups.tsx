@@ -1,6 +1,6 @@
 import { unitsByGroup, type RoomUnit } from '@app/shared';
-import { GripVertical, Trash2 } from 'lucide-react';
-import { AddForm, Button, CommitInput } from '@/components/ui';
+import { Trash2 } from 'lucide-react';
+import { AddForm, Button, CommitInput, DragGrip } from '@/components/ui';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
@@ -9,9 +9,6 @@ import { cn } from '@/lib/cn';
 import { useDragSort } from '@/lib/useDragSort';
 import { useUntranslated } from '@/lib/untranslated';
 import { useListsDragSort } from '@/lib/useListsDragSort';
-
-export const GRIP =
-  'focus-ring flex h-9 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-fg-muted select-none hover:text-fg';
 
 /**
  * The room units, group by group (Settings, `setup`): each group a box with its name (rename in
@@ -100,15 +97,12 @@ export function UnitGroups() {
                 className="-mx-3 -mt-3 flex items-center gap-1 rounded-t-md border-b border-border bg-surface-2 px-3 py-2"
               >
                 {groups.length > 1 && (
-                  <button
-                    type="button"
+                  <DragGrip
                     title={tx.dragGroup}
                     aria-label={tx.dragGroupNamed(name)}
-                    className={cn(GRIP, groupSort.dragging === gi && 'cursor-grabbing')}
+                    dragging={groupSort.dragging === gi}
                     {...groupSort.handleProps(gi)}
-                  >
-                    <GripVertical className="h-4 w-4" />
-                  </button>
+                  />
                 )}
                 <CommitInput
                   value={group.name}
@@ -158,16 +152,13 @@ export function UnitGroups() {
                             )}
                           />
                         )}
-                        <button
-                          type="button"
+                        <DragGrip
                           title={tx.dragUnit}
                           aria-label={tx.dragUnitNamed(unit.name)}
                           data-unit-grip={unit.id}
-                          className={cn(GRIP, dragging && 'cursor-grabbing')}
+                          dragging={dragging}
                           {...unitSort.handleProps(gi, i)}
-                        >
-                          <GripVertical className="h-4 w-4" />
-                        </button>
+                        />
                         <CommitInput
                           value={unit.name}
                           maxLength={100}

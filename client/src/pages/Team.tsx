@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
+import { DateSwitcher } from '@/components/layout/DateSwitcher';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert, Button, Spinner, Tabs } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
@@ -49,6 +50,7 @@ export default function Team() {
       ) : (
         <Tabs
           value={tab}
+          aside={tab === 'plan' ? <DateSwitcher /> : undefined}
           onValueChange={(v) => void navigate(v === 'plan' ? '/team' : `/team/${v}`)}
           items={TABS.map((value) => ({ value, label: tx.tabs[value], content: content[value] }))}
         />

@@ -19,8 +19,9 @@ One session = one step. Its context starts cold, so only load what that step nee
    (missing module/route, wrong status), not because of a typo in the test.
 4. **Implement** until the tests pass. Run only the file you're working on:
    `cd server && npx vitest run tests/auth.test.ts` (same for `shared/`, `client/`).
-5. **Full check once at the end:** `npm run lint && npm run typecheck && npm test`. Paste failures,
-   don't paraphrase them.
+5. **Full check once at the end:** `npm run lint && npm run typecheck && npm test 2>&1 | tail -40`,
+   in the foreground with Bash `timeout: 600000` (about 3 min). Never poll with `pgrep`/`sleep` loops or
+   Monitor. Paste failures, don't paraphrase them.
 6. **Record the step:**
    - tick its checkbox in the plan, and add a line under it for any decision that differs from
      the plan;

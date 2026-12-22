@@ -124,6 +124,29 @@ export const cleaningDays = (
 ) => cleaningLevel(latestCleaning(data, roomId)?.date, today, cleanThresholds(data.settings));
 
 /**
+ * A General cleaning card's days-since badge: an open card counts from the latest cleaning to the
+ * real `today`; a done one shows the days before its own cleaning (latest earlier cleaning → the
+ * task's `date`), else it would always read 0.
+ */
+export function taskCleaningDays(
+  data: Pick<StockData, 'cleanings' | 'settings'>,
+  roomId: string,
+  today: string,
+  task: { doneAt?: string },
+  date: string,
+) {
+  if (!task.doneAt)
+    return { ...cleaningDays(data, roomId, today), by: latestCleaning(data, roomId)?.by ?? '' };
+  const before = (data.cleanings[roomId] ?? [])
+    .filter((c) => c.date < date)
+    .sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  return {
+    ...cleaningLevel(before?.date, date, cleanThresholds(data.settings)),
+    by: before?.by ?? '',
+  };
+}
+
+/**
  * The Cleaning page's rooms, in order. Level filter and search as in `viewRooms` (a search looks
  * across every level). Dirty first = most days since the latest cleaning first, never cleaned at
  * the very top, ties in level order; off = level order.

@@ -21,11 +21,19 @@ import type {
   RoomUnitGroupRepo,
   RoomUnitRepo,
 } from '../types';
-import { type Ctx, createRows, namedRepo, namesJson, type NamedTable } from './rows';
+import {
+  CLEANING_ORDER,
+  type CleaningRow,
+  type Ctx,
+  createRows,
+  namedRepo,
+  namesJson,
+  type NamedTable,
+} from './rows';
 
 /** Room cards: number, type, note, the units' current statuses and the general cleanings. */
 export function createRooms(ctx: Ctx): RoomRepo {
-  const { get, run, write } = ctx;
+  const { all, get, run, write } = ctx;
   const { readRoom, hasRow, readRoomStatuses, readCleanings, readRoomNotes } = createRows(ctx);
   const numberTaken = (number: string, except = '') =>
     !!get('SELECT 1 FROM rooms WHERE number = ? AND id != ?', number, except);
@@ -124,6 +132,21 @@ export function createRooms(ctx: Ctx): RoomRepo {
         }
         return { cleanings: readCleanings(roomId), notes: readRoomNotes(roomId) };
       });
+    },
+    async taskRoom(roomId, own) {
+      const room = readRoom(roomId);
+      if (!room) return null;
+      const last = all<CleaningRow & { at: string }>(
+        `SELECT date, by, at FROM cleanings WHERE room_id = ? ${CLEANING_ORDER}`,
+        roomId,
+      ).find((c) => !own || c.date !== own.date || c.at !== own.at);
+      return {
+        id: room.id,
+        number: room.number,
+        ...(room.type && { type: room.type }),
+        ...(last && { lastCleaned: { date: last.date, by: last.by } }),
+        notes: readRoomNotes(roomId).slice(0, 20),
+      };
     },
     async addNote(roomId, date, { by, text }) {
       return write(() => {

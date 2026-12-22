@@ -19,6 +19,18 @@ interface I18nState {
   /** The dictionary of the current language: `t.stock.items.title`, `t.data.notBackupFile(name)` */
   t: Messages;
   setLang(lang: Lang): void;
+  /** null = no member: back to the device's own language. */
+  bindMember?(binding: MemberLangBinding | null): void;
+}
+
+/**
+ * A logged-in member's own language (`AuthContext` binds it, like their colours): their saved
+ * `lang` wins over the device's (none saved = the device's) and a change goes to `save` (the
+ * profile) instead of `localStorage`.
+ */
+export interface MemberLangBinding {
+  lang?: Lang;
+  save(lang: Lang): void;
 }
 
 const byCode = (code: string | null | undefined) => LANGUAGES.find((l) => l.code === code);
@@ -38,16 +50,22 @@ const initialLang = (): Lang => {
   return 'en';
 };
 
-const state = (lang: Lang, setLang: (l: Lang) => void): I18nState => {
+const state = (
+  lang: Lang,
+  setLang: (l: Lang) => void,
+  bindMember?: (b: MemberLangBinding | null) => void,
+): I18nState => {
   const { locale, messages } = byCode(lang)!;
-  return { lang, locale, t: messages, setLang };
+  return { lang, locale, t: messages, setLang, bindMember };
 };
 
 // English without a provider, so the UI kit also renders in isolation (tests)
 const I18nContext = createContext<I18nState>(state('en', () => {}));
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(initialLang);
+  const [deviceLang, setDeviceLang] = useState<Lang>(initialLang);
+  const [member, setMember] = useState<MemberLangBinding | null>(null);
+  const lang = member?.lang ?? deviceLang;
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -55,18 +73,31 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(
     () =>
-      state(lang, (l) => {
-        setLangState(l);
-        try {
-          localStorage.setItem('lang', l);
-        } catch {
-          /* storage unavailable */
-        }
-      }),
-    [lang],
+      state(
+        lang,
+        (l) => {
+          if (member) {
+            setMember({ ...member, lang: l });
+            member.save(l);
+            return;
+          }
+          setDeviceLang(l);
+          try {
+            localStorage.setItem('lang', l);
+          } catch {
+            /* storage unavailable */
+          }
+        },
+        setMember,
+      ),
+    [lang, member],
   );
 
   return <I18nContext value={value}>{children}</I18nContext>;
 }
 
 export const useI18n = () => use(I18nContext);
+
+const noBinding = () => {};
+/** `bindMember`, or a no-op outside an `<I18nProvider>` (AuthContext rendered bare in tests). */
+export const useBindMemberLang = () => use(I18nContext).bindMember ?? noBinding;

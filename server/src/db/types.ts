@@ -29,6 +29,7 @@ import type {
   SettingsPatchInput,
   StockData,
   TaskTemplate,
+  DayTemplate,
   TeamData,
   TeamDayTask,
   TeamMember,
@@ -38,6 +39,7 @@ import type {
   UnitStatus,
   UnitStatusInput,
   NameLang,
+  TaskRoom,
 } from '@app/shared';
 
 /**
@@ -144,6 +146,11 @@ export interface RoomRepo {
   ): Promise<{ cleanings: Cleaning[]; notes: RoomNote[] } | null>;
   /** Adds a note on `date` without a cleaning; returns the room's notes, newest first. null: unknown room. */
   addNote(roomId: string, date: string, input: RoomNoteCreateInput): Promise<RoomNote[] | null>;
+  /**
+   * A cleaning task's room for `/me/day`: number, type, the last 20 notes and the latest cleaning
+   * other than `own` (the task's own one: its date + done time). null = no such room.
+   */
+  taskRoom(roomId: string, own?: { date: string; at: string }): Promise<TaskRoom | null>;
   /** Changes a note's text; returns the note. null: unknown note. */
   editNote(id: string, text: string): Promise<RoomNote | null>;
   /** false: unknown note. */
@@ -188,6 +195,7 @@ export interface TeamRepo {
   addMember(name: string): Promise<TeamMember>;
   /** `archived: false` clears the flag. null = no such member. */
   /** `salute` replaces the member's fireworks (one with no real values clears them). */
+  /** `color` (#054): the admin's board colour; null clears. */
   /** `look` merges into the member's colours (a missing field keeps its value; defaults clear). */
   patchMember(
     id: string,
@@ -196,22 +204,44 @@ export interface TeamRepo {
       archived?: boolean;
       salute?: MemberSaluteInput;
       look?: MemberLookInput;
+      /** #054: the board colour; null clears. */
+      color?: TeamMember['color'] | null;
     },
   ): Promise<TeamMember | null>;
   /** 'notEmpty' (nothing deleted) while the member has any day task; also drops their schedule. */
   removeMember(id: string): Promise<boolean | 'notEmpty'>;
   /** The listed ids first, in that order; returns every member. */
   orderMembers(ids: string[]): Promise<TeamMember[]>;
+  /** `lang`: the UI language, also stored as that version of title and description (#055). */
   addTemplate(
-    t: Omit<TaskTemplate, 'id' | 'special'> & { special?: boolean },
+    t: Omit<TaskTemplate, 'id' | 'special' | 'single' | 'titles' | 'descriptions'> & {
+      special?: boolean;
+      single?: boolean;
+      lang?: NameLang;
+    },
   ): Promise<TaskTemplate>;
-  /** `special: false` clears the star. Planned day tasks keep their copy. null = no such template. */
+  /**
+   * `special` / `single: false` and `color: null` clear. With `lang`, title and description change
+   * only that language's version (`retitleTemplate`). Planned day tasks keep their copy. null = no
+   * such template.
+   */
   patchTemplate(
     id: string,
-    patch: Partial<Omit<TaskTemplate, 'id' | 'special'>> & { special?: boolean },
+    patch: Partial<
+      Omit<
+        TaskTemplate,
+        'id' | 'special' | 'single' | 'color' | 'titles' | 'descriptions' | 'everyDays'
+      >
+    > & {
+      special?: boolean;
+      single?: boolean;
+      color?: TaskTemplate['color'] | null;
+      everyDays?: number | null;
+      lang?: NameLang;
+    },
   ): Promise<TaskTemplate | null>;
-  /** Day tasks copied from it stay. */
-  removeTemplate(id: string): Promise<boolean>;
+  /** Day tasks copied from it stay. 'builtIn' (nothing deleted) = the General cleaning template. */
+  removeTemplate(id: string): Promise<boolean | 'builtIn'>;
   /** The listed ids first, in that order; returns the library. */
   orderTemplates(ids: string[]): Promise<TaskTemplate[]>;
   /**
@@ -224,6 +254,36 @@ export interface TeamRepo {
     memberId?: string,
     index?: number,
   ): Promise<TeamDayTask | undefined>;
+  /** `count` copies of the template, consecutive from `index` (default: last), in one transaction. */
+  addDayTasks(
+    date: string,
+    templateId: string,
+    count: number,
+    memberId?: string,
+    index?: number,
+  ): Promise<TeamDayTask[] | undefined>;
+  /**
+   * Copies every task of `date` (unassigned, not done, cleaning without a room) to `next`, after
+   * deleting the open tasks there (done ones stay). Returns the whole of `next`.
+   */
+  copyDayToNext(date: string, next: string): Promise<TeamDayTask[]>;
+  /**
+   * #065: a new Day template named `name` from `date`'s tasks (`toDayTemplateTask`, Day order);
+   * `date` remembers it. 'nameTaken' = another template has that name (case-insensitive).
+   */
+  saveDayTemplate(name: string, date: string): Promise<DayTemplate | 'nameTaken'>;
+  /** Rename and/or overwrite the tasks with `fromDate`'s. null = not found. */
+  patchDayTemplate(
+    id: string,
+    patch: { name?: string; fromDate?: string },
+  ): Promise<DayTemplate | null | 'nameTaken'>;
+  /** Deletes it; days that pointed to it forget it (their tasks stay). */
+  removeDayTemplate(id: string): Promise<boolean>;
+  /**
+   * Replaces `date`'s open tasks (done ones stay) with copies of the template's tasks in the pool,
+   * and `date` remembers it. Returns the whole day; null = no such template.
+   */
+  applyDayTemplate(date: string, id: string): Promise<TeamDayTask[] | null>;
   /** To a member or the pool (null), at `index` of that list (default: last). null = not found. */
   moveDayTask(
     date: string,
@@ -231,13 +291,36 @@ export interface TeamRepo {
     memberId: string | null,
     index?: number,
   ): Promise<TeamDayTask | null>;
-  /** Sets `doneAt` (ISO now) or clears it. null = not found. */
-  setDone(date: string, id: string, done: boolean): Promise<TeamDayTask | null>;
+  /**
+   * Sets `doneAt` (ISO now) or clears it. null = not found. A cleaning task also records the room's
+   * cleaning (by the assigned member's name, else 'Admin') or, undone, deletes exactly that one;
+   * 'noRoom' (nothing changed) = it has no room or the room was removed.
+   */
+  setDone(date: string, id: string, done: boolean): Promise<TeamDayTask | null | 'noRoom'>;
+  /**
+   * A cleaning task's room (null clears it). null = task not found; 'notCleaning' = an ordinary
+   * task; 'noRoom' = unknown room; 'duplicate' = the room is on another cleaning task that day;
+   * 'done' = the task is done.
+   */
+  setDayTaskRoom(
+    date: string,
+    id: string,
+    roomId: string | null,
+  ): Promise<TeamDayTask | null | 'notCleaning' | 'noRoom' | 'duplicate' | 'done'>;
+  /**
+   * Sets the minutes of the given copies (done ones too) and scales each one's points
+   * (`scalePoints`), in one transaction. undefined = an id is missing (nothing changed).
+   */
+  setDayTaskMinutes(
+    date: string,
+    ids: string[],
+    minutes: number,
+  ): Promise<TeamDayTask[] | undefined>;
   removeDayTask(date: string, id: string): Promise<boolean>;
   /** 0 (or less) deletes the day (= off). */
   setHours(memberId: string, date: string, hours: number): Promise<void>;
-  /** A member's tasks on `date`, in day order. */
-  memberDayTasks(date: string, memberId: string): Promise<TeamDayTask[]>;
+  /** A member's tasks on `date`, in day order; with `lang`, titles shown in it (`localizeTask`). */
+  memberDayTasks(date: string, memberId: string, lang?: NameLang): Promise<TeamDayTask[]>;
   /**
    * A member's month `YYYY-MM` as a small `TeamData` (no members or library): only their done
    * tasks and their schedule of that month, enough for `monthScore` (and, with that day's

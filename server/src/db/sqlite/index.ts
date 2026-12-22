@@ -138,7 +138,7 @@ export function createSqliteDb(
   /** `pruneTeam`'s rule as SQL deletes: day tasks and schedule before today − TEAM_HISTORY_DAYS. */
   const pruneTeamRows = () => {
     const keepFrom = daysAgo(TEAM_HISTORY_DAYS);
-    for (const table of ['team_day_tasks', 'team_schedule'])
+    for (const table of ['team_day_tasks', 'team_schedule', 'team_day_template_of'])
       if (get(`SELECT 1 FROM ${table} WHERE date < ? LIMIT 1`, keepFrom))
         run(`DELETE FROM ${table} WHERE date < ?`, keepFrom);
   };
@@ -189,8 +189,15 @@ export function createSqliteDb(
   };
 
   // task_groups always holds the default group, so it doesn't count
+  /** No data yet; `task_groups` and the built-in cleaning template are always there. */
   const isEmpty = () =>
-    DATA_TABLES.every((t) => t === 'task_groups' || !get(`SELECT 1 FROM ${t} LIMIT 1`));
+    DATA_TABLES.every(
+      (t) =>
+        t === 'task_groups' ||
+        !get(
+          `SELECT 1 FROM ${t} ${t === 'team_templates' ? "WHERE kind IS NULL OR kind != 'cleaning'" : ''} LIMIT 1`,
+        ),
+    );
 
   const importJson = (path: string) => {
     const parsed = backupSchema.safeParse(JSON.parse(readFileSync(path, 'utf8')));
@@ -200,7 +207,7 @@ export function createSqliteDb(
     logger.info(`Imported ${path} into ${filePath}`);
   };
 
-  const ctx: Ctx = { all, get, run, prepare, transaction, write };
+  const ctx: Ctx = { all, get, run, prepare, transaction, write, today };
 
   return {
     driver: 'sqlite',

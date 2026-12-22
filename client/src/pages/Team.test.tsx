@@ -52,6 +52,12 @@ async function addMember(name: string, pin: string) {
 }
 
 describe('Team page', () => {
+  it('the page is called Dispatcher', async () => {
+    await open('/team');
+    expect(screen.getByRole('heading', { level: 1, name: 'Dispatcher' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Dispatcher' })).toBeInTheDocument();
+  });
+
   it('admin sees tabs and switches by URL', async () => {
     await open('/team');
     expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
@@ -66,6 +72,19 @@ describe('Team page', () => {
 
     await userEvent.setup().click(screen.getByRole('tab', { name: 'Schedule' }));
     await waitFor(() => expect(window.location.pathname).toBe('/team/schedule'));
+  });
+
+  it('Plan: the date switcher shares the row with the tabs; Schedule has none', async () => {
+    await open('/team');
+    const tablist = screen.getByRole('tablist');
+    const row = tablist.parentElement!;
+    expect(within(row).getByRole('button', { name: 'Today' })).toBeInTheDocument();
+    expect(row.contains(screen.getByRole('tabpanel'))).toBe(false);
+    expect(
+      within(screen.getByRole('tabpanel')).queryByRole('button', { name: 'Today' }),
+    ).toBeNull();
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Schedule' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Today' })).toBeNull());
   });
 
   it('opens the tab the URL names', async () => {

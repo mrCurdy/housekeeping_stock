@@ -31,7 +31,7 @@ First-start PINs: admin `1234`, housekeeper `1111`, reception `0000` (or `ADMIN_
 
 Deploying: the `production` branch is the deployable one; `./deploy.sh` on the server pulls it, copies the DB to `backups/stock-<time>.db`, rebuilds the Docker image and rolls back if the health check fails.
 
-If the app behaves unlike the code (e.g. the server ignores a new field), check what is serving :3000 before debugging: `curl -s localhost:3000/api/health`. `builtAt` older than the change (or `npm start` running `dist/`) means a stale build. Restart it or use `npm run dev`. From source it shows `commit: "source"`.
+If the app behaves unlike the code (e.g. the server ignores a new field), check what is serving :3000 before debugging: `curl -s localhost:3000/api/health`. `builtAt` older than the change (or `npm start` running `dist/`) means a stale build. Restart it or use `npm run dev`. From source it shows `commit: "source"`. `timeZone` is the zone the server's "today" uses (Docker: `TZ`, default Europe/Tallinn).
 
 ## Where to look
 

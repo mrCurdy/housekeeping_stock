@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
   type AppSettings,
+  ROOM_COLORS,
+  type RoomColor,
   createdName,
   cleanRecord,
   type DayChecks,
@@ -25,11 +27,14 @@ import {
   type TaskGroup,
   taskGroupList,
   type TaskTemplate,
+  type DayTemplate,
+  type DayTemplateTask,
   type TeamData,
   type TeamDayTask,
   normalizeLook,
   normalizeSalute,
   type TeamMember,
+  withCleaningTemplate,
 } from '@app/shared';
 import type { NamedRepo, SnapshotOptions } from '../types';
 
@@ -154,6 +159,7 @@ export interface TeamMemberRow {
   /** `MemberSalute` as JSON; NULL = the defaults. */
   salute: string | null;
   look: string | null;
+  color: string | null;
   pos: number;
 }
 export interface TeamTemplateRow {
@@ -163,10 +169,20 @@ export interface TeamTemplateRow {
   minutes: number;
   points: number;
   special: number;
+  single: number;
+  kind: string | null;
+  color: string | null;
+  titles: string | null;
+  descriptions: string | null;
+  every_days: number | null;
   pos: number;
 }
-export interface TeamDayTaskRow extends Omit<TeamTemplateRow, 'pos'> {
+export interface TeamDayTaskRow extends Omit<
+  TeamTemplateRow,
+  'pos' | 'color' | 'titles' | 'descriptions' | 'every_days'
+> {
   date: string;
+  room_id: string | null;
   template_id: string | null;
   member_id: string | null;
   done_at: string | null;
@@ -200,6 +216,8 @@ export const lookJson = (l: Parameters<typeof normalizeLook>[0] | undefined): st
   const n = l && normalizeLook(l);
   return n ? JSON.stringify(n) : null;
 };
+const isRoomColor = (c: string | null): c is RoomColor =>
+  !!c && (ROOM_COLORS as readonly string[]).includes(c);
 export const toTeamMember = (r: TeamMemberRow): TeamMember => {
   const salute = readSalute(r.salute);
   const look = readLook(r.look);
@@ -209,6 +227,7 @@ export const toTeamMember = (r: TeamMemberRow): TeamMember => {
     ...(r.archived ? { archived: true as const } : {}),
     ...(salute && { salute }),
     ...(look && { look }),
+    ...(isRoomColor(r.color) && { color: r.color }),
   };
 };
 export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
@@ -218,6 +237,12 @@ export const toTemplate = (r: TeamTemplateRow): TaskTemplate => ({
   minutes: r.minutes,
   points: r.points,
   ...(r.special ? { special: true as const } : {}),
+  ...(r.single ? { single: true as const } : {}),
+  ...(r.kind === 'cleaning' && { kind: 'cleaning' as const }),
+  ...(isRoomColor(r.color) && { color: r.color }),
+  ...(r.titles && { titles: JSON.parse(r.titles) as LocalizedNames }),
+  ...(r.descriptions && { descriptions: JSON.parse(r.descriptions) as LocalizedNames }),
+  ...(r.every_days && { everyDays: r.every_days }),
 });
 export const toDayTask = (r: TeamDayTaskRow): TeamDayTask => ({
   id: r.id,
@@ -227,6 +252,9 @@ export const toDayTask = (r: TeamDayTaskRow): TeamDayTask => ({
   minutes: r.minutes,
   points: r.points,
   ...(r.special ? { special: true as const } : {}),
+  ...(r.single ? { single: true as const } : {}),
+  ...(r.kind === 'cleaning' && { kind: 'cleaning' as const }),
+  ...(r.kind === 'cleaning' && r.room_id && { roomId: r.room_id }),
   ...(r.member_id && { memberId: r.member_id }),
   ...(r.done_at && { doneAt: r.done_at }),
 });
@@ -239,7 +267,21 @@ export const TEAM_TABLES = [
   'team_templates',
   'team_day_tasks',
   'team_schedule',
+  'team_day_templates',
+  'team_day_template_of',
 ] as const;
+
+export interface TeamDayTemplateRow {
+  id: string;
+  name: string;
+  pos: number;
+  tasks: string;
+}
+export const toDayTemplate = (r: TeamDayTemplateRow): DayTemplate => ({
+  id: r.id,
+  name: r.name,
+  tasks: JSON.parse(r.tasks) as DayTemplateTask[],
+});
 
 /** Drops the PINs and sessions of members that no longer exist. */
 export const deleteOrphanMemberAuth = (run: Ctx['run']) => {
@@ -306,10 +348,12 @@ export interface Ctx {
   /** Runs `fn` in a transaction outside `write()` (no backup, no prune). */
   transaction: <T>(fn: () => T) => T;
   write: <T>(fn: () => T) => T;
+  /** Today's local date (`YYYY-MM-DD`; tests move the clock). */
+  today: () => string;
 }
 
 /** Shared row helpers: reading and writing the tables several repos (and the backups) touch. */
-export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
+export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'today'>) {
   const nextPos = (table: NamedTable | 'tasks' | 'room_statuses') =>
     get<{ n: number }>(`SELECT COALESCE(MAX(pos) + 1, 0) AS n FROM ${table}`)!.n;
 
@@ -461,12 +505,21 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
       'SELECT * FROM team_schedule ORDER BY member_id, date',
     ))
       (team.schedule[r.member_id] ??= {})[r.date] = r.hours;
+    const dayTemplates = all<TeamDayTemplateRow>(
+      'SELECT * FROM team_day_templates ORDER BY pos',
+    ).map(toDayTemplate);
+    if (dayTemplates.length) team.dayTemplates = dayTemplates;
+    const of = all<{ date: string; template_id: string }>(
+      'SELECT * FROM team_day_template_of ORDER BY date',
+    );
+    if (of.length) team.dayTemplateOf = Object.fromEntries(of.map((r) => [r.date, r.template_id]));
     return team;
   };
   const insertDayTask = (date: string, t: TeamDayTask, pos: number) =>
     run(
       `INSERT INTO team_day_tasks (id, date, template_id, title, description, minutes, points,
-       special, member_id, done_at, pos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       special, single, kind, room_id, member_id, done_at, pos)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       t.id,
       date,
       t.templateId ?? null,
@@ -475,42 +528,65 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
       t.minutes,
       t.points,
       t.special ? 1 : 0,
+      t.single ? 1 : 0,
+      t.kind ?? null,
+      t.roomId ?? null,
       t.memberId ?? null,
       t.doneAt ?? null,
       pos,
     );
   const insertTemplate = (t: TaskTemplate, pos: number) =>
     run(
-      `INSERT INTO team_templates (id, title, description, minutes, points, special, pos)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO team_templates (id, title, description, minutes, points, special, single, kind,
+       color, titles, descriptions, every_days, pos)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       t.id,
       t.title,
       t.description,
       t.minutes,
       t.points,
       t.special ? 1 : 0,
+      t.single ? 1 : 0,
+      t.kind ?? null,
+      t.color ?? null,
+      namesJson(t.titles),
+      namesJson(t.descriptions),
+      t.everyDays ?? null,
       pos,
+    );
+  const insertDayTemplate = (x: DayTemplate, pos: number) =>
+    run(
+      'INSERT INTO team_day_templates (id, name, pos, tasks) VALUES (?, ?, ?, ?)',
+      x.id,
+      x.name,
+      pos,
+      JSON.stringify(x.tasks),
     );
   const insertMember = (m: TeamMember, pos: number) =>
     run(
-      'INSERT INTO team_members (id, name, archived, salute, look, pos) VALUES (?, ?, ?, ?, ?, ?)',
+      `INSERT INTO team_members (id, name, archived, salute, look, color, pos)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       m.id,
       m.name,
       m.archived ? 1 : 0,
       saluteJson(m.salute),
       lookJson(m.look),
+      m.color ?? null,
       pos,
     );
   /** Replaces the team tables with `team`. */
   const writeTeam = (team: TeamData) => {
     for (const table of TEAM_TABLES) run(`DELETE FROM ${table}`);
     team.members.forEach((m, pos) => insertMember(m, pos));
-    team.templates.forEach((t, pos) => insertTemplate(t, pos));
+    withCleaningTemplate(team.templates).forEach((t, pos) => insertTemplate(t, pos));
     for (const [date, tasks] of Object.entries(team.days))
       tasks.forEach((t, pos) => insertDayTask(date, t, pos));
     const hours = prepare('INSERT INTO team_schedule (member_id, date, hours) VALUES (?, ?, ?)');
     for (const [memberId, byDate] of Object.entries(team.schedule))
       for (const [date, h] of Object.entries(byDate)) hours.run(memberId, date, h);
+    (team.dayTemplates ?? []).forEach((x, pos) => insertDayTemplate(x, pos));
+    for (const [date, id] of Object.entries(team.dayTemplateOf ?? {}))
+      run('INSERT INTO team_day_template_of (date, template_id) VALUES (?, ?)', date, id);
   };
 
   const snapshot = ({ teamFrom }: SnapshotOptions = {}): StockData => {
@@ -704,6 +780,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write'>) {
     readItem,
     readTeam,
     insertDayTask,
+    insertDayTemplate,
     insertTemplate,
     insertMember,
     snapshot,

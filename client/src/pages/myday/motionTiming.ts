@@ -13,9 +13,19 @@ export const FLIGHT_MS = 700;
 export const FLIGHT_DELAY_MS = 600;
 /** The month points counting up or down to their new value. */
 export const COUNT_UP_MS = 1200;
-/** The level-up overlay stays this long (unless tapped) before it flies to the score strip. */
-export const LEVEL_UP_MS = 3000;
-/** The overlay's badge shrinking and flying into the score strip's badge. */
-export const LEVEL_FLY_MS = 600;
-/** One beat of the score strip badge's pulse after the overlay lands (it beats twice). */
+/**
+ * The level-up badge flying from the tapped Done to the score strip's badge (~1.4 s in all): it
+ * appears at `LEVEL_START_SCALE`, grows to `LEVEL_PEAK_SCALE` while rising `LEVEL_RISE_PX`
+ * (`LEVEL_GROW_MS`), holds (`LEVEL_HOLD_MS`), then shrinks to the badge's size along an arc
+ * (`LEVEL_FLY_MS`).
+ */
+export const LEVEL_GROW_MS = 450;
+export const LEVEL_HOLD_MS = 250;
+export const LEVEL_FLY_MS = 700;
+export const LEVEL_START_SCALE = 0.6;
+export const LEVEL_PEAK_SCALE = 1.6;
+export const LEVEL_RISE_PX = 40;
+/** Reduced motion: how long the switched badge keeps its static highlight. */
+export const LEVEL_HIGHLIGHT_MS = 1500;
+/** The score strip badge's single pulse when the level badge lands. */
 export const BADGE_PULSE_MS = 600;

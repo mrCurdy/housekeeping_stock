@@ -37,6 +37,9 @@ export const en = {
   },
 
   errors: {
+    pageLoadTitle: 'Page could not load',
+    pageLoad: 'A new version may have been installed. Reload the page.',
+    reload: 'Reload',
     offline: "Can't reach the server. Check the Wi-Fi and try again.",
     badRequest: 'The server did not accept this value.',
     notFound: 'It was removed on another device.',
@@ -55,8 +58,8 @@ export const en = {
     logout: 'Log out',
     settings: 'Settings',
     rooms: 'Room statuses',
-    cleaning: 'Cleaning',
-    team: 'Team',
+    cleaning: 'General cleaning',
+    team: 'Dispatcher',
     myDay: 'My day',
     /** A role the admin left no page */
     noPages: 'No pages are open to you yet.',
@@ -302,6 +305,13 @@ export const en = {
   },
 
   rooms: {
+    tabs: { status: 'Status', inspection: 'Inspection' },
+    statusView: {
+      status: 'By status',
+      count: 'By number of rooms',
+      group: 'Group',
+      nothing: 'Nothing to fix',
+    },
     title: 'Room statuses',
     description: 'What each room needs: the status of every unit',
     empty: 'No rooms yet',
@@ -358,7 +368,7 @@ export const en = {
   },
 
   cleaning: {
-    title: 'Cleaning',
+    title: 'General cleaning',
     description: 'Tap a room to register a cleaning.',
     dirtyFirst: 'Dirty first',
     cleanedToday: 'Cleaned today',
@@ -422,7 +432,10 @@ export const en = {
           hint: 'Tick the tasks and write the note for the next shift.',
         },
         count: { name: 'Inventory count', hint: 'Count the stock in each room.' },
-        cleaning: { name: 'General cleaning', hint: 'Mark rooms cleaned on the Cleaning page.' },
+        cleaning: {
+          name: 'General cleaning',
+          hint: 'Mark rooms cleaned on the General cleaning page.',
+        },
       },
       toggle: (perm: string, role: string) => `${perm}: ${role}`,
       reset: 'Reset to defaults',
@@ -550,12 +563,15 @@ export const en = {
     /** The score strip at the top */
     month: 'My month',
     points: (n: number) => p(n, { one: 'point', other: 'points' }),
+    /** Just the word, for the counting score (the number sits in its own box) */
+    pointsWord: (n: number) => p(n, { one: 'point', other: 'points' }).slice(String(n).length + 1),
     stars: (n: number) => `Stars: ${n}`,
     levels: { bronze: 'Bronze brush', silver: 'Silver brush', gold: 'Golden brush' },
     todayPercent: (n: number) => `Today: ${n} %`,
     progress: "Today's progress",
-    progressText: (done: number, total: number, percent: number) =>
-      `${done} / ${total} min · ${percent} %`,
+    /** Both durations come from `duration`: "1 h 35 min / 8 h · 20 %" */
+    progressText: (done: string, total: string, percent: number) =>
+      `${done} / ${total} · ${percent} %`,
     allDone: (duration: string) => `All done · ${duration} · 100 %`,
     /** 380 → "6 h 20 min" */
     duration: (minutes: number) => {
@@ -567,26 +583,82 @@ export const en = {
     special: 'Special task',
     done: 'Done',
     undo: 'Undo',
+    /** A group of identical copies: "35 min each" */
+    each: (text: string) => `${text} each`,
+    groupDone: (done: number, total: number) => `${done}/${total} done`,
     empty: 'No tasks for you today yet',
-    /** The overlay shown when a Done crosses one of today's level thresholds */
-    levelUp: 'Level up!',
-    tapToContinue: 'Tap to continue',
+    /** Screen readers, when a Done crosses one of today's level thresholds: "Level up: Silver brush" */
+    levelUpTo: (level: string) => `Level up: ${level}`,
     nextLevel: (percent: number) => `next level at ${percent} %`,
   },
 
   team: {
-    title: 'Team',
+    title: 'Dispatcher',
     description: "Plan the housekeepers' day tasks, their schedule and their profiles.",
     tabs: { plan: 'Plan', schedule: 'Schedule', profiles: 'Profiles' },
+    /** The built-in General cleaning task (a room per card) */
+    cleaningTask: {
+      title: 'General cleaning',
+      /** The card title once a room is set: "General cleaning · 305" */
+      withRoom: (title: string, number: string) => `${title} · ${number}`,
+      room: (number: string) => `Room ${number}`,
+      noRoom: 'Room: —',
+      chooseRoom: 'Choose a room',
+      /** The room field's accessible name when a room is set */
+      changeRoom: (number: string) => `Room ${number} — change`,
+      search: 'Search room number',
+      onOtherCard: 'on another card',
+      clearRoom: 'Clear room',
+      noRooms: 'No rooms',
+      notChosen: 'Room not chosen yet',
+      removed: 'Room removed — ask the admin',
+      cleaned: (number: string) => `Room ${number} cleaned ✓`,
+      note: 'Note',
+      saveNote: 'Save note',
+      noteSaved: 'Note saved',
+      close: 'Close',
+    },
     plan: {
+      dayTemplates: {
+        save: 'Save as template',
+        saveTitle: 'Save the day as a template',
+        name: 'Name',
+        nameNeeded: 'Enter a name',
+        nameTaken: 'A template with this name already exists',
+        choose: 'Templates',
+        none: 'No templates yet',
+        replaceTitle: (name: string) => `Replace the day's open tasks with ‘${name}’?`,
+        replaceText: 'The open tasks of this day will be replaced; done ones stay.',
+        replaceConfirm: 'Replace',
+        planned: (name: string, n: number) => `‘${name}’: ${n} tasks planned`,
+        current: (name: string) => `Template: ${name}`,
+        edit: 'Edit template',
+        editTitle: 'Edit template',
+        remove: 'Delete template',
+        removeTitle: (name: string) => `Delete template ‘${name}’?`,
+        removeText: 'The days keep their planned tasks.',
+        removeConfirm: 'Delete',
+        update: 'Update from this day',
+        updateTitle: (name: string) => `Overwrite ‘${name}’ with this day's tasks?`,
+        updateConfirm: 'Update',
+        updated: 'Template updated',
+        differs: (name: string) => `This day differs from ‘${name}’.`,
+        updateNamed: (name: string) => `Update ‘${name}’`,
+        saveAsNew: 'Save as new',
+      },
       library: 'Library',
       libraryEmpty: 'No tasks in the library yet.',
       day: 'Day',
       dayEmpty: 'No tasks for this day yet.',
+      applyTomorrow: 'Apply for tomorrow',
+      applyTitle: "Replace tomorrow's tasks?",
+      applyText: (n: number) => `Tomorrow already has ${n} tasks. Replace them?`,
+      applyConfirm: 'Replace',
+      applied: (n: number) => `Copied ${n} tasks to tomorrow`,
       members: 'Team members',
       nobody: 'Nobody scheduled — set hours in',
       memberEmpty: 'Drag tasks here',
-      total: (duration: string) => `Total: ${duration}`,
+      left: (duration: string) => `Left: ${duration}`,
       /** The Day column footer: every task of the day, assigned or not. */
       wholeDay: (duration: string) => `Whole day: ${duration} planned`,
       /** "6 h 50 min / 8 h" */
@@ -596,11 +668,32 @@ export const en = {
       notScheduled: 'Not scheduled',
       donePercent: (n: number) => `Done ${n} %`,
       actions: (title: string) => `Actions for ${title}`,
+      minutesLabel: 'Time per task, minutes',
       assignTo: (name: string) => `Assign to ${name}`,
       unassign: 'Unassign',
+      unassignAll: 'Unassign all',
       removeFromDay: 'Remove from day',
       done: (title: string) => `Done: ${title}`,
       addToDay: (title: string) => `Add ${title} to day`,
+      addAnother: 'Add another',
+      /** The Day column's quantity of identical copies. */
+      /** A grey Day card of copies assigned to a member: "Room cleaning ×3 · Maria". */
+      assignedCard: (title: string, n: number, name: string) =>
+        n > 1 ? `${title} ×${n} · ${name}` : `${title} · ${name}`,
+      assignedTo: (name: string) => `Assigned to ${name}`,
+      /** Done copies on a grey card */
+      assignedDone: (n: number) => `✓ ${n}`,
+      oneMore: (title: string) => `One more ${title}`,
+      oneFewer: (title: string) => `One fewer ${title}`,
+      countOf: (title: string) => `Number of ${title}`,
+      /** The member panel's stepper (moves copies from/to the Day pool). */
+      oneMoreFor: (title: string, name: string) => `One more ${title} for ${name}`,
+      oneFewerFor: (title: string, name: string) => `One fewer ${title} for ${name}`,
+      countFor: (title: string, name: string) => `Number of ${title} for ${name}`,
+      assignAllTo: (name: string) => `Assign all to ${name}`,
+      removeAll: 'Remove all from day',
+      removeAllTitle: (n: number, title: string) => `Remove all ${n} × ${title} from the day?`,
+      /** The library card's visible "Add to day" button. */
       drag: 'Drag onto a team member or back to the day',
     },
     library: {
@@ -616,6 +709,8 @@ export const en = {
       points: 'Points',
       special: 'Special task ⭐',
       specialHint: 'Special tasks give 50 % more points.',
+      single: 'One per card',
+      singleHint: 'Each copy is its own card, no quantity.',
       suggested: (n: number) => `Suggested: ${n}`,
       useSuggested: 'Use suggested',
       min: (n: number) => `${n} min`,
@@ -628,9 +723,16 @@ export const en = {
       removeTitle: (title: string) => `Delete ${title}?`,
       removeText: 'Tasks already planned from it stay on their days.',
       removeConfirm: 'Delete',
-      moveUp: 'Move up',
-      moveDown: 'Move down',
       drag: 'Drag to reorder or onto a day',
+      color: 'Colour',
+      lastDone: 'Show when it was last done',
+      everyDays: 'Should be done every (days)',
+      everyNeeded: 'Enter 1–365 days',
+      neverDone: 'Never done',
+      doneToday: (by?: string) => `Done today${by ? ` · ${by}` : ''}`,
+      doneDaysAgo: (days: number, by?: string) =>
+        `Done ${p(days, { one: 'day', other: 'days' })} ago${by ? ` · ${by}` : ''}`,
+      noColor: 'No colour',
     },
     schedule: {
       title: 'Schedule',
@@ -681,6 +783,9 @@ export const en = {
       removeText: 'The profile and its PIN are deleted for good.',
       removeConfirm: 'Delete',
       hasHistory: (name: string) => `${name} has task history. Archive the profile instead.`,
+      boardColor: 'Board colour',
+      boardColorOf: (name: string) => `Board colour of ${name}`,
+      boardColorText: 'Marks their tab and their tasks on the Plan board. Only admins see it.',
       fireworks: (name: string) => `Fireworks of ${name}`,
       fireworksTitle: (name: string) => `Fireworks of ${name}`,
       fireworksHint: 'What they see when they finish their day. Empty = the app’s salute text.',

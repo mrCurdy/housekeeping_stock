@@ -38,8 +38,8 @@ const PAGES = [
   'Inventory count',
   'Checklist',
   'Room statuses',
-  'Cleaning',
-  'Team',
+  'General cleaning',
+  'Dispatcher',
   'Settings',
 ];
 /** The NAV entries shown (the desktop sidebar; the drawer is closed). */
@@ -48,7 +48,7 @@ const nav = () => PAGES.filter((name) => screen.queryAllByRole('link', { name })
 describe('pages per role', () => {
   it.each([
     ['admin', PAGES.slice(1), '/stock'],
-    ['housekeeper', ['Inventory count', 'Cleaning'], '/counter'],
+    ['housekeeper', ['Inventory count', 'General cleaning'], '/counter'],
     ['reception', ['Checklist'], '/checklist'],
   ])('%s sees only its pages and starts on its home page', async (role, pages, home) => {
     await open(role, '/');
@@ -72,13 +72,13 @@ describe('pages per role', () => {
 
   it('Team NAV only for admin; housekeeper redirected from /team', async () => {
     await open('housekeeper', '/team');
-    expect(nav()).not.toContain('Team');
+    expect(nav()).not.toContain('Dispatcher');
     await waitFor(() => expect(window.location.pathname).toBe('/counter'));
   });
 
   it('member session lands on /my-day, NAV first, Counter and Cleaning follow', async () => {
     await open('housekeeper', '/', stockFixture(), { id: 'm1', name: 'Anna' });
-    await waitFor(() => expect(nav()).toEqual(['My day', 'Inventory count', 'Cleaning']));
+    await waitFor(() => expect(nav()).toEqual(['My day', 'Inventory count', 'General cleaning']));
     await waitFor(() => expect(window.location.pathname).toBe('/my-day'));
   });
 
@@ -107,7 +107,7 @@ describe('pages per role', () => {
       settings: { rolePermissions: { housekeeper: ['count'], reception: ['daily', 'cleaning'] } },
     });
     await open('reception', '/', data);
-    await waitFor(() => expect(nav()).toEqual(['Stock', 'Cleaning']));
+    await waitFor(() => expect(nav()).toEqual(['Stock', 'General cleaning']));
     await waitFor(() => expect(window.location.pathname).toBe('/stock'));
     expect(await screen.findByRole('spinbutton', { name: 'Total stock Towels' })).toBeEnabled();
   });

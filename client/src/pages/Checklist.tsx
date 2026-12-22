@@ -1,10 +1,9 @@
 import { DEFAULT_SALUTE_TEXT, tasksByGroup } from '@app/shared';
-import { GripVertical } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { DateSwitcher } from '@/components/layout/DateSwitcher';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Salute } from '@/components/Salute';
-import { AddForm, Alert, Card, Spinner } from '@/components/ui';
+import { AddForm, Alert, Card, DragGrip, Spinner } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useSelectedDate } from '@/context/DateContext';
 import { formatLongDate } from '@/lib/format';
@@ -57,18 +56,13 @@ export default function Checklist() {
     if (!canEdit || shown.length < 2) return undefined;
     const name = shown[index]!.group.name || tx.groups.defaultName;
     return (
-      <button
-        type="button"
+      <DragGrip
         title={tx.groups.drag}
         aria-label={tx.groups.dragNamed(name)}
-        className={cn(
-          'focus-ring -my-1 -ml-3 flex h-8 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-fg-muted select-none hover:text-fg',
-          groupSort.dragging === index && 'cursor-grabbing',
-        )}
+        dragging={groupSort.dragging === index}
+        className="-my-1 -ml-3 h-8"
         {...groupSort.handleProps(index)}
-      >
-        <GripVertical className="h-4 w-4" />
-      </button>
+      />
     );
   };
 

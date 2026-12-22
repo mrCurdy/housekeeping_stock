@@ -11,6 +11,7 @@ import {
   type StockData,
   type Task,
   type TaskGroup,
+  cleaningTemplate,
 } from '@app/shared';
 import { setup, type TestEnv } from './helpers';
 
@@ -44,6 +45,12 @@ describe('REST API', () => {
     expect(res.body).toMatchObject({ status: 'ok', db: 'sqlite', builtAt: null, commit: 'source' });
   });
 
+  it('health reports the server time zone', async () => {
+    const res = await env.api().get('/api/health').expect(200);
+    expect(res.body.timeZone).toBeTruthy();
+    expect(res.body.timeZone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  });
+
   it('starts empty', async () => {
     expect(await data()).toEqual({
       items: [],
@@ -66,7 +73,7 @@ describe('REST API', () => {
       unitStatus: {},
       cleanings: {},
       roomNotes: {},
-      team: { members: [], templates: [], days: {}, schedule: {} },
+      team: { members: [], templates: [cleaningTemplate()], days: {}, schedule: {} },
     });
   });
 

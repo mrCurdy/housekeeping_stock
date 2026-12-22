@@ -1,7 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { AddForm, Button, ClearableInput, FormField, Input, LevelBadge, Switch } from '.';
+import {
+  AddForm,
+  Avatar,
+  Button,
+  ClearableInput,
+  ColorSwatches,
+  DragGrip,
+  FormField,
+  Input,
+  LevelBadge,
+  Switch,
+} from '.';
 
 describe('UI components', () => {
   it.each([
@@ -40,6 +51,27 @@ describe('UI components', () => {
     expect(input).toHaveAccessibleDescription('Required');
   });
 
+  it('ColorSwatches picks a colour or none', async () => {
+    const onChange = vi.fn();
+    const names = { green: 'Green', blue: 'Blue' } as Record<string, string>;
+    render(
+      <ColorSwatches
+        value="green"
+        onChange={onChange}
+        label="Colour"
+        names={new Proxy(names, { get: (o, k: string) => o[k] ?? k }) as never}
+        noneLabel="No colour"
+      />,
+    );
+    const group = screen.getByRole('radiogroup', { name: 'Colour' });
+    expect(screen.getByRole('radio', { name: 'Green' })).toHaveAttribute('aria-checked', 'true');
+    expect(group.children).toHaveLength(11);
+    await userEvent.click(screen.getByRole('radio', { name: 'Blue' }));
+    expect(onChange).toHaveBeenLastCalledWith('blue');
+    await userEvent.click(screen.getByRole('radio', { name: 'No colour' }));
+    expect(onChange).toHaveBeenLastCalledWith(undefined);
+  });
+
   it('Switch toggles', async () => {
     const onChange = vi.fn();
     render(<Switch label="Dark" checked={false} onCheckedChange={onChange} />);
@@ -66,5 +98,34 @@ describe('UI components', () => {
     rerender(<ClearableInput value="5" onCommit={() => {}} onClear={onClear} />);
     await userEvent.click(screen.getByRole('button', { name: 'Clear manual value' }));
     expect(onClear).toHaveBeenCalledOnce();
+  });
+
+  it('Avatar takes its colour from the avatar tokens', () => {
+    render(<Avatar name="Anna Berg" />);
+    const el = screen.getByTitle('Anna Berg');
+    expect(el.className).toContain('avatar-bg');
+    expect(el.className).toContain('text-avatar-fg');
+    expect(el.style.getPropertyValue('--avatar-h')).not.toBe('');
+    expect(el.getAttribute('style')).not.toContain('oklch');
+  });
+
+  it('danger Button uses text-danger-fg', () => {
+    render(<Button variant="danger">Delete</Button>);
+    expect(screen.getByRole('button', { name: 'Delete' }).className).toContain('text-danger-fg');
+  });
+
+  it('DragGrip is a labelled button that shows grabbing while dragging', () => {
+    const { rerender } = render(
+      <DragGrip aria-label="Drag Bob" title="Drag" data-x="1" className="-ml-3" />,
+    );
+    const b = screen.getByRole('button', { name: 'Drag Bob' });
+    expect(b).toHaveAttribute('type', 'button');
+    expect(b).toHaveAttribute('data-x', '1');
+    expect(b.className).toContain('cursor-grab');
+    expect(b.className).toContain('h-9');
+    expect(b.className).toContain('-ml-3');
+    expect(b.className).not.toContain('cursor-grabbing');
+    rerender(<DragGrip aria-label="Drag Bob" dragging />);
+    expect(screen.getByRole('button').className).toContain('cursor-grabbing');
   });
 });

@@ -17,7 +17,7 @@ export function dataRouter({ db }: AppContext) {
   const r = Router();
 
   /**
-   * The team (members, plans, schedule) goes only to sessions with the `team` permission. The
+   * The team (members, days, schedule) goes only to sessions with the `team` permission. The
    * polled answer has team days only from today − HISTORY_DAYS − 2 on (the board can't open older
    * ones); `?full=1` (the Backup button) has everything.
    */

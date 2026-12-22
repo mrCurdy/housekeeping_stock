@@ -211,4 +211,20 @@ describe('Member API: my day', () => {
     }
     await env.api().put('/api/me/look').send({ palette: 'forest' }).expect(403);
   });
+
+  it("PUT /me/look { lang: 'ru' } is stored and returned by /auth/me; lang 'de' → 400", async () => {
+    await addMember('Mari', '4321');
+    const agent = await env.login('4321');
+    await agent.put('/api/me/look').send({ palette: 'forest' }).expect(200);
+    expect((await agent.put('/api/me/look').send({ lang: 'ru' }).expect(200)).body).toEqual({
+      palette: 'forest',
+      lang: 'ru',
+    });
+    expect((await agent.get('/api/auth/me').expect(200)).body.member.look).toEqual({
+      palette: 'forest',
+      lang: 'ru',
+    });
+    await agent.put('/api/me/look').send({ lang: 'de' }).expect(400);
+    expect((await agent.get('/api/auth/me').expect(200)).body.member.look.lang).toBe('ru');
+  });
 });

@@ -96,7 +96,7 @@ export default function Login({ onSubmit, notice }: LoginProps) {
             value={pin}
             disabled={busy}
             onChange={(e) => change(e.target.value)}
-            className="focus-ring h-12 w-40 rounded-md border border-border bg-surface text-center text-2xl tracking-[0.5em]"
+            className="focus-ring h-12 w-40 rounded-md border border-border bg-surface text-center text-2xl tracking-pin"
           />
           {pin.length === LENGTH && !busy && <Button type="submit">{t.auth.login}</Button>}
         </form>
