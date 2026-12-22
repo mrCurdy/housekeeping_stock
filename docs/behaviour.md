@@ -102,7 +102,13 @@ The selected day (`DateContext`) rolls over when the local day changes (checked 
 
 ### `/rooms` "Room statuses"
 
-`setup` only (others redirect to `/cleaning`). Two tabs: Status (`/rooms`, the default; a placeholder until #083) and Inspection (`/rooms/inspection`), kept by the URL.
+`setup` only (others redirect to `/cleaning`). Two tabs: Status (`/rooms`, the default) and Inspection (`/rooms/inspection`), kept by the URL.
+
+Status: one card per unit (name, group label) with a row per room that is not green for it (room number, status select; rows by number). Green rooms and units without such rooms are hidden.
+
+- A change goes through `WhoDialog` (name required); green removes the row.
+- Sort (remembered per device with the group, `rooms.status`): "By status" (default; red, then other colours, then yellow, within those the status list order) or "By number of rooms" (most first); ties in unit order.
+- Group filter "All" or one unit group (shown with more than one). Nothing to list: "Nothing to fix" (+ Show all when a group is chosen).
 
 Inspection: one card per room, by level then number (`sortByLevel`), 1/2/3-column grid.
 

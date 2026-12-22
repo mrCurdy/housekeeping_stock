@@ -316,7 +316,12 @@ export const ru: Messages = {
 
   rooms: {
     tabs: { status: 'Статус', inspection: 'Проверка' },
-    statusSoon: 'Обзор статусов скоро появится',
+    statusView: {
+      status: 'По статусу',
+      count: 'По числу номеров',
+      group: 'Группа',
+      nothing: 'Нечего исправлять',
+    },
     title: 'Статусы номеров',
     description: 'Что нужно в каждом номере: статус каждой части',
     empty: 'Номеров пока нет',

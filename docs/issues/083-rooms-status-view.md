@@ -1,8 +1,8 @@
 # 083 — /rooms Status tab: non-green rooms per unit
 
-| Type                   | Severity | Area                 | Size | Status | Depends on | Reported        |
-| ---------------------- | -------- | -------------------- | ---- | ------ | ---------- | --------------- |
-| feature                | P2       | shared · ui · i18n   | M    | open   | 082        | user 2026-12-22 |
+| Type    | Severity | Area               | Size | Status | Depends on | Reported        |
+| ------- | -------- | ------------------ | ---- | ------ | ---------- | --------------- |
+| feature | P2       | shared · ui · i18n | M    | fixed  | 082        | user 2026-12-22 |
 
 **Kickoff:** `Fix issue 083 (docs/issues/083-rooms-status-view.md) using the fix-issue skill.`
 
@@ -66,4 +66,6 @@ green disappears; sort toggle reorders; group filter; reload keeps sort and grou
 
 ## Resolution
 
-_(filled by the fixer)_
+`/rooms` Status tab: `statusView.ts` (pure), `useStatusView.ts`, `StatusTab.tsx`, `StatusUnitCard.tsx`; placeholder text removed (en/et/ru).
+Tests: `statusView.test.ts` (7), `StatusTab.test.tsx` (2).
+"By status" = red, other colours, yellow (as written in Expected); inside a tier, status list order. Show all appears only when a group is chosen; no units = the "No room units" state.

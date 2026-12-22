@@ -1,9 +1,10 @@
 import { useNavigate, useParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Alert, Button, Card, EmptyState, Spinner, Tabs } from '@/components/ui';
+import { Alert, Button, Spinner, Tabs } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { Inspection } from './rooms/Inspection';
+import { StatusTab } from './rooms/StatusTab';
 
 const TABS = ['status', 'inspection'] as const;
 
@@ -20,11 +21,7 @@ export default function Rooms() {
   const tab = TABS.find((x) => x === param) ?? 'status';
 
   const content = {
-    status: (
-      <Card>
-        <EmptyState title={tx.statusSoon} />
-      </Card>
-    ),
+    status: <StatusTab />,
     inspection: <Inspection />,
   };
 

@@ -9,9 +9,8 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                            | Type    | Sev | Area               | Status | Depends on |
-| --- | ------------------------------------------------ | ------- | --- | ------------------ | ------ | ---------- |
-| 083 | /rooms Status tab: non-green rooms per unit | feature | P2 | shared · ui · i18n | open | 082 |
+| ID  | Title | Type | Sev | Area | Status | Depends on |
+| --- | ----- | ---- | --- | ---- | ------ | ---------- |
 
 ## Roadmap (next stage)
 
@@ -50,3 +49,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 080 | Dispatcher: extra browser vertical scroll bar | bug | fixed | Desktop, Dispatcher → Plan / Schedule / Profiles: no scroll bar on the browser window, only the app's own |
 | 081 | shared/src/team.test.ts:460 typecheck error (doneAt number vs string) | bug | fixed | None (test data only) |
 | 082 | /rooms: two tabs, Inspection and Status | feature | fixed | Admin: /rooms opens Status; Inspection → the old page; reload and back keep the tab; et/ru labels |
+| 083 | /rooms Status tab: non-green rooms per unit | feature | fixed | Admin: /rooms Status; red room listed under its unit, set OK → gone; sorts and group filter survive reload; phone, et/ru |
