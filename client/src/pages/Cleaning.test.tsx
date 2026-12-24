@@ -430,6 +430,35 @@ describe('cleaning page', () => {
     );
   });
 
+  it('the admin clears a room history after confirming; Cancel sends nothing', async () => {
+    const user = userEvent.setup();
+    const roomNotes = { r102: [{ id: 'n1', date: today, by: 'Mari', text: 'Lamp' }] };
+    const fetch = mockApp('admin', hotel({ roomNotes }));
+    await renderApp();
+    await loaded();
+    const clear = () => screen.queryByRole('button', { name: 'Clear history' });
+    const deleted = () => fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE');
+
+    await user.click(tile('205'));
+    expect(clear()).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await user.click(tile('102'));
+    await user.click(clear()!);
+    expect(screen.getByText('This deletes the cleaning history of room 102.')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+    expect(clear()).toBeInTheDocument();
+    expect(deleted()).toHaveLength(0);
+
+    await user.click(clear()!);
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(clear()).toBeNull());
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText('No general cleaning yet')).toBeInTheDocument();
+    expect(dialog.getByText('Lamp')).toBeInTheDocument();
+    expect(deleted().map(([url]) => url)).toEqual(['/api/rooms/r102/cleanings']);
+  });
+
   it('no rooms: the admin gets a Settings link', async () => {
     mockApp('admin', hotel({ rooms: [], cleanings: {} }));
     await renderApp();
@@ -439,6 +468,16 @@ describe('cleaning page', () => {
 });
 
 describe('cleaning page for a housekeeper', () => {
+  it('a housekeeper gets no Clear history button', async () => {
+    const user = userEvent.setup();
+    mockApp('housekeeper', hotel());
+    await renderApp();
+    await loaded();
+    await user.click(tile('102'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear history' })).toBeNull();
+  });
+
   it('a housekeeper sees the page and its NAV entry, but no Room statuses', async () => {
     mockApp('housekeeper', hotel());
     await renderApp();

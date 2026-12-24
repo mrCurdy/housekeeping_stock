@@ -377,6 +377,13 @@ export const et: Messages = {
     markCleaned: 'Märgi koristatuks',
     back: 'Tagasi',
     tile: (number, state) => `Tuba ${number}: ${state}`,
+    history: {
+      clear: 'Kustuta ajalugu',
+      clearTitle: 'Kas kustutada koristuste ajalugu?',
+      clearBody: (number: string) => `See kustutab toa ${number} koristuste ajaloo.`,
+      confirm: 'Kustuta',
+      cleared: 'Ajalugu kustutatud',
+    },
     notes: {
       title: 'Märkmed',
       placeholder: 'Midagi, mida järgmine kord meeles pidada? (valikuline)',
