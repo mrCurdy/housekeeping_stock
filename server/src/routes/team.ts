@@ -110,8 +110,15 @@ export function teamRouter({ db }: AppContext) {
   });
 
   // The task library.
+  /** A guide topic link must name an existing topic (`null` clears the link). */
+  const checkTopicLink = async (guideTopicId: string | null | undefined) => {
+    if (guideTopicId && !(await db.guides.hasTopic(guideTopicId)))
+      throw HttpError.notFound('Topic not found');
+  };
   r.post('/templates', validateBody(templateSchema), async (req, res) => {
-    res.status(201).json(await db.team.addTemplate(req.body as TemplateInput));
+    const input = req.body as TemplateInput;
+    await checkTopicLink(input.guideTopicId);
+    res.status(201).json(await db.team.addTemplate(input));
   });
 
   r.put('/templates/order', validateBody(idOrderSchema), async (req, res) => {
@@ -120,6 +127,7 @@ export function teamRouter({ db }: AppContext) {
 
   r.patch('/templates/:id', validateBody(templatePatchSchema), async (req, res) => {
     const patch = req.body as TemplatePatchInput;
+    await checkTopicLink(patch.guideTopicId);
     res.json(found(await db.team.patchTemplate(param(req, 'id'), patch), 'Template'));
   });
 

@@ -51,7 +51,7 @@ const dataGets = (fetch: ReturnType<typeof fakeApi>) =>
 
 /** Shows item `a`'s income on DAY and offers buttons for the mutations under test. */
 function Consumer() {
-  const { data, loading, patchRecord, setCount } = useStock();
+  const { data, loading, patchRecord, setCount, updateSettings } = useStock();
   const [countResult, setCountResult] = useState('');
   if (loading) return <p>loading</p>;
   return (
@@ -69,6 +69,8 @@ function Consumer() {
         count
       </button>
       <output aria-label="count result">{countResult}</output>
+      <output aria-label="green days">{data.settings.cleanGreenDays ?? 'none'}</output>
+      <button onClick={() => updateSettings({ cleanGreenDays: 9 })}>set green days</button>
       <input aria-label="typing" />
     </div>
   );
@@ -193,5 +195,24 @@ describe('StockContext', () => {
     );
     // The page shows its own error, so no toast
     expect(screen.queryByText('Not saved')).not.toBeInTheDocument();
+  });
+
+  it('(f) a settings mutation from the barrel updates the dataset at once', async () => {
+    const fetch = fakeApi((method, path) => {
+      if (path === '/data') return { status: 200, body: dataWithIncome(1) };
+      if (method === 'PATCH' && path === '/settings') return { status: 204 };
+    });
+    renderStock();
+    await waitFor(() => expect(income()).toHaveTextContent('1'));
+    expect(screen.getByRole('status', { name: 'green days' })).toHaveTextContent('none');
+
+    await click('set green days');
+    expect(screen.getByRole('status', { name: 'green days' })).toHaveTextContent('9');
+    await waitFor(() =>
+      expect(fetch.mock.calls).toContainEqual([
+        '/api/settings',
+        expect.objectContaining({ method: 'PATCH', body: '{"cleanGreenDays":9}' }),
+      ]),
+    );
   });
 });

@@ -8,9 +8,15 @@ import type {
   DayCounts,
   DayRecord,
   Group,
+  Guide,
+  GuideCreateInput,
+  GuideData,
+  GuidePatchInput,
+  GuideTopic,
   Item,
   ItemPatchInput,
   Location,
+  NameLang,
   PinRole,
   RecordPatchInput,
   Role,
@@ -36,9 +42,10 @@ import type {
   Task,
   TaskGroup,
   TaskPatchInput,
+  TopicCreateInput,
+  TopicPatchInput,
   UnitStatus,
   UnitStatusInput,
-  NameLang,
   TaskRoom,
 } from '@app/shared';
 
@@ -232,18 +239,29 @@ export interface TeamRepo {
     patch: Partial<
       Omit<
         TaskTemplate,
-        'id' | 'special' | 'single' | 'color' | 'titles' | 'descriptions' | 'everyDays'
+        | 'id'
+        | 'special'
+        | 'single'
+        | 'color'
+        | 'titles'
+        | 'descriptions'
+        | 'everyDays'
+        | 'guideTopicId'
       >
     > & {
       special?: boolean;
       single?: boolean;
       color?: TaskTemplate['color'] | null;
       everyDays?: number | null;
+      /** null = remove the guide link. */
+      guideTopicId?: string | null;
       lang?: NameLang;
     },
   ): Promise<TaskTemplate | null>;
   /** Day tasks copied from it stay. 'builtIn' (nothing deleted) = the General cleaning template. */
   removeTemplate(id: string): Promise<boolean | 'builtIn'>;
+  /** Library tasks linking a guide topic: `{ [templateId]: topicId }` (for `/me/day`). */
+  templateLinks(): Promise<Record<string, string>>;
   /** The listed ids first, in that order; returns the library. */
   orderTemplates(ids: string[]): Promise<TaskTemplate[]>;
   /**
@@ -331,6 +349,68 @@ export interface TeamRepo {
   memberMonth(memberId: string, month: string): Promise<TeamData>;
 }
 
+/** A guide photo's bytes and size (the bytes stay in the DB file, never in backups). */
+export interface GuideImageInput {
+  mime: string;
+  w: number;
+  h: number;
+  /** Full-size image bytes. */
+  data: Uint8Array;
+  /** 480 px thumbnail bytes. */
+  thumb: Uint8Array;
+}
+
+export interface GuideImageInfo {
+  id: string;
+  w: number;
+  h: number;
+}
+
+export interface GuideImageFile {
+  mime: string;
+  data: Uint8Array;
+}
+
+/** Guides, their topics and photo albums; read marks per member. */
+export interface GuideRepo {
+  /** All guides and their topics (text only, no image bytes), ordered by `pos`. */
+  list(): Promise<GuideData>;
+  /** `lang`: the UI language it is created in, also stored as that version of `title`. */
+  createGuide(input: GuideCreateInput): Promise<Guide>;
+  /** null = no such guide. With `lang`, only that language's title version changes. */
+  patchGuide(id: string, input: GuidePatchInput): Promise<Guide | null>;
+  /** Deletes the guide, its topics and their images; template links are left (readers see no topic). */
+  deleteGuide(id: string): Promise<boolean>;
+  /** Puts the listed guides first, in that order; returns all guides. */
+  orderGuides(ids: string[]): Promise<Guide[]>;
+  /** null = no such guide. */
+  createTopic(guideId: string, input: TopicCreateInput): Promise<GuideTopic | null>;
+  /**
+   * Changes the given fields (with `lang`, only that language's title/text version), sets
+   * `revisedAt` unless `minor`, and removes the images no topic uses any more. null = no such topic.
+   */
+  patchTopic(id: string, input: TopicPatchInput): Promise<GuideTopic | null>;
+  /** Deletes the topic and the images no topic uses any more; template links are left. */
+  deleteTopic(id: string): Promise<boolean>;
+  /** Puts the listed topics of `guideId` first, in that order; null = no such guide. */
+  orderTopics(guideId: string, ids: string[]): Promise<GuideTopic[] | null>;
+  addImage(input: GuideImageInput): Promise<GuideImageInfo>;
+  /** null = no such image. `size` defaults to `'full'`. */
+  getImage(id: string, size?: 'full' | 'thumb'): Promise<GuideImageFile | null>;
+  /** Whether a topic with this id exists (task link validation). */
+  hasTopic(id: string): Promise<boolean>;
+  /** The topics' revision times: `{ [topicId]: revisedAt }` (for task guide marks). */
+  revisions(): Promise<Record<string, string>>;
+  /** A member's read marks: `{ [topicId]: readAt }`. */
+  reads(memberId: string): Promise<Record<string, string>>;
+  /** Marks a topic read (default: now) and returns the mark; null = no such topic. */
+  setRead(
+    memberId: string,
+    topicId: string,
+    readAt?: string,
+  ): Promise<{ topicId: string; readAt: string } | null>;
+}
+
 /** Login storage. Not part of StockData: backups and restores never touch it. */
 export interface AuthRepo {
   /** Stored PIN hashes by role (a role without a PIN is missing). */
@@ -374,14 +454,19 @@ export type DbDriver = 'sqlite';
 export interface SnapshotOptions {
   /** Only team day tasks on or after this date (the polled `/data`); the rest is complete. */
   teamFrom?: string;
+  /** Include the guides' text (the daily backup and `/data?full=1`); images are never included. */
+  guides?: boolean;
 }
+
+/** The dataset plus optional guide text (backup / snapshot format). */
+export type SnapshotData = StockData & { guides?: GuideData };
 
 export interface Db {
   driver: DbDriver;
   /** The whole dataset (the client computes stock from it); `teamFrom` windows the team's days. */
-  snapshot(opts?: SnapshotOptions): Promise<StockData>;
-  /** Replaces everything (backup restore). */
-  replace(data: StockData): Promise<void>;
+  snapshot(opts?: SnapshotOptions): Promise<SnapshotData>;
+  /** Replaces everything (backup restore; without `guides` the stored guides stay). */
+  replace(data: SnapshotData): Promise<void>;
   items: ItemRepo;
   groups: NamedRepo<Group>;
   /** Removing a room keeps its counts: they still count in the stock totals. */
@@ -405,6 +490,7 @@ export interface Db {
   roomStatuses: RoomStatusRepo;
   /** Day tasks and schedule older than TEAM_HISTORY_DAYS are deleted (like the checklist). */
   team: TeamRepo;
+  guides: GuideRepo;
   auth: AuthRepo;
   /** Create tables / files. Must be idempotent. */
   init(): Promise<void>;

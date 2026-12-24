@@ -13,6 +13,7 @@ import { authRouter } from './routes/auth';
 import { checklistRouter, taskGroupsRouter, tasksRouter } from './routes/checklist';
 import { dailyRouter } from './routes/daily';
 import { dataRouter } from './routes/data';
+import { guidesRouter } from './routes/guides';
 import { roomsRouter } from './routes/rooms';
 import {
   groupsRouter,
@@ -80,6 +81,7 @@ export function createApp(ctx: AppContext) {
   api.use('/me', meRouter(ctx)); // member sessions only (checks req.memberId)
   api.use('/', checklistRouter(ctx));
   api.use('/', roomsRouter(ctx));
+  api.use('/', guidesRouter(ctx)); // per-route guards (reads need `guides`, edits `guidesEdit`)
   // Register new feature routers here.
   api.use(notFoundHandler);
   app.use('/api', api);

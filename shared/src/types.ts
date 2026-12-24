@@ -231,6 +231,63 @@ export interface RoomNote {
   text: string;
 }
 
+// ---- Guides ----
+
+/** A guide: a named list of topics. Not part of `StockData`: loaded only when a guide page opens. */
+export interface Guide {
+  id: string;
+  /** Base title. */
+  title: string;
+  /** Per-language versions of `title`. */
+  titles?: LocalizedNames;
+  /** Order of the guides (and topics within them). */
+  pos: number;
+}
+
+/** A photo of a topic: the image bytes stay in the DB file, never in `StockData` or a backup. */
+export interface GuidePhoto {
+  imageId: string;
+  caption: string;
+  captions?: LocalizedNames;
+  w: number;
+  h: number;
+  /** ✅ / ❌ corner badge for a "right / wrong" example photo. */
+  tone?: 'do' | 'dont';
+}
+
+/** A checklist point of a topic (read-only: the staff tick it on paper). */
+export interface GuidePoint {
+  id: string;
+  text: string;
+  texts?: LocalizedNames;
+}
+
+export interface GuideTopic {
+  id: string;
+  guideId: string;
+  title: string;
+  titles?: LocalizedNames;
+  /** '' = no text. */
+  text: string;
+  texts?: LocalizedNames;
+  /** The album, in display order. */
+  photos: GuidePhoto[];
+  /** Missing = no checklist. */
+  checklist?: GuidePoint[];
+  /** ISO time its content last changed (see `guideMark`). Reordering doesn't change it. */
+  revisedAt: string;
+  pos: number;
+}
+
+/** Everything `/guides` returns (`GET /guides`): guides and their topics, text only. */
+export interface GuideData {
+  guides: Guide[];
+  topics: GuideTopic[];
+}
+
+/** A task's guide button, by its last read time: `guideMark` in `shared/src/guides.ts`. */
+export type GuideMark = 'unread' | 'read' | 'updated';
+
 /** Days since the last general cleaning: green up to `green`, yellow up to `yellow`, red above. */
 export interface CleanThresholds {
   green: number;

@@ -6,6 +6,7 @@ import { Spinner } from '@/components/ui';
 import { AuthProvider } from '@/context/AuthContext';
 import { ConfirmProvider } from '@/context/ConfirmContext';
 import { DateProvider } from '@/context/DateContext';
+import { GuidesProvider } from '@/context/GuidesContext';
 import { I18nProvider } from '@/context/I18nContext';
 import { StockProvider } from '@/context/StockContext';
 import { ThemeProvider } from '@/context/ThemeContext';
@@ -44,6 +45,7 @@ const router = createBrowserRouter([
           { path: 'checklist', lazy: page(() => import('@/pages/Checklist')) },
           // /rooms = Status, /rooms/inspection (admin only)
           { path: 'rooms/:tab?', lazy: page(() => import('@/pages/Rooms')) },
+          { path: 'guides/:guideId?', lazy: page(() => import('@/pages/Guides')) },
           { path: 'cleaning', lazy: page(() => import('@/pages/Cleaning')) },
           // /team = Plan, /team/schedule, /team/profiles (admin only)
           { path: 'team/:tab?', lazy: page(() => import('@/pages/Team')) },
@@ -64,7 +66,9 @@ export default function App() {
             <AuthProvider>
               <DateProvider>
                 <StockProvider>
-                  <RouterProvider router={router} />
+                  <GuidesProvider>
+                    <RouterProvider router={router} />
+                  </GuidesProvider>
                 </StockProvider>
               </DateProvider>
             </AuthProvider>

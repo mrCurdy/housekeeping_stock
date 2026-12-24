@@ -10,10 +10,12 @@ import {
   memberLookSchema,
   dayScore,
   formatDate,
+  guideMark,
   monthScore,
   teamLevels,
   todayLocal,
 } from '@app/shared';
+import { allow } from '../auth/middleware';
 import type { AppContext } from '../context';
 import { HttpError } from '../lib/errors';
 import { found, param } from '../lib/params';
@@ -23,7 +25,9 @@ import { validateBody } from '../middleware/validate';
  * A member's own day. No `allow(perm)`: the guard is the member session itself (`req.memberId`,
  * set only for a personal-PIN login), so the shared housekeeper, QR, reception and admin get 403.
  * A member only ever sees and changes their own tasks of today. A cleaning task carries its `room`
- * (number, notes, last cleaning); POST /tasks/:id/note adds a note to it once done.
+ * (number, notes, last cleaning); POST /tasks/:id/note adds a note to it once done. A task whose
+ * template links an existing guide topic carries `guide` (its read state, see `guideMark`);
+ * `/guide-reads` needs the member session and the `guides` permission.
  */
 export function meRouter({ db }: AppContext) {
   const r = Router();
@@ -43,6 +47,19 @@ export function meRouter({ db }: AppContext) {
       const room = await db.rooms.taskRoom(task.roomId, own);
       if (room) task.room = room;
     }
+    if (tasks.length) {
+      const [links, reads, revisions] = await Promise.all([
+        db.team.templateLinks(),
+        db.guides.reads(memberId),
+        db.guides.revisions(),
+      ]);
+      for (const task of tasks) {
+        const topicId = task.templateId && links[task.templateId];
+        const revisedAt = topicId && revisions[topicId];
+        if (topicId && revisedAt)
+          task.guide = { topicId, mark: guideMark(revisedAt, reads[topicId]) };
+      }
+    }
     // The month read has only done tasks; today needs all of them (no-hours base, see `dayScore`).
     const team = await db.team.memberMonth(memberId, date.slice(0, 7));
     team.days[date] = tasks;
@@ -60,6 +77,16 @@ export function meRouter({ db }: AppContext) {
 
   r.get('/day', async (req, res) => {
     res.json(await dayFor(req.memberId!));
+  });
+
+  r.get('/guide-reads', allow('guides'), async (req, res) => {
+    res.json(await db.guides.reads(req.memberId!));
+  });
+
+  /** Marks a guide topic read now → `{ topicId, readAt }`. */
+  r.put('/guide-reads/:topicId', allow('guides'), async (req, res) => {
+    const read = found(await db.guides.setRead(req.memberId!, param(req, 'topicId')), 'Topic');
+    res.json(read);
   });
 
   /** The member's own app colours (merged; defaults aren't stored) → the stored look (`{}` = defaults). */
