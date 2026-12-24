@@ -22,7 +22,16 @@ const MARK_TONE: Record<GuideMark, 'neutral' | 'warning' | 'primary'> = {
  * Closing it (Back, Esc, the phone's back gesture: the `topic` param goes) marks the topic read,
  * once, when the sheet unmounts. A topic that no longer exists → "This topic was removed".
  */
-export function TopicSheet({ topicId }: { topicId: string }) {
+export function TopicSheet({
+  topicId,
+  preview = false,
+  onClose,
+}: {
+  topicId: string;
+  /** The editor's "Preview as phone": closing calls `onClose` and marks nothing read. */
+  preview?: boolean;
+  onClose?: () => void;
+}) {
   const { t } = useI18n();
   const [, setSearchParams] = useSearchParams();
   const { data, loaded, reads, markRead } = useGuides();
@@ -31,31 +40,35 @@ export function TopicSheet({ topicId }: { topicId: string }) {
   const topic = data.topics.find((x) => x.id === topicId);
 
   // The unmount cleanup below reads the latest values without re-running on every change
-  const latest = useRef({ topicId, exists: false, markRead });
+  const latest = useRef({ topicId, exists: false, markRead, preview });
   useEffect(() => {
-    latest.current = { topicId, exists: topic !== undefined, markRead };
+    latest.current = { topicId, exists: topic !== undefined, markRead, preview };
   });
   useEffect(
     () => () => {
       const now = latest.current;
-      if (now.exists) now.markRead(now.topicId);
+      if (now.exists && !now.preview) now.markRead(now.topicId);
     },
     [],
   );
 
-  const close = () => setSearchParams({}, { replace: true });
+  const close = () => {
+    if (onClose) onClose();
+    else setSearchParams({}, { replace: true });
+  };
 
   useEffect(() => {
     if (viewer) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        setSearchParams({}, { replace: true });
+        if (onClose) onClose();
+        else setSearchParams({}, { replace: true });
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [viewer, setSearchParams]);
+  }, [viewer, onClose, setSearchParams]);
 
   const topBar = (title: string, right: ReactNode) => (
     <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-4">

@@ -68,3 +68,13 @@ export function guideImageUrl(imageId: string, size: 'full' | 'thumb' = 'full'):
   const id = encodeURIComponent(imageId);
   return `/api/guide-images/${id}${size === 'thumb' ? '?size=thumb' : ''}`;
 }
+
+/** A blob as plain base64 (no `data:` prefix): the form the API takes for photo bytes. */
+export function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}

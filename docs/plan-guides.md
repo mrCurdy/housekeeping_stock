@@ -185,7 +185,7 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
     member, localStorage for the shared session), removed topic.
   - Decision: the read mark is written when the sheet unmounts (any close, not only Back), so Esc and the phone's back gesture mark it too. `GuidesApi` gained `loaded` (the sheet shows a spinner until the first load, never "removed"). The sheet is mounted once in `AppShell` by `TopicSheetHost`, so it works on every page.
 
-- [ ] **7. Admin editor** (skills `ui`, `i18n`)
+- [x] **7. Admin editor** (skills `ui`, `i18n`)
   - On `/guides` with `guidesEdit`: add / rename / delete (confirmed) / reorder guides; in a guide,
     add / rename / delete / reorder topics (`DragGrip`, `useDragSort`).
   - Topic editor (desktop layout, `pages/guides/TopicEditor.tsx`): title, text, **photo drop zone**
@@ -195,6 +195,7 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
     updated" checkbox next to Save state; "Preview as phone" opens the `TopicSheet`.
   - Edits save per field like the rest of the app (`CommitInput`), in the UI language's version.
   - Tests: upload flow with a mocked `prepareImage`, caption save, reorder, minor flag sent.
+  - Decision: the photo album is one column of cards (thumb, caption, ✅/❌, grip), not a grid, because `useDragSort` reorders a list; the editor opens as a dialog from ✎ on a topic row (not a route). Upload progress is per file (uploading / failed), not per byte. Edits save on blur or Enter (no Save button), so "Small fix" applies to each save while ticked. Reorder by grip also works with ↑/↓.
 
 - [ ] **8. Link a task to a topic** (skills `ui`, `i18n`)
   - `pages/team/TemplateDialog.tsx`: "Guide" picker (guide → topic, `Dropdown`, titles wrap),
