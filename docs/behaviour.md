@@ -127,6 +127,7 @@ Inspection: one card per room, by level then number (`sortByLevel`), 1/2/3-colum
 - Search as on `/rooms`; level buttons and "Dirty first" (most days first, never cleaned on top, ties by level), both remembered per device. No match: "No rooms match" + Show all (keeps Dirty first).
 - A tile opens `CleaningDialog`: room, latest cleaning ("Cleaned 12 days ago · Anna" / "No general cleaning yet"), the last 10 cleanings, required "Your name" (prefilled from `localStorage['rooms.who']`), optional "Note" (≤ 500) with "Add note", and Cancel / Choose date / Cleaned today.
   - Cleaned today: `POST /rooms/:id/cleanings` (today, plus the note), then fireworks.
+  - Admin (`setup`), when there is history: "Clear history" (confirmed) → `DELETE /rooms/:id/cleanings` removes all the room's cleanings (it reads never cleaned); notes, the card and done tasks stay; the dialog stays open.
   - Choose date: date field (yesterday preset, `max` today), Back / Mark cleaned; fireworks only if today; an earlier day goes behind any later cleaning. Back keeps the note; Cancel/Back send nothing.
 - Notes: saved with a cleaning (its day) or alone via "Add note" (`POST /rooms/:id/notes`, today, needs name + text, no fireworks, "Note saved" toast, dialog stays). "Notes" lists the room's notes newest first ("date · who", text). Kept forever, in backups, deleted with the room card. Admin (`setup`) has ✎ (edit in place; saving blank deletes) and 🗑 (confirmed); the housekeeper only reads.
 - No rooms: admin gets "Open Settings", housekeeper "Ask the admin to set this up."
@@ -217,7 +218,7 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
 
 ## Known weak spots
 
-- A done General cleaning task's `lastCleaned` can vanish: once the task's cleaning exists, the room's older cleanings past `HISTORY_DAYS` are pruned (`pruneCleanings` keeps only the latest), and Undo doesn't bring them back.
+- A done General cleaning task's `lastCleaned` can vanish: once the task's cleaning exists, the room's older cleanings past `HISTORY_DAYS` are pruned (`pruneCleanings` keeps only the latest), and Undo doesn't bring them back. The admin's "Clear history" removes it too.
 - **`StockContext`:** any change re-renders every page that uses `useStock()`.
 - The admin's tick on a cleaning card without a room isn't disabled (409 toast "Room not chosen yet").
 - A failed save reloads the dataset and loses unsaved typing.

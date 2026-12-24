@@ -387,6 +387,13 @@ export const ru: Messages = {
     markCleaned: 'Отметить уборку',
     back: 'Назад',
     tile: (number, state) => `Номер ${number}: ${state}`,
+    history: {
+      clear: 'Очистить историю',
+      clearTitle: 'Очистить историю уборок?',
+      clearBody: (number: string) => `История уборок номера ${number} будет удалена.`,
+      confirm: 'Очистить',
+      cleared: 'История очищена',
+    },
     notes: {
       title: 'Заметки',
       placeholder: 'Что запомнить на следующий раз? (необязательно)',

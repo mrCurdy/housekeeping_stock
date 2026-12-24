@@ -139,6 +139,8 @@ export interface StockMutations {
   addRoom(input: RoomCreateInput): Promise<Room | undefined>;
   updateRoom(id: string, patch: RoomPatchInput): void;
   removeRoom(id: string): void;
+  /** Deletes the room's general cleaning history (admin); its notes stay. */
+  clearCleanings(roomId: string): void;
   setUnitStatus(roomId: string, unitId: string, input: UnitStatusInput): void;
   /**
    * Records a general cleaning on `date` (default: the real local today, not the selected day).
@@ -518,6 +520,10 @@ function roomMutations({ edit, send }: Deps) {
     removeRoom: (id: string) => {
       edit(['rooms', 'unitStatus', 'cleanings', 'roomNotes'], (d) => removeRoomIn(d, id));
       void send(() => api.delete(`/rooms/${id}`));
+    },
+    clearCleanings: (roomId: string) => {
+      edit('cleanings', (d) => void delete d.cleanings[roomId]);
+      void send(() => api.delete(`/rooms/${roomId}/cleanings`));
     },
     setUnitStatus: (roomId: string, unitId: string, { status, by, note }: UnitStatusInput) => {
       const text = note?.trim();

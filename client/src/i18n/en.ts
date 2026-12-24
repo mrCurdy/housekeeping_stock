@@ -380,6 +380,13 @@ export const en = {
     back: 'Back',
     /** A tile's accessible name: the room and its cleaning in words (`cleaningText`) */
     tile: (number: string, state: string) => `Room ${number}: ${state}`,
+    history: {
+      clear: 'Clear history',
+      clearTitle: 'Clear the cleaning history?',
+      clearBody: (number: string) => `This deletes the cleaning history of room ${number}.`,
+      confirm: 'Clear',
+      cleared: 'History cleared',
+    },
     notes: {
       title: 'Notes',
       placeholder: 'Anything to remember next time? (optional)',

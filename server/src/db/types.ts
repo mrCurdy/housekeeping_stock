@@ -144,6 +144,8 @@ export interface RoomRepo {
     roomId: string,
     input: CleaningInput,
   ): Promise<{ cleanings: Cleaning[]; notes: RoomNote[] } | null>;
+  /** Deletes all of the room's cleanings (notes stay). false: unknown room. */
+  clearCleanings(roomId: string): Promise<boolean>;
   /** Adds a note on `date` without a cleaning; returns the room's notes, newest first. null: unknown room. */
   addNote(roomId: string, date: string, input: RoomNoteCreateInput): Promise<RoomNote[] | null>;
   /**

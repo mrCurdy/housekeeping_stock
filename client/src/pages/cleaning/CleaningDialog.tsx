@@ -1,6 +1,9 @@
 import { addDays, formatDate, latestCleaning, parseDateLocal, type Room } from '@app/shared';
+import { Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Button, FormField, Input, Modal } from '@/components/ui';
+import { useAuth } from '@/context/AuthContext';
+import { useConfirm } from '@/context/ConfirmContext';
 import { useToast } from '@/context/ToastContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
@@ -17,7 +20,7 @@ import { RoomNotes } from './RoomNotes';
  * "Cleaned today" registers a cleaning for today (`markCleaned`), closes and calls `onCleaned` (the
  * page plays the salute). "Choose date" swaps to a date picker (yesterday preset, no future days):
  * "Mark cleaned" registers it (and the note) on that day (the salute only when it is today), Back
- * returns. Cancel changes nothing. Below the buttons: the room's earlier notes (`RoomNotes`).
+ * returns. Cancel changes nothing. The admin can also clear the history (confirmed). Below the buttons: the room's earlier notes (`RoomNotes`).
  */
 export function CleaningDialog({
   room,
@@ -30,7 +33,9 @@ export function CleaningDialog({
   onClose: () => void;
   onCleaned: () => void;
 }) {
-  const { data, markCleaned, addRoomNote } = useStock();
+  const { data, markCleaned, addRoomNote, clearCleanings } = useStock();
+  const { can } = useAuth();
+  const confirm = useConfirm();
   const toast = useToast();
   const { t } = useI18n();
   const formId = useId();
@@ -46,6 +51,18 @@ export function CleaningDialog({
     markCleaned(room.id, by, day, note);
     onClose();
     if (day === today) onCleaned();
+  };
+
+  const clearHistory = async () => {
+    const tx = t.cleaning.history;
+    const ok = await confirm({
+      title: tx.clearTitle,
+      description: tx.clearBody(room.number),
+      confirmLabel: tx.confirm,
+    });
+    if (!ok) return;
+    clearCleanings(room.id);
+    toast.success(tx.cleared);
   };
 
   if (pick !== null) {
@@ -120,6 +137,17 @@ export function CleaningDialog({
           {cleaningText(days, latestCleaning(data, room.id)?.by ?? '', t.rooms)}
         </p>
         <CleaningHistory roomId={room.id} />
+        {can('setup') && latestCleaning(data, room.id) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="self-start text-danger"
+            onClick={clearHistory}
+          >
+            <Trash2 className="h-4 w-4" />
+            {t.cleaning.history.clear}
+          </Button>
+        )}
       </div>
     </WhoDialog>
   );

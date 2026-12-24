@@ -112,6 +112,10 @@ export function roomsRouter({ db }: AppContext) {
     const saved = await db.rooms.addCleaning(param(req, 'id'), input);
     res.status(201).json(found(saved, 'Room'));
   });
+  r.delete('/rooms/:id/cleanings', setup, async (req, res) => {
+    found(await db.rooms.clearCleanings(param(req, 'id')), 'Room');
+    res.status(204).end();
+  });
   // A note is added with a cleaning or on its own (dated today); editing and deleting is the admin's
   r.post('/rooms/:id/notes', cleaning, validateBody(roomNoteCreateSchema), async (req, res) => {
     const input = req.body as RoomNoteCreateInput;
