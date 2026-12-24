@@ -136,7 +136,8 @@ React 19, Vite, Tailwind 4, React Router 7.
   - `motion.ts`: `prefersReducedMotion()`, `useCountUp(value)`.
   - `images.ts`: `prepareImage(file)` (browser canvas: EXIF rotation via `createImageBitmap`, long side ≤ 2560 px JPEG 0.85 + 480 px thumb 0.8), `fitImage`, `guideImageUrl(id, 'full' | 'thumb')`; test with mocked canvas/bitmap.
   - `taskGroups.ts`: identical day-task copies as one display group: `groupDayTasks` (Day column), `groupMemberTasks` (My day, member panel), `groupStatus`, `planStepper`.
-  - `useDragSort.ts`: grip (or ↑/↓) reordering, vertical or `free` rows. `useListsDragSort.ts`: the same across several lists (tasks in groups, units in groups).
+  - `useDragSort.ts`: grip (or ↑/↓) reordering, vertical or `free` rows. `useListsDragSort.ts`: the same across several lists (tasks in groups, units in groups). Both use `dragScroll.ts` for page rects, placement and the edge scroll.
+  - `dragScroll.ts`: pure drag geometry (tests): `pageBox`, `rowMid`, `boxAt`, `placement`, `edgeStep`, `edgeScroll`; also `pages/team/useDragAutoScroll.ts`'s edge step.
   - `roomColors.ts`: status colour id → `dot`/`text`/`soft`/`border`/`stripe` classes (test checks every colour has tokens).
   - `backup.ts`: `hasData(data)`, `backupCounts(data)` (Restore confirmation).
   - `untranslated.ts`: `useUntranslated()` → `(entity) => { className, title }` marking `nameMissing` names, admin only.
