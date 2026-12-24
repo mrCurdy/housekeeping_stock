@@ -170,7 +170,7 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
     adds `--viewer-fg`. A tap toggles the bars at once and a double-tap toggles them back while it
     zooms.
 
-- [ ] **6. Reader: Guides page and topic sheet** (skills `ui`, `i18n`)
+- [x] **6. Reader: Guides page and topic sheet** (skills `ui`, `i18n`)
   - `client/src/pages/Guides.tsx` + `pages/guides/`: route `/guides` (list of guides) and
     `/guides/:guideId` (topics with their mark: grey ✓ read, dot = updated); NAV "Guides" (icon
     `BookOpen`, `perm: 'guides'`, admin sees it too). Phone first.
@@ -183,6 +183,7 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
     lists wrap too.
   - Text in en/et/ru. Tests: list, topic renders photos in order, Back marks read (server for a
     member, localStorage for the shared session), removed topic.
+  - Decision: the read mark is written when the sheet unmounts (any close, not only Back), so Esc and the phone's back gesture mark it too. `GuidesApi` gained `loaded` (the sheet shows a spinner until the first load, never "removed"). The sheet is mounted once in `AppShell` by `TopicSheetHost`, so it works on every page.
 
 - [ ] **7. Admin editor** (skills `ui`, `i18n`)
   - On `/guides` with `guidesEdit`: add / rename / delete (confirmed) / reorder guides; in a guide,

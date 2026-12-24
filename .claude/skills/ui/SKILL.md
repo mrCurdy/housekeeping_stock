@@ -57,6 +57,7 @@ What each page's files own. Behaviour as the user sees it: "Pages" in `docs/beha
 - `Counter.tsx` + `counter/`:
   - `AllRoomsTable`, `RoomCountList` (plays `Salute` when the room is fully counted; `Salute` takes an optional `colors` (canvas colour values, e.g. `SALUTE_PALETTES.gold`), default = the theme colours), `RoomSwitcher`, `ManageRooms`;
   - `useCountDrafts` (drafts and row states).
+- `Guides.tsx` (+ test) + `guides/`: the guide list and a guide's topics (`/guides/:guideId`); `guides/TopicSheet.tsx` (the topic sheet on `?topic=<id>`: photo album, `PhotoViewer`, checklist; marks read on unmount); `guides/TopicSheetHost.tsx` (mounted in `AppShell`, renders the sheet only while `?topic` is set).
 - `Checklist.tsx` (+ test) + `checklist/`:
   - `TaskGroupCard` (one group: name with ✎ rename/delete, progress, its `TaskList`, "New task"), `TaskList` (grip handles via `lib/useListsDragSort`; ticking the group's last task calls `onAllDone`, the page plays `Salute`), `TaskEditor`, `ShiftNotes`;
   - `noteText.ts` (+ test): the instructions format (`parseNote`, `checkKeys`) and the list editing (`toggleList`, `indent`, `continueList`);

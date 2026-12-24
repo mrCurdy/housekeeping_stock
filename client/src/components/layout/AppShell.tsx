@@ -1,5 +1,6 @@
 import type { Permission } from '@app/shared';
 import {
+  BookOpen,
   Boxes,
   Broom,
   ClipboardList,
@@ -21,6 +22,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import type { Messages } from '@/i18n/en';
 import { cn } from '@/lib/cn';
+import { TopicSheetHost } from '@/pages/guides/TopicSheetHost';
 import { PageTitleContext } from './PageTitleContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { PaletteToggle } from './PaletteToggle';
@@ -42,6 +44,7 @@ const NAV: NavItem[] = [
   { to: '/stock', label: (t) => t.nav.stock, icon: Package, perm: 'daily' },
   { to: '/counter', label: (t) => t.nav.counter, icon: ClipboardList, perm: 'count' },
   { to: '/checklist', label: (t) => t.nav.checklist, icon: ListChecks, perm: 'checklist' },
+  { to: '/guides', label: (t) => t.nav.guides, icon: BookOpen, perm: 'guides' },
   { to: '/rooms', label: (t) => t.nav.rooms, icon: DoorOpen, perm: 'setup' },
   { to: '/cleaning', label: (t) => t.nav.cleaning, icon: Broom, perm: 'cleaning' },
   { to: '/team', label: (t) => t.nav.team, icon: Users, perm: 'team' },
@@ -210,6 +213,7 @@ export function AppShell() {
             >
               <PageTitleContext.Provider value={desktop ? titleSlot : null}>
                 {blocked ? <NoPages /> : <Outlet />}
+                <TopicSheetHost />
               </PageTitleContext.Provider>
             </div>
           </main>

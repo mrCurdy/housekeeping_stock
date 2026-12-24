@@ -48,6 +48,7 @@ export const et: Messages = {
     stock: 'Ladu',
     counter: 'Inventuur',
     checklist: 'Kontrollnimekiri',
+    guides: 'Juhendid',
     openMenu: 'Ava menüü',
     closeMenu: 'Sulge menüü',
     logout: 'Logi välja',
@@ -811,6 +812,17 @@ allega ‘${name}’?`,
 
   guides: {
     viewer: 'Fotod',
+    title: 'Juhendid',
+    emptyTitle: 'Juhendeid pole veel',
+    emptyDescription: 'Administraator saab siin juhendeid luua.',
+    topicRemoved: 'See teema on eemaldatud',
+    back: 'Tagasi',
+    read: 'Loetud',
+    unread: 'Lugemata',
+    updated: 'Uuendatud',
+    noTopics: 'Selles juhendis pole veel teemasid.',
+    photoAlt: (n: number) => `Foto ${n}`,
+    checklist: 'Kontrollnimekiri',
   },
 
   notFound: {

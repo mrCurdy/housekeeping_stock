@@ -45,6 +45,7 @@ const router = createBrowserRouter([
           { path: 'checklist', lazy: page(() => import('@/pages/Checklist')) },
           // /rooms = Status, /rooms/inspection (admin only)
           { path: 'rooms/:tab?', lazy: page(() => import('@/pages/Rooms')) },
+          { path: 'guides/:guideId?', lazy: page(() => import('@/pages/Guides')) },
           { path: 'cleaning', lazy: page(() => import('@/pages/Cleaning')) },
           // /team = Plan, /team/schedule, /team/profiles (admin only)
           { path: 'team/:tab?', lazy: page(() => import('@/pages/Team')) },

@@ -53,6 +53,7 @@ export const en = {
     stock: 'Stock',
     counter: 'Inventory count',
     checklist: 'Checklist',
+    guides: 'Guides',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
     logout: 'Log out',
@@ -823,6 +824,17 @@ export const en = {
 
   guides: {
     viewer: 'Photos',
+    title: 'Guides',
+    emptyTitle: 'No guides yet',
+    emptyDescription: 'The admin can create guides on this page.',
+    topicRemoved: 'This topic was removed',
+    back: 'Back',
+    read: 'Read',
+    unread: 'Unread',
+    updated: 'Updated',
+    noTopics: 'No topics in this guide yet.',
+    photoAlt: (n: number) => `Photo ${n}`,
+    checklist: 'Checklist',
   },
 
   notFound: {

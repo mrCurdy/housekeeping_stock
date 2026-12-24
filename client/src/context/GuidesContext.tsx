@@ -56,6 +56,8 @@ export interface GuidesApi extends GuideMutations {
   /** Guides and topics as stored, every language version included. */
   rawData: GuideData;
   loading: boolean;
+  /** True once a load has succeeded (before that the data is empty, not 'no guides'). */
+  loaded: boolean;
   /** Set when the last load failed. */
   loadError: string | null;
   reload(): Promise<void>;
@@ -155,6 +157,7 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
   const toast = useToast();
   const [raw, setRaw] = useState<GuideData>(emptyData);
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reads, setReads] = useState<GuideReads>(() => (member ? {} : readLocalReads()));
   const readsRef = useRef(reads);
@@ -186,6 +189,7 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
           setReads(freshReads);
         }
         loadedRef.current = true;
+        setLoaded(true);
         setLoadError(null);
         setLoading(false);
         loadingRef.current = false;
@@ -356,6 +360,7 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
       data,
       rawData: raw,
       loading,
+      loaded,
       loadError,
       reload,
       ensureLoaded,
@@ -363,7 +368,7 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
       markRead,
       ...mutations,
     }),
-    [data, raw, loading, loadError, reload, ensureLoaded, reads, markRead, mutations],
+    [data, raw, loading, loaded, loadError, reload, ensureLoaded, reads, markRead, mutations],
   );
 
   return <GuidesContext value={value}>{children}</GuidesContext>;

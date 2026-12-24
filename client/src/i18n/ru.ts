@@ -48,6 +48,7 @@ export const ru: Messages = {
     stock: 'Склад',
     counter: 'Инвентаризация',
     checklist: 'Чек-лист',
+    guides: 'Инструкции',
     openMenu: 'Открыть меню',
     closeMenu: 'Закрыть меню',
     logout: 'Выйти',
@@ -824,6 +825,17 @@ export const ru: Messages = {
 
   guides: {
     viewer: 'Фотографии',
+    title: 'Инструкции',
+    emptyTitle: 'Инструкций пока нет',
+    emptyDescription: 'Администратор может создавать инструкции на этой странице.',
+    topicRemoved: 'Эта тема удалена',
+    back: 'Назад',
+    read: 'Прочитано',
+    unread: 'Не прочитано',
+    updated: 'Обновлено',
+    noTopics: 'В этой инструкции пока нет тем.',
+    photoAlt: (n: number) => `Фото ${n}`,
+    checklist: 'Чек-лист',
   },
 
   notFound: {
