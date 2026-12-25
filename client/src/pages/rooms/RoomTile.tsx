@@ -10,9 +10,18 @@ import { worstStatus } from './roomView';
 
 /**
  * A room as a small square tile (the compact view): number, type and a wrench coloured by the worst
- * unit status (none without units). Tapping it opens the card.
+ * unit status (none without units). Tapping it opens the card; `selected` highlights the tile whose
+ * card is open beside the list (desktop).
  */
-export function RoomTile({ room, onOpen }: { room: Room; onOpen: () => void }) {
+export function RoomTile({
+  room,
+  onOpen,
+  selected,
+}: {
+  room: Room;
+  onOpen: () => void;
+  selected?: boolean;
+}) {
   const { data } = useStock();
   const tx = useI18n().t.rooms;
   const untranslated = useUntranslated();
@@ -24,8 +33,12 @@ export function RoomTile({ room, onOpen }: { room: Room; onOpen: () => void }) {
     <button
       type="button"
       aria-label={tx.filter.openRoom(room.number)}
+      aria-current={selected || undefined}
       onClick={onOpen}
-      className="flex aspect-square min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface p-2 text-center shadow-card transition-colors hover:bg-surface-2 focus-ring cursor-pointer"
+      className={cn(
+        'flex aspect-square min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface p-2 text-center shadow-card transition-colors hover:bg-surface-2 focus-ring cursor-pointer',
+        selected && 'border-primary bg-surface-2 ring-2 ring-primary',
+      )}
     >
       <span className="max-w-full text-lg leading-tight font-semibold break-words text-fg">
         {room.number}

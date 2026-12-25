@@ -493,6 +493,58 @@ describe('rooms compact tiles', () => {
   });
 });
 
+describe('inspection split view (desktop)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(min-width: 1024px)',
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+  });
+  const tile = (number: string) => screen.getByRole('button', { name: `Open room ${number}` });
+  const onlyCard = (number: string) => {
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(card(number)).toBeInTheDocument();
+  };
+
+  it("inspection shows every room as a tile and the first room's card", async () => {
+    mockApp('admin', rooms());
+    await renderApp();
+    await screen.findByRole('article', { name: 'Room 10' });
+    onlyCard('10');
+    expect(tile('10')).toHaveAttribute('aria-current', 'true');
+    expect(tile('2')).not.toHaveAttribute('aria-current');
+    expect(within(card('10')).queryByRole('button', { name: 'Close room 10' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'View' })).toBeNull();
+  });
+
+  it('clicking a tile switches the card and highlights that tile', async () => {
+    mockApp('admin', rooms());
+    const user = userEvent.setup();
+    await renderApp();
+    await screen.findByRole('article', { name: 'Room 10' });
+    await user.click(within(card('10')).getByRole('button', { name: 'Edit room 10' }));
+
+    await user.click(tile('2'));
+    onlyCard('2');
+    expect(tile('2')).toHaveAttribute('aria-current', 'true');
+    expect(tile('2')).toHaveClass('ring-primary');
+    expect(tile('10')).not.toHaveAttribute('aria-current');
+    // the other room's card starts fresh (not in edit mode)
+    expect(within(card('2')).queryByRole('textbox', { name: 'Room number' })).toBeNull();
+  });
+
+  it('when the open room is filtered out, the first visible room opens', async () => {
+    mockApp('admin', rooms());
+    const user = userEvent.setup();
+    await renderApp();
+    await screen.findByRole('article', { name: 'Room 10' });
+    await user.type(screen.getByRole('textbox', { name: 'Search rooms' }), '2');
+    onlyCard('2');
+    expect(tile('2')).toHaveAttribute('aria-current', 'true');
+  });
+});
+
 // Last: the App's router is created once per file and keeps the /counter it was redirected to.
 describe('rooms tabs', () => {
   const tab = (name: string) => screen.getByRole('tab', { name });

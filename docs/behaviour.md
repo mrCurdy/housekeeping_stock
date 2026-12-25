@@ -112,6 +112,8 @@ Status: one card per unit (name, group label) with a grid of chips, one per room
 
 Inspection: one card per room, by level then number (`sortByLevel`), 1/2/3-column grid.
 
+- Desktop (from `lg`, 1024 px): a split view instead. Every visible room is a tile on the left, one card is on the right (sticky, scrolls on its own, no ×), its tile highlighted. The first visible room opens by default and takes over when the open one is filtered out; a re-sort keeps the open one. No View toggle there (the stored Full / Compact applies below `lg`).
+
 - Search (when rooms exist, not remembered): room numbers only, from the first digit (`3` → 301, 315, not 103), any case, numeric keypad on phones; ignores the level filter while typed; sort and hide-green still apply.
 - Filter bar (remembered per device): "All" or one level (first characters of room numbers); sort toggle "Needs attention first" (red, yellow, extra colours, green; again = level order); "Hide all-green rooms" (unit statuses only). No match: "No rooms match" + Show all (clears search, level, hide-green; keeps sort).
 - View toggle Full / Compact (remembered; phones start compact): compact = square tiles (number, type, wrench in the worst status colour). A tapped tile opens as a full card on its own row (`col-span-full`, `max-w-xl` from `sm`); one open at a time, × closes; not remembered, closes when filters hide it.

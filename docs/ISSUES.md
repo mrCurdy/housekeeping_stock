@@ -9,8 +9,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| ID  | Title                             | Type   | Sev | Area | Status | Depends on |
+| --- | --------------------------------- | ------ | --- | ---- | ------ | ---------- |
+| 087 | Room card: unit groups expandable | change | P2  | ui   | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -52,3 +53,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 083 | /rooms Status tab: non-green rooms per unit | feature | fixed | Admin: /rooms Status; red room listed under its unit, set OK → gone; sorts and group filter survive reload; phone, et/ru |
 | 084 | /rooms Status: room chips in a grid, status dropdown | change | fixed | Admin: /rooms Status; small room buttons in a grid; click → status menu; OK → chip gone after the name dialog; phone, dark mode |
 | 085 | Room: button that clears a room's general cleaning history | feature | fixed | /cleaning as admin: open a room with cleanings → Clear history → confirm → history gone, tile red, Notes kept; housekeeper has no button; et/ru labels |
+| 086 | Inspection: room list on the left, open card on the right | feature | fixed | ≥ 1024 px: tiles left, card right; tap a tile → card switches, highlighted; filter it out → card follows; phone unchanged; dark mode |
