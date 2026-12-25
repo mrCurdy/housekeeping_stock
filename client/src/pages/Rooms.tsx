@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Alert, Button, Spinner, Tabs } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { Inspection } from './rooms/Inspection';
+import { RoomSearch } from './rooms/RoomSearch';
 import { StatusTab } from './rooms/StatusTab';
 
 const TABS = ['status', 'inspection'] as const;
@@ -15,14 +17,18 @@ const TABS = ['status', 'inspection'] as const;
 export default function Rooms() {
   const { t } = useI18n();
   const tx = t.rooms;
-  const { loading, loadError, reload } = useStock();
+  const { data, loading, loadError, reload } = useStock();
   const navigate = useNavigate();
   const param = useParams().tab;
   const tab = TABS.find((x) => x === param) ?? 'status';
 
+  // the Inspection search sits on the tab row; leaving the tab (any way) forgets it
+  const [search, setSearch] = useState('');
+  if (tab !== 'inspection' && search) setSearch('');
+
   const content = {
     status: <StatusTab />,
-    inspection: <Inspection />,
+    inspection: <Inspection search={search} onSearch={setSearch} />,
   };
 
   return (
@@ -47,6 +53,10 @@ export default function Rooms() {
           value={tab}
           onValueChange={(v) => void navigate(v === 'status' ? '/rooms' : `/rooms/${v}`)}
           items={TABS.map((value) => ({ value, label: tx.tabs[value], content: content[value] }))}
+          aside={
+            tab === 'inspection' &&
+            data.rooms.length > 0 && <RoomSearch value={search} onChange={setSearch} />
+          }
         />
       )}
     </>

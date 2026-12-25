@@ -28,6 +28,7 @@ const data = (unitStatus: StockData['unitStatus'], extra: Partial<StockData> = {
 const view = (patch: Partial<StatusQuery> = {}): StatusQuery => ({
   sort: 'status',
   group: null,
+  showGreen: false,
   ...patch,
 });
 
@@ -45,6 +46,20 @@ describe('statusUnits', () => {
   it('green rooms never listed', () => {
     const d = data({ r2: { bed: entry('ok') }, r10: { bed: entry('attention') } });
     expect(shown(d)).toEqual([['bed', ['10']]]);
+  });
+
+  it('showGreen on keeps green rooms per unit; off drops them', () => {
+    const d = data({ r2: { bed: entry('ok') }, r10: { door: entry('fix') } });
+    expect(shown(d)).toEqual([['door', ['10']]]);
+    const all = ['2', '10', '101'];
+    // green rooms rank last under "status" and don't count under "count"
+    for (const sort of ['status', 'count'] as const) {
+      expect(shown(d, view({ sort, showGreen: true }))).toEqual([
+        ['door', all],
+        ['bed', all],
+        ['tap', all],
+      ]);
+    }
   });
 
   it('rows sorted by room number', () => {

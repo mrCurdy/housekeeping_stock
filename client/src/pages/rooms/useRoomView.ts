@@ -1,6 +1,6 @@
-// The Rooms page view (level, sort, hide-green, full/compact), remembered per device in localStorage.
+// The Rooms page view (level, sort, hide-green, show green units, full/compact), remembered per device in localStorage.
 import { useState } from 'react';
-import type { RoomSort, RoomView } from './roomView';
+import { type RoomSort, type RoomView } from './roomView';
 
 const KEY = 'rooms.view';
 /** An old stored sort (`cleanedNew` / `cleanedOld`, removed) is not here, so it loads as `number`. */
@@ -10,7 +10,8 @@ const PHONE = '(max-width: 639px)';
 
 /** Full = the room cards; compact = small square tiles, one opens as a full card. */
 export type RoomMode = 'full' | 'compact';
-export type StoredRoomView = RoomView & { mode: RoomMode };
+/** `showGreen` = green units are listed in the room cards (the rooms listed don't change). */
+export type StoredRoomView = RoomView & { mode: RoomMode; showGreen: boolean };
 
 /** The mode with nothing stored: compact on a phone, full on a wider screen. */
 function screenMode(): RoomMode {
@@ -27,6 +28,7 @@ export function loadRoomView(): StoredRoomView {
     level: null,
     sort: 'number',
     hideGreen: false,
+    showGreen: true,
     mode: screenMode(),
   };
   try {
@@ -36,10 +38,19 @@ export function loadRoomView(): StoredRoomView {
       level: typeof v.level === 'string' ? v.level : null,
       sort: SORTS.includes(v.sort as RoomSort) ? (v.sort as RoomSort) : 'number',
       hideGreen: v.hideGreen === true,
+      showGreen: v.showGreen !== false,
       mode: v.mode === 'full' || v.mode === 'compact' ? v.mode : fallback.mode,
     };
   } catch {
     return fallback;
+  }
+}
+
+function save(view: StoredRoomView) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(view));
+  } catch {
+    // no storage: the view still works, it just isn't remembered
   }
 }
 
@@ -55,11 +66,7 @@ export function useRoomView(levels: readonly string[]) {
   const update = (patch: Partial<StoredRoomView>) => {
     const next = { ...view, ...patch };
     setStored(next);
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {
-      // no storage: the view still works, it just isn't remembered
-    }
+    save(next);
   };
   return [view, update] as const;
 }

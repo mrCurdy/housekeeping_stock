@@ -38,6 +38,7 @@ describe('loadRoomView mode', () => {
       level: '2',
       sort: 'attention',
       hideGreen: true,
+      showGreen: true,
       mode: 'compact',
     });
   });

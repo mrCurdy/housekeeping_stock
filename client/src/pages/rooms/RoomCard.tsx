@@ -1,6 +1,6 @@
 import { ROOM_NOTE_MAX, roomStatusList, unitsByGroup, unitStatusOf, type Room } from '@app/shared';
-import { Pencil, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronDown, Pencil, Trash2, X } from 'lucide-react';
+import { useId, useState } from 'react';
 import { Button, Card, CardTitle, CommitTextarea, Input, Select } from '@/components/ui';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useI18n } from '@/context/I18nContext';
@@ -17,16 +17,22 @@ type Pending = { unitId: string; statusId: string } | null;
  * One room card: number and type (✎ edits them or deletes the card), its note, every master unit
  * with its status (admin only: the `/rooms` page). A status change first asks who did it
  * (`WhoDialog`). General cleanings live on the `/cleaning` page, not here. Opened from a compact tile it
- * gets `onClose` (an × that turns it back into the tile) and a `className` for the grid.
+ * gets `onClose` (an × that turns it back into the tile) and a `className` for the grid. With
+ * `focusUnitId` it starts with only that unit's group open. Without `showGreen` the green units are
+ * left out (and a group with nothing else).
  */
 export function RoomCard({
   room,
   onClose,
   className,
+  focusUnitId,
+  showGreen = true,
 }: {
   room: Room;
   onClose?: () => void;
   className?: string;
+  focusUnitId?: string;
+  showGreen?: boolean;
 }) {
   const { data, updateRoom, removeRoom, setUnitStatus } = useStock();
   const { t, locale } = useI18n();
@@ -37,6 +43,20 @@ export function RoomCard({
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
+
+  // Folded unit groups: the card's own. A fresh card starts with everything open, or with only the
+  // group of `focusUnitId` (a single group has no toggle and is always open).
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => {
+    const focused = unitGroups.find((g) => g.units.some((u) => u.id === focusUnitId));
+    return new Set(focused ? unitGroups.filter((g) => g !== focused).map((g) => g.group.id) : []);
+  });
+  const listId = useId();
+  const toggleGroup = (id: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
 
   const statuses = roomStatusList(data);
   const statusOptions = statuses.map((s) => ({
@@ -130,62 +150,97 @@ export function RoomCard({
             rows={2}
           />
 
-          {unitGroups.map(({ group, units }) => (
-            <section key={group.id} className="flex flex-col gap-2">
-              {unitGroups.length > 1 && (
-                <h4
-                  title={untranslated(group).title}
-                  className={cn(
-                    'text-xs font-semibold tracking-wide text-fg-muted uppercase',
-                    untranslated(group).className,
-                  )}
-                >
-                  {group.name || t.settings.rooms.defaultGroup}
-                </h4>
-              )}
-              <ul className="flex flex-col gap-2">
-                {units.map((unit) => {
-                  const { status, entry } = unitStatusOf(data, room.id, unit.id);
-                  const colors = ROOM_COLOR_CLASSES[status.color];
-                  return (
-                    <li
-                      key={unit.id}
-                      className={cn('rounded-md border-l-4 px-3 py-2', colors.border, colors.soft)}
+          {unitGroups.map(({ group, units: all }) => {
+            const units = showGreen
+              ? all
+              : all.filter((u) => unitStatusOf(data, room.id, u.id).status.color !== 'green');
+            if (units.length === 0) return null;
+            const many = unitGroups.length > 1;
+            const open = !many || !collapsed.has(group.id);
+            const name = group.name || t.settings.rooms.defaultGroup;
+            const id = `${listId}-${group.id}`;
+            return (
+              <section key={group.id} className="flex flex-col gap-2">
+                {many && (
+                  <h4
+                    title={untranslated(group).title}
+                    className={cn(
+                      'text-xs font-semibold tracking-wide text-fg-muted uppercase',
+                      untranslated(group).className,
+                    )}
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-controls={id}
+                      aria-label={
+                        open ? tx.collapseGroup(name) : `${tx.expandGroup(name)} · ${units.length}`
+                      }
+                      className="focus-ring flex w-full cursor-pointer items-center gap-1 rounded py-1 text-left uppercase hover:text-fg"
+                      onClick={() => toggleGroup(group.id)}
                     >
-                      <div className="flex items-center gap-2">
-                        <span
-                          title={untranslated(unit).title}
-                          className={cn(
-                            'min-w-0 flex-1 text-sm font-medium break-words',
-                            untranslated(unit).className,
-                          )}
-                        >
-                          {unit.name}
-                        </span>
-                        <Select
-                          value={status.id}
-                          onChange={(e) =>
-                            setPending({ unitId: unit.id, statusId: e.target.value })
-                          }
-                          options={statusOptions}
-                          aria-label={tx.statusOf(unit.name, room.number)}
-                          className="w-40 shrink-0"
-                        />
-                      </div>
-                      {entry?.note && (
-                        <p className="mt-1 text-sm whitespace-pre-wrap">{entry.note}</p>
-                      )}
-                      {entry && (
-                        <p className="mt-0.5 text-xs text-fg-muted">
-                          {tx.setBy(entry.by, when(entry.at))}
-                        </p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
+                      <ChevronDown
+                        aria-hidden
+                        className={cn(
+                          'h-4 w-4 shrink-0 transition-transform',
+                          !open && '-rotate-90',
+                        )}
+                      />
+                      <span className="min-w-0 break-words">
+                        {name}
+                        {!open && ` · ${units.length}`}
+                      </span>
+                    </button>
+                  </h4>
+                )}
+                <ul id={id} hidden={!open} className={cn('flex-col gap-2', open && 'flex')}>
+                  {units.map((unit) => {
+                    const { status, entry } = unitStatusOf(data, room.id, unit.id);
+                    const colors = ROOM_COLOR_CLASSES[status.color];
+                    return (
+                      <li
+                        key={unit.id}
+                        className={cn(
+                          'rounded-md border-l-4 px-3 py-2',
+                          colors.border,
+                          colors.soft,
+                        )}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span
+                            title={untranslated(unit).title}
+                            className={cn(
+                              'min-w-0 flex-1 text-sm font-medium break-words',
+                              untranslated(unit).className,
+                            )}
+                          >
+                            {unit.name}
+                          </span>
+                          <Select
+                            value={status.id}
+                            onChange={(e) =>
+                              setPending({ unitId: unit.id, statusId: e.target.value })
+                            }
+                            options={statusOptions}
+                            aria-label={tx.statusOf(unit.name, room.number)}
+                            className="w-40 shrink-0"
+                          />
+                        </div>
+                        {entry?.note && (
+                          <p className="mt-1 text-sm whitespace-pre-wrap">{entry.note}</p>
+                        )}
+                        {entry && (
+                          <p className="mt-0.5 text-xs text-fg-muted">
+                            {tx.setBy(entry.by, when(entry.at))}
+                          </p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       </Card>
 

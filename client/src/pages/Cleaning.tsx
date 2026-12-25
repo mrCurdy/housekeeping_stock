@@ -71,8 +71,12 @@ export default function Cleaning() {
         </Card>
       ) : (
         <div className="flex flex-col gap-6">
-          <RoomSearch value={search} onChange={setSearch} />
-          <CleaningFilters levels={levels} view={view} onChange={setView} />
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+            <div className="sm:w-56">
+              <RoomSearch value={search} onChange={setSearch} />
+            </div>
+            <CleaningFilters levels={levels} view={view} onChange={setView} />
+          </div>
 
           {rooms.length === 0 ? (
             <Card>

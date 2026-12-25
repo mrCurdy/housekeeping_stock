@@ -3,7 +3,7 @@ import { Input } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 
 /**
- * The search above the filter bar: a room number prefix (`matchesSearch` in `roomView.ts`). Phones
+ * The room search (on the Inspection tab row; beside the filters on `/cleaning`): a room number prefix (`matchesSearch` in `roomView.ts`). Phones
  * open the number keypad (`inputMode`). Not remembered; × clears it.
  */
 export function RoomSearch({ value, onChange }: { value: string; onChange: (v: string) => void }) {

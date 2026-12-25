@@ -316,6 +316,31 @@ describe('rooms filter bar', () => {
     );
   });
 
+  it('Inspection shows green units by default; the button hides them', async () => {
+    mockApp(
+      'admin',
+      rooms({
+        unitStatus: { r2: { bed: { status: 'fix', by: 'Ann', at: '2026-01-01T00:00:00.000Z' } } },
+      }),
+    );
+    const user = userEvent.setup();
+    await renderApp();
+    await screen.findByRole('heading', { level: 3, name: '2' });
+    const unit = (name: string, room: string) =>
+      screen.queryByRole('combobox', { name: `Status of ${name} in room ${room}` });
+    const toggle = screen.getByRole('button', { name: 'Show green' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(unit('Shower', '2')).toBeVisible();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(unit('Shower', '2')).toBeNull();
+    expect(unit('Bed', '10')).toBeNull();
+    expect(unit('Bed', '2')).toBeVisible();
+    expect(card('10')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('rooms.view')!)).toMatchObject({ showGreen: false });
+  });
+
   it('no filter bar or search without rooms', async () => {
     mockApp('admin', rooms({ rooms: [] }));
     await renderApp();
@@ -338,6 +363,23 @@ describe('rooms search', () => {
       ],
     });
   const search = () => screen.getByRole('textbox', { name: 'Search rooms' });
+
+  it('the room search sits in the tab row on the Inspection tab and filters the cards', async () => {
+    const user = userEvent.setup();
+    mockApp('admin', rooms());
+    await renderApp();
+    await screen.findByRole('heading', { level: 3, name: '2' });
+
+    expect(screen.getByRole('tablist').parentElement).toContainElement(search());
+    expect(screen.getByRole('tabpanel')).not.toContainElement(search());
+    await user.type(search(), '1');
+    expect(titles()).toEqual(['10']);
+    await user.click(screen.getByRole('tab', { name: 'Status' }));
+    expect(screen.queryByRole('textbox', { name: 'Search rooms' })).toBeNull();
+    // back to Inspection: forgotten (and the app's router is left there for the next tests)
+    await user.click(screen.getByRole('tab', { name: 'Inspection' }));
+    expect(search()).toHaveValue('');
+  });
   const start = async () => {
     mockApp('admin', hotel());
     const user = userEvent.setup();
@@ -490,6 +532,58 @@ describe('rooms compact tiles', () => {
     await renderApp();
     expect(await screen.findByRole('button', { name: 'Open room 2' })).toBeInTheDocument();
     expect(screen.queryByRole('article')).toBeNull();
+  });
+});
+
+describe('inspection split view (desktop)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(min-width: 1024px)',
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+  });
+  const tile = (number: string) => screen.getByRole('button', { name: `Open room ${number}` });
+  const onlyCard = (number: string) => {
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(card(number)).toBeInTheDocument();
+  };
+
+  it("inspection shows every room as a tile and the first room's card", async () => {
+    mockApp('admin', rooms());
+    await renderApp();
+    await screen.findByRole('article', { name: 'Room 10' });
+    onlyCard('10');
+    expect(tile('10')).toHaveAttribute('aria-current', 'true');
+    expect(tile('2')).not.toHaveAttribute('aria-current');
+    expect(within(card('10')).queryByRole('button', { name: 'Close room 10' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'View' })).toBeNull();
+  });
+
+  it('clicking a tile switches the card and highlights that tile', async () => {
+    mockApp('admin', rooms());
+    const user = userEvent.setup();
+    await renderApp();
+    await screen.findByRole('article', { name: 'Room 10' });
+    await user.click(within(card('10')).getByRole('button', { name: 'Edit room 10' }));
+
+    await user.click(tile('2'));
+    onlyCard('2');
+    expect(tile('2')).toHaveAttribute('aria-current', 'true');
+    expect(tile('2')).toHaveClass('ring-primary');
+    expect(tile('10')).not.toHaveAttribute('aria-current');
+    // the other room's card starts fresh (not in edit mode)
+    expect(within(card('2')).queryByRole('textbox', { name: 'Room number' })).toBeNull();
+  });
+
+  it('when the open room is filtered out, the first visible room opens', async () => {
+    mockApp('admin', rooms());
+    const user = userEvent.setup();
+    await renderApp();
+    await screen.findByRole('article', { name: 'Room 10' });
+    await user.type(screen.getByRole('textbox', { name: 'Search rooms' }), '2');
+    onlyCard('2');
+    expect(tile('2')).toHaveAttribute('aria-current', 'true');
   });
 });
 
