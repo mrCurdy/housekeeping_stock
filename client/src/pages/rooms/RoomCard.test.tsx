@@ -21,14 +21,14 @@ const grouped = () =>
     ],
   });
 
-function Card() {
+function Card({ focusUnitId }: { focusUnitId?: string }) {
   const room = useStock().data.rooms[0];
-  return room ? <RoomCard room={room} /> : null;
+  return room ? <RoomCard room={room} focusUnitId={focusUnitId} /> : null;
 }
 
-const open = async (data: StockData) => {
+const open = async (data: StockData, focusUnitId?: string) => {
   mockPageApi({ data });
-  renderPage(<Card />);
+  renderPage(<Card focusUnitId={focusUnitId} />);
   await screen.findByRole('article', { name: 'Room 2' });
 };
 
@@ -72,5 +72,13 @@ describe('RoomCard unit groups', () => {
     await user.click(screen.getByRole('button', { name: 'Collapse group Bathroom' }));
     const toggle = screen.getByRole('button', { name: 'Expand group Bathroom · 2' });
     expect(toggle).toHaveTextContent('Bathroom · 2');
+  });
+
+  it("focusUnitId opens only that unit's group; the other groups are folded", async () => {
+    await open(grouped(), 'tv');
+    expect(status('TV')).toBeInTheDocument();
+    expect(status('Tap')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Expand group Bathroom · 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse group Electronics' })).toBeInTheDocument();
   });
 });

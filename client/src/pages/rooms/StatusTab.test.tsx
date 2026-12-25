@@ -33,8 +33,21 @@ const desktop = () =>
     removeEventListener() {},
   }));
 
-const open = async () => {
-  mockApp('admin', data());
+const grouped = () => ({
+  ...data(),
+  roomUnitGroups: [
+    { id: 'bath', name: 'Bathroom' },
+    { id: 'tech', name: 'Electronics' },
+  ],
+  roomUnits: [
+    { id: 'door', name: 'Door', group: 'bath' },
+    { id: 'tv', name: 'TV', group: 'tech' },
+  ],
+  unitStatus: { r2: { door: entry('fix'), tv: entry('fix') } },
+});
+
+const open = async (stock = data()) => {
+  mockApp('admin', stock);
   const { default: App } = await import('../../App');
   render(<App />);
   await screen.findByRole('article', { name: 'Door' });
@@ -95,5 +108,29 @@ describe('rooms status tab', () => {
     await user.click(chip('2'));
     expect(scroll).toHaveBeenCalledTimes(2);
     Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+  });
+
+  it("pressing a chip of another unit in the same room re-folds to that unit's group", async () => {
+    desktop();
+    const user = userEvent.setup();
+    await open(grouped());
+    const select = (unit: string) =>
+      within(card('2')!).queryByRole('combobox', { name: `Status of ${unit} in room 2` });
+    await user.click(chip('2'));
+    expect(select('Door')).toBeInTheDocument();
+    expect(select('TV')).not.toBeInTheDocument();
+
+    const tv = screen.getByRole('article', { name: 'TV' });
+    await user.click(within(tv).getByRole('button', { name: 'Status of TV in room 2' }));
+    expect(select('TV')).toBeInTheDocument();
+    expect(select('Door')).not.toBeInTheDocument();
+  });
+
+  it('a single-group room shows no toggle when opened from a chip', async () => {
+    desktop();
+    const user = userEvent.setup();
+    await open();
+    await user.click(chip('2'));
+    expect(within(card('2')!).queryByRole('button', { name: /group/i })).not.toBeInTheDocument();
   });
 });

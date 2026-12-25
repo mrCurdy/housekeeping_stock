@@ -17,16 +17,19 @@ type Pending = { unitId: string; statusId: string } | null;
  * One room card: number and type (✎ edits them or deletes the card), its note, every master unit
  * with its status (admin only: the `/rooms` page). A status change first asks who did it
  * (`WhoDialog`). General cleanings live on the `/cleaning` page, not here. Opened from a compact tile it
- * gets `onClose` (an × that turns it back into the tile) and a `className` for the grid.
+ * gets `onClose` (an × that turns it back into the tile) and a `className` for the grid. With
+ * `focusUnitId` it starts with only that unit's group open.
  */
 export function RoomCard({
   room,
   onClose,
   className,
+  focusUnitId,
 }: {
   room: Room;
   onClose?: () => void;
   className?: string;
+  focusUnitId?: string;
 }) {
   const { data, updateRoom, removeRoom, setUnitStatus } = useStock();
   const { t, locale } = useI18n();
@@ -38,8 +41,12 @@ export function RoomCard({
   const [editing, setEditing] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
 
-  // Folded unit groups: the card's own, so a fresh card starts with everything open
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  // Folded unit groups: the card's own. A fresh card starts with everything open, or with only the
+  // group of `focusUnitId` (a single group has no toggle and is always open).
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => {
+    const focused = unitGroups.find((g) => g.units.some((u) => u.id === focusUnitId));
+    return new Set(focused ? unitGroups.filter((g) => g !== focused).map((g) => g.group.id) : []);
+  });
   const listId = useId();
   const toggleGroup = (id: string) =>
     setCollapsed((prev) => {

@@ -18,7 +18,7 @@ const SORTS = ['status', 'count'] as const satisfies readonly StatusSort[];
 /**
  * The Status tab of `/rooms`: one card per unit with the rooms that are not green for it
  * (`statusView.ts`), sorted by status or number of rooms, optionally one unit group. A room chip
- * opens that room's card, where the status is changed: from `lg` up right of the units (as on
+ * opens that room's card (only that unit's group unfolded), where the status is changed: from `lg` up right of the units (as on
  * Inspection), below that above them.
  */
 export function StatusTab() {
@@ -103,7 +103,13 @@ export function StatusTab() {
         desktop && 'sticky top-0 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin',
       )}
     >
-      <RoomCard key={openRoom.id} room={openRoom} onClose={() => setPressed(null)} />
+      {/* keyed by unit too: another chip re-folds the groups to its unit's one */}
+      <RoomCard
+        key={`${openRoom.id}:${pressed!.unitId}`}
+        room={openRoom}
+        focusUnitId={pressed!.unitId}
+        onClose={() => setPressed(null)}
+      />
     </div>
   );
   const column = (

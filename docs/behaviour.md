@@ -104,7 +104,7 @@ The selected day (`DateContext`) rolls over when the local day changes (checked 
 
 `setup` only (others redirect to `/cleaning`). Two tabs: Status (`/rooms`, the default) and Inspection (`/rooms/inspection`), kept by the URL.
 
-Status: one card per unit (name, group label) with a grid of chips, one per room that is not green for it (room number, tinted by its status; by number). A chip press stays on Status and opens that room's card (the chip is ringed; another chip switches, × closes; not remembered): from `lg` the units are on the left and the card on the right (sticky, scrolls on its own), below `lg` the card is above the units and scrolled into view. Green rooms and units without such rooms are hidden.
+Status: one card per unit (name, group label) with a grid of chips, one per room that is not green for it (room number, tinted by its status; by number). A chip press stays on Status and opens that room's card (only the pressed unit's group is unfolded, again on every chip of another unit; the chip is ringed; another chip switches, × closes; not remembered): from `lg` the units are on the left and the card on the right (sticky, scrolls on its own), below `lg` the card is above the units and scrolled into view. Green rooms and units without such rooms are hidden.
 
 - The status is changed in the room card; green removes the chip.
 - Sort (remembered per device with the group, `rooms.status`): "By status" (default; red, then other colours, then yellow, within those the status list order) or "By number of rooms" (most first); ties in unit order.
