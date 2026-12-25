@@ -7,20 +7,25 @@ import { useStock } from '@/context/StockContext';
 import { useIsDesktop } from '@/lib/useIsDesktop';
 import { RoomCard } from './RoomCard';
 import { RoomFilters } from './RoomFilters';
-import { RoomSearch } from './RoomSearch';
 import { RoomTile } from './RoomTile';
 import { roomLevels, viewRooms } from './roomView';
 import { useRoomView } from './useRoomView';
 
 /**
  * The Inspection tab of `/rooms`: one card per hotel room (level by level) with its note and unit
- * statuses, under a search and a filter bar (level, the attention sort, hide-green, full cards or
+ * statuses, under the search (on the tab row, owned by `Rooms.tsx`) and a filter bar (level, the attention sort, hide-green, full cards or
  * compact tiles; `roomView.ts`). In compact mode one tile at a time opens as its full card. From
  * `lg` up it is always a split view: every room as a tile on the left, one room's card (the first
  * by default) on the right. `?room=<id>` (a Status chip) opens that room. Rooms are added, and units, statuses, types and thresholds set up, in Settings. General cleanings are
  * on `/cleaning`.
  */
-export function Inspection() {
+export function Inspection({
+  search,
+  onSearch,
+}: {
+  search: string;
+  onSearch: (v: string) => void;
+}) {
   const { data } = useStock();
   const { t } = useI18n();
   const tx = t.rooms;
@@ -35,7 +40,6 @@ export function Inspection() {
   const [params] = useSearchParams();
   const [target] = useState(() => data.rooms.find((r) => r.id === params.get('room')));
   const [view, setView] = useRoomView(levels, target?.number);
-  const [search, setSearch] = useState('');
   const [openId, setOpenId] = useState<string | null>(target?.id ?? null);
 
   const rooms = viewRooms(data, { ...view, search });
@@ -59,7 +63,6 @@ export function Inspection() {
         </Card>
       )}
 
-      {data.rooms.length > 0 && <RoomSearch value={search} onChange={setSearch} />}
       {data.rooms.length > 0 && (
         <RoomFilters
           levels={levels}
@@ -90,7 +93,7 @@ export function Inspection() {
                 variant="outline"
                 onClick={() => {
                   setView({ level: null, hideGreen: false });
-                  setSearch('');
+                  onSearch('');
                 }}
               >
                 {tx.filter.showAll}

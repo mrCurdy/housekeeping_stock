@@ -105,6 +105,17 @@ describe('cleaning page', () => {
     );
   });
 
+  it('the search and the filter bar share a row', async () => {
+    mockApp('admin', hotel());
+    await renderApp();
+    await loaded();
+
+    const row = screen.getByRole('button', { name: 'Dirty first' }).parentElement!.parentElement!;
+    expect(row).toContainElement(screen.getByRole('textbox', { name: 'Search rooms' }));
+    expect(row).not.toContainElement(tile('101'));
+    expect(row).toHaveClass('sm:flex-row');
+  });
+
   it('level buttons and search filter; no match → Show all', async () => {
     mockApp('admin', hotel());
     const user = userEvent.setup();

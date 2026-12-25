@@ -338,6 +338,23 @@ describe('rooms search', () => {
       ],
     });
   const search = () => screen.getByRole('textbox', { name: 'Search rooms' });
+
+  it('the room search sits in the tab row on the Inspection tab and filters the cards', async () => {
+    const user = userEvent.setup();
+    mockApp('admin', rooms());
+    await renderApp();
+    await screen.findByRole('heading', { level: 3, name: '2' });
+
+    expect(screen.getByRole('tablist').parentElement).toContainElement(search());
+    expect(screen.getByRole('tabpanel')).not.toContainElement(search());
+    await user.type(search(), '1');
+    expect(titles()).toEqual(['10']);
+    await user.click(screen.getByRole('tab', { name: 'Status' }));
+    expect(screen.queryByRole('textbox', { name: 'Search rooms' })).toBeNull();
+    // back to Inspection: forgotten (and the app's router is left there for the next tests)
+    await user.click(screen.getByRole('tab', { name: 'Inspection' }));
+    expect(search()).toHaveValue('');
+  });
   const start = async () => {
     mockApp('admin', hotel());
     const user = userEvent.setup();

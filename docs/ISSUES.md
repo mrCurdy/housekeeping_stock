@@ -11,7 +11,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title | Type | Sev | Area | Status | Depends on |
 | --- | ----- | ---- | --- | ---- | ------ | ---------- |
-| 089 | Search fields share the row with their tabs or filters | change | P2 | ui | open | 088 |
 
 ## Roadmap (next stage)
 
@@ -56,3 +55,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 086 | Inspection: room list on the left, open card on the right | feature | fixed | ≥ 1024 px: tiles left, card right; tap a tile → card switches, highlighted; filter it out → card follows; phone unchanged; dark mode |
 | 087 | Room card: unit groups expandable | change | fixed | Inspection: room with 2+ groups, tap a heading → units fold (name · count), tap again → back; full, compact and split card; et/ru; dark mode |
 | 088 | Status: a room chip opens its room card on Inspection, unit group expanded | feature | fixed | Status: press a room chip → Inspection with that room's card (desktop right, phone compact in place), its unit's group open; change status there; Back returns; reload keeps it |
+| 089 | Search fields share the row with their tabs or filters | change | fixed | Desktop: Rooms → Inspection search right of the tabs; Cleaning search and filters on one row; phone stacked |
