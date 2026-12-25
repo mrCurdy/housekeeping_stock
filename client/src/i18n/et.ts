@@ -328,6 +328,8 @@ export const et: Messages = {
     notePlaceholder: 'Lisa märkus selle toa kohta',
     noteNamed: (number) => `Toa ${number} märkus`,
     statusOf: (unit, number) => `${unit} olek toas ${number}`,
+    collapseGroup: (name) => `Sulge rühm ${name}`,
+    expandGroup: (name) => `Ava rühm ${name}`,
     setBy: (by, when) => `${by} · ${when}`,
     neverCleaned: 'Suurpuhastust pole veel olnud',
     cleanedToday: (by) => `Koristatud täna · ${by}`,

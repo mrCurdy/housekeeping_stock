@@ -328,6 +328,8 @@ export const en = {
     notePlaceholder: 'Add a note about this room',
     noteNamed: (number: string) => `Room note ${number}`,
     statusOf: (unit: string, number: string) => `Status of ${unit} in room ${number}`,
+    collapseGroup: (name: string) => `Collapse group ${name}`,
+    expandGroup: (name: string) => `Expand group ${name}`,
     setBy: (by: string, when: string) => `${by} · ${when}`,
     neverCleaned: 'No general cleaning yet',
     cleanedToday: (by: string) => `Cleaned today · ${by}`,

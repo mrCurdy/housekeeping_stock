@@ -117,7 +117,7 @@ Inspection: one card per room, by level then number (`sortByLevel`), 1/2/3-colum
 - Search (when rooms exist, not remembered): room numbers only, from the first digit (`3` → 301, 315, not 103), any case, numeric keypad on phones; ignores the level filter while typed; sort and hide-green still apply.
 - Filter bar (remembered per device): "All" or one level (first characters of room numbers); sort toggle "Needs attention first" (red, yellow, extra colours, green; again = level order); "Hide all-green rooms" (unit statuses only). No match: "No rooms match" + Show all (clears search, level, hide-green; keeps sort).
 - View toggle Full / Compact (remembered; phones start compact): compact = square tiles (number, type, wrench in the worst status colour). A tapped tile opens as a full card on its own row (`col-span-full`, `max-w-xl` from `sm`); one open at a time, × closes; not remembered, closes when filters hide it.
-- Card: number, type, its note (saved on blur), each master unit (by group, small group headings when several) with its status tinted, note, who and when of the last change.
+- Card: number, type, its note (saved on blur), each master unit (by group, small group headings when several) with its status tinted, note, who and when of the last change. With several groups a heading folds or unfolds its units (folded: "name · unit count"); all open by default, not remembered.
 - Changing a status opens `WhoDialog` (name required, optional note); Cancel sends nothing. ✎ edits number and type or deletes the card (confirmed); a duplicate number shows an error.
 - Rooms are added only in Settings. No units: a notice (admin: "Open Settings" link). No rooms: empty state pointing to Settings.
 

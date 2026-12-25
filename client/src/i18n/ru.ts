@@ -338,6 +338,8 @@ export const ru: Messages = {
     notePlaceholder: 'Добавьте заметку об этом номере',
     noteNamed: (number) => `Заметка к номеру ${number}`,
     statusOf: (unit, number) => `Статус: ${unit}, номер ${number}`,
+    collapseGroup: (name) => `Свернуть группу ${name}`,
+    expandGroup: (name) => `Развернуть группу ${name}`,
     setBy: (by, when) => `${by} · ${when}`,
     neverCleaned: 'Генеральной уборки ещё не было',
     cleanedToday: (by) => `Убрано сегодня · ${by}`,
