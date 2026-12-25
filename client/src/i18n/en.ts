@@ -355,6 +355,7 @@ export const en = {
       sort: 'Sort',
       attention: 'Needs attention first',
       hideGreen: 'Hide all-green rooms',
+      showGreen: 'Show green',
       noMatch: 'No rooms match',
       noMatchHint: 'No room fits the search, the chosen level and filters.',
       showAll: 'Show all',

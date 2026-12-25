@@ -1,5 +1,5 @@
 import { unitsByGroup } from '@app/shared';
-import { CircleCheck, LayoutList } from 'lucide-react';
+import { CircleCheck, Eye, LayoutList } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Button, buttonVariants, Card, EmptyState } from '@/components/ui';
@@ -17,7 +17,8 @@ const SORTS = ['status', 'count'] as const satisfies readonly StatusSort[];
 
 /**
  * The Status tab of `/rooms`: one card per unit with the rooms that are not green for it
- * (`statusView.ts`), sorted by status or number of rooms, optionally one unit group. A room chip
+ * (`statusView.ts`), sorted by status or number of rooms, optionally one unit group; "Show green"
+ * (off by default) adds the green rooms and units. A room chip
  * opens that room's card (only that unit's group unfolded), where the status is changed: from `lg` up right of the units (as on
  * Inspection), below that above them.
  */
@@ -108,6 +109,7 @@ export function StatusTab() {
         key={`${openRoom.id}:${pressed!.unitId}`}
         room={openRoom}
         focusUnitId={pressed!.unitId}
+        showGreen={view.showGreen}
         onClose={() => setPressed(null)}
       />
     </div>
@@ -163,6 +165,14 @@ export function StatusTab() {
             ))}
           </div>
         )}
+
+        <Button
+          {...toggleProps(view.showGreen)}
+          leftIcon={<Eye className="h-4 w-4" />}
+          onClick={() => setView({ showGreen: !view.showGreen })}
+        >
+          {tx.filter.showGreen}
+        </Button>
       </div>
 
       <div

@@ -354,6 +354,7 @@ export const et: Messages = {
       sort: 'Järjesta',
       attention: 'Tähelepanu vajavad eespool',
       hideGreen: 'Peida täiesti rohelised toad',
+      showGreen: 'Näita rohelisi',
       noMatch: 'Sobivaid tube pole',
       noMatchHint: 'Otsingu, valitud korruse ja filtritega ei sobi ükski tuba.',
       showAll: 'Näita kõiki',

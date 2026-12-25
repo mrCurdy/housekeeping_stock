@@ -134,3 +134,35 @@ describe('rooms status tab', () => {
     expect(within(card('2')!).queryByRole('button', { name: /group/i })).not.toBeInTheDocument();
   });
 });
+
+describe('rooms status tab: show green', () => {
+  const green = () => ({
+    ...data(),
+    roomUnits: [
+      { id: 'door', name: 'Door' },
+      { id: 'tv', name: 'TV' },
+    ],
+    unitStatus: { r2: { door: entry('fix') } },
+  });
+  const toggle = () => screen.getByRole('button', { name: 'Show green' });
+  const tvIn2 = () => screen.queryByRole('combobox', { name: 'Status of TV in room 2' });
+
+  it('Status hides green by default; the button shows them; remembered per device', async () => {
+    desktop();
+    const user = userEvent.setup();
+    await open(green());
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('article', { name: 'TV' })).toBeNull();
+    expect(within(units()).queryByRole('button', { name: 'Status of Door in room 3' })).toBeNull();
+    await user.click(chip('2'));
+    expect(tvIn2()).toBeNull();
+
+    await user.click(toggle());
+    expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('article', { name: 'TV' })).toBeVisible();
+    expect(chip('3')).toBeVisible();
+    expect(tvIn2()).toBeVisible();
+    expect(JSON.parse(localStorage.getItem('rooms.status')!)).toMatchObject({ showGreen: true });
+    expect(localStorage.getItem('rooms.view')).toBeNull();
+  });
+});

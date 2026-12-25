@@ -18,18 +18,21 @@ type Pending = { unitId: string; statusId: string } | null;
  * with its status (admin only: the `/rooms` page). A status change first asks who did it
  * (`WhoDialog`). General cleanings live on the `/cleaning` page, not here. Opened from a compact tile it
  * gets `onClose` (an × that turns it back into the tile) and a `className` for the grid. With
- * `focusUnitId` it starts with only that unit's group open.
+ * `focusUnitId` it starts with only that unit's group open. Without `showGreen` the green units are
+ * left out (and a group with nothing else).
  */
 export function RoomCard({
   room,
   onClose,
   className,
   focusUnitId,
+  showGreen = true,
 }: {
   room: Room;
   onClose?: () => void;
   className?: string;
   focusUnitId?: string;
+  showGreen?: boolean;
 }) {
   const { data, updateRoom, removeRoom, setUnitStatus } = useStock();
   const { t, locale } = useI18n();
@@ -147,7 +150,11 @@ export function RoomCard({
             rows={2}
           />
 
-          {unitGroups.map(({ group, units }) => {
+          {unitGroups.map(({ group, units: all }) => {
+            const units = showGreen
+              ? all
+              : all.filter((u) => unitStatusOf(data, room.id, u.id).status.color !== 'green');
+            if (units.length === 0) return null;
             const many = unitGroups.length > 1;
             const open = !many || !collapsed.has(group.id);
             const name = group.name || t.settings.rooms.defaultGroup;

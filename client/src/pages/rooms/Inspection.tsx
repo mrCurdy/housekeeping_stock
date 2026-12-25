@@ -112,7 +112,7 @@ export function Inspection({
           {openRoom && (
             // `main` scrolls under the header: the card stays in view and scrolls on its own
             <div className="sticky top-0 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin">
-              <RoomCard key={openRoom.id} room={openRoom} />
+              <RoomCard key={openRoom.id} room={openRoom} showGreen={view.showGreen} />
             </div>
           )}
         </div>
@@ -123,6 +123,7 @@ export function Inspection({
               <RoomCard
                 key={room.id}
                 room={room}
+                showGreen={view.showGreen}
                 className="col-span-full w-full sm:max-w-xl sm:justify-self-center"
                 onClose={() => setOpenId(null)}
               />
@@ -134,7 +135,7 @@ export function Inspection({
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {rooms.map((room) => (
-            <RoomCard key={room.id} room={room} />
+            <RoomCard key={room.id} room={room} showGreen={view.showGreen} />
           ))}
         </div>
       )}

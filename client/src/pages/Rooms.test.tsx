@@ -316,6 +316,31 @@ describe('rooms filter bar', () => {
     );
   });
 
+  it('Inspection shows green units by default; the button hides them', async () => {
+    mockApp(
+      'admin',
+      rooms({
+        unitStatus: { r2: { bed: { status: 'fix', by: 'Ann', at: '2026-01-01T00:00:00.000Z' } } },
+      }),
+    );
+    const user = userEvent.setup();
+    await renderApp();
+    await screen.findByRole('heading', { level: 3, name: '2' });
+    const unit = (name: string, room: string) =>
+      screen.queryByRole('combobox', { name: `Status of ${name} in room ${room}` });
+    const toggle = screen.getByRole('button', { name: 'Show green' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(unit('Shower', '2')).toBeVisible();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(unit('Shower', '2')).toBeNull();
+    expect(unit('Bed', '10')).toBeNull();
+    expect(unit('Bed', '2')).toBeVisible();
+    expect(card('10')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('rooms.view')!)).toMatchObject({ showGreen: false });
+  });
+
   it('no filter bar or search without rooms', async () => {
     mockApp('admin', rooms({ rooms: [] }));
     await renderApp();

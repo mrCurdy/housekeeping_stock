@@ -1,4 +1,4 @@
-// The Rooms page view (level, sort, hide-green, full/compact), remembered per device in localStorage.
+// The Rooms page view (level, sort, hide-green, show green units, full/compact), remembered per device in localStorage.
 import { useState } from 'react';
 import { type RoomSort, type RoomView } from './roomView';
 
@@ -10,7 +10,8 @@ const PHONE = '(max-width: 639px)';
 
 /** Full = the room cards; compact = small square tiles, one opens as a full card. */
 export type RoomMode = 'full' | 'compact';
-export type StoredRoomView = RoomView & { mode: RoomMode };
+/** `showGreen` = green units are listed in the room cards (the rooms listed don't change). */
+export type StoredRoomView = RoomView & { mode: RoomMode; showGreen: boolean };
 
 /** The mode with nothing stored: compact on a phone, full on a wider screen. */
 function screenMode(): RoomMode {
@@ -27,6 +28,7 @@ export function loadRoomView(): StoredRoomView {
     level: null,
     sort: 'number',
     hideGreen: false,
+    showGreen: true,
     mode: screenMode(),
   };
   try {
@@ -36,6 +38,7 @@ export function loadRoomView(): StoredRoomView {
       level: typeof v.level === 'string' ? v.level : null,
       sort: SORTS.includes(v.sort as RoomSort) ? (v.sort as RoomSort) : 'number',
       hideGreen: v.hideGreen === true,
+      showGreen: v.showGreen !== false,
       mode: v.mode === 'full' || v.mode === 'compact' ? v.mode : fallback.mode,
     };
   } catch {

@@ -1,4 +1,4 @@
-import { EyeOff, Grid3x3, Rows2 } from 'lucide-react';
+import { Eye, EyeOff, Grid3x3, Rows2 } from 'lucide-react';
 import { useId } from 'react';
 import { Button } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
@@ -15,7 +15,8 @@ const SORTS = ['attention'] as const satisfies readonly RoomSort[];
 
 /**
  * The bar above the room cards: one level at a time (or All), the attention sort toggle
- * (pressing it again goes back to level order), hide-green (only with units) and the
+ * (pressing it again goes back to level order), hide-green and show-green units (both only with
+ * units) and the
  * full cards / compact tiles switch (not on desktop, where the list is always tiles).
  */
 export function RoomFilters({
@@ -58,13 +59,22 @@ export function RoomFilters({
       </div>
 
       {showHideGreen && (
-        <Button
-          {...toggleProps(view.hideGreen)}
-          leftIcon={<EyeOff className="h-4 w-4" />}
-          onClick={() => onChange({ hideGreen: !view.hideGreen })}
-        >
-          {tx.hideGreen}
-        </Button>
+        <>
+          <Button
+            {...toggleProps(view.hideGreen)}
+            leftIcon={<EyeOff className="h-4 w-4" />}
+            onClick={() => onChange({ hideGreen: !view.hideGreen })}
+          >
+            {tx.hideGreen}
+          </Button>
+          <Button
+            {...toggleProps(view.showGreen)}
+            leftIcon={<Eye className="h-4 w-4" />}
+            onClick={() => onChange({ showGreen: !view.showGreen })}
+          >
+            {tx.showGreen}
+          </Button>
+        </>
       )}
 
       {showMode && (
