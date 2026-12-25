@@ -1,6 +1,6 @@
 // The Rooms page view (level, sort, hide-green, full/compact), remembered per device in localStorage.
 import { useState } from 'react';
-import { roomLevel, type RoomSort, type RoomView } from './roomView';
+import { type RoomSort, type RoomView } from './roomView';
 
 const KEY = 'rooms.view';
 /** An old stored sort (`cleanedNew` / `cleanedOld`, removed) is not here, so it loads as `number`. */
@@ -43,18 +43,6 @@ export function loadRoomView(): StoredRoomView {
   }
 }
 
-/**
- * The stored view with the level back on All (stored too) if it would hide room number `show`
- * (a room opened by its URL).
- */
-function loadShowing(show?: string): StoredRoomView {
-  const view = loadRoomView();
-  if (show === undefined || view.level === null || view.level === roomLevel(show)) return view;
-  const next = { ...view, level: null };
-  save(next);
-  return next;
-}
-
 function save(view: StoredRoomView) {
   try {
     localStorage.setItem(KEY, JSON.stringify(view));
@@ -67,8 +55,8 @@ function save(view: StoredRoomView) {
  * The view state. `levels` are the levels that exist now: a stored level that isn't one of them
  * shows as All (it comes back by itself if that level reappears).
  */
-export function useRoomView(levels: readonly string[], show?: string) {
-  const [stored, setStored] = useState(() => loadShowing(show));
+export function useRoomView(levels: readonly string[]) {
+  const [stored, setStored] = useState(loadRoomView);
   const view: StoredRoomView =
     stored.level !== null && !levels.includes(stored.level) ? { ...stored, level: null } : stored;
 

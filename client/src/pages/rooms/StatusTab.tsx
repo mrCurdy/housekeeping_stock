@@ -1,11 +1,14 @@
 import { unitsByGroup } from '@app/shared';
 import { CircleCheck, LayoutList } from 'lucide-react';
-import { useId } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { Button, buttonVariants, Card, EmptyState } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
+import { cn } from '@/lib/cn';
+import { useIsDesktop } from '@/lib/useIsDesktop';
 import { toggleProps } from './LevelFilter';
+import { RoomCard } from './RoomCard';
 import { StatusUnitCard } from './StatusUnitCard';
 import { statusUnits, type StatusSort } from './statusView';
 import { useStatusView } from './useStatusView';
@@ -15,7 +18,8 @@ const SORTS = ['status', 'count'] as const satisfies readonly StatusSort[];
 /**
  * The Status tab of `/rooms`: one card per unit with the rooms that are not green for it
  * (`statusView.ts`), sorted by status or number of rooms, optionally one unit group. A room chip
- * opens that room's card on Inspection (`?room=&unit=`), where the status is changed.
+ * opens that room's card, where the status is changed: from `lg` up right of the units (as on
+ * Inspection), below that above them.
  */
 export function StatusTab() {
   const { data } = useStock();
@@ -26,7 +30,14 @@ export function StatusTab() {
     .filter((g) => g.units.length > 0)
     .map((g) => g.group);
   const [view, setView] = useStatusView(groups.map((g) => g.id));
-  const navigate = useNavigate();
+  // The pressed chip. A new object on every press, so the same chip scrolls to the card again.
+  const [pressed, setPressed] = useState<{ roomId: string; unitId: string } | null>(null);
+  const desktop = useIsDesktop();
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // on desktop the card is sticky; jsdom has no scrollIntoView
+    if (pressed && !desktop) cardRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [pressed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (data.roomUnits.length === 0) {
     return (
@@ -46,6 +57,61 @@ export function StatusTab() {
   }
 
   const units = statusUnits(data, view);
+  const openRoom = data.rooms.find((r) => r.id === pressed?.roomId);
+  const list =
+    units.length === 0 ? (
+      <Card>
+        <EmptyState
+          icon={<CircleCheck />}
+          title={tx.statusView.nothing}
+          action={
+            view.group !== null && (
+              <Button variant="outline" onClick={() => setView({ group: null })}>
+                {tx.filter.showAll}
+              </Button>
+            )
+          }
+        />
+      </Card>
+    ) : (
+      <div
+        className={cn(
+          'grid grid-cols-1 items-start gap-4',
+          !openRoom
+            ? 'sm:grid-cols-2 xl:grid-cols-3'
+            : 'sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2',
+        )}
+      >
+        {units.map((item) => (
+          <StatusUnitCard
+            key={item.unit.id}
+            item={item}
+            selected={openRoom && pressed?.unitId === item.unit.id ? openRoom.id : undefined}
+            onOpen={(roomId, unitId) => setPressed({ roomId, unitId })}
+          />
+        ))}
+      </div>
+    );
+  // keyed, so switching between the two orders never remounts the card
+  const card = openRoom && (
+    // `main` scrolls under the header: on desktop the card stays in view and scrolls on its own
+    <div
+      key="card"
+      ref={cardRef}
+      className={cn(
+        'min-w-0',
+        desktop && 'sticky top-0 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin',
+      )}
+    >
+      <RoomCard key={openRoom.id} room={openRoom} onClose={() => setPressed(null)} />
+    </div>
+  );
+  const column = (
+    <div key="units" className="min-w-0">
+      {list}
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -93,33 +159,14 @@ export function StatusTab() {
         )}
       </div>
 
-      {units.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={<CircleCheck />}
-            title={tx.statusView.nothing}
-            action={
-              view.group !== null && (
-                <Button variant="outline" onClick={() => setView({ group: null })}>
-                  {tx.filter.showAll}
-                </Button>
-              )
-            }
-          />
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {units.map((item) => (
-            <StatusUnitCard
-              key={item.unit.id}
-              item={item}
-              onOpen={(room, unit) =>
-                void navigate(`/rooms/inspection?${new URLSearchParams({ room, unit })}`)
-              }
-            />
-          ))}
-        </div>
-      )}
+      <div
+        className={cn(
+          'grid items-start gap-4',
+          openRoom && desktop && 'grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]',
+        )}
+      >
+        {desktop ? [column, card] : [card, column]}
+      </div>
     </div>
   );
 }

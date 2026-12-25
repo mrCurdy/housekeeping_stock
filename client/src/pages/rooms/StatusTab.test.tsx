@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockApp, stockFixture } from '@/test/fixtures';
@@ -7,9 +7,12 @@ const entry = (status: string) => ({ status, by: 'Ann', at: '2026-01-01T00:00:00
 
 const data = () =>
   stockFixture({
-    rooms: [{ id: 'r2', number: '2' }],
+    rooms: [
+      { id: 'r2', number: '2' },
+      { id: 'r3', number: '3' },
+    ],
     roomUnits: [{ id: 'door', name: 'Door' }],
-    unitStatus: { r2: { door: entry('fix') } },
+    unitStatus: { r2: { door: entry('fix') }, r3: { door: entry('fix') } },
   });
 
 beforeEach(() => {
@@ -23,22 +26,74 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe('rooms status tab', () => {
-  it("a room chip opens the room on Inspection with its unit's group expanded", async () => {
-    const user = userEvent.setup();
-    mockApp('admin', data());
-    const { default: App } = await import('../../App');
-    render(<App />);
-    const card = await screen.findByRole('article', { name: 'Door' });
-    const chip = within(card).getByRole('button', { name: 'Status of Door in room 2' });
-    expect(chip).toHaveTextContent('2');
+const desktop = () =>
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(min-width: 1024px)',
+    addEventListener() {},
+    removeEventListener() {},
+  }));
 
-    await user.click(chip);
-    expect(screen.queryByRole('menu')).toBeNull();
-    expect(screen.queryByRole('dialog')).toBeNull();
-    await waitFor(() => expect(window.location.pathname).toBe('/rooms/inspection'));
-    expect(window.location.search).toBe('?room=r2&unit=door');
-    const room = await screen.findByRole('article', { name: 'Room 2' });
-    expect(within(room).getByRole('combobox', { name: 'Status of Door in room 2' })).toBeVisible();
+const open = async () => {
+  mockApp('admin', data());
+  const { default: App } = await import('../../App');
+  render(<App />);
+  await screen.findByRole('article', { name: 'Door' });
+};
+
+const units = () => screen.getByRole('article', { name: 'Door' });
+const chip = (room: string) =>
+  within(units()).getByRole('button', { name: `Status of Door in room ${room}` });
+const card = (room: string) => screen.queryByRole('article', { name: `Room ${room}` });
+
+describe('rooms status tab', () => {
+  it('a chip press keeps the Status tab and opens the room card right of the units', async () => {
+    desktop();
+    const user = userEvent.setup();
+    await open();
+    expect(card('2')).toBeNull();
+    expect(chip('2')).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(chip('2'));
+    expect(window.location.pathname).toBe('/rooms');
+    expect(window.location.search).toBe('');
+    expect(screen.getByRole('tab', { name: 'Status' })).toHaveAttribute('aria-selected', 'true');
+    expect(
+      within(card('2')!).getByRole('combobox', { name: 'Status of Door in room 2' }),
+    ).toBeVisible();
+    expect(units().compareDocumentPosition(card('2')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('pressing another chip switches the card and highlights that chip', async () => {
+    desktop();
+    const user = userEvent.setup();
+    await open();
+    await user.click(chip('2'));
+    await user.click(chip('3'));
+    expect(card('2')).toBeNull();
+    expect(card('3')).not.toBeNull();
+    expect(chip('3')).toHaveAttribute('aria-pressed', 'true');
+    expect(chip('2')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('× closes the card', async () => {
+    desktop();
+    const user = userEvent.setup();
+    await open();
+    await user.click(chip('2'));
+    await user.click(screen.getByRole('button', { name: 'Close room 2' }));
+    expect(card('2')).toBeNull();
+    expect(chip('2')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('below lg the card sits above the units and every press scrolls to it', async () => {
+    const scroll = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scroll;
+    const user = userEvent.setup();
+    await open();
+    await user.click(chip('2'));
+    expect(card('2')!.compareDocumentPosition(units())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await user.click(chip('2'));
+    expect(scroll).toHaveBeenCalledTimes(2);
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
   });
 });

@@ -7,16 +7,18 @@ import { ROOM_COLOR_CLASSES } from '@/lib/roomColors';
 import { useUntranslated } from '@/lib/untranslated';
 import type { StatusUnit } from './statusView';
 
-/** One room as a button tinted by its status; click opens its room card on Inspection. */
+/** One room as a button tinted by its status; click opens its room card, ringed while open. */
 function RoomChip({
   number,
   label,
   statusId,
+  selected,
   onOpen,
 }: {
   number: string;
   label: string;
   statusId: string;
+  selected: boolean;
   onOpen: () => void;
 }) {
   const { data } = useStock();
@@ -28,7 +30,13 @@ function RoomChip({
       variant="outline"
       size="sm"
       aria-label={label}
-      className={cn('w-full border-l-4', colors?.stripe, colors?.soft)}
+      aria-pressed={selected}
+      className={cn(
+        'w-full border-l-4',
+        colors?.stripe,
+        colors?.soft,
+        selected && 'ring-2 ring-primary',
+      )}
       onClick={onOpen}
     >
       {number}
@@ -39,9 +47,12 @@ function RoomChip({
 /** One unit: its name, group and a grid with a chip per non-green room. */
 export function StatusUnitCard({
   item: { unit, group, rooms },
+  selected,
   onOpen,
 }: {
   item: StatusUnit;
+  /** The room whose chip on this card was pressed. */
+  selected?: string;
   onOpen: (roomId: string, unitId: string) => void;
 }) {
   const { data } = useStock();
@@ -76,6 +87,7 @@ export function StatusUnitCard({
               number={room.number}
               label={tx.statusOf(unit.name, room.number)}
               statusId={unitStatusOf(data, room.id, unit.id).status.id}
+              selected={room.id === selected}
               onOpen={() => onOpen(room.id, unit.id)}
             />
           ))}

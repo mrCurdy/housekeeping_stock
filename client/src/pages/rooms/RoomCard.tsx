@@ -1,6 +1,6 @@
 import { ROOM_NOTE_MAX, roomStatusList, unitsByGroup, unitStatusOf, type Room } from '@app/shared';
 import { ChevronDown, Pencil, Trash2, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { Button, Card, CardTitle, CommitTextarea, Input, Select } from '@/components/ui';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useI18n } from '@/context/I18nContext';
@@ -17,19 +17,16 @@ type Pending = { unitId: string; statusId: string } | null;
  * One room card: number and type (✎ edits them or deletes the card), its note, every master unit
  * with its status (admin only: the `/rooms` page). A status change first asks who did it
  * (`WhoDialog`). General cleanings live on the `/cleaning` page, not here. Opened from a compact tile it
- * gets `onClose` (an × that turns it back into the tile) and a `className` for the grid. With `reveal`
- * (the room opened by its URL) it scrolls into view.
+ * gets `onClose` (an × that turns it back into the tile) and a `className` for the grid.
  */
 export function RoomCard({
   room,
   onClose,
   className,
-  reveal,
 }: {
   room: Room;
   onClose?: () => void;
   className?: string;
-  reveal?: boolean;
 }) {
   const { data, updateRoom, removeRoom, setUnitStatus } = useStock();
   const { t, locale } = useI18n();
@@ -50,12 +47,6 @@ export function RoomCard({
       if (!next.delete(id)) next.add(id);
       return next;
     });
-
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    // jsdom has no scrollIntoView
-    if (reveal) ref.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [reveal]);
 
   const statuses = roomStatusList(data);
   const statusOptions = statuses.map((s) => ({
@@ -87,7 +78,7 @@ export function RoomCard({
   const pendingStatus = pending && statuses.find((s) => s.id === pending.statusId);
 
   return (
-    <article ref={ref} aria-label={tx.roomNamed(room.number)} className={cn('min-w-0', className)}>
+    <article aria-label={tx.roomNamed(room.number)} className={cn('min-w-0', className)}>
       <Card className="flex h-full flex-col">
         {editing ? (
           <RoomEditor
