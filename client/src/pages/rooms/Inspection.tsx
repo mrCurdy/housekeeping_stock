@@ -1,6 +1,6 @@
 import { DoorOpen, LayoutList, SearchX } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Button, buttonVariants, Card, EmptyState } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
@@ -17,7 +17,7 @@ import { useRoomView } from './useRoomView';
  * statuses, under a search and a filter bar (level, the attention sort, hide-green, full cards or
  * compact tiles; `roomView.ts`). In compact mode one tile at a time opens as its full card. From
  * `lg` up it is always a split view: every room as a tile on the left, one room's card (the first
- * by default) on the right. Rooms are added, and units, statuses, types and thresholds set up, in Settings. General cleanings are
+ * by default) on the right. `?room=<id>` (a Status chip) opens that room. Rooms are added, and units, statuses, types and thresholds set up, in Settings. General cleanings are
  * on `/cleaning`.
  */
 export function Inspection() {
@@ -30,9 +30,13 @@ export function Inspection() {
     </Link>
   );
   const levels = roomLevels(data.rooms);
-  const [view, setView] = useRoomView(levels);
+  // The room in the URL (`?room=`), read once on arrival from Status or on reload. A fresh tab has
+  // an empty search and every unit group open, so only the level filter may need a reset.
+  const [params] = useSearchParams();
+  const [target] = useState(() => data.rooms.find((r) => r.id === params.get('room')));
+  const [view, setView] = useRoomView(levels, target?.number);
   const [search, setSearch] = useState('');
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(target?.id ?? null);
 
   const rooms = viewRooms(data, { ...view, search });
   const desktop = useIsDesktop();
@@ -109,7 +113,7 @@ export function Inspection() {
           {openRoom && (
             // `main` scrolls under the header: the card stays in view and scrolls on its own
             <div className="sticky top-0 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin">
-              <RoomCard key={openRoom.id} room={openRoom} />
+              <RoomCard key={openRoom.id} room={openRoom} reveal={openRoom.id === target?.id} />
             </div>
           )}
         </div>
@@ -120,6 +124,7 @@ export function Inspection() {
               <RoomCard
                 key={room.id}
                 room={room}
+                reveal={room.id === target?.id}
                 className="col-span-full w-full sm:max-w-xl sm:justify-self-center"
                 onClose={() => setOpenId(null)}
               />
@@ -131,7 +136,7 @@ export function Inspection() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {rooms.map((room) => (
-            <RoomCard key={room.id} room={room} />
+            <RoomCard key={room.id} room={room} reveal={room.id === target?.id} />
           ))}
         </div>
       )}

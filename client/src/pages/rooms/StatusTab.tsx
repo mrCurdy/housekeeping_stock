@@ -1,28 +1,24 @@
-import { roomStatusList, unitsByGroup } from '@app/shared';
+import { unitsByGroup } from '@app/shared';
 import { CircleCheck, LayoutList } from 'lucide-react';
-import { useId, useState } from 'react';
-import { Link } from 'react-router';
+import { useId } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { Button, buttonVariants, Card, EmptyState } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { toggleProps } from './LevelFilter';
-import { statusName } from './roomText';
 import { StatusUnitCard } from './StatusUnitCard';
 import { statusUnits, type StatusSort } from './statusView';
 import { useStatusView } from './useStatusView';
-import { WhoDialog } from './WhoDialog';
 
 const SORTS = ['status', 'count'] as const satisfies readonly StatusSort[];
 
-type Pending = { roomId: string; unitId: string; statusId: string } | null;
-
 /**
  * The Status tab of `/rooms`: one card per unit with the rooms that are not green for it
- * (`statusView.ts`), sorted by status or number of rooms, optionally one unit group. A status
- * change first asks who did it (`WhoDialog`).
+ * (`statusView.ts`), sorted by status or number of rooms, optionally one unit group. A room chip
+ * opens that room's card on Inspection (`?room=&unit=`), where the status is changed.
  */
 export function StatusTab() {
-  const { data, setUnitStatus } = useStock();
+  const { data } = useStock();
   const { t } = useI18n();
   const tx = t.rooms;
   const id = useId();
@@ -30,7 +26,7 @@ export function StatusTab() {
     .filter((g) => g.units.length > 0)
     .map((g) => g.group);
   const [view, setView] = useStatusView(groups.map((g) => g.id));
-  const [pending, setPending] = useState<Pending>(null);
+  const navigate = useNavigate();
 
   if (data.roomUnits.length === 0) {
     return (
@@ -50,9 +46,6 @@ export function StatusTab() {
   }
 
   const units = statusUnits(data, view);
-  const pendingUnit = pending && data.roomUnits.find((u) => u.id === pending.unitId);
-  const pendingStatus = pending && roomStatusList(data).find((s) => s.id === pending.statusId);
-
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -120,26 +113,12 @@ export function StatusTab() {
             <StatusUnitCard
               key={item.unit.id}
               item={item}
-              onPick={(roomId, statusId) => setPending({ roomId, unitId: item.unit.id, statusId })}
+              onOpen={(room, unit) =>
+                void navigate(`/rooms/inspection?${new URLSearchParams({ room, unit })}`)
+              }
             />
           ))}
         </div>
-      )}
-
-      {pending && pendingUnit && pendingStatus && (
-        <WhoDialog
-          title={tx.who.statusTitle(pendingUnit.name, statusName(pendingStatus, tx.defaultStatus))}
-          withNote
-          onCancel={() => setPending(null)}
-          onConfirm={(by, note) => {
-            setUnitStatus(pending.roomId, pending.unitId, {
-              status: pending.statusId,
-              by,
-              ...(note && { note }),
-            });
-            setPending(null);
-          }}
-        />
       )}
     </div>
   );

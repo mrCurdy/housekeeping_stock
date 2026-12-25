@@ -545,6 +545,77 @@ describe('inspection split view (desktop)', () => {
   });
 });
 
+describe('inspection opened from a Status chip (?room=&unit=)', () => {
+  // the router is made when App is imported: a fresh one reads the URL set by the test
+  beforeEach(() => vi.resetModules());
+  const desktop = () =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(min-width: 1024px)',
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+  const at = (search: string) =>
+    window.history.replaceState(null, '', `/rooms/inspection?${search}`);
+
+  it("?room=&unit= opens that card on desktop and expands the unit's group", async () => {
+    desktop();
+    at('room=r2&unit=shower');
+    mockApp(
+      'admin',
+      rooms({
+        roomUnitGroups: [{ id: 'wet', name: 'Wet' }],
+        roomUnits: [
+          { id: 'bed', name: 'Bed' },
+          { id: 'shower', name: 'Shower', group: 'wet' },
+        ],
+      }),
+    );
+    await renderApp();
+    await screen.findByRole('article', { name: 'Room 2' });
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(
+      within(card('2')).getByRole('combobox', { name: 'Status of Shower in room 2' }),
+    ).toBeVisible();
+  });
+
+  it('a room hidden by the level filter resets the filter when opened from Status', async () => {
+    desktop();
+    localStorage.setItem('rooms.view', JSON.stringify({ level: '3' }));
+    at('room=r2&unit=bed');
+    mockApp(
+      'admin',
+      rooms({
+        rooms: [
+          { id: 'r2', number: '201' },
+          { id: 'r3', number: '301' },
+        ],
+      }),
+    );
+    await renderApp();
+    await screen.findByRole('article', { name: 'Room 201' });
+    expect(screen.getByRole('button', { name: 'Open room 301' })).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('rooms.view')!)).toMatchObject({ level: null });
+  });
+
+  it('a compact phone opens the tile as its card', async () => {
+    localStorage.setItem('rooms.view', JSON.stringify({ mode: 'compact' }));
+    at('room=r2&unit=bed');
+    mockApp('admin', rooms());
+    await renderApp();
+    await screen.findByRole('article', { name: 'Room 2' });
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+  });
+
+  it('an unknown room id opens nothing', async () => {
+    localStorage.setItem('rooms.view', JSON.stringify({ mode: 'compact' }));
+    at('room=nope&unit=bed');
+    mockApp('admin', rooms());
+    await renderApp();
+    await screen.findByRole('button', { name: 'Open room 2' });
+    expect(screen.queryByRole('article')).toBeNull();
+  });
+});
+
 // Last: the App's router is created once per file and keeps the /counter it was redirected to.
 describe('rooms tabs', () => {
   const tab = (name: string) => screen.getByRole('tab', { name });
