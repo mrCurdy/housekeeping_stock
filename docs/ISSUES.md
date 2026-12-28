@@ -9,8 +9,10 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| ID  | Title                                                                | Type | Sev | Area   | Status | Depends on |
+| --- | -------------------------------------------------------------------- | ---- | --- | ------ | ------ | ---------- |
+| 216 | Signed-in JSON answers may be stored in the browser cache            | bug  | P2  | server | open   | –          |
+| 217 | A confirm dialog stays open on the PIN screen after the session ends | bug  | P2  | ui     | open   | –          |
 
 ## Roadmap (next stage)
 
