@@ -66,7 +66,11 @@ const storedDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 const isCalendarDate = (date: string) => formatDate(parseDateLocal(date)) === date;
 /** A date in a request: an existing day, YYYY-MM-DD. */
 export const dateSchema = storedDate.refine(isCalendarDate, 'No such date');
-const name = z.string().trim().max(100);
+/** Text limits; the client's fields stop at them */
+export const NAME_MAX = 100;
+export const TASK_TEXT_MAX = 5000;
+export const SHIFT_NOTE_MAX = 5000;
+const name = z.string().trim().max(NAME_MAX);
 /** A quantity: 0 or more. null clears the value. */
 const qty = z.number().finite().min(0);
 const nullableQty = qty.nullable();
@@ -105,7 +109,7 @@ export type DeparturesInput = z.infer<typeof departuresSchema>;
 export const countSchema = z.object({ value: nullableQty });
 export type CountInput = z.infer<typeof countSchema>;
 
-const description = z.string().max(5000);
+const description = z.string().max(TASK_TEXT_MAX);
 
 /** `from`: the day the change applies from (earlier days keep the list as it was). */
 export const taskCreateSchema = z.object({
@@ -185,7 +189,7 @@ export const checkSchema = z.object({
 export type CheckInput = z.infer<typeof checkSchema>;
 
 /** '' clears the note. */
-export const noteSchema = z.object({ text: z.string().max(5000) });
+export const noteSchema = z.object({ text: z.string().max(SHIFT_NOTE_MAX) });
 export type NoteInput = z.infer<typeof noteSchema>;
 
 // ---- Rooms ----

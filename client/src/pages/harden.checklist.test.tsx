@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockApi } from '@/test/fetch';
@@ -47,23 +47,20 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('H14 checklist page', () => {
-  it(
-    '#192: an editor left open over a day change does not save the old wording',
-    async () => {
-      const fetch = start();
-      const user = await open();
-      await user.click(screen.getByRole('button', { name: 'Previous day' }));
-      await user.click(screen.getByRole('button', { name: 'Edit Old beds' }));
-      await user.click(screen.getByRole('button', { name: 'Today' }));
-      // The user typed nothing: whether the editor closed or not, Save must not rewrite today
-      const save = screen.queryByRole('button', { name: 'Save' });
-      if (save) await user.click(save);
+  it('#192: an editor left open over a day change does not save the old wording', async () => {
+    const fetch = start();
+    const user = await open();
+    await user.click(screen.getByRole('button', { name: 'Previous day' }));
+    await user.click(screen.getByRole('button', { name: 'Edit Old beds' }));
+    await user.click(screen.getByRole('button', { name: 'Today' }));
+    // The user typed nothing: whether the editor closed or not, Save must not rewrite today
+    const save = screen.queryByRole('button', { name: 'Save' });
+    if (save) await user.click(save);
 
-      expect(fetch).not.toHaveBeenCalledWith('/api/tasks/a', expect.anything());
-    },
-  );
+    expect(fetch).not.toHaveBeenCalledWith('/api/tasks/a', expect.anything());
+  });
 
-  it.fails('#193: the text fields stop at the server limits', async () => {
+  it('#193: the text fields stop at the server limits', async () => {
     start();
     const user = await open();
     const note = screen.getByRole('textbox', { name: 'Notes for the next shift' });
@@ -74,5 +71,18 @@ describe('H14 checklist page', () => {
       'maxlength',
       '5000',
     );
+    expect(screen.getByRole('textbox', { name: /^New task/ })).toHaveAttribute('maxlength', '100');
+    expect(screen.getByRole('textbox', { name: /^New group/ })).toHaveAttribute('maxlength', '100');
+  });
+
+  it('#193: a toolbar button adds nothing past the limit', async () => {
+    start();
+    const user = await open();
+    await user.click(screen.getByRole('button', { name: 'Edit Beds' }));
+    const text = screen.getByRole('textbox', { name: 'Instructions' });
+    const full = 'x'.repeat(4999);
+    fireEvent.change(text, { target: { value: full } });
+    await user.click(screen.getByRole('button', { name: 'Bulleted list' }));
+    expect(text).toHaveValue(full);
   });
 });

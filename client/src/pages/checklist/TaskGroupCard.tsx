@@ -1,3 +1,4 @@
+import { NAME_MAX } from '@app/shared';
 import type { DayTask, TaskGroup } from '@app/shared';
 import { ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -59,6 +60,7 @@ export function TaskGroupCard({
   const addForm = (
     <AddForm
       placeholder={tx.manage.newTask}
+      maxLength={NAME_MAX}
       label={tx.manage.addTask}
       onAdd={(task) => addTask(task, '', date, group.id)}
     />
@@ -97,7 +99,7 @@ export function TaskGroupCard({
               onChange={(e) => setName(e.target.value)}
               placeholder={tg.defaultName}
               aria-label={tg.name}
-              maxLength={100}
+              maxLength={NAME_MAX}
               className="min-w-40 flex-1 font-medium"
               autoFocus
             />

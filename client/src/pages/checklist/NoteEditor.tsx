@@ -6,6 +6,7 @@ import {
   ListOrdered,
   type LucideIcon,
 } from 'lucide-react';
+import { TASK_TEXT_MAX } from '@app/shared';
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { Button, Textarea } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
@@ -43,7 +44,8 @@ export function NoteEditor({
     const el = ref.current;
     if (!el) return false;
     const next = fn({ value: el.value, start: el.selectionStart, end: el.selectionEnd });
-    if (!next) return false;
+    // maxLength only limits typing: a list button or key must not go past it either
+    if (!next || next.value.length > TASK_TEXT_MAX) return false;
     selection.current = [next.start, next.end];
     onChange(next.value);
     el.focus();
@@ -99,6 +101,7 @@ export function NoteEditor({
         onKeyDown={onKeyDown}
         placeholder={placeholder}
         aria-label={label}
+        maxLength={TASK_TEXT_MAX}
         rows={4}
         className="min-h-24 text-sm"
       />

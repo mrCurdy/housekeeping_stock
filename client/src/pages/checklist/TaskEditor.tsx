@@ -1,4 +1,4 @@
-import type { DayTask } from '@app/shared';
+import { NAME_MAX, type DayTask } from '@app/shared';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Input } from '@/components/ui';
@@ -61,6 +61,7 @@ export function TaskEditor({
         placeholder={tx.taskName}
         aria-label={tx.taskName}
         className="font-medium"
+        maxLength={NAME_MAX}
         autoFocus
       />
       <NoteEditor

@@ -1,4 +1,4 @@
-import { DEFAULT_SALUTE_TEXT, tasksByGroup } from '@app/shared';
+import { DEFAULT_SALUTE_TEXT, tasksByGroup, NAME_MAX } from '@app/shared';
 import { useCallback, useState } from 'react';
 import { DateSwitcher } from '@/components/layout/DateSwitcher';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -120,6 +120,7 @@ export default function Checklist() {
             <Card data-turn="still" className="px-5 py-4">
               <AddForm
                 placeholder={tx.groups.newGroup}
+                maxLength={NAME_MAX}
                 label={tx.groups.addGroup}
                 onAdd={addTaskGroup}
               />

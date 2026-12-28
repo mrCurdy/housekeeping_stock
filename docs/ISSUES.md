@@ -16,7 +16,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 176 | Flaky test: Stock overview mouse wheel fails under load           | bug  | P2  | ui   | open   | –          |
 | 190 | A photo opened in "Preview as phone" stays behind the editor      | bug  | P2  | ui   | open   | –          |
 | 191 | With `npm run dev` the photo viewer closes at once                | bug  | P2  | ui   | open   | –          |
-| 193 | Checklist text over the server limit is typed, refused and lost   | bug  | P2  | ui   | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -132,3 +131,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 133 | Dev server serves JSON snapshots of a data folder inside server/               | bug     | fixed  | npm run dev: the app loads                                                                                                                                                                                                                         |
 | 154 | The browser bar colour stays lilac in every palette and in dark                | bug     | fixed  | Phone: switch the palettes in light and dark, reload: the browser bar matches the page top                                                                                                                                                         |
 | 192 | An open task editor saves another day's wording after the date changes         | bug     | fixed  | Open ✎ on a past day, press Today: no old text can be saved                                                                                                                                                                                        |
+| 193 | Checklist text over the server limit is typed, refused and lost                | bug     | fixed  | Paste a very long shift note: it is cut at the limit and saves                                                                                                                                                                                     |
