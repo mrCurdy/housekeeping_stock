@@ -15,6 +15,8 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 119 | deploy.sh checks the wrong variables for default PINs | bug  | P2  | ops  | open   | –          |
 | 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop | bug | P2 | ops | open | 117 |
 | 121 | A failed logout is shown as done | bug | P2 | auth | open | – |
+| 122 | QR card: a failed status load lets the code be replaced without asking | bug | P2 | ui | open | – |
+| 123 | QR key: with `npm run dev` the scanned phone lands on the PIN screen | bug | P2 | auth | open | – |
 
 ## Roadmap (next stage)
 
