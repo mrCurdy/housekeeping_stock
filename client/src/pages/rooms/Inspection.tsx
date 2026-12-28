@@ -13,6 +13,7 @@ import { RoomMorph } from './RoomMorph';
 import { RoomTile } from './RoomTile';
 import { RoomTiles } from './RoomTiles';
 import { roomLevels, viewRooms } from './roomView';
+import { SidePanel } from './SidePanel';
 import { useRoomView } from './useRoomView';
 
 /**
@@ -142,10 +143,9 @@ export function Inspection({
             }
           </RoomTiles>
           {split && openRoom && (
-            // `main` scrolls under the header: the card stays in view and scrolls on its own
-            <div className="sticky top-6 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin">
+            <SidePanel>
               <RoomCard key={openRoom.id} room={openRoom} onClose={close} />
-            </div>
+            </SidePanel>
           )}
         </RoomMorph>
       ) : (

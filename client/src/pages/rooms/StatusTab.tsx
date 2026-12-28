@@ -10,6 +10,7 @@ import { useSplit } from '@/lib/useSplit';
 import { toggleProps } from './LevelFilter';
 import { RoomCard } from './RoomCard';
 import { RoomMorph } from './RoomMorph';
+import { SidePanel } from './SidePanel';
 import { StatusUnitCard } from './StatusUnitCard';
 import { statusUnits, type StatusSort } from './statusView';
 import { useStatusView } from './useStatusView';
@@ -105,15 +106,7 @@ export function StatusTab({
     );
   // keyed, so switching between the two orders never remounts the card
   const card = openRoom && (
-    // `main` scrolls under the header: beside the units the card stays in view and scrolls on its own
-    <div
-      key="card"
-      ref={cardRef}
-      className={cn(
-        'min-w-0',
-        split && 'sticky top-6 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin',
-      )}
-    >
+    <SidePanel key="card" side={split} panelRef={cardRef}>
       {/* keyed by unit too: another chip re-folds the groups to its unit's one */}
       <RoomCard
         key={`${openRoom.id}:${pressed!.unitId}`}
@@ -122,7 +115,7 @@ export function StatusTab({
         showGreen={view.showGreen}
         onClose={() => setPressed(null)}
       />
-    </div>
+    </SidePanel>
   );
   const column = (
     <div key="units" className="min-w-0">

@@ -472,6 +472,39 @@ body {
   }
 }
 
+/* The room card beside a list (`rooms/SidePanel.tsx`, #173): the same fade at both ends, each only while
+   there is more behind it. No mask while a card grows out of its tile: it would clip the flying shape. */
+@property --fade-above {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-below {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@utility fade-edges {
+  transition:
+    --fade-above 200ms ease-out,
+    --fade-below 200ms ease-out;
+  &[data-more-above] {
+    --fade-above: 1.5rem;
+  }
+  &[data-more-below] {
+    --fade-below: 1.5rem;
+  }
+  &:is([data-more-above], [data-more-below]):not(:has([data-room-morph])) {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      black var(--fade-above),
+      black calc(100% - var(--fade-below)),
+      transparent
+    );
+  }
+}
+
 /* Switching menu items (`lib/morphDom.ts`, #152). Only while a move runs: the stage keeps the goo layer
    (z -1) between the page's background and its content; growing content never adds a scrollbar; a
    card shows no box of its own while a shape stands in for it, then takes over in place. */

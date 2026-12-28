@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported        |
 | ------ | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| change | P2       | ui   | S    | open   | 170        | user 2026-12-28 |
+| change | P2       | ui   | S    | fixed  | 170        | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 173 (docs/issues/173-side-card-soft-edges.md) using the fix-issue skill.`
 
@@ -44,3 +44,10 @@ Desktop, a room with many units: soft bottom edge, both in the middle, only top 
 card fits; Status and Inspection; dark mode.
 
 ## Resolution
+
+- `rooms/SidePanel.tsx` + the `fade-edges` mask (1.5 rem, as under the top bar; it eases in and out). A mask
+  only changes the look, so everything stays clickable.
+- No mask while the card grows out of its tile (#153): it would clip the flying shape.
+- While the page is at its top the panel reaches below the window, so its soft bottom edge shows once the page
+  is scrolled a little (the panel's height is unchanged).
+- Test: `SidePanel.test.tsx`; looked at in Chromium on Inspection.
