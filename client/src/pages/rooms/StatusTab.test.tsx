@@ -88,6 +88,13 @@ describe('rooms status tab', () => {
     expect(chip('2')).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('the chips are as wide as their number and wrap (#172)', async () => {
+    await open();
+    expect(chip('2')).not.toHaveClass('w-full');
+    expect(chip('2')).toHaveClass('min-w-13');
+    expect(chip('2').parentElement).toHaveClass('flex-wrap');
+  });
+
   it('× closes the card', async () => {
     desktop();
     const user = userEvent.setup();

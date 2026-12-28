@@ -36,7 +36,7 @@ function RoomChip({
       aria-label={label}
       aria-pressed={selected}
       className={cn(
-        'w-full',
+        'max-w-full min-w-13 px-2', // 3 and 4 characters give the same width
         colors && [colors.soft, colors.hoverSoft, colors.tint, colors.text, 'hover:brightness-95'],
         selected && 'ring-2 ring-primary',
       )}
@@ -47,7 +47,7 @@ function RoomChip({
   );
 }
 
-/** One unit: its name, group and a grid with a chip per non-green room. */
+/** One unit: its name, group and a wrapping row with a chip per non-green room. */
 export function StatusUnitCard({
   item: { unit, group, rooms },
   selected,
@@ -83,7 +83,7 @@ export function StatusUnitCard({
             {unit.name}
           </CardTitle>
         </div>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2 px-5 py-4">
+        <div className="flex flex-wrap gap-2 px-5 py-4">
           {rooms.map((room) => (
             <RoomChip
               key={room.id}
