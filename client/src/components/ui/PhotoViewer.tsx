@@ -89,6 +89,10 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
   const [drag, setDrag] = useState({ dx: 0, dy: 0 });
   const [interacting, setInteracting] = useState(false);
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
+  // An open `<dialog>` is in the browser's top layer: only its own content can be above it.
+  const [host] = useState(
+    () => [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body,
+  );
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -460,6 +464,6 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
         )}
       </div>
     </WindowMorph>,
-    document.body,
+    host,
   );
 }

@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported             |
 | ---- | -------- | ---- | ---- | ------ | ---------- | -------------------- |
-| bug  | P2       | ui   | S    | open   | –          | fixer 157 2026-12-28 |
+| bug  | P2       | ui   | S    | fixed  | –          | fixer 157 2026-12-28 |
 
 **Kickoff:** `Fix issue 190 (docs/issues/190-photo-hidden-in-preview.md) using the fix-issue skill.`
 
@@ -41,4 +41,4 @@ Edit a topic with a photo → Preview as phone → tap the photo, swipe, close.
 
 ## Resolution
 
-_(filled by the fixer)_
+The viewer portals into the topmost open `<dialog>` (else `body`), so it is in the top layer. Test in `PhotoViewer.test.tsx` seen failing first.
