@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported          |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ----------------- |
-| bug  | P2       | auth | S    | open   | –          | tester 2026-12-28 |
+| bug  | P2       | auth | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 118 (docs/issues/118-pin-uniqueness-race.md) using the fix-issue skill.`
 
@@ -47,4 +47,7 @@ none
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`auth/pins.ts` `claimPin` runs check + hash + write through one in-process queue; the role PIN,
+new member and member PIN routes use it (`assertPinFree` is now private to it).
+Tests: the two `#118` tests in `harden.login.test.ts` (`it.fails` → `it`), plus one for a role and a
+member at the same time.

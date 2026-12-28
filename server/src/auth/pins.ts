@@ -115,7 +115,7 @@ export async function pinTakenBy(
 }
 
 /** 400 naming who has the PIN (`details.pinTakenBy`). */
-export async function assertPinFree(db: Db, pin: string, except?: PinRole | { member: string }) {
+async function assertPinFree(db: Db, pin: string, except?: PinRole | { member: string }) {
   const other = await pinTakenBy(db, pin, except);
   if (other)
     throw HttpError.badRequest(
@@ -124,6 +124,26 @@ export async function assertPinFree(db: Db, pin: string, except?: PinRole | { me
         : `This PIN is already the ${other} PIN`,
       { pinTakenBy: other },
     );
+}
+
+let pinQueue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Every PIN change goes through here: the free check, the hash and `write` run one at a time (one
+ * server process owns the database), so two requests can't both take the same PIN.
+ */
+export function claimPin<T>(
+  db: Db,
+  pin: string,
+  except: PinRole | { member: string } | undefined,
+  write: (hash: string) => Promise<T>,
+): Promise<T> {
+  const run = pinQueue.then(async () => {
+    await assertPinFree(db, pin, except);
+    return write(await hashPin(pin));
+  });
+  pinQueue = run.catch(() => {});
+  return run;
 }
 
 const DEFAULT_PINS: Record<PinRole, string> = {

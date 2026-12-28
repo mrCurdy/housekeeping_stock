@@ -94,13 +94,22 @@ describe('H01: login and PINs', () => {
   const statusesOf = async (...requests: PromiseLike<{ status: number }>[]) =>
     (await Promise.all(requests)).map((r) => r.status).sort();
 
-  it.fails('#118: two roles cannot take the same PIN at the same time', async () => {
+  it('#118: two roles cannot take the same PIN at the same time', async () => {
     const put = (role: string) => env.api().put('/api/auth/pins').send({ role, pin: '7777' });
     expect(await statusesOf(put('housekeeper'), put('reception'))).toEqual([204, 400]);
   });
 
-  it.fails('#118: two members cannot be created with the same PIN at the same time', async () => {
+  it('#118: two members cannot be created with the same PIN at the same time', async () => {
     const add = (name: string) => env.api().post('/api/team/members').send({ name, pin: '7777' });
     expect(await statusesOf(add('Mari'), add('Kati'))).toEqual([201, 400]);
+  });
+
+  it('#118: a role and a member cannot take the same PIN at the same time', async () => {
+    const statuses = await statusesOf(
+      env.api().post('/api/team/members').send({ name: 'Mari', pin: '7777' }),
+      env.api().put('/api/auth/pins').send({ role: 'reception', pin: '7777' }),
+    );
+    expect(statuses).toContain(400);
+    expect(statuses.filter((s) => s < 300)).toHaveLength(1);
   });
 });

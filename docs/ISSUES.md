@@ -11,7 +11,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                                                                  | Type    | Sev | Area        | Status | Depends on |
 | --- | ---------------------------------------------------------------------- | ------- | --- | ----------- | ------ | ---------- |
-| 118 | Simultaneous PIN changes can create duplicate PINs                     | bug     | P2  | auth        | open   | –          |
 | 119 | deploy.sh checks the wrong variables for default PINs                  | bug     | P2  | ops         | open   | –          |
 | 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop      | bug     | P2  | ops         | open   | 117        |
 | 121 | A failed logout is shown as done                                       | bug     | P2  | auth        | open   | –          |
@@ -102,3 +101,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 132 | "Download PNG" of the QR code is blocked by the CSP in production | bug | fixed | Production build on a throwaway DB: new code, Download PNG, scan it (never make a new code on the live server) |
 | 150 | Aurora is the base look, three palettes, the old themes go | change | fixed | Three palettes on phone and desktop; a member with an old palette logs in; reload doesn't flash |
 | 151 | Dark Aurora, Lagoon and Graphite | change | fixed | The six looks on phone and desktop; checkboxes and selected items readable in dark; reload doesn't flash |
+| 118 | Simultaneous PIN changes can create duplicate PINs | bug | fixed | none |

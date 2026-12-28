@@ -68,6 +68,8 @@ A new kind of action gets a new `Permission`.
   (`deleteSessions` only touches `member_id IS NULL AND link_id IS NULL`). All PINs — the three
   role PINs and every member's, archived included, but not PINs of members that no longer exist (`memberPins()` joins `team_members`; `fill()` with `team` and `init()` delete orphan `member_pins` and their sessions) — differ: `pinTakenBy`/`assertPinFree` → 400
   with `details.pinTakenBy` (`admin`/`housekeeper`/`reception`/`member`), also on `PUT /auth/pins`.
+  A route changes a PIN only through `claimPin(db, pin, except, write)`, which queues check + hash +
+  write so parallel requests can't take the same PIN.
   Tests: `tests/team.members.test.ts`.
 - Member-only routes (`/me/*`, `routes/me.ts`) have no router `allow`: a guard answers 403 unless
   `req.memberId` is set (incl. `POST /me/tasks/:id/note`); `GET /me/guide-reads` and
