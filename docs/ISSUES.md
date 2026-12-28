@@ -11,7 +11,7 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                                                         | Type    | Sev | Area | Status | Depends on |
 | --- | ------------------------------------------------------------- | ------- | --- | ---- | ------ | ---------- |
-| 102 | Content dissolves under the header when scrolling             | change  | P2  | ui   | open   | –          |
+| 103 | The wheel scrolls the page over the menu and the top bar too | bug | P2 | ui | open | 101, 102 |
 
 ## Roadmap (next stage)
 
@@ -69,3 +69,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 099 | Stock table on phones: numbers cut off in their fields | bug | fixed | Phone /stock in Aurora: three- and four-digit totals fully visible; table scrolls sideways; departures and group items dialog; light and dark |
 | 100 | Stock Overview: mouse wheel scrolls the table sideways | change | fixed | Desktop /stock: wheel over the Overview scrolls days; past either end the page scrolls |
 | 101 | Menu opens with a slide and a staggered entrance of its links | feature | fixed | ☰ on desktop and phone (all themes), fast repeated taps, reload with the menu open: no animation; reduced motion: instant |
+| 102 | Content dissolves under the header when scrolling | change | fixed | Scroll /stock, /rooms (side panel), /my-day (score band, no fade), Dispatcher, a guide sheet; desktop and phone, all themes |

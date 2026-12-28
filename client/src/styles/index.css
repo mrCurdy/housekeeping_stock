@@ -518,6 +518,15 @@
   scrollbar-color: var(--border) transparent;
 }
 
+/* The page's scroll area (AppShell): once scrolled, content fades out under the header. A mask, so
+   it works over Aurora's gradient. Off while the page holds something that must stay whole, marked
+   `data-no-fade`: a band stuck to the top or a fixed overlay (a mask would fade and clip it). */
+@utility fade-top {
+  &[data-scrolled]:not(:has([data-no-fade])) {
+    mask-image: linear-gradient(to bottom, transparent, black 1.5rem);
+  }
+}
+
 /* My day: the month points while they count up, a soft pill with a glow that covers the word it overlaps */
 @utility points-glow {
   border-radius: 9999px;

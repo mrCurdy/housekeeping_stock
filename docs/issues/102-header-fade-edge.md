@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported        |
 | ------ | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| change | P2       | ui   | S    | open   | –          | user 2026-12-28 |
+| change | P2       | ui   | S    | fixed  | –          | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 102 (docs/issues/102-header-fade-edge.md) using the fix-issue skill.`
 
@@ -47,4 +47,7 @@ Scroll /stock, /rooms, /my-day, Dispatcher on desktop and phone.
 
 ## Resolution
 
-_(filled by the fixer)_
+`AppShell`'s `main` gets `data-scrolled` once scrolled; the `fade-top` utility masks its top 1.5 rem.
+Elements marked `data-no-fade` (My day score band, `Salute`, `TopicSheet`) switch the mask off, so they
+are never faded or clipped: My day therefore has no fade while the band is shown. The Rooms and
+Inspection side panels now stick at `top-6`, below the fade. Test in `AppShell.test.tsx`.

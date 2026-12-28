@@ -111,7 +111,7 @@ export function Inspection({
           </div>
           {openRoom && (
             // `main` scrolls under the header: the card stays in view and scrolls on its own
-            <div className="sticky top-0 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin">
+            <div className="sticky top-6 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin">
               <RoomCard key={openRoom.id} room={openRoom} showGreen={view.showGreen} />
             </div>
           )}

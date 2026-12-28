@@ -90,6 +90,7 @@ export function TopicSheet({
     <div
       className="fixed inset-0 z-50 flex flex-col bg-surface"
       role="dialog"
+      data-no-fade
       aria-modal="true"
       aria-label={title}
     >

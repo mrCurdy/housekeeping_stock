@@ -101,7 +101,7 @@ export function StatusTab() {
       ref={cardRef}
       className={cn(
         'min-w-0',
-        desktop && 'sticky top-0 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin',
+        desktop && 'sticky top-6 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin',
       )}
     >
       {/* keyed by unit too: another chip re-folds the groups to its unit's one */}

@@ -147,3 +147,20 @@ describe('AppShell window scroll (#080)', () => {
     expect(shell.className).toContain('overflow-clip');
   });
 });
+
+describe('AppShell header fade (#102)', () => {
+  it('the fade is on only after the page is scrolled', async () => {
+    await start();
+    const main = screen.getByRole('main');
+    expect(main.className).toContain('fade-top');
+    expect(main.hasAttribute('data-scrolled')).toBe(false);
+    const scrollTo = (top: number) => {
+      Object.defineProperty(main, 'scrollTop', { configurable: true, value: top });
+      fireEvent.scroll(main);
+    };
+    scrollTo(120);
+    expect(main.hasAttribute('data-scrolled')).toBe(true);
+    scrollTo(0);
+    expect(main.hasAttribute('data-scrolled')).toBe(false);
+  });
+});
