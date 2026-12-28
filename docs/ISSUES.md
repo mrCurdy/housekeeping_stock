@@ -63,3 +63,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 094 | Aurora: pill shapes, larger radii, Manrope font | feature | fixed | Aurora on a phone in Russian: Stock table, Rooms, Team board: pills, round cards, Manrope, nothing cut off; light/dark unchanged |
 | 095 | Aurora: harmonious status colours, room chips and tiles | change | fixed | Aurora: /rooms Status and a room card, /cleaning, status menu; phone; light and dark unchanged |
 | 096 | Aurora: round checkboxes with a themed tick | change | fixed | Aurora: Checklist tick/untick, task note, Settings roles; phone; light and dark unchanged |
+| 097 | Aurora: Jakarta font, calm untranslated colour, rounded desktop menu | change | fixed | Aurora desktop: menu card, hide/show with ☰, low window scrolls; Russian and English fonts; untranslated names (admin); phone, light and dark unchanged |

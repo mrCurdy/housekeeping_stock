@@ -160,10 +160,13 @@
 
 /* Aurora (docs/example.webp): a light theme with its own fixed colours. Every token the knobs would
    move is set literally, so the chosen palette has no effect; the rest come from :root. It also has
-   rounder corners and Manrope; the pill shapes are `aurora:` classes in the UI kit. */
+   rounder corners and Plus Jakarta Sans; the pill shapes are `aurora:` classes in the UI kit. */
 [data-theme='aurora'] {
   --radius-scale: 2;
-  --font-user: 'Manrope', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Jakarta has no basic Cyrillic: Russian text falls back to Manrope, glyph by glyph */
+  --font-user:
+    'Plus Jakarta Sans', 'Manrope', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
 
   --bg: oklch(0.95 0.003 285);
   --surface: oklch(1 0 0);
@@ -176,6 +179,8 @@
   --primary-hover: oklch(0.34 0.008 285);
   --primary-fg: oklch(0.99 0 0);
   --primary-soft: oklch(0.86 0.11 115);
+  /* Names with no version in the UI language: a calm slate, apart from --fg and the statuses */
+  --untranslated: oklch(0.48 0.07 260);
 
   /* One status family: text ≥ 4.5:1 on white and on its soft fill; stock colours match it */
   --status-green: oklch(0.51 0.125 148);
