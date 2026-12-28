@@ -138,7 +138,7 @@ describe('setup (H12)', () => {
     });
   });
 
-  it.fails('#182: settings equal to the defaults are not stored', async () => {
+  it('#182: settings equal to the defaults are not stored', async () => {
     const res = await env
       .api()
       .patch('/api/settings')

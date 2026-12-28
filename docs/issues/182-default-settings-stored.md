@@ -2,7 +2,7 @@
 
 | Type | Severity | Area        | Size | Status | Depends on | Reported          |
 | ---- | -------- | ----------- | ---- | ------ | ---------- | ----------------- |
-| bug  | P2       | server · db | S    | open   | –          | tester 2026-12-28 |
+| bug  | P2       | server · db | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 182 (docs/issues/182-default-settings-stored.md) using the fix-issue skill.`
 
@@ -45,4 +45,5 @@ none
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+Defaults (salute word, green/yellow days) are no longer stored: the server deletes the row, the client's optimistic edit and `normalizeStockData` drop them.
+Tests: `harden.setup` #182 (now `it`), `shared/src/settingsDefaults.test.ts`.

@@ -34,6 +34,8 @@ import {
   type TeamMember,
 } from './team';
 import {
+  DEFAULT_CLEAN_DAYS,
+  DEFAULT_SALUTE_TEXT,
   emptyStockData,
   ROOM_COLORS,
   ROOM_NOTE_MAX,
@@ -868,11 +870,13 @@ export function normalizeStockData(raw: {
   }
   out.stockCards = [...new Set(raw.stockCards ?? [])];
   const saluteText = raw.settings?.saluteText?.trim();
-  if (saluteText) out.settings.saluteText = saluteText;
+  if (saluteText && saluteText !== DEFAULT_SALUTE_TEXT) out.settings.saluteText = saluteText;
   const { cleanGreenDays: green, cleanYellowDays: yellow } = raw.settings ?? {};
   if (green === undefined || yellow === undefined || green < yellow) {
-    if (green !== undefined) out.settings.cleanGreenDays = green;
-    if (yellow !== undefined) out.settings.cleanYellowDays = yellow;
+    if (green !== undefined && green !== DEFAULT_CLEAN_DAYS.green)
+      out.settings.cleanGreenDays = green;
+    if (yellow !== undefined && yellow !== DEFAULT_CLEAN_DAYS.yellow)
+      out.settings.cleanYellowDays = yellow;
   }
   const perms = raw.settings?.rolePermissions;
   if (perms) {
