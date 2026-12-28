@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported              |
 | ---- | -------- | ---- | ---- | ------ | ---------- | --------------------- |
-| bug  | P2       | ui   | S    | open   | –          | fixer #171 2026-12-28 |
+| bug  | P2       | ui   | S    | fixed  | –          | fixer #171 2026-12-28 |
 
 **Kickoff:** `Fix issue 176 (docs/issues/176-flaky-stock-wheel-test.md) using the fix-issue skill.`
 
@@ -43,4 +43,5 @@ None.
 
 ## Resolution
 
-_(filled by the fixer)_
+Cause: `findByRole` can resolve before React runs the passive effects, so the wheel listener was not there yet (reproduced: about 2 of 16 parallel runs). `OverviewCard` now adds it in a `useLayoutEffect`; 48 of 48 loaded runs pass, test unchanged.
+The "fast clicks" tests (AppShell, RoomMorph) pass alone and 6 in parallel; at 12–16 parallel runs they hit the 15 s test timeout. No logic cause seen, so left as they are.

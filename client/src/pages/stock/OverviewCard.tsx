@@ -114,8 +114,9 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
   }, [date]);
 
   // A vertical wheel scrolls the days; at either end it goes to the page. Not React's onWheel:
-  // that listener is passive and can't preventDefault
-  useEffect(() => {
+  // that listener is passive and can't preventDefault. A layout effect: it listens as soon as the
+  // days are on screen (#176)
+  useLayoutEffect(() => {
     const wrap = scroller.current;
     if (!wrap) return;
     const onWheel = (e: WheelEvent) => {
