@@ -71,3 +71,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 102 | Content dissolves under the header when scrolling | change | fixed | Scroll /stock, /rooms (side panel), /my-day (score band, no fade), Dispatcher, a guide sheet; desktop and phone, all themes |
 | 103 | The wheel scrolls the page over the menu and the top bar too | bug | fixed | Desktop: wheel over the top bar and menu on /stock, /rooms; low window: the menu scrolls first |
 | 104 | Inspection grid: room tiles same style and size as General cleaning | change | fixed | /rooms grid next to /cleaning, desktop and phone, all themes; open a card and see the tiles |
+| 105 | Inspection: an opened room lists all its units | bug | fixed | "Show green" off, open an all-green room (phone compact, desktop): units listed |

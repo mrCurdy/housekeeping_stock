@@ -341,6 +341,30 @@ describe('rooms filter bar', () => {
     expect(JSON.parse(localStorage.getItem('rooms.view')!)).toMatchObject({ showGreen: false });
   });
 
+  it.each([
+    ['compact view, opened from a tile', false],
+    ['desktop split card', true],
+  ])('a room opened on Inspection lists every unit with showGreen off: %s', async (_, desktop) => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('min-width') && desktop,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    localStorage.setItem('rooms.view', JSON.stringify({ showGreen: false, mode: 'compact' }));
+    mockApp('admin', rooms());
+    const user = userEvent.setup();
+    await renderApp();
+    const toggle = await screen.findByRole('button', { name: 'Show green' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    // the desktop split opens the first room (10) by itself
+    if (!desktop) await user.click(screen.getByRole('button', { name: /\b10\b/ }));
+    for (const unit of ['Bed', 'Shower']) {
+      expect(
+        within(card('10')).getByRole('combobox', { name: `Status of ${unit} in room 10` }),
+      ).toBeVisible();
+    }
+  });
+
   it('no filter bar or search without rooms', async () => {
     mockApp('admin', rooms({ rooms: [] }));
     await renderApp();

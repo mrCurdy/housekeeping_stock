@@ -17,7 +17,8 @@ import { useRoomView } from './useRoomView';
  * statuses, under the search (on the tab row, owned by `Rooms.tsx`) and a filter bar (level, the attention sort, hide-green, full cards or
  * compact tiles; `roomView.ts`). In compact mode one tile at a time opens as its full card. From
  * `lg` up it is always a split view: every room as a tile on the left, one room's card (the first
- * by default) on the right. Rooms are added, and units, statuses, types and thresholds set up, in Settings. General cleanings are
+ * by default) on the right. An opened card lists every unit; "Show green" off only filters the
+ * full-view list. Rooms are added, and units, statuses, types and thresholds set up, in Settings. General cleanings are
  * on `/cleaning`.
  */
 export function Inspection({
@@ -113,7 +114,7 @@ export function Inspection({
           {openRoom && (
             // `main` scrolls under the header: the card stays in view and scrolls on its own
             <div className="sticky top-6 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin">
-              <RoomCard key={openRoom.id} room={openRoom} showGreen={view.showGreen} />
+              <RoomCard key={openRoom.id} room={openRoom} />
             </div>
           )}
         </div>
@@ -124,7 +125,6 @@ export function Inspection({
               <RoomCard
                 key={room.id}
                 room={room}
-                showGreen={view.showGreen}
                 className="col-span-full w-full sm:max-w-xl sm:justify-self-center"
                 onClose={() => setOpenId(null)}
               />
