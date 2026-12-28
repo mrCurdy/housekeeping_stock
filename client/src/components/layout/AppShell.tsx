@@ -108,10 +108,10 @@ function useSidebar() {
  */
 const menuState = (open: boolean) => ({ inert: !open, 'aria-hidden': !open || undefined });
 
-/** Container and scrim: in 300 ms, out 200 ms. */
+/** Container and scrim: in 500 ms, out 200 ms. */
 const slide = (open: boolean) =>
   open
-    ? 'motion-safe:duration-300 motion-safe:ease-menu'
+    ? 'motion-safe:duration-500 motion-safe:ease-menu'
     : 'motion-safe:duration-200 motion-safe:ease-in';
 
 /**
@@ -122,7 +122,7 @@ const ladder = (open: boolean) =>
   cn(
     'motion-safe:transition-[translate,opacity]',
     open
-      ? 'motion-safe:delay-[calc(var(--menu-step)*18ms)] motion-safe:duration-200 motion-safe:ease-menu'
+      ? 'motion-safe:delay-[calc(var(--menu-step)*40ms)] motion-safe:duration-320 motion-safe:ease-menu'
       : '-translate-x-8 opacity-0 motion-safe:delay-200 motion-safe:duration-0',
   );
 

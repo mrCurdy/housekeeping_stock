@@ -72,3 +72,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 103 | The wheel scrolls the page over the menu and the top bar too | bug | fixed | Desktop: wheel over the top bar and menu on /stock, /rooms; low window: the menu scrolls first |
 | 104 | Inspection grid: room tiles same style and size as General cleaning | change | fixed | /rooms grid next to /cleaning, desktop and phone, all themes; open a card and see the tiles |
 | 105 | Inspection: an opened room lists all its units | bug | fixed | "Show green" off, open an all-green room (phone compact, desktop): units listed |
+| 106 | Menu opening animation slower | change | fixed | ☰ on desktop and phone: opens in about 600 ms, the link ladder visible; closing as before |
