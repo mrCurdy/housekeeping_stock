@@ -17,7 +17,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 122 | QR card: a failed status load lets the code be replaced without asking | bug     | P2  | ui          | open   | –          |
 | 123 | QR key: with `npm run dev` the scanned phone lands on the PIN screen   | bug     | P2  | auth        | open   | –          |
 | 124 | Warn the admin in the app while default PINs are in use                | feature | P2  | auth · ui   | open   | –          |
-| 125 | An explicit env PIN wins over another role\u2019s default              | change  | P2  | auth        | open   | –          |
 | 126 | Sessions expire on the server after one year                           | change  | P2  | auth · db   | open   | –          |
 | 127 | Restoring a member as archived ends their sessions                     | change  | P2  | db · auth   | open   | –          |
 | 129 | A bad or too large request answers 500 instead of 4xx                  | bug     | P2  | server      | open   | –          |
@@ -104,3 +103,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 151 | Dark Aurora, Lagoon and Graphite | change | fixed | The six looks on phone and desktop; checkboxes and selected items readable in dark; reload doesn't flash |
 | 118 | Simultaneous PIN changes can create duplicate PINs | bug | fixed | none |
 | 152 | Switching menu pages: containers morph, divide and merge | feature | fixed | Desktop: Settings → Stock → General cleaning → Settings: cards divide and merge, soft outline, sharp text; tabs and title travel; cat still; fast clicks, Back, scrolled page; dark and palettes; phone: one card, no goo; reduced motion: instant |
+| 125 | An explicit env PIN wins over another role’s default | change | fixed | none |

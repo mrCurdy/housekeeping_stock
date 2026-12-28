@@ -245,6 +245,18 @@ describe('PIN seeding', () => {
     }
   });
 
+  it('gives an explicit env PIN priority over another role’s default', async () => {
+    const env = await setup(undefined, { HOUSEKEEPER_PIN: '1234' });
+    try {
+      expect(await roleOf(env, '1234')).toBe('housekeeper');
+      // admin gets a spare, which is not reception's still unused default
+      expect(await roleOf(env, '0000')).toBe('reception');
+      expect(await roleOf(env, '1111')).toBe('admin');
+    } finally {
+      await env.cleanup();
+    }
+  });
+
   it('WORKER_PIN still works as the housekeeper PIN', async () => {
     const env = await setup(undefined, { ADMIN_PIN: '5111', WORKER_PIN: '5222' });
     try {

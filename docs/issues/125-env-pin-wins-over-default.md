@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported |
 | ---- | -------- | ---- | ---- | ------ | ---------- | -------- |
-| change | P2 | auth | S | open | – | user 2026-12-28 |
+| change | P2 | auth | S | fixed | – | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 125 (docs/issues/125-env-pin-wins-over-default.md) using the fix-issue skill.`
 
@@ -41,4 +41,7 @@ none
 
 ## Resolution
 
-_(filled by the fixer)_
+`seedPins` seeds roles with an env PIN before the others; existing hashes are still skipped.
+A spare also skips the default of a role not yet seeded, so with only `HOUSEKEEPER_PIN=1234`
+reception keeps 0000 and the admin gets 1111 (not reception's documented default).
+Test: `auth.test.ts` "PIN seeding". QR handling unchanged.

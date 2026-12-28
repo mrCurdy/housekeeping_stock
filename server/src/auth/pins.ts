@@ -155,9 +155,10 @@ const DEFAULT_PINS: Record<PinRole, string> = {
 const SPARE_PINS = ['0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999'];
 
 /**
- * Gives each role without a PIN one from ADMIN_PIN/HOUSEKEEPER_PIN/RECEPTION_PIN (or the default).
- * If that PIN is already another role's, the first free spare PIN is used (and logged), so the PINs
- * always differ. Run after db.init().
+ * Gives each role without a PIN one from ADMIN_PIN/HOUSEKEEPER_PIN/RECEPTION_PIN (or the default);
+ * env PINs go first, so they win over another role's default. If a PIN is already another role's,
+ * the first free spare PIN is used (and logged), so the PINs always differ; a spare is never the
+ * default of a role still waiting for its PIN. Run after db.init().
  */
 export async function seedPins(
   config: Pick<Config, 'ADMIN_PIN' | 'HOUSEKEEPER_PIN' | 'RECEPTION_PIN'>,
@@ -169,12 +170,15 @@ export async function seedPins(
     housekeeper: config.HOUSEKEEPER_PIN,
     reception: config.RECEPTION_PIN,
   };
-  for (const role of PIN_ROLES) {
-    if (hashes[role]) continue;
+  const missing = PIN_ROLES.filter((role) => !hashes[role]).sort(
+    (a, b) => Number(!fromEnv[a]) - Number(!fromEnv[b]),
+  );
+  for (const [i, role] of missing.entries()) {
     let pin = fromEnv[role] ?? DEFAULT_PINS[role];
     const taken = await pinTakenBy(db, pin);
     if (taken) {
-      for (const spare of SPARE_PINS) {
+      const waiting = missing.slice(i + 1).map((r) => DEFAULT_PINS[r]);
+      for (const spare of SPARE_PINS.filter((p) => !waiting.includes(p))) {
         if (!(await pinTakenBy(db, spare))) {
           pin = spare;
           break;

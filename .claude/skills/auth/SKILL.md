@@ -57,8 +57,8 @@ A new kind of action gets a new `Permission`.
   `sessions` (`auth/sessions.ts`). Storage is `db.auth` (see the `sqlite-db` skill); it isn't part
   of backups. Changing a PIN deletes that role's sessions (except the admin's own). A PIN another
   role has → 400 (`pinTakenBy`). `seedPins` (env `ADMIN_PIN`/`HOUSEKEEPER_PIN` (alias
-  `WORKER_PIN`)/`RECEPTION_PIN`, else 1234/1111/0000) gives a role whose PIN is taken the first
-  free of 0000/1111/2222… and logs it.
+  `WORKER_PIN`)/`RECEPTION_PIN`, else 1234/1111/0000) seeds env PINs before defaults and gives a role
+  whose PIN is taken the first free of 0000/1111/2222… (skipping defaults still to be seeded), logged.
 - Members (Team stage): `POST /team/members { name, pin }` stores the member's own scrypt hash in
   `member_pins`. `POST /auth/login` tries the role PINs, then non-archived members' PINs
   (`memberForPin`) → a `housekeeper` session with `sessions.member_id`; `session` sets
