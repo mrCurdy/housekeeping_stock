@@ -1,3 +1,5 @@
+import { PageTurn } from '@/components/ui';
+import { useSelectedDate } from '@/context/DateContext';
 import { Board } from './Board';
 import { Library } from './Library';
 import { BOARD_DRAGS } from './TaskCard';
@@ -11,10 +13,14 @@ import { useDragAutoScroll } from './useDragAutoScroll';
  */
 export function PlanBoard() {
   useDragAutoScroll(BOARD_DRAGS);
+  const { date } = useSelectedDate();
   return (
-    <div className="grid grid-cols-1 gap-4 lg:h-[calc(100dvh-9.5rem)] lg:min-h-[28rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
+    <PageTurn
+      at={date}
+      className="grid grid-cols-1 gap-4 lg:h-[calc(100dvh-9.5rem)] lg:min-h-[28rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)]"
+    >
       <Library />
       <Board />
-    </div>
+    </PageTurn>
   );
 }

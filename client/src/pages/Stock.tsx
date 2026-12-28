@@ -2,7 +2,7 @@ import { stockCardOrder, type StockCard } from '@app/shared';
 import { useState, type ReactNode } from 'react';
 import { DateSwitcher } from '@/components/layout/DateSwitcher';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Alert, Button, DragGrip, Spinner } from '@/components/ui';
+import { Alert, Button, DragGrip, PageTurn, Spinner, TurnText } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useSelectedDate } from '@/context/DateContext';
 import { formatLongDate } from '@/lib/format';
@@ -69,6 +69,8 @@ export default function Stock() {
         ref={sort.rowRef(index)}
         style={sort.rowStyle(index)}
         data-flow-id={id}
+        // The overview glides to the day by itself
+        data-turn={id === 'overview' ? 'still' : undefined}
         className={cn(
           'rounded-lg',
           sort.dragging === index && 'shadow-lg',
@@ -99,7 +101,7 @@ export default function Stock() {
     <>
       <PageHeader
         title={t.stock.title}
-        description={formatLongDate(date, locale)}
+        description={<TurnText at={date}>{formatLongDate(date, locale)}</TurnText>}
         actions={<DateSwitcher />}
       />
 
@@ -117,7 +119,7 @@ export default function Stock() {
           <Spinner />
         </div>
       ) : (
-        <div className="flex flex-col gap-6">
+        <PageTurn at={date} className="flex flex-col gap-6">
           {rows.map((row) =>
             row.length === 1 ? (
               card(row[0]!)
@@ -136,8 +138,10 @@ export default function Stock() {
               </div>
             ),
           )}
-          <Legend />
-        </div>
+          <div data-turn="still">
+            <Legend />
+          </div>
+        </PageTurn>
       )}
 
       <GroupItemsModal groupId={editGroupId} onClose={() => setEditGroupId(null)} />

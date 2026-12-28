@@ -1,11 +1,23 @@
 import { addDays, dateRange, formatDate, parseDateLocal } from '@app/shared';
 import { ChevronDown } from 'lucide-react';
-import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Fragment,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Card } from '@/components/ui';
 import { useSelectedDate } from '@/context/DateContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
+import { flowBoxes, PILL_MS } from '@/lib/morph';
+import { canMorph } from '@/lib/morphDom';
+import { glideBy, glideTo } from '@/lib/glide';
+import { useSideFade } from '@/lib/useSideFade';
 import { useRoomStatus } from './useRoomStatus';
 import { StockCardHeader } from './StockCardHeader';
 
@@ -17,12 +29,43 @@ import { StockCardHeader } from './StockCardHeader';
 type Day = { counted: boolean; consumption: number; income: number };
 const entered = (f: Day) => f.counted || f.consumption !== 0 || f.income !== 0;
 
+/** The frame of the selected day flows from its old column to the new one, over the cells. */
+function flowDay(wrap: HTMLElement, from: HTMLElement, to: HTMLElement) {
+  const h = wrap.querySelector('table')!.offsetHeight;
+  const box = (th: HTMLElement) => ({ x: th.offsetLeft, y: 0, w: th.offsetWidth, h });
+  const frame = document.createElement('div');
+  frame.dataset.flowPill = ''; // not a change for `lib/flow.ts`
+  frame.setAttribute('aria-hidden', 'true');
+  frame.className =
+    'pointer-events-none absolute top-0 left-0 rounded-md border-2 border-primary bg-primary-soft/30';
+  wrap.dataset.dayMoves = '';
+  wrap.append(frame);
+  const animation = frame.animate(
+    flowBoxes(box(from), box(to), {
+      calm: window.innerWidth < 768 && 'early', // Tailwind `md`
+      steps: 24,
+    }).map(({ x, w }) => ({
+      transform: `translateX(${x.toFixed(1)}px)`,
+      width: `${w.toFixed(1)}px`,
+    })),
+    { duration: PILL_MS, fill: 'both' },
+  );
+  frame.style.height = `${h}px`;
+  const end = () => {
+    frame.remove();
+    delete wrap.dataset.dayMoves;
+  };
+  animation.onfinish = end;
+  return end;
+}
+
 export function OverviewCard({ grip }: { grip?: ReactNode }) {
   const { data, math } = useStock();
   const { date, today, minDate, maxDate, setDate } = useSelectedDate();
   const roomStatus = useRoomStatus();
   const { t, locale } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
+  useSideFade(scroller);
 
   // One replay per item instead of one per cell
   const series = useMemo(
@@ -53,16 +96,21 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
   );
 
   // Keep the selected day in view, centred between earlier and later days
-  const firstScroll = useRef(true);
-  useEffect(() => {
+  const shownDay = useRef<string>(undefined);
+  useLayoutEffect(() => {
     const wrap = scroller.current;
-    const cell = wrap?.querySelector<HTMLElement>(`[data-day="${date}"]`);
+    const column = (day?: string) => wrap?.querySelector<HTMLElement>(`[data-day="${day}"]`);
+    const cell = column(date);
+    const old = shownDay.current === date ? undefined : column(shownDay.current);
+    const first = !shownDay.current;
+    shownDay.current = date;
     if (!wrap || !cell) return;
     const nameWidth = wrap.querySelector<HTMLElement>('th')?.offsetWidth ?? 0;
     const left =
       cell.offsetLeft - nameWidth - (wrap.clientWidth - nameWidth - cell.offsetWidth) / 2;
-    wrap.scrollTo({ left: Math.max(0, left), behavior: firstScroll.current ? 'auto' : 'smooth' });
-    firstScroll.current = false;
+    if (first) wrap.scrollLeft = Math.max(0, left);
+    else glideTo(wrap, left);
+    return old && canMorph() ? flowDay(wrap, old, cell) : undefined;
   }, [date]);
 
   // A vertical wheel scrolls the days; at either end it goes to the page. Not React's onWheel:
@@ -77,9 +125,9 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
       // 1px slack: zoomed screens stop at fractional positions
       if (e.deltaY > 0 ? wrap.scrollLeft >= max - 1 : wrap.scrollLeft <= 0) return;
       e.preventDefault();
-      // deltaMode: pixels, lines or pages. Writing scrollLeft also stops a smooth day scroll
+      // deltaMode: pixels, lines or pages
       const unit = [1, 16, wrap.clientWidth][e.deltaMode] ?? 1;
-      wrap.scrollLeft = Math.min(max, Math.max(0, wrap.scrollLeft + e.deltaY * unit));
+      glideBy(wrap, e.deltaY * unit);
     };
     wrap.addEventListener('wheel', onWheel, { passive: false });
     return () => wrap.removeEventListener('wheel', onWheel);
@@ -138,7 +186,8 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
   const dayTint = (str: string) =>
     cn(
       str === today && 'bg-primary-soft/50',
-      str === date && 'outline-2 -outline-offset-2 outline-primary',
+      str === date &&
+        'outline-2 -outline-offset-2 outline-primary group-data-day-moves/days:outline-transparent',
     );
 
   return (
@@ -148,7 +197,10 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
         description={t.stock.overview.description}
         grip={grip}
       />
-      <div ref={scroller} className="overflow-x-auto scrollbar-thick rounded-b-lg">
+      <div
+        ref={scroller}
+        className="group/days relative overflow-x-auto scrollbar-thick fade-sides rounded-b-lg"
+      >
         <table className="w-full text-sm">
           <thead className="border-b border-border">
             <tr>

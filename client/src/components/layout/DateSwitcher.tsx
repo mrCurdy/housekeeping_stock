@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Button } from '@/components/ui';
+import { Button, TurnText } from '@/components/ui';
 import { useSelectedDate } from '@/context/DateContext';
 import { formatLongDate } from '@/lib/format';
 import { useI18n } from '@/context/I18nContext';
@@ -20,7 +20,7 @@ export function DateSwitcher() {
         <ChevronLeft className="h-4 w-4" />
       </Button>
       <div className="min-w-36 text-center text-sm font-semibold">
-        {formatLongDate(date, locale)}
+        <TurnText at={date}>{formatLongDate(date, locale)}</TurnText>
       </div>
       <Button
         variant="outline"

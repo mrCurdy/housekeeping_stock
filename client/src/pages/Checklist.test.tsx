@@ -67,7 +67,8 @@ describe('checklist', () => {
     await screen.findByRole('checkbox', { name: 'Beds' });
     const dates = screen.getAllByText(formatLongDate(today, 'en-GB'));
     expect(dates).toHaveLength(1);
-    expect(dates[0]!.parentElement).toContainElement(screen.getByRole('button', { name: 'Today' }));
+    const switcher = dates[0]!.closest<HTMLElement>('[data-morph="bar"]');
+    expect(switcher).toContainElement(screen.getByRole('button', { name: 'Today' }));
   });
 
   it('moves a task with the arrow keys on its grip, and ticks checklist lines', async () => {

@@ -486,6 +486,43 @@ body {
   }
 }
 
+/* The same for a strip that scrolls sideways (`lib/useSideFade.ts`, #158). The second layer keeps the
+   scrollbar whole. */
+@property --fade-left {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-right {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@utility fade-sides {
+  transition:
+    --fade-left 200ms ease-out,
+    --fade-right 200ms ease-out;
+  &[data-more-left] {
+    --fade-left: 1.5rem;
+  }
+  &[data-more-right] {
+    --fade-right: 1.5rem;
+  }
+  &:is([data-more-left], [data-more-right]) {
+    mask:
+      linear-gradient(
+          to right,
+          black var(--pinned),
+          transparent var(--pinned),
+          black calc(var(--pinned) + var(--fade-left)),
+          black calc(100% - var(--fade-right)),
+          transparent
+        )
+        no-repeat,
+      linear-gradient(black, black) bottom / 100% var(--bar) no-repeat;
+  }
+}
+
 /* Switching menu items (`lib/morphDom.ts`, #152). Only while a move runs: the stage keeps the goo layer
    (z -1) between the page's background and its content; growing content never adds a scrollbar; a
    card shows no box of its own while a shape stands in for it, then takes over in place. */
@@ -508,6 +545,17 @@ body {
     background-color 200ms,
     border-color 200ms,
     box-shadow 200ms !important;
+}
+/* A page that turns (`ui/PageTurn.tsx`, #158): what slides through dissolves at both sides */
+[data-turn-clip] {
+  overflow: clip;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 1rem,
+    black calc(100% - 1rem),
+    transparent
+  );
 }
 /* A room card that grows out of its tile (`lib/cardMorph.ts`, #153): its shape is inside it, under the
    content, and flies over the neighbours. A dialog is in the top layer already. */

@@ -1,12 +1,13 @@
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
+import { SideScroll } from './SideScroll';
 
 /** Composable table primitives. Wrap in <Card> for a bordered look. */
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
-    <div className="w-full overflow-x-auto scrollbar-thin rounded-b-lg">
+    <SideScroll className="rounded-b-lg">
       <table className={cn('w-full caption-bottom text-sm', className)} {...props} />
-    </div>
+    </SideScroll>
   );
 }
 export const THead = ({ className, ...p }: ComponentProps<'thead'>) => (

@@ -6,6 +6,9 @@
 /** How long a page switch takes, on desktop and phone. The one number to tune. */
 export const MORPH_MS = 900;
 
+/** How long another day, month or room takes to turn in, like a page (#158). */
+export const TURN_MS = 750;
+
 /** How long a room card takes to grow out of its tile, or to return into it (#153). */
 export const CARD_MORPH_MS = 650;
 
@@ -114,10 +117,16 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 
 /** How much later the trailing edges set off (share of the whole time). */
 const LAG = 0.14;
 
+/** How far a card leans to the side its old page leaves on, in px. */
+export const LEAN = 16;
+/** Out, back past the middle, and to rest: 0 at both ends. */
+const jelly = (t: number) => 1.9 * Math.exp(-3.4 * t) * Math.sin(2 * Math.PI * t) * (1 - t);
+
 /**
  * The boxes on the way from one container to another, evenly spaced in time. Every edge has its own
  * spring: the ones that move outwards go first, so the shape stretches, then pulls itself together.
  * `calm`: all edges together and no swing (`'early'`: most of the way at once, before the content). `delay`: the share of the time to wait first.
+ * `lean`: every box is pulled this many px sideways on the way, the edge in front first (a turned page).
  */
 export function flowBoxes(
   from: Box,
@@ -126,7 +135,8 @@ export function flowBoxes(
     calm = false,
     delay = 0,
     steps = 40,
-  }: { calm?: boolean | 'early'; delay?: number; steps?: number } = {},
+    lean = 0,
+  }: { calm?: boolean | 'early'; delay?: number; steps?: number; lean?: number } = {},
 ): Box[] {
   const edge = (a: number, b: number, outwards: boolean) => (t: number) => {
     if (calm) return a + (b - a) * (calm === 'early' ? easeOut : easeInOut)(t);
@@ -140,8 +150,9 @@ export function flowBoxes(
     if (i === 0) return from;
     if (i === steps) return to;
     const t = clamp((i / steps - delay) / (1 - delay));
-    const x = left(t);
+    const pull = (first: boolean) => (lean ? lean * jelly(first ? t : clamp(t - LAG)) : 0);
+    const x = left(t) + pull(lean < 0);
     const y = top(t);
-    return { x, y, w: Math.max(0, right(t) - x), h: Math.max(0, bottom(t) - y) };
+    return { x, y, w: Math.max(0, right(t) + pull(lean > 0) - x), h: Math.max(0, bottom(t) - y) };
   });
 }

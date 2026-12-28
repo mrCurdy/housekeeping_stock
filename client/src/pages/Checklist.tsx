@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { DateSwitcher } from '@/components/layout/DateSwitcher';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Salute } from '@/components/Salute';
-import { AddForm, Alert, Card, DragGrip, Spinner } from '@/components/ui';
+import { AddForm, Alert, Card, DragGrip, PageTurn, Spinner } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useSelectedDate } from '@/context/DateContext';
 import { useI18n } from '@/context/I18nContext';
@@ -83,8 +83,12 @@ export default function Checklist() {
           <Spinner />
         </div>
       ) : (
-        <div className="mx-auto flex max-w-3xl flex-col gap-6">
-          {!empty && <p className="px-1 text-sm text-fg-muted">{tx.howTo}</p>}
+        <PageTurn at={date} className="mx-auto flex max-w-3xl flex-col gap-6">
+          {!empty && (
+            <p data-turn="still" className="px-1 text-sm text-fg-muted">
+              {tx.howTo}
+            </p>
+          )}
           {shown.map(({ group, tasks }, index) => (
             <div
               key={group.id}
@@ -113,7 +117,7 @@ export default function Checklist() {
             </div>
           ))}
           {canEdit && (
-            <Card className="px-5 py-4">
+            <Card data-turn="still" className="px-5 py-4">
               <AddForm
                 placeholder={tx.groups.newGroup}
                 label={tx.groups.addGroup}
@@ -122,8 +126,10 @@ export default function Checklist() {
             </Card>
           )}
           <ShiftNotes />
-          <p className="text-center text-xs text-fg-muted">{tx.keptDays}</p>
-        </div>
+          <p data-turn="still" className="text-center text-xs text-fg-muted">
+            {tx.keptDays}
+          </p>
+        </PageTurn>
       )}
       {salute && (
         <Salute text={data.settings.saluteText || DEFAULT_SALUTE_TEXT} onDone={endSalute} />

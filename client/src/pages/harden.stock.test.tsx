@@ -70,6 +70,33 @@ describe('stock page: a draft typed before midnight', () => {
   });
 });
 
+describe('stock page: a turned day (#158)', () => {
+  it('a figure typed before the turn goes to its own day, and typing goes on at once', async () => {
+    Element.prototype.animate = vi.fn(() => ({ cancel() {} })) as unknown as Element['animate'];
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 400, 300),
+    );
+    try {
+      const fetch = await start();
+      const user = userEvent.setup();
+      const field = () => screen.getByRole('spinbutton', { name: 'Income Towels' });
+      await screen.findByRole('spinbutton', { name: 'Income Towels' });
+      await user.type(field(), '5');
+      await user.click(screen.getByRole('button', { name: 'Previous day' }));
+      // the page is mid-turn: the old day is a dead copy beside it
+      expect(document.querySelector('[data-morph-layer="old"][inert]')).not.toBeNull();
+      expect(patches(fetch)).toEqual([`/api/records/towels/${today}`]);
+      await user.type(field(), '7');
+      expect(field()).toHaveValue(7);
+      fireEvent.blur(field());
+      expect(patches(fetch)[1]).toBe(`/api/records/towels/${yesterday}`);
+    } finally {
+      vi.restoreAllMocks();
+      Reflect.deleteProperty(Element.prototype, 'animate');
+    }
+  });
+});
+
 describe('stock items: shortage', () => {
   it.fails('#185: a negative total is marked as a shortage', async () => {
     await start(stockFixture({ records: { towels: { [yesterday]: { m: -3 } } } }));

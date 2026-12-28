@@ -178,6 +178,19 @@ describe('PhotoViewer', () => {
     expect(window.history.back).toHaveBeenCalled();
   });
 
+  it('#158: the current photo is the one in view, also when opened in the middle', () => {
+    render(<PhotoViewer photos={photos} index={1} onClose={() => {}} />);
+    /** Where the slide of the current photo is, in screen widths. */
+    const place = (caption: string) => {
+      const slide = screen.getByAltText(caption).closest<HTMLElement>('[style*="left"]')!;
+      const track = slide.parentElement!.style.transform.match(/calc\((-?\d+)%/)!;
+      return parseFloat(slide.style.left) + Number(track[1]);
+    };
+    expect(place('Two')).toBe(0);
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })));
+    expect(place('Three')).toBe(0);
+  });
+
   it('pushes a history entry and closes on the back gesture', () => {
     const onClose = vi.fn();
     render(<PhotoViewer photos={photos} index={1} onClose={onClose} />);

@@ -129,3 +129,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 179 | Restore of a backup with a repeated id answers 500 | bug | fixed | Admin: restore a real backup: it loads as before |
 | 181 | Restore keeps no copy of the data it replaces | bug | fixed | Admin: Restore warns about guide photos; data/backups gets a pre-restore file |
 | 184 | A stock figure typed before midnight is saved to the next day | bug | fixed | Type in Income just before midnight, blur after: it lands on the old day |
+| 158 | Everything that moves sideways: day and month paging, scrolling strips, photos | change | fixed | Stock, Counter, Checklist, Plan: ‹ › slowly and fast; Counter ‹ room ›; Schedule ‹ month ›; wheel over the Overview to both ends; a guide with several photos; phone, dark, reduced motion |

@@ -133,6 +133,7 @@ Outside the kit:
   - Don't auto-focus a field on a touch screen when the page has its own buttons for it (the PIN keypad in `Login.tsx`): `matchMedia('(pointer: coarse)')` in try/catch; focusing opens the OS keyboard on top.
   - The header holds only the language, palette, theme and log-out buttons on every page; admin tools go in Settings cards, not the header.
 - **Motion inside a page is automatic** (`lib/flow.ts`): cards, `li`, `tbody tr` and `aria-pressed` buttons (in one `role="group"`) need nothing. `data-flow` makes another element a piece, `data-flow="fold"` marks an opened panel, `data-flow-id` a row that can move to another list, `data-flow="off"` opts out. Don't add entrance animations to list content.
+- **Sideways movement (#158):** content that depends on the day, month or room sits in `<PageTurn at={date}>` (around cards or inside one; `at` sorts: later = from the right), with `data-turn="still"` on what doesn't; the text between the arrows is `<TurnText at>`. A strip that scrolls sideways is `<SideScroll>` (`Table` and `Tabs` have it; own element: `useSideFade` + `fade-sides`); scroll it from code with `glideTo`/`glideBy` (`lib/glide.ts`), never `behavior: 'smooth'`.
 - Icons come from `lucide-react` at `h-4 w-4`. Icon-only buttons need `aria-label` and `title`.
 
 ## Roles and modes

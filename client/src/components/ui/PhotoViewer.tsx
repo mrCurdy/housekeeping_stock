@@ -10,6 +10,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
+import { TurnText } from './PageTurn';
 import { WindowMorph } from './WindowMorph';
 
 export interface PhotoViewerPhoto {
@@ -361,7 +362,7 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
             className={cn(
               'absolute inset-0',
               !interacting &&
-                'motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out',
+                'motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-menu',
             )}
             style={trackStyle}
           >
@@ -372,7 +373,7 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
                 <div
                   key={item.id}
                   className="absolute inset-0 flex items-center justify-center"
-                  style={{ left: `${(i - current) * 100}%` }}
+                  style={{ left: `${i * 100}%` }}
                   aria-hidden={!active}
                 >
                   <div
@@ -452,7 +453,9 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
               chrome ? 'opacity-100' : 'opacity-0',
             )}
           >
-            <p className="mx-auto max-w-2xl text-sm text-viewer-fg">{photo.caption}</p>
+            <div className="mx-auto max-w-2xl text-sm text-viewer-fg">
+              <TurnText at={current}>{photo.caption}</TurnText>
+            </div>
           </div>
         )}
       </div>

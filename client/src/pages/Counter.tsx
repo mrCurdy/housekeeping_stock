@@ -2,7 +2,15 @@ import { ClipboardList, Package } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { DateSwitcher } from '@/components/layout/DateSwitcher';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Alert, buttonVariants, Card, EmptyState, Spinner } from '@/components/ui';
+import {
+  Alert,
+  buttonVariants,
+  Card,
+  EmptyState,
+  PageTurn,
+  Spinner,
+  TurnText,
+} from '@/components/ui';
 import { useSelectedDate } from '@/context/DateContext';
 import { formatLongDate } from '@/lib/format';
 import { useAuth } from '@/context/AuthContext';
@@ -37,7 +45,7 @@ export default function Counter() {
     <>
       <PageHeader
         title={room ? room.name || t.common.unnamedRoom : tx.title}
-        description={formatLongDate(date, locale)}
+        description={<TurnText at={date}>{formatLongDate(date, locale)}</TurnText>}
         actions={<DateSwitcher />}
       />
 
@@ -55,39 +63,41 @@ export default function Counter() {
         <Card>
           <RoomSwitcher locationId={locationId} progress={progress} />
 
-          {data.items.length === 0 ? (
-            <EmptyState
-              icon={<Package />}
-              title={tx.noItemsTitle}
-              description={can('daily') ? tx.noItemsDescription : t.common.askAdmin}
-              action={
-                can('daily') && (
-                  <Link to="/stock" className={buttonVariants({ variant: 'outline' })}>
-                    {tx.goToStock}
-                  </Link>
-                )
-              }
-            />
-          ) : room ? (
-            <RoomCountList room={room} counted={progress(room.id)} drafts={drafts} />
-          ) : (
-            <>
-              {locationId && (
-                <Alert tone="warning" className="m-5 mb-0" title={tx.roomGoneTitle}>
-                  {tx.roomGoneDescription}
-                </Alert>
-              )}
-              {data.locations.length === 0 ? (
-                <EmptyState
-                  icon={<ClipboardList />}
-                  title={tx.noRoomsTitle}
-                  description={can('setup') ? tx.noRoomsDescription : t.common.askAdmin}
-                />
-              ) : (
-                <AllRoomsTable progress={progress} />
-              )}
-            </>
-          )}
+          <PageTurn at={[date, data.locations.findIndex((l) => l.id === room?.id)]}>
+            {data.items.length === 0 ? (
+              <EmptyState
+                icon={<Package />}
+                title={tx.noItemsTitle}
+                description={can('daily') ? tx.noItemsDescription : t.common.askAdmin}
+                action={
+                  can('daily') && (
+                    <Link to="/stock" className={buttonVariants({ variant: 'outline' })}>
+                      {tx.goToStock}
+                    </Link>
+                  )
+                }
+              />
+            ) : room ? (
+              <RoomCountList room={room} counted={progress(room.id)} drafts={drafts} />
+            ) : (
+              <>
+                {locationId && (
+                  <Alert tone="warning" className="m-5 mb-0" title={tx.roomGoneTitle}>
+                    {tx.roomGoneDescription}
+                  </Alert>
+                )}
+                {data.locations.length === 0 ? (
+                  <EmptyState
+                    icon={<ClipboardList />}
+                    title={tx.noRoomsTitle}
+                    description={can('setup') ? tx.noRoomsDescription : t.common.askAdmin}
+                  />
+                ) : (
+                  <AllRoomsTable progress={progress} />
+                )}
+              </>
+            )}
+          </PageTurn>
 
           {can('setup') && <ManageRooms />}
         </Card>

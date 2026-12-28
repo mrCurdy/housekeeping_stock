@@ -11,14 +11,17 @@
  *
  * A container carries `data-morph="card"`; a control that moves as one piece (tabs, a filter)
  * `data-morph="bar"`; everything else on the page is loose content. Nested marks don't count.
+ *
+ * With `turn` (#158, `ui/PageTurn.tsx`) it is the same page for another day: the cards stay, lean aside and
+ * back, and their content slides through them. `data-turn="still"` marks what the turn leaves alone.
  */
-import { flowBoxes, flows, MORPH_MS, type Box } from './morph';
+import { flowBoxes, flows, LEAN, MORPH_MS, TURN_MS, type Box, type Flow } from './morph';
 import { prefersReducedMotion } from './motion';
 
 export const canMorph = () =>
   typeof Element.prototype.animate === 'function' && !prefersReducedMotion();
 
-type Kind = 'card' | 'bar' | 'loose';
+type Kind = 'card' | 'bar' | 'loose' | 'still';
 
 interface Piece {
   el: HTMLElement;
@@ -35,6 +38,8 @@ interface Shape {
 interface OldPiece extends Piece {
   /** Its look when the picture was taken: below 1 when a move was cut short. */
   opacity: number;
+  /** Where its slides are when a turn is cut short, in px from their place. */
+  shifts: number[];
 }
 
 export interface Shot {
@@ -56,6 +61,8 @@ export interface MorphOptions {
   root: HTMLElement;
   /** The page title's slot, outside the scroll area. */
   title?: HTMLElement | null;
+  /** The same page turned to a later (1) or an earlier (-1) day instead of another page. */
+  turn?: -1 | 1;
 }
 
 export interface Morph {
@@ -72,6 +79,14 @@ const MAX_SHAPES = 40;
 const MARGIN = 400;
 /** The new page takes over from the shapes, which fade out under it. */
 const SETTLE_MS = 220;
+
+/** Every move that runs: two of them can't draw the same cards. */
+const live = new Set<{ root: HTMLElement; finish: () => void }>();
+function finishOthers(root: HTMLElement, own?: Morph) {
+  for (const { root: other, finish } of [...live]) {
+    if (finish !== own?.finish && (root.contains(other) || other.contains(root))) finish();
+  }
+}
 
 const SKIP = '.fixed, dialog, canvas, script';
 
@@ -100,6 +115,12 @@ export function bits(el: HTMLElement): HTMLElement[] {
   const usable = found.filter((c): c is HTMLElement => c instanceof HTMLElement);
   return usable.length > 0 && usable.length <= 40 ? usable : [el];
 }
+
+/** What slides when a page turns: the content of a card, or a block that is in a card itself. */
+const slidesOf = ({ el, kind }: { el: HTMLElement; kind: Kind }) =>
+  kind === 'card' ? [...el.children].filter((c) => c instanceof HTMLElement) : [el];
+const turned = (list: { el: HTMLElement; kind: Kind }[]) =>
+  list.map((p) => (p.el.closest('[data-turn="still"]') ? { ...p, kind: 'still' as const } : p));
 
 /** Where `el` is inside the stage. */
 function boxOf(el: Element, stage: DOMRect): Box {
@@ -131,11 +152,12 @@ export function deaden(copy: HTMLElement) {
 }
 
 /** A picture of the old page. `last`: the move before, in case this one cuts it short. */
-export function takeShot({ stage, scroller, root, title }: MorphOptions, last?: Morph): Shot {
+export function takeShot({ stage, scroller, root, title, turn }: MorphOptions, last?: Morph): Shot {
+  finishOthers(root, last);
   const running = last?.running() ? last : undefined;
   const area = stage.getBoundingClientRect();
   const copy = root.cloneNode(true) as HTMLElement;
-  const live = collect(root);
+  const found = turn ? turned(collect(root)) : collect(root);
   const dead = collect(copy);
   const pieces: OldPiece[] = [];
   const shapes: Shape[] = [];
@@ -152,12 +174,23 @@ export function takeShot({ stage, scroller, root, title }: MorphOptions, last?: 
       : [],
   );
 
-  live.forEach(({ el, kind }, i) => {
+  found.forEach(({ el, kind }, i) => {
     const box = boxOf(el, area);
     const twin = dead[i]!.el;
-    if (isVisible(box, area)) {
+    if (kind === 'still') {
+      twin.style.visibility = 'hidden';
+      pieces.push({ el: twin, kind, box, opacity: 1, shifts: [] });
+    } else if (isVisible(box, area)) {
       const opacity = running ? Number(getComputedStyle(el).opacity) : 1;
-      pieces.push({ el: twin, kind, box, opacity });
+      const shifts =
+        turn && running
+          ? slidesOf({ el, kind }).map((s) => {
+              // Fast clicks: never so far aside that the card stands empty
+              const x = parseFloat(getComputedStyle(s).translate) || 0;
+              return Math.max(-0.3 * box.w, Math.min(0.3 * box.w, x));
+            })
+          : [];
+      pieces.push({ el: twin, kind, box, opacity, shifts });
       if (kind === 'card' && shapes.length < MAX_SHAPES) shapes.push(shapeOf({ el, box }, area));
     } else {
       // Out of sight: only its size matters, for the places of the others
@@ -254,7 +287,7 @@ function step(from: Box, to: Box | undefined, share: number) {
 /** Plays the switch from `shot` to what is in `root` now. `full`: goo, dividing and springs. */
 export function playMorph(
   shot: Shot,
-  { stage, scroller, root, title }: MorphOptions,
+  { stage, scroller, root, title, turn }: MorphOptions,
   { full }: { full: boolean },
 ): Morph {
   const running: Animation[] = [];
@@ -262,18 +295,20 @@ export function playMorph(
   const layers: HTMLElement[] = [];
   let frame = 0;
   let done = false;
+  const ms = turn ? TURN_MS : MORPH_MS;
+  if (turn) finishOthers(root); // tabs inside it that switched with the day
 
   // ---- measure, before anything is changed ----
   const area = stage.getBoundingClientRect();
   const startScroll = scroller.scrollTop;
-  const pieces: Piece[] = collect(root)
+  const pieces: Piece[] = (turn ? turned(collect(root)) : collect(root))
     .map((p) => ({ ...p, box: boxOf(p.el, area) }))
-    .filter((p) => isVisible(p.box, area));
+    .filter((p) => p.kind === 'still' || isVisible(p.box, area));
   const oldOf = (kind: Kind) => shot.pieces.filter((p) => p.kind === kind);
   const newOf = (kind: Kind) => pieces.filter((p) => p.kind === kind);
   // On a phone only the first card changes shape, and only into another card, not into a small tile
   const wide = (s?: { box: Box }) => !!s && s.box.w > area.width / 2;
-  const limit = full ? MAX_SHAPES : wide(shot.shapes[0]) && wide(newOf('card')[0]) ? 1 : 0;
+  const limit = full || turn ? MAX_SHAPES : wide(shot.shapes[0]) && wide(newOf('card')[0]) ? 1 : 0;
   const oldShapes = shot.shapes.slice(0, limit);
   const shaped = newOf('card').slice(0, limit);
   const newShapes = shaped.map((p) => shapeOf(p, area));
@@ -283,7 +318,7 @@ export function playMorph(
   );
 
   const animate = (el: Element, frames: Keyframe[] | PropertyIndexedKeyframes, o: object) => {
-    running.push(el.animate(frames, { duration: MORPH_MS, fill: 'both', ...o }));
+    running.push(el.animate(frames, { duration: ms, fill: 'both', ...o }));
   };
 
   // ---- the shapes ----
@@ -302,6 +337,32 @@ export function playMorph(
     goo.append(filter.holder);
     field.style.filter = `url(#${filter.id})`;
   }
+  /** A turned page: a card that keeps to one shape travels and unrolls with it, old and new. */
+  const ride = (move: Flow, boxes: Box[]) => {
+    const alone = (key: 'fromIndex' | 'toIndex') =>
+      moves.filter((m) => !m.nucleus && m[key] === move[key]).length === 1;
+    const old = alone('fromIndex') ? oldOf('card')[move.fromIndex ?? -1] : undefined;
+    const now = alone('toIndex') ? shaped[move.toIndex ?? -1] : undefined;
+    for (const [el, rest] of [
+      [old?.el, move.from],
+      [now?.el, move.to],
+    ] as const) {
+      if (!el) continue;
+      animate(
+        el,
+        boxes.map((b) => ({
+          translate: `${(b.x - rest.x).toFixed(1)}px ${(b.y - rest.y).toFixed(1)}px`,
+          clipPath: `inset(0 ${(rest.w - b.w).toFixed(1)}px ${(rest.h - b.h).toFixed(1)}px 0)`,
+        })),
+        {},
+      );
+    }
+  };
+  /** To the side the old page leaves on; less when a turn cut short has it there already. */
+  const lean = ({ from, to }: Flow) => {
+    const there = Math.max(0, (to.x - from.x) * turn!);
+    return -turn! * Math.max(0, LEAN - there);
+  };
   const blobs = moves.map((move) => {
     const a = oldShapes[move.fromIndex ?? -1];
     const b = newShapes[move.toIndex ?? -1];
@@ -313,6 +374,7 @@ export function playMorph(
     const boxes = flowBoxes(move.from, move.to, {
       calm: !full,
       delay: move.nucleus === 'merge' ? 0.3 : 0,
+      lean: full && turn ? lean(move) : 0,
     });
     animate(
       el,
@@ -327,6 +389,7 @@ export function playMorph(
     animate(el, { backgroundColor: [start.color, end.color, end.color], offset: [0, 0.4, 1] }, {});
     animate(el, { borderRadius: [`${start.radius}px`, `${end.radius}px`] }, {});
     plane.append(el);
+    if (turn && !move.nucleus) ride(move, boxes);
     return { el, color: end.color, radius: end.radius };
   });
 
@@ -335,7 +398,9 @@ export function playMorph(
   stage.dataset.morphStage = '';
   for (const { el } of shaped) el.dataset.morphShell = 'off';
   const IN = 0.28 * MORPH_MS;
-  for (const kind of ['card', 'bar', 'loose'] as const) {
+  /** The kinds that change like another page does; a turned page slides instead. */
+  const kinds = turn ? [] : (['card', 'bar', 'loose'] as const);
+  for (const kind of kinds) {
     const before = oldOf(kind);
     const share = kind === 'bar' ? 1 : 0.4;
     newOf(kind).forEach((p, i) => {
@@ -371,8 +436,8 @@ export function playMorph(
   }
 
   // ---- the old page shrinks away ----
-  const OUT = 0.42 * MORPH_MS;
-  for (const kind of ['card', 'bar', 'loose'] as const) {
+  const OUT = turn ? ms : 0.42 * MORPH_MS;
+  for (const kind of kinds) {
     const after = newOf(kind);
     oldOf(kind).forEach((p, i) => {
       const target = kind === 'card' ? after[Math.min(i, after.length - 1)] : after[i];
@@ -389,6 +454,46 @@ export function playMorph(
       bits(p.el).forEach((bit) =>
         animate(bit, { scale: [1, full ? 0.4 : 0.8] }, { duration: OUT, easing: 'ease-in' }),
       );
+    });
+  }
+
+  // ---- or the page turns: old and new pass through the cards side by side ----
+  const clips: HTMLElement[] = [];
+  if (turn) {
+    const slide = (el: HTMLElement, from: number, to: number, i: number) =>
+      animate(
+        el,
+        { translate: [`${from}px 0px`, `${to}px 0px`] },
+        {
+          duration: 0.85 * ms,
+          delay: Math.min(i * 35, 0.15 * ms),
+          easing: full ? 'cubic-bezier(0.3, 1.08, 0.4, 1)' : 'cubic-bezier(0.22, 1, 0.36, 1)',
+        },
+      );
+    for (const kind of ['card', 'bar', 'loose'] as const) {
+      const [before, after] = [oldOf(kind), newOf(kind)];
+      after.forEach((p, k) =>
+        slidesOf(p).forEach((s, i) => slide(s, (before[k]?.shifts[i] ?? 0) + turn * p.box.w, 0, i)),
+      );
+      before.forEach((p) => {
+        if (kind === 'card') p.el.dataset.morphShell = 'off';
+        slidesOf(p).forEach((s, i) => slide(s, p.shifts[i] ?? 0, -turn * p.box.w, i));
+      });
+      for (const { el } of [...before, ...after]) {
+        clips.push(kind === 'card' ? el : el.parentElement!);
+      }
+    }
+    for (const el of clips) el.dataset.turnClip = '';
+    // What is no page of its own only makes room
+    newOf('still').forEach((p, i) => {
+      const dy = (oldOf('still')[i]?.box.y ?? p.box.y) - p.box.y;
+      if (Math.abs(dy) > 1) {
+        animate(
+          p.el,
+          { translate: [`0px ${dy}px`, '0px 0px'] },
+          { easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+        );
+      }
     });
   }
 
@@ -435,16 +540,19 @@ export function playMorph(
   if (filter) {
     const t0 = performance.now();
     const tick = (now: number) => {
-      const t = Math.max(0, now - t0) / MORPH_MS;
-      filter.setBlur(blurAt(t));
+      const t = Math.max(0, now - t0) / ms;
+      filter.setBlur(turn ? (REST_BLUR + blurAt(t)) / 2 : blurAt(t)); // cards that stay: half as soft
       if (t < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
   }
 
+  const unclip = () => clips.forEach((el) => delete el.dataset.turnClip);
   const finish = () => {
     if (done) return;
     done = true;
+    live.delete(entry);
+    unclip();
     cancelAnimationFrame(frame);
     timers.forEach(clearTimeout);
     sizes?.disconnect();
@@ -456,6 +564,9 @@ export function playMorph(
     // Another move may still run in the same place (a tab and its page)
     if (!stage.querySelector('[data-morph-layer="goo"]')) delete stage.dataset.morphStage;
   };
+
+  const entry = { root, finish };
+  live.add(entry);
 
   // The menu or the window changed the page's size: the shapes no longer fit
   const sizes =
@@ -472,10 +583,11 @@ export function playMorph(
   timers.push(
     setTimeout(() => shot.copy.remove(), OUT + 40),
     setTimeout(() => {
+      unclip();
       for (const { el } of shaped) if (el.dataset.morphShell) el.dataset.morphShell = 'back';
       animate(goo, { opacity: [1, 0] }, { duration: SETTLE_MS, easing: 'ease-in' });
-    }, MORPH_MS),
-    setTimeout(finish, MORPH_MS + SETTLE_MS),
+    }, ms),
+    setTimeout(finish, ms + SETTLE_MS),
   );
 
   return {

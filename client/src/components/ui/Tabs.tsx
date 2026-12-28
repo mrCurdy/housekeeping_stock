@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useRef,
   type ButtonHTMLAttributes,
@@ -6,6 +7,8 @@ import {
   type ReactNode,
 } from 'react';
 import { cn } from '@/lib/cn';
+import { glideTo } from '@/lib/glide';
+import { useSideFade } from '@/lib/useSideFade';
 import { TabMorph } from './TabMorph';
 
 export interface TabItem {
@@ -44,6 +47,18 @@ export function Tabs({
 }: TabsProps) {
   const id = useId();
   const listRef = useRef<HTMLDivElement>(null);
+  useSideFade(listRef);
+
+  // Many tabs: the open one glides into view, no further than needed (it may be under a drag)
+  useEffect(() => {
+    const list = listRef.current!;
+    const tab = list.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!tab || list.scrollWidth <= list.clientWidth) return;
+    const [edges, box] = [list.getBoundingClientRect(), tab.getBoundingClientRect()];
+    const [left, right] = [box.left - edges.left - 24, box.right - edges.right + 24];
+    if (left < 0) glideTo(list, list.scrollLeft + left);
+    else if (right > 0) glideTo(list, list.scrollLeft + Math.min(left, right));
+  }, [value]);
 
   const onKeyDown = (e: KeyboardEvent) => {
     const idx = items.findIndex((i) => i.value === value);
@@ -73,7 +88,10 @@ export function Tabs({
           data-morph="bar"
           aria-label={label}
           onKeyDown={onKeyDown}
-          className={cn('inline-flex gap-1 rounded-full bg-surface-2 p-1', listClassName)}
+          className={cn(
+            'inline-flex gap-1 rounded-full bg-surface-2 p-1 fade-sides',
+            listClassName,
+          )}
         >
           {items.map((item) => {
             const active = item.value === value;
