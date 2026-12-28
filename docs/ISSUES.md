@@ -9,11 +9,16 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                                | Type | Sev | Area   | Status | Depends on |
-| --- | -------------------------------------------------------------------- | ---- | --- | ------ | ------ | ---------- |
-| 216 | Signed-in JSON answers may be stored in the browser cache            | bug  | P2  | server | open   | –          |
-| 217 | A confirm dialog stays open on the PIN screen after the session ends | bug  | P2  | ui     | open   | –          |
-| 210 | The notes window says "Room cleaned" after a refused Done            | bug  | P2  | ui     | open   | –          |
+| ID  | Title                                                                | Type | Sev | Area             | Status | Depends on |
+| --- | -------------------------------------------------------------------- | ---- | --- | ---------------- | ------ | ---------- |
+| 216 | Signed-in JSON answers may be stored in the browser cache            | bug  | P2  | server           | open   | –          |
+| 217 | A confirm dialog stays open on the PIN screen after the session ends | bug  | P2  | ui               | open   | –          |
+| 210 | The notes window says "Room cleaned" after a refused Done            | bug  | P2  | ui               | open   | –          |
+| 211 | Editing a guide photo or point overwrites the base text              | bug  | P1  | ui               | open   | –          |
+| 212 | Topic text written in the editor is empty for other languages        | bug  | P1  | shared · db · ui | open   | –          |
+| 213 | A photo upload finishing after the editor closed undoes newer edits  | bug  | P1  | ui               | open   | –          |
+| 214 | Guides are never reloaded, so old content gets marked read           | bug  | P1  | ui               | open   | –          |
+| 215 | The topic sheet spins for ever when guides cannot load               | bug  | P2  | ui               | open   | –          |
 
 ## Roadmap (next stage)
 
