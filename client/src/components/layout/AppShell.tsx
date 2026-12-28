@@ -30,6 +30,7 @@ import { MENU_MORPH_MS } from '@/lib/morph';
 import { TopicSheetHost } from '@/pages/guides/TopicSheetHost';
 import { BoxIcon } from './BoxIcon';
 import { CatButton } from './CatButton';
+import { DefaultPinsWarning } from './DefaultPinsWarning';
 import { Menu } from './Menu';
 import { PageMorph } from './PageMorph';
 import { PageTitleContext } from './PageTitleContext';
@@ -127,7 +128,7 @@ function forwardWheel(e: WheelEvent<HTMLElement>, main: HTMLElement) {
 
 export function AppShell() {
   const { t } = useI18n();
-  const { ready, logout } = useAuth();
+  const { ready, logout, can } = useAuth();
   const allowed = useAllowed();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, toggleSidebar] = useSidebar();
@@ -246,6 +247,7 @@ export function AppShell() {
               )}
             >
               <PageTitleContext.Provider value={titleSlot}>
+                {can('pins') && <DefaultPinsWarning />}
                 {blocked ? <NoPages /> : <Outlet />}
                 <TopicSheetHost />
               </PageTitleContext.Provider>

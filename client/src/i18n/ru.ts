@@ -423,6 +423,8 @@ export const ru: Messages = {
       title: 'PIN-коды',
       description:
         'Каждая роль входит со своим 4-значным PIN-кодом. Все PIN-коды должны различаться.',
+      defaults: 'Используются PIN-коды по умолчанию',
+      change: 'Изменить в настройках',
       label: {
         admin: 'PIN администратора',
         housekeeper: 'PIN горничной',

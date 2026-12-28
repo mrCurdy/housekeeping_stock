@@ -75,6 +75,7 @@ A create answers 201 with the entity, a delete 204, an update the entity; missin
   - `POST /auth/login` `{ pin }`: 10 wrong PINs per 15 min limit; role PINs first, then non-archived members' (a `housekeeper` session with `sessions.member_id`).
   - `GET /me` → `{ role, member?: { id, name, look? } }`. `POST /logout`.
   - `PUT /pins` `{ role, pin }` (admin): must differ from every other role's and member's (400 `details.pinTakenBy`); logs out that role's other shared-PIN sessions (QR and member sessions stay).
+  - `GET /default-pins` (admin, `pins`): `{ roles }` still on their built-in PIN; shown by `components/layout/DefaultPinsWarning.tsx` in `AppShell`.
   - `GET`, `POST`, `DELETE /qr` (admin): `POST` answers `{ token }` once and revokes the old link and its sessions.
   - `POST /link` `{ token }` opens a `housekeeper` session (`sessions.link_id`: revoking/remaking the QR ends it; a PIN change doesn't).
 - **`team`** (`allow('team')`):

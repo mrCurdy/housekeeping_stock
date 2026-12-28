@@ -9,19 +9,18 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                                  | Type    | Sev | Area        | Status | Depends on |
-| --- | ---------------------------------------------------------------------- | ------- | --- | ----------- | ------ | ---------- |
-| 119 | deploy.sh checks the wrong variables for default PINs                  | bug     | P2  | ops         | open   | –          |
-| 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop      | bug     | P2  | ops         | open   | 117        |
-| 124 | Warn the admin in the app while default PINs are in use                | feature | P2  | auth · ui   | open   | –          |
-| 131 | A same-host form post is accepted with the session cookie              | bug     | P2  | server · ui | open   | –          |
-| 133 | Dev server serves JSON snapshots of a data folder inside server/       | bug     | P2  | ops · ui    | open   | –          |
-| 154 | The browser bar colour stays lilac in every palette and in dark        | bug     | P2  | ui          | open   | 150, 151   |
-| 176 | Flaky test: Stock overview mouse wheel fails under load                | bug     | P2  | ui          | open   | –          |
-| 190 | A photo opened in "Preview as phone" stays behind the editor           | bug     | P2  | ui          | open   | –          |
-| 191 | With `npm run dev` the photo viewer closes at once                     | bug     | P2  | ui          | open   | –          |
-| 192 | An open task editor saves another day's wording after the date changes | bug     | P1  | ui          | open   | –          |
-| 193 | Checklist text over the server limit is typed, refused and lost        | bug     | P2  | ui          | open   | –          |
+| ID  | Title                                                                  | Type | Sev | Area        | Status | Depends on |
+| --- | ---------------------------------------------------------------------- | ---- | --- | ----------- | ------ | ---------- |
+| 119 | deploy.sh checks the wrong variables for default PINs                  | bug  | P2  | ops         | open   | –          |
+| 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop      | bug  | P2  | ops         | open   | 117        |
+| 131 | A same-host form post is accepted with the session cookie              | bug  | P2  | server · ui | open   | –          |
+| 133 | Dev server serves JSON snapshots of a data folder inside server/       | bug  | P2  | ops · ui    | open   | –          |
+| 154 | The browser bar colour stays lilac in every palette and in dark        | bug  | P2  | ui          | open   | 150, 151   |
+| 176 | Flaky test: Stock overview mouse wheel fails under load                | bug  | P2  | ui          | open   | –          |
+| 190 | A photo opened in "Preview as phone" stays behind the editor           | bug  | P2  | ui          | open   | –          |
+| 191 | With `npm run dev` the photo viewer closes at once                     | bug  | P2  | ui          | open   | –          |
+| 192 | An open task editor saves another day's wording after the date changes | bug  | P1  | ui          | open   | –          |
+| 193 | Checklist text over the server limit is typed, refused and lost        | bug  | P2  | ui          | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -132,3 +131,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 185 | Stock card does not mark a negative total as a shortage                        | bug     | fixed  | Total below zero: red in Stock and Overview                                                                                                                                                                                                        |
 | 186 | Enter on an empty last row plays the fireworks                                 | bug     | fixed  | All but one counted, Enter in the empty field: no fireworks                                                                                                                                                                                        |
 | 177 | A just-uploaded guide photo is deleted by another photo save                   | bug     | fixed  | Add several guide photos and edit a caption while they upload: all photos show                                                                                                                                                                     |
+| 124 | Warn the admin in the app while default PINs are in use                        | feature | fixed  | Fresh install, admin: warning; change the three PINs: gone                                                                                                                                                                                         |

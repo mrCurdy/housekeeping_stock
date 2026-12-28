@@ -10,7 +10,7 @@ import {
   pinChangeSchema,
 } from '@app/shared';
 import { allow, requireAuth } from '../auth/middleware';
-import { claimPin, memberForPin, roleForPin } from '../auth/pins';
+import { claimPin, defaultPinRoles, memberForPin, roleForPin } from '../auth/pins';
 import { clearSessionCookie, hashToken, newToken, startSession } from '../auth/sessions';
 import type { AppContext } from '../context';
 import { HttpError } from '../lib/errors';
@@ -18,7 +18,7 @@ import { validateBody } from '../middleware/validate';
 
 /**
  * POST /login { pin } (public, rate-limited; role PINs, then members' PINs) · GET /me · POST /logout ·
- * PUT /pins { role, pin } (admin) · POST /link { token } (public, the QR code's key) ·
+ * PUT /pins { role, pin } (admin) · GET /default-pins (admin) · POST /link { token } (public, the QR code's key) ·
  * GET/POST/DELETE /qr (admin).
  */
 export function authRouter({ config, db }: AppContext) {
@@ -86,6 +86,11 @@ export function authRouter({ config, db }: AppContext) {
     await claimPin(db, pin, role, (hash) => db.auth.setPinHash(role, hash));
     await db.auth.deleteSessions(role, role === req.role ? req.sessionHash : undefined);
     res.status(204).end();
+  });
+
+  /** The roles still on their built-in PIN (names only, never a PIN). */
+  r.get('/default-pins', allow('pins'), async (_req, res) => {
+    res.json({ roles: await defaultPinRoles(db) });
   });
 
   /** Whether a QR code exists (its token is only shown once, when it is made). */
