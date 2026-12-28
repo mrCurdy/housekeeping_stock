@@ -527,6 +527,69 @@
   }
 }
 
+/* Switching menu items (AppShell `usePageSlide`): the old and the new page move side by side, clipped to
+   the page area. Only `main` is pictured, so the header and the menu stay live and clickable. The
+   phone drawer and the toasts are named just to stay above the moving page. */
+:root {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(page) {
+  overflow: clip;
+  animation: none;
+}
+::view-transition-old(page),
+::view-transition-new(page) {
+  animation: 300ms var(--ease-menu) both;
+  mix-blend-mode: normal;
+}
+[data-page-slide='next']::view-transition-old(page),
+[data-page-slide='prev']::view-transition-new(page) {
+  --page-side: -100%;
+}
+[data-page-slide='prev']::view-transition-old(page),
+[data-page-slide='next']::view-transition-new(page) {
+  --page-side: 100%;
+}
+[data-page-slide]::view-transition-old(page) {
+  animation-name: page-out;
+}
+[data-page-slide]::view-transition-new(page) {
+  animation-name: page-in;
+}
+::view-transition-group(drawer),
+::view-transition-new(drawer),
+::view-transition-group(toasts),
+::view-transition-new(toasts) {
+  animation: none;
+}
+::view-transition-old(drawer),
+::view-transition-old(toasts) {
+  display: none;
+}
+@keyframes page-out {
+  to {
+    transform: translateX(var(--page-side));
+  }
+}
+@keyframes page-in {
+  from {
+    transform: translateX(var(--page-side));
+  }
+}
+/* Back and Forward replay a slide even if reduced motion was turned on since */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(page),
+  ::view-transition-new(page) {
+    animation: none !important;
+  }
+  ::view-transition-old(page) {
+    display: none;
+  }
+}
+
 /* My day: the month points while they count up, a soft pill with a glow that covers the word it overlaps */
 @utility points-glow {
   border-radius: 9999px;

@@ -11,6 +11,7 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title | Type | Sev | Area | Status | Depends on |
 | --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| 108 | Inspection: hide "Show green" where it has no effect | change | P2 | ui | open | 105 |
 
 ## Roadmap (next stage)
 
@@ -73,3 +74,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 104 | Inspection grid: room tiles same style and size as General cleaning | change | fixed | /rooms grid next to /cleaning, desktop and phone, all themes; open a card and see the tiles |
 | 105 | Inspection: an opened room lists all its units | bug | fixed | "Show green" off, open an all-green room (phone compact, desktop): units listed |
 | 106 | Menu opening animation slower | change | fixed | ☰ on desktop and phone: opens in about 600 ms, the link ladder visible; closing as before |
+| 107 | Switching menu items slides the page content sideways | feature | fixed | Click menu items down and up, desktop and phone, all themes; fast clicks; Back; /stock and /team after scrolling; reduced motion: no slide |

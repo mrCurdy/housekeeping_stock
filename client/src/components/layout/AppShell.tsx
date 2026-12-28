@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentType,
@@ -29,6 +30,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import type { Messages } from '@/i18n/en';
 import { cn } from '@/lib/cn';
+import { prefersReducedMotion } from '@/lib/motion';
 import { TopicSheetHost } from '@/pages/guides/TopicSheetHost';
 import { PageTitleContext } from './PageTitleContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -148,6 +150,29 @@ function forwardWheel(e: WheelEvent<HTMLElement>, main: HTMLElement) {
   main.scrollBy({ top: deltaY * unit });
 }
 
+/**
+ * Pages lie side by side in menu order. Another menu item starts at the top, and `data-page-slide`
+ * on <html> tells the view transition (`styles/index.css`) which way to go. Set before the browser
+ * takes the picture of the new page, so Back and Forward get the right side too.
+ * Returns the ref for the page's scroll area.
+ */
+function usePageSlide(index: number) {
+  const main = useRef<HTMLElement>(null);
+  const last = useRef(index);
+  useLayoutEffect(() => {
+    if (last.current === index) return;
+    document.documentElement.dataset.pageSlide = index > last.current ? 'next' : 'prev';
+    last.current = index;
+    if (!main.current) return;
+    main.current.scrollTop = 0;
+    main.current.removeAttribute('data-scrolled');
+  }, [index]);
+  return main;
+}
+
+/** Browsers without view transitions, and reduced motion, just switch the page. */
+const canSlide = () => 'startViewTransition' in document && !prefersReducedMotion();
+
 export function AppShell() {
   const { t } = useI18n();
   const { ready, logout } = useAuth();
@@ -156,7 +181,6 @@ export function AppShell() {
   const [sidebarOpen, toggleSidebar] = useSidebar();
   const [desktop, setDesktop] = useState(isDesktop);
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
-  const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const onResize = () => setDesktop(isDesktop());
     window.addEventListener('resize', onResize);
@@ -165,7 +189,9 @@ export function AppShell() {
   const menuShown = desktop ? sidebarOpen : mobileOpen;
   const { pathname } = useLocation();
   // A page this role can't use → its home page (once the role permissions have loaded)
-  const page = NAV.find((n) => pathname === n.to || pathname.startsWith(`${n.to}/`));
+  const pageIndex = NAV.findIndex((n) => pathname === n.to || pathname.startsWith(`${n.to}/`));
+  const page = NAV[pageIndex];
+  const mainRef = usePageSlide(pageIndex);
   const blocked = ready && !!page && !allowed(page);
   const home = homePath(allowed);
   if (blocked && home) return <Navigate to={home} replace />;
@@ -176,6 +202,7 @@ export function AppShell() {
         <div key={to} className={ladder(menuShown)} style={{ '--menu-step': i } as CSSProperties}>
           <NavLink
             to={to}
+            viewTransition={to !== page?.to && canSlide()}
             onClick={() => setMobileOpen(false)}
             className={({ isActive }) =>
               cn(
@@ -253,7 +280,7 @@ export function AppShell() {
           <div
             {...menuState(mobileOpen)}
             className={cn(
-              'fixed inset-0 z-40 motion-safe:transition-[visibility]',
+              'fixed inset-0 z-40 [view-transition-name:drawer] motion-safe:transition-[visibility]',
               slide(mobileOpen),
               !mobileOpen && 'pointer-events-none invisible',
             )}
@@ -292,7 +319,7 @@ export function AppShell() {
           {/* Once scrolled, content dissolves under the header (`fade-top`, set without a re-render) */}
           <main
             ref={mainRef}
-            className="flex-1 overflow-y-auto scrollbar-thin fade-top"
+            className="flex-1 overflow-y-auto scrollbar-thin fade-top [view-transition-name:page]"
             onScroll={(e) =>
               e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 0)
             }

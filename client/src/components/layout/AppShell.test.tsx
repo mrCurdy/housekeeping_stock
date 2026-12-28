@@ -212,3 +212,69 @@ describe('AppShell wheel outside the page (#103)', () => {
     expect(scrollBy).toHaveBeenCalledWith({ top: 100 });
   });
 });
+
+describe('AppShell page slide (#107)', () => {
+  /** A browser with View Transitions: notes the direction the page slides in, once it has rendered. */
+  function fakeTransitions() {
+    const slides: (string | undefined)[] = [];
+    const startViewTransition = vi.fn((update: () => Promise<void> | void) => {
+      const done = Promise.resolve(update()).then(() => {
+        slides.push(document.documentElement.dataset.pageSlide);
+      });
+      return { ready: done, updateCallbackDone: done, finished: done, skipTransition() {} };
+    });
+    Object.assign(document, { startViewTransition });
+    return slides;
+  }
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'startViewTransition');
+    delete document.documentElement.dataset.pageSlide;
+  });
+  const go = async (name: string, path: string) => {
+    fireEvent.click(screen.getByRole('link', { name }));
+    await waitFor(() => expect(window.location.pathname).toBe(path));
+  };
+
+  it('the page slides from the right going down the menu, from the left going up, and not on first load', async () => {
+    const slides = fakeTransitions();
+    await start();
+    await screen.findByRole('heading', { level: 1 });
+    expect(slides).toEqual([]);
+    await go('Dispatcher', '/team');
+    await waitFor(() => expect(slides).toEqual(['next']));
+    await go('Stock', '/stock');
+    await waitFor(() => expect(slides).toEqual(['next', 'prev']));
+  });
+
+  it('no slide for the open menu item or with reduced motion', async () => {
+    const slides = fakeTransitions();
+    await start();
+    await go('Stock', '/stock');
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close menu' })); // renders the links again
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    await go('Dispatcher', '/team');
+    await waitFor(() =>
+      expect(screen.getByRole('main').firstElementChild!.className).not.toContain('max-w-7xl'),
+    );
+    expect(slides).toEqual([]);
+  });
+
+  it('another menu item starts at the top, a tab of the same one keeps the scroll', async () => {
+    await start();
+    const main = screen.getByRole('main');
+    main.scrollTop = 300;
+    fireEvent.scroll(main);
+    await go('Dispatcher', '/team');
+    await waitFor(() => expect(main.scrollTop).toBe(0));
+    expect(main.hasAttribute('data-scrolled')).toBe(false);
+    main.scrollTop = 200;
+    fireEvent.click(await screen.findByRole('tab', { name: 'Schedule' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/team/schedule'));
+    expect(main.scrollTop).toBe(200);
+  });
+});
