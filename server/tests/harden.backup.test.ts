@@ -131,12 +131,15 @@ describe('backup and restore', () => {
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(JSON.stringify(res.body)).not.toMatch(/sqlite|constraint|items\.id/i);
     expect(dump(env)).toEqual(before);
+    // Past the validation (#179) the database's own key stops it: the transaction rolls back
+    await expect(env.db.replace(backup)).rejects.toThrow();
+    expect(dump(env)).toEqual(before);
     const sql = new Database(join(env.dir, 'stock.db'), { readonly: true });
     expect(sql.prepare('SELECT count(*) n FROM guide_images').get()).toEqual({ n: 1 });
     sql.close();
   });
 
-  it.fails('#179: a backup with a repeated id is refused as a bad request, not a 500', async () => {
+  it('#179: a backup with a repeated id is refused as a bad request, not a 500', async () => {
     const env = await open();
     await fill(env);
     const backup = (await env.api().get('/api/data?full=1').expect(200)).body;

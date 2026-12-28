@@ -235,7 +235,7 @@ describe('defects', () => {
       team: {
         members: [],
         templates: [],
-        days: { '2026-11-20': [task], '2026-11-31': [task] },
+        days: { '2026-11-20': [task], '2026-11-31': [{ ...task, id: 'u' }] },
         schedule: {},
       },
     });

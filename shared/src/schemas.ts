@@ -47,6 +47,7 @@ import {
   type RoomStatus,
   type StockCard,
   type StockData,
+  type GuideData,
   type Task,
   type TaskGroup,
   type UnitStatus,
@@ -739,13 +740,45 @@ export const backupSchema = z
     // Guides (text only; added later: a backup without them keeps the stored guides)
     guides: guidesBackupSchema.optional(),
   })
-  .transform((raw) => {
+  .transform((raw, ctx) => {
     const { guides, ...rest } = raw;
     const data = normalizeStockData(rest);
+    // The database's unique keys: restoring a repeat would fail half way (#179)
+    if (hasRepeats(data, guides)) {
+      ctx.addIssue({ code: 'custom', message: 'An id is listed twice' });
+      return z.NEVER;
+    }
     return { ...data, ...(guides && { guides }) };
   });
 
 export type BackupInput = z.input<typeof backupSchema>;
+
+/** Whether a list that must be unique (ids, room numbers) has the same value twice. */
+function hasRepeats(data: StockData, guides?: GuideData) {
+  const { team } = data;
+  const lists: { id: string }[][] = [
+    data.items,
+    data.groups,
+    data.locations,
+    data.tasks,
+    data.taskGroups,
+    data.rooms,
+    data.roomTypes,
+    data.roomUnits,
+    data.roomUnitGroups,
+    data.roomStatuses,
+    Object.values(data.roomNotes).flat(),
+    team?.members ?? [],
+    team?.templates ?? [],
+    Object.values(team?.days ?? {}).flat(),
+    team?.dayTemplates ?? [],
+    guides?.guides ?? [],
+    guides?.topics ?? [],
+  ];
+  return [...lists.map((list) => list.map((x) => x.id)), data.rooms.map((r) => r.number)].some(
+    (values) => new Set(values).size !== values.length,
+  );
+}
 
 type Loose<T> = { [K in keyof T]?: T[K] | null };
 

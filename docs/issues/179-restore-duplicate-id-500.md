@@ -2,7 +2,7 @@
 
 | Type | Severity | Area            | Size | Status | Depends on | Reported          |
 | ---- | -------- | --------------- | ---- | ------ | ---------- | ----------------- |
-| bug  | P2       | shared · server | S    | open   | –          | tester 2026-12-28 |
+| bug  | P2       | shared · server | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 179 (docs/issues/179-restore-duplicate-id-500.md) using the fix-issue skill.`
 
@@ -44,4 +44,9 @@ none
 
 ## Resolution
 
-_(filled by the fixer)_
+`backupSchema` refuses a file that lists an id (or a room number) twice in any list the database
+keys, so Restore answers 400 "not a backup". Refused, not de-duplicated. Tests:
+`shared/src/backup-ids.test.ts`, `harden.backup.test.ts` (the rollback test now also calls
+`db.replace` directly, since the route no longer gets that far).
+The #159 fixture in `harden.input.test.ts` reused one day-task id on two days (a key the database
+refuses anyway): it now has two ids.

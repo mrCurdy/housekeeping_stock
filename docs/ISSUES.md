@@ -9,19 +9,18 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                             | Type    | Sev | Area            | Status | Depends on |
-| --- | ----------------------------------------------------------------- | ------- | --- | --------------- | ------ | ---------- |
-| 119 | deploy.sh checks the wrong variables for default PINs             | bug     | P2  | ops             | open   | –          |
-| 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop | bug     | P2  | ops             | open   | 117        |
-| 124 | Warn the admin in the app while default PINs are in use           | feature | P2  | auth · ui       | open   | –          |
-| 131 | A same-host form post is accepted with the session cookie         | bug     | P2  | server · ui     | open   | –          |
-| 133 | Dev server serves JSON snapshots of a data folder inside server/  | bug     | P2  | ops · ui        | open   | –          |
-| 154 | The browser bar colour stays lilac in every palette and in dark   | bug     | P2  | ui              | open   | 150, 151   |
-| 176 | Flaky test: Stock overview mouse wheel fails under load           | bug     | P2  | ui              | open   | –          |
-| 177 | A just-uploaded guide photo is deleted by another photo save      | bug     | P2  | db · server     | open   | –          |
-| 179 | Restore of a backup with a repeated id answers 500                | bug     | P2  | shared · server | open   | –          |
-| 190 | A photo opened in "Preview as phone" stays behind the editor      | bug     | P2  | ui              | open   | –          |
-| 191 | With `npm run dev` the photo viewer closes at once                | bug     | P2  | ui              | open   | –          |
+| ID  | Title                                                             | Type    | Sev | Area        | Status | Depends on |
+| --- | ----------------------------------------------------------------- | ------- | --- | ----------- | ------ | ---------- |
+| 119 | deploy.sh checks the wrong variables for default PINs             | bug     | P2  | ops         | open   | –          |
+| 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop | bug     | P2  | ops         | open   | 117        |
+| 124 | Warn the admin in the app while default PINs are in use           | feature | P2  | auth · ui   | open   | –          |
+| 131 | A same-host form post is accepted with the session cookie         | bug     | P2  | server · ui | open   | –          |
+| 133 | Dev server serves JSON snapshots of a data folder inside server/  | bug     | P2  | ops · ui    | open   | –          |
+| 154 | The browser bar colour stays lilac in every palette and in dark   | bug     | P2  | ui          | open   | 150, 151   |
+| 176 | Flaky test: Stock overview mouse wheel fails under load           | bug     | P2  | ui          | open   | –          |
+| 177 | A just-uploaded guide photo is deleted by another photo save      | bug     | P2  | db · server | open   | –          |
+| 190 | A photo opened in "Preview as phone" stays behind the editor      | bug     | P2  | ui          | open   | –          |
+| 191 | With `npm run dev` the photo viewer closes at once                | bug     | P2  | ui          | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -54,7 +53,6 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 076 | Library card: ✎ top-right, + bottom-right                    | change  | fixed  | Plan → Library: ✎ top right, + bottom right (meta row, or description row), long titles wrap left of ✎                                                         |
 | 075 | Plan: drag a day task onto the Library to remove it          | feature | fixed  | Plan: drag a Day task onto the Library → gone; ×3 group (one done) from a member tab → confirm → done copy stays; library cards still reorder                  |
 | 078 | Plan: scroll while dragging a task                           | feature | fixed  | Plan with long Day/member lists: drag a library card near a column's bottom edge → it scrolls, drop at the end; phone width: the page scrolls                  |
-
 | 077 | Day card: "→" assigns to the open member tab | feature | fixed | Plan: open Maria's tab, → on a Day card → last in her list; group ×3 → one copy moves; switch to Anna, → goes to Anna |
 | 079 | Save as template on a changed day: update or new | feature | fixed | Plan: choose a template, reorder/add a task, Save as template → Update ‘Name’ or Save as new; untouched day shows the plain dialog |
 | 080 | Dispatcher: extra browser vertical scroll bar | bug | fixed | Desktop, Dispatcher → Plan / Schedule / Profiles: no scroll bar on the browser window, only the app's own |
@@ -124,3 +122,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 178 | Restore: one bad entry silently empties a whole section | bug | fixed | Admin: restore a real backup; rooms, cleanings, team board as before |
 | 180 | Excel export ignores the stock carried over by pruning | bug | fixed | Admin: Excel, today's Stock column equals the Stock page |
 | 157 | Windows, menus and toasts grow out of their trigger and return into it | change | fixed | Settings → Add room, a delete question, language menu, a toast, a guide and its photo, the cat; close with ×, Esc, outside; phone, dark, reduced motion |
+| 179 | Restore of a backup with a repeated id answers 500 | bug | fixed | Admin: restore a real backup: it loads as before |
