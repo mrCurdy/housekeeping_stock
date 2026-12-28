@@ -105,6 +105,19 @@ describe('api', () => {
     expect([401, 413]).toContain(res.status);
   });
 
+  it('#175: an ended session sending more than 10 kB gets 401', async () => {
+    const res = await env.request().post('/api/auth/login').send({ pin: ADMIN_PIN }).expect(200);
+    const cookie = String(res.headers['set-cookie']).split(';')[0]!;
+    await env.request().post('/api/auth/logout').set('Cookie', cookie).expect(204);
+    for (const stale of [cookie, 'session=expired']) {
+      const big = () => env.request().post('/api/restore').set('Cookie', stale);
+      await big().set('Content-Type', json).send(bigBroken).expect(401);
+    }
+    // The public login routes still say what is wrong
+    for (const path of ['/api/auth/login', '/api/auth/link'])
+      await env.request().post(path).set('Content-Type', json).send(bigBroken).expect(413);
+  });
+
   it('a signed-in admin can still send a backup of several MB', async () => {
     const backup = (await env.api().get('/api/data?full=1')).body;
     await env

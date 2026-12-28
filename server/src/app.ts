@@ -71,7 +71,15 @@ export function createApp(ctx: AppContext) {
   // (a guard on a '/' mount would also answer unknown routes with 403).
   const api = express.Router();
   api.use(session(ctx));
-  api.use((req, res, next) => (req.role ? sessionJson : publicJson)(req, res, next));
+  api.use((req, res, next) => {
+    if (req.role) return sessionJson(req, res, next);
+    publicJson(req, res, (err?: unknown) => {
+      // An ended session sending a backup or a photo must see 401, not 413: the body stays
+      // unparsed and `requireAuth` answers. The public login routes keep the 413 (#175).
+      const tooLarge = (err as { type?: string } | undefined)?.type === 'entity.too.large';
+      next(tooLarge && !/^\/auth\/(login|link)\/?$/i.test(req.path) ? undefined : err);
+    });
+  });
   api.use('/', systemRouter(ctx)); // public
   api.use('/auth', authRouter(ctx)); // login is public; the rest guard themselves
   api.use(requireAuth);
