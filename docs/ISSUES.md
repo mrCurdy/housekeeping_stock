@@ -17,6 +17,10 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 121 | A failed logout is shown as done | bug | P2 | auth | open | – |
 | 122 | QR card: a failed status load lets the code be replaced without asking | bug | P2 | ui | open | – |
 | 123 | QR key: with `npm run dev` the scanned phone lands on the PIN screen | bug | P2 | auth | open | – |
+| 124 | Warn the admin in the app while default PINs are in use | feature | P2 | auth · ui | open | – |
+| 125 | An explicit env PIN wins over another role\u2019s default | change | P2 | auth | open | – |
+| 126 | Sessions expire on the server after one year | change | P2 | auth · db | open | – |
+| 127 | Restoring a member as archived ends their sessions | change | P2 | db · auth | open | – |
 
 ## Roadmap (next stage)
 
