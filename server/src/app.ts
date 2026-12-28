@@ -42,7 +42,7 @@ export function createApp(ctx: AppContext) {
       hsts: config.httpsOnly,
       contentSecurityPolicy: {
         directives: {
-          // The only external source: the cat picture behind the app name
+          // The only external source: the cat pictures of the header button
           imgSrc: ["'self'", 'data:', 'https://cataas.com'],
           upgradeInsecureRequests: config.httpsOnly ? [] : null,
         },

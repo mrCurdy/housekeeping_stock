@@ -55,7 +55,7 @@ async function open(
   }
   const { default: App } = await import('./App');
   render(<App />);
-  await screen.findAllByRole('button', { name: 'Fomka: show a cat' }, SLOW);
+  await screen.findAllByRole('button', { name: 'Show a cat' }, SLOW);
   return fetch;
 }
 

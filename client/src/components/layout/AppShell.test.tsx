@@ -1,9 +1,10 @@
 import type { StockData } from '@app/shared';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MORPH_MS } from '@/lib/morph';
 import { SETTLE_MS } from '@/lib/morphDom';
 import { mockApp, stockFixture } from '@/test/fixtures';
+import { installShims } from '@/test/render';
 
 beforeEach(() => {
   localStorage.clear();
@@ -28,7 +29,8 @@ async function start(menu = 'Close menu', path = '/stock', extra: Partial<StockD
   render(<App />);
   await screen.findByRole('button', { name: menu });
 }
-const BRAND = 'Fomka: show a cat';
+const BRAND = 'Fomka';
+const CAT = 'Show a cat';
 const teamLink = () => screen.queryByRole('link', { name: 'Dispatcher' });
 
 describe('AppShell desktop sidebar', () => {
@@ -50,58 +52,67 @@ describe('AppShell desktop sidebar', () => {
 
   it('the brand name stays in the header when the sidebar is hidden', async () => {
     await start();
-    const brand = () => screen.getByRole('button', { name: BRAND });
+    const brand = () => screen.getByText(BRAND, { selector: 'header span' });
     const before = brand();
     const menu = screen.getByRole('button', { name: 'Close menu' });
     expect(menu.compareDocumentPosition(before) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(menu);
-    expect(screen.getAllByRole('button', { name: BRAND })).toHaveLength(1);
+    expect(screen.getAllByText(BRAND, { selector: 'header span' })).toHaveLength(1);
     expect(brand()).toBe(before);
   });
 });
 
-describe('AppShell cat (#111)', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+describe('AppShell cat (#249)', () => {
+  beforeEach(installShims);
   const cat = () => screen.queryByAltText<HTMLImageElement>('Random cat');
-  const shown = () => !cat()!.classList.contains('invisible');
-  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
-  it('clicking Fomka shows a cat for 5 seconds, a second click brings a new one, nothing is loaded before the click', async () => {
+  it('the name is plain text; the button left of the language switch shows cats', async () => {
     await start();
+    const name = screen.getByText(BRAND, { selector: 'header span' });
+    expect(name.closest('a, button, [tabindex]')).toBeNull();
     expect(document.querySelector('img[src*="cataas"]')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Fomka' })).toBeNull();
-    vi.useFakeTimers();
-    const brand = screen.getByRole('button', { name: BRAND });
-    expect(brand.textContent).toBe('Fomka');
-    fireEvent.click(brand);
+
+    const button = screen.getByRole('button', { name: CAT });
+    const language = screen.getByRole('button', { name: 'Language' });
+    expect(
+      button.compareDocumentPosition(language) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(button);
+    const dialog = screen.getByRole('dialog');
     const first = cat()!;
+    expect(dialog).toContainElement(first);
     expect(first.src).toMatch(/^https:\/\/cataas\.com\/cat\?/);
     expect(first.getAttribute('referrerpolicy')).toBe('no-referrer');
     expect(first.getAttribute('crossorigin')).toBe('anonymous');
-    // Nothing on screen until the picture has loaded; the 5 s start then
-    expect(shown()).toBe(false);
-    wait(10_000);
+    expect(first.className).toContain('object-contain');
+    // Loading until the picture is there
+    expect(first.className).toContain('invisible');
+    expect(within(dialog).getByRole('status')).toBeInTheDocument();
     fireEvent.load(first);
-    expect(shown()).toBe(true);
-    wait(4000);
-    expect(shown()).toBe(true);
+    expect(first.className).not.toContain('invisible');
+    expect(within(dialog).queryByRole('status')).toBeNull();
 
-    fireEvent.click(brand);
+    press('Another cat');
     expect(cat()!.src).not.toBe(first.src);
-    fireEvent.load(cat()!);
-    wait(4999);
-    expect(shown()).toBe(true);
-    wait(1);
-    expect(shown()).toBe(false);
+    expect(within(dialog).getByRole('status')).toBeInTheDocument();
+
+    press('Close');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(cat()).toBeNull();
   });
 
-  it('a picture that fails to load shows nothing', async () => {
+  it('a picture that fails to load says so and can be tried again', async () => {
     await start();
-    fireEvent.click(screen.getByRole('button', { name: BRAND }));
+    press(CAT);
+    const failed = cat()!.src;
     fireEvent.error(cat()!);
     expect(cat()).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain('No cat this time');
+    press('Try again');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(cat()!.src).not.toBe(failed);
   });
 });
 
@@ -125,7 +136,7 @@ describe('AppShell box button (#110, #115)', () => {
     expect(closed[1]).not.toEqual(opened[1]);
     expect(teamLink()).toBeNull();
     // The name has no badge of its own
-    expect(screen.getByRole('button', { name: BRAND }).querySelector('svg')).toBeNull();
+    expect(screen.getByText(BRAND, { selector: 'header span' }).querySelector('svg')).toBeNull();
   });
 });
 
@@ -224,11 +235,11 @@ describe('AppShell on a phone (#113)', () => {
     expect(screen.getByRole('banner').contains(h1())).toBe(true);
     fireEvent.change(room, { target: { value: 'f2' } });
     await waitFor(() => expect(h1().textContent).toBe('Unnamed room'));
-    // The title's place is still the cat button
-    const brand = screen.getByRole('button', { name: BRAND });
-    expect(brand.parentElement!.contains(h1())).toBe(true);
-    fireEvent.click(brand);
-    expect(screen.getByAltText('Random cat')).toBeInTheDocument();
+    // The title's place is the name's, and neither is a button (#249)
+    const name = screen.getByText(BRAND, { selector: 'header span' });
+    expect(name.parentElement!.contains(h1())).toBe(true);
+    expect(h1().closest('button, a')).toBeNull();
+    expect(name.parentElement!.querySelector('button')).toBeNull();
   });
 
   it('the phone menu has no logo or close button and the header button closes it', async () => {

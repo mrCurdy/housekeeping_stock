@@ -18,7 +18,7 @@ export const MENU_MORPH_MS = 600;
 /** How long a dialog or a full-screen sheet takes to grow out of its trigger, or to return (#157). */
 export const WINDOW_MORPH_MS = 550;
 
-/** The same for small things: a dropdown menu, a toast, the cat. */
+/** The same for small things: a dropdown menu, a toast. */
 export const POPOVER_MORPH_MS = 420;
 
 /** How long the mark of a pressed toggle or tab takes to flow to the chosen one (#156). */

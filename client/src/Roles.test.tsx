@@ -18,7 +18,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Opens `path` as `role` and waits until the menu is drawn (the brand link is always there). */
+/** Opens `path` as `role` and waits until the menu is drawn (the cat button is always there). */
 async function open(
   role: string,
   path: string,
@@ -29,7 +29,7 @@ async function open(
   mockApp(role, data, undefined, member);
   const { default: App } = await import('./App');
   render(<App />);
-  await screen.findAllByRole('button', { name: 'Fomka: show a cat' });
+  await screen.findAllByRole('button', { name: 'Show a cat' });
 }
 
 const PAGES = [

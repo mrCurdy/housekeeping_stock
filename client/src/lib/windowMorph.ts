@@ -1,5 +1,5 @@
 /**
- * Dialogs, menus, sheets, toasts and the cat grow out of what was pressed and return into it (#157), with
+ * Dialogs, menus, sheets, toasts grow out of what was pressed and return into it (#157), with
  * the moves of `cardMorph.ts`. `WindowMorph` (`components/ui/`) reports what opens and closes; everything
  * of one commit is played together right after it, before the browser paints: by then a dialog is open
  * and on top, and a window that gives way to another one (a menu item that opens a dialog) flows into it.

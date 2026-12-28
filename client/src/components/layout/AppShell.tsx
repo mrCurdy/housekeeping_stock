@@ -219,7 +219,10 @@ export function AppShell() {
         </Button>
         {/* On a phone the page's title takes the place of the app name */}
         <div className="min-w-0 flex-1 max-md:mx-1">
-          <CatButton titleRef={desktop ? undefined : setTitleSlot} />
+          <div className="group/title flex w-fit max-w-full items-center">
+            {!desktop && <div ref={setTitleSlot} className="min-w-0" />}
+            <span className="font-semibold group-has-[h1]/title:hidden">{t.appName}</span>
+          </div>
         </div>
         {desktop && (
           <div
@@ -227,6 +230,7 @@ export function AppShell() {
             className="pointer-events-none absolute inset-y-0 left-1/2 flex w-[40%] -translate-x-1/2 items-center justify-center"
           />
         )}
+        <CatButton />
         <LanguageSwitcher />
         <PaletteToggle />
         <ThemeToggle />

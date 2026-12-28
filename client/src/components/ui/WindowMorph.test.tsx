@@ -223,9 +223,7 @@ describe('windows grow out of their trigger and return (#157)', () => {
     await settled();
 
     await press(/cat/);
-    expect(layers()).toHaveLength(0); // not before it has loaded
-    await act(async () => void fireEvent.load(screen.getByAltText('Random cat')));
-    expect(layers()).toHaveLength(1);
+    expect(screen.getByRole('dialog')).toContainElement(layers()[0]!);
     await settled();
   });
 
