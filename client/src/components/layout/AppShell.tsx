@@ -62,6 +62,15 @@ const NAV: NavItem[] = [
   { to: '/settings', label: (t) => t.nav.settings, icon: Settings, perm: 'pins' },
 ];
 
+/** The path as the router matches routes: ignoring letter case and percent-encoding. */
+function matchPath(pathname: string) {
+  try {
+    return decodeURIComponent(pathname).toLowerCase();
+  } catch {
+    return pathname.toLowerCase(); // a malformed %-sequence stays as it is
+  }
+}
+
 type Allowed = (n: NavItem) => boolean;
 
 /** Whether this session may open a NAV entry: its `perm` and, for `needsMember`, a member session. */
@@ -156,7 +165,8 @@ export function AppShell() {
   const menuShown = desktop ? sidebarOpen : mobileOpen;
   const { pathname } = useLocation();
   // A page this role can't use → its home page (once the role permissions have loaded)
-  const pageIndex = NAV.findIndex((n) => pathname === n.to || pathname.startsWith(`${n.to}/`));
+  const path = matchPath(pathname);
+  const pageIndex = NAV.findIndex((n) => path === n.to || path.startsWith(`${n.to}/`));
   const page = NAV[pageIndex];
   const mainRef = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -257,7 +267,7 @@ export function AppShell() {
               className={cn(
                 'mx-auto w-full px-4 py-6 sm:px-6 lg:px-8',
                 // The Plan board (/team) uses the whole window; other pages stay 1280 px
-                pathname !== '/team' && 'max-w-7xl',
+                path !== '/team' && 'max-w-7xl',
               )}
             >
               <PageTitleContext.Provider value={titleSlot}>

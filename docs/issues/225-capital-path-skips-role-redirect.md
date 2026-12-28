@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported       |
 | ---- | -------- | ---- | ---- | ------ | ---------- | -------------- |
-| bug  | P2       | ui   | S    | open   | –          | H19 2026-12-28 |
+| bug  | P2       | ui   | S    | fixed  | –          | H19 2026-12-28 |
 
 **Kickoff:** `Fix issue 225 (docs/issues/225-capital-path-skips-role-redirect.md) using the fix-issue skill.`
 
@@ -43,4 +43,5 @@ Housekeeper, address bar: /Settings goes to Inventory count.
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`AppShell` compares `NAV` paths (redirect, slide index, `/team` width) with the decoded, lower-cased
+pathname, as the router matches it. `harden.roles.test.tsx`: the `it.fails` flipped, plus `/%53ettings`.

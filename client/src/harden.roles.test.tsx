@@ -93,7 +93,7 @@ describe('redirects, tabs included', () => {
     },
   );
 
-  it.fails.each(['/Settings', '/Team', '/Stock'])(
+  it.each(['/Settings', '/Team', '/Stock', '/%53ettings'])(
     '#225: a housekeeper opening %s is sent home too',
     async (path) => {
       await open('housekeeper', path);
