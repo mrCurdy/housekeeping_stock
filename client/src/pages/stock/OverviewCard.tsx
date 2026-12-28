@@ -259,7 +259,7 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
                         key={row.key}
                         id={i === 0 ? panelId : undefined}
                         className={cn(
-                          'animate-fade-in bg-surface-2 text-xs',
+                          'bg-surface-2 text-xs',
                           i === rows.length - 1 && 'border-b-2 border-fg-muted/40',
                         )}
                       >

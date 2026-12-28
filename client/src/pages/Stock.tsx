@@ -68,6 +68,7 @@ export default function Stock() {
         key={id}
         ref={sort.rowRef(index)}
         style={sort.rowStyle(index)}
+        data-flow-id={id}
         className={cn(
           'rounded-lg',
           sort.dragging === index && 'shadow-lg',

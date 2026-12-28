@@ -116,3 +116,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 121 | A failed logout is shown as done | bug | fixed | Phone, wifi off, Log out: the app stays and shows an error; wifi on: logs out |
 | 122 | QR card: a failed status load lets the code be replaced without asking | bug | fixed | Admin, Settings with the server stopped: QR card shows an error and Try again only |
 | 123 | QR key: with `npm run dev` the scanned phone lands on the PIN screen | bug | fixed | `npm run dev`: open the QR address in a private window: the housekeeper's page opens |
+| 156 | Filters, sorting, tabs, lists and folds move instead of jumping | change | fixed | Desktop and phone: level, sort and view buttons; Rooms and Dispatcher tabs; library search; add, remove, drag a task; open instructions and an Overview row; type fast meanwhile; reduced motion |

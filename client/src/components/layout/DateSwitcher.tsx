@@ -9,7 +9,7 @@ export function DateSwitcher() {
   const { t, locale } = useI18n();
   const { date, today, canPrev, canNext, prevDay, nextDay, goToToday } = useSelectedDate();
   return (
-    <div data-morph="bar" className="flex items-center gap-2">
+    <div data-morph="bar" data-flow="" className="flex items-center gap-2">
       <Button
         variant="outline"
         size="icon"

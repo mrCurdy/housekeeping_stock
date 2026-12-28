@@ -401,14 +401,21 @@ describe('AppShell page morph (#152)', () => {
     expect(layer('goo')[0]!.querySelector('filter')).toBeNull();
   });
 
-  it('no morph for the open menu item, for a tab or with reduced motion', async () => {
+  it('no morph for the open menu item or with reduced motion; a tab morphs only its panel (#156)', async () => {
     await start('Close menu', '/team');
     await screen.findByRole('tab', { name: 'Schedule' });
     await go('Dispatcher', '/team');
+    expect(leftovers()).toHaveLength(0);
     fireEvent.click(screen.getByRole('tab', { name: 'Schedule' }));
     await waitFor(() => expect(window.location.pathname).toBe('/team/schedule'));
-    expect(leftovers()).toHaveLength(0);
+    expect(layer('goo')).toHaveLength(1);
+    expect(layer('old')[0]!.querySelector('[role="tablist"]')).toBeNull();
+    expect(layer('title')).toHaveLength(0);
+    await waitFor(() => expect(leftovers()).toHaveLength(0), { timeout: 3000 });
     reduced(true);
+    fireEvent.click(screen.getByRole('tab', { name: 'Plan' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/team'));
+    expect(leftovers()).toHaveLength(0);
     await go('Settings', '/settings');
     expect(leftovers()).toHaveLength(0);
   });

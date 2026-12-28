@@ -109,6 +109,7 @@ export function TaskList({
             key={task.id}
             ref={sort.rowRef(list, index)}
             style={sort.rowStyle(list, index)}
+            data-flow-id={task.id}
             className={cn(
               'relative border-b border-l-4 border-border bg-surface last:border-b-0',
               tickedAt ? 'border-l-success' : 'border-l-transparent',
@@ -193,7 +194,7 @@ export function TaskList({
                 onTick={
                   canTick ? (item, isDone) => setDone(date, task.id, isDone, item) : undefined
                 }
-                className={cn('animate-fade-in pr-5 pb-4', canEdit ? 'pl-18' : 'pl-14')}
+                className={cn('pr-5 pb-4', canEdit ? 'pl-18' : 'pl-14')}
               />
             )}
           </li>

@@ -25,7 +25,11 @@ export function TaskNote({
 }) {
   const lines = parseNote(text.replace(/\s+$/, ''));
   return (
-    <div id={id} className={cn('flex flex-col text-sm leading-relaxed text-fg-muted', className)}>
+    <div
+      id={id}
+      data-flow="fold"
+      className={cn('flex flex-col text-sm leading-relaxed text-fg-muted', className)}
+    >
       {lines.map((line, i) => {
         if (line.kind === 'text') {
           return line.text.trim() ? (

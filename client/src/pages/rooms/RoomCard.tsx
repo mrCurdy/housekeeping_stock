@@ -173,7 +173,7 @@ export function RoomCard({
             const name = group.name || t.settings.rooms.defaultGroup;
             const id = `${listId}-${group.id}`;
             return (
-              <section key={group.id} className="flex flex-col gap-2">
+              <section key={group.id} data-flow="" className="flex flex-col gap-2">
                 {many && (
                   <h4
                     title={untranslated(group).title}
@@ -206,7 +206,7 @@ export function RoomCard({
                     </button>
                   </h4>
                 )}
-                <ul id={id} hidden={!open} className={cn('flex-col gap-2', open && 'flex')}>
+                <ul id={id} hidden={!open} data-flow="fold" className="flex flex-col gap-2">
                   {units.map((unit) => {
                     const { status, entry } = unitStatusOf(data, room.id, unit.id);
                     const colors = ROOM_COLOR_CLASSES[status.color];

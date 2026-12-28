@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { cn } from '@/lib/cn';
+import { TabMorph } from './TabMorph';
 
 export interface TabItem {
   value: string;
@@ -30,7 +31,7 @@ export interface TabsProps {
   panelClassName?: string;
 }
 
-/** Controlled tabs with roving focus (arrow keys) per WAI-ARIA tabs pattern. */
+/** Controlled tabs with roving focus (arrow keys) per WAI-ARIA tabs pattern. Another tab's content grows out of the old one (`TabMorph`). */
 export function Tabs({
   items,
   value,
@@ -51,6 +52,12 @@ export function Tabs({
     const next = items[(idx + delta + items.length) % items.length]!;
     onValueChange(next.value);
     listRef.current?.querySelector<HTMLButtonElement>(`[data-value="${next.value}"]`)?.focus();
+  };
+
+  const panels = useRef(new Map<string, HTMLElement>());
+  const setPanel = (tab: string) => (el: HTMLElement | null) => {
+    if (el) panels.current.set(tab, el);
+    else panels.current.delete(tab);
   };
 
   return (
@@ -95,18 +102,21 @@ export function Tabs({
         </div>
         {aside}
       </div>
-      {items.map((item) => (
-        <div
-          key={item.value}
-          role="tabpanel"
-          id={`${id}-panel-${item.value}`}
-          aria-labelledby={`${id}-tab-${item.value}`}
-          hidden={item.value !== value}
-          className={panelClassName}
-        >
-          {item.value === value && item.content}
-        </div>
-      ))}
+      <TabMorph value={value} panels={panels}>
+        {items.map((item) => (
+          <div
+            key={item.value}
+            ref={setPanel(item.value)}
+            role="tabpanel"
+            id={`${id}-panel-${item.value}`}
+            aria-labelledby={`${id}-tab-${item.value}`}
+            hidden={item.value !== value}
+            className={panelClassName}
+          >
+            {item.value === value && item.content}
+          </div>
+        ))}
+      </TabMorph>
     </div>
   );
 }

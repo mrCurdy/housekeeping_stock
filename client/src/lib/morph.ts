@@ -12,6 +12,9 @@ export const CARD_MORPH_MS = 650;
 /** How long the menu takes to grow out of its button, or to return into it (#171). Below `MORPH_MS`. */
 export const MENU_MORPH_MS = 600;
 
+/** How long the mark of a pressed toggle or tab takes to flow to the chosen one (#156). */
+export const PILL_MS = 500;
+
 export interface Box {
   x: number;
   y: number;

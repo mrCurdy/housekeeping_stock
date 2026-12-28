@@ -22,7 +22,9 @@ export function SidePanel({
     const el = ref.current;
     if (!el) return;
     el.toggleAttribute('data-more-above', el.scrollTop > 1);
-    el.toggleAttribute('data-more-below', el.scrollHeight - el.clientHeight - el.scrollTop > 1);
+    // The content's own height: a card's shape on its way to a new size (`lib/flow.ts`) doesn't count
+    const { offsetHeight } = el.firstElementChild as HTMLElement;
+    el.toggleAttribute('data-more-below', offsetHeight - el.clientHeight - el.scrollTop > 1);
   };
   // Another room, a folded group or a longer note; the observer covers what changes inside the card
   useLayoutEffect(mark);

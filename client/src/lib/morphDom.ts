@@ -174,8 +174,11 @@ export function takeShot({ stage, scroller, root, title }: MorphOptions, last?: 
   const place = boxOf(root, area);
   Object.assign(copy.style, {
     width: `${place.w}px`,
+    height: `${place.h}px`,
     maxWidth: 'none',
     margin: '0',
+    // A tab's panel starts further down than the page itself
+    marginTop: `${place.y + scroller.scrollTop}px`,
     marginLeft: `${place.x}px`,
   });
 
@@ -450,7 +453,8 @@ export function playMorph(
     layers.forEach((l) => l.remove());
     shaped.forEach(({ el }) => delete el.dataset.morphShell);
     delete root.dataset.morphing;
-    delete stage.dataset.morphStage;
+    // Another move may still run in the same place (a tab and its page)
+    if (!stage.querySelector('[data-morph-layer="goo"]')) delete stage.dataset.morphStage;
   };
 
   // The menu or the window changed the page's size: the shapes no longer fit

@@ -16,7 +16,7 @@ const scrollTo = (top: number) => {
 
 it('fades only the edges with more behind them', () => {
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(300);
-  const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+  const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300);
   const { rerender } = render(<SidePanel>short</SidePanel>);
   expect(screen.getByTestId('side-panel')).toHaveClass('fade-edges');
   expect(edges()).toEqual([false, false]);

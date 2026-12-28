@@ -543,6 +543,41 @@ body {
   position: relative;
   z-index: 41;
 }
+/* A living page (`lib/flow.ts`, #156). While a card's size changes, `::before` is its box, under the content. */
+[data-flow-shape] {
+  position: relative;
+  isolation: isolate;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transition: none !important;
+}
+[data-flow-shape]::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  z-index: -1;
+  box-sizing: border-box;
+  border: 1px solid var(--flow-line);
+  border-radius: inherit;
+  background-color: var(--flow-fill);
+  box-shadow: var(--flow-shadow);
+  pointer-events: none;
+}
+/* The mark flows to the chosen toggle or tab: over its neighbours, under the chosen one's text */
+[data-flow-pills] {
+  position: relative;
+  isolation: isolate;
+}
+[data-flow-mark] {
+  position: relative;
+  z-index: 1;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transition: color 200ms 120ms !important;
+}
 [data-morph-layer='old'] * {
   animation: none !important;
   transition: none !important;

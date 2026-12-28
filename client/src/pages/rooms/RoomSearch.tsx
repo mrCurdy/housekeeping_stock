@@ -9,7 +9,7 @@ import { useI18n } from '@/context/I18nContext';
 export function RoomSearch({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const tx = useI18n().t.rooms.filter;
   return (
-    <div className="relative w-full sm:max-w-sm">
+    <div data-flow="" className="relative w-full sm:max-w-sm">
       <Input
         value={value}
         onChange={(e) => onChange(e.target.value)}

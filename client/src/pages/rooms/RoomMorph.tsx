@@ -10,6 +10,7 @@ import {
   type Look,
 } from '@/lib/cardMorph';
 import { cn } from '@/lib/cn';
+import { quietFlow } from '@/lib/flow';
 import { canMorph } from '@/lib/morphDom';
 import { Reflow } from '@/lib/reflow';
 
@@ -50,6 +51,7 @@ export class RoomMorph extends Component<Props> {
   override getSnapshotBeforeUpdate(prev: Props): Snapshot | null {
     const { open } = this.props;
     if (prev.open === open) return null;
+    quietFlow(this.root.current);
     const card = this.card();
     const shot = canMorph() && {
       card: card && prev.open !== null ? takeCard(card) : undefined,
@@ -104,7 +106,7 @@ export class RoomMorph extends Component<Props> {
   override render() {
     const { className, children } = this.props;
     return (
-      <div ref={this.root} className={cn('relative', className)}>
+      <div ref={this.root} data-flow-own="" className={cn('relative', className)}>
         {children}
       </div>
     );
