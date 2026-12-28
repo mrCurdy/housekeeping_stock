@@ -182,7 +182,7 @@ Admin only (`team`). Tabs Plan · Schedule · Profiles in the URL (`/team`, `/te
 
 ### `/settings`
 
-Admin only (`pins`; others redirect home).
+Admin only (`pins`; others redirect home). Cards that read the dataset (all but PINs and QR) appear only after a successful `/data` load (spinner, or the load error with Try again, before), so defaults are never saved over stored values.
 
 - PINs of admin, housekeeper, reception (typed twice; another role's PIN → "Another role already has this PIN").
 - While a role's PIN is its built-in default (`GET /auth/default-pins`, `pins` only, role names, never a PIN) the admin sees a warning on every page with a link to Settings (`DefaultPinsWarning`); re-asked on app open and after a PIN change, not on the poll. Login isn't blocked.

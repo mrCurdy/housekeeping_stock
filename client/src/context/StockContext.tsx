@@ -49,6 +49,8 @@ interface StockApi extends StockMutations {
   /** The dataset as stored, every name version included (Backup). */
   rawData: StockData;
   loading: boolean;
+  /** A load has succeeded: before that `data` is only the empty dataset (defaults, no rooms). */
+  loaded: boolean;
   /** Set when the first load failed */
   loadError: string | null;
   math: StockMath;
@@ -77,6 +79,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
   const { minDate } = useSelectedDate();
   const [data, setData] = useState<StockData>(emptyStockData);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   /** Requests on their way to the server */
   const pending = useRef(0);
@@ -92,7 +95,10 @@ export function StockProvider({ children }: { children: ReactNode }) {
     return api.get<StockData>('/data').then(
       (fresh) => {
         // Something was changed while the request ran: keep it on screen, the next poll catches up
-        if (pending.current === 0 && version.current === startedAt) setData(fresh);
+        if (pending.current === 0 && version.current === startedAt) {
+          setData(fresh);
+          setLoaded(true);
+        }
         setLoadError(null);
         setLoading(false);
       },
@@ -156,6 +162,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
       data: shown,
       rawData: data,
       loading,
+      loaded,
       loadError,
       math: createStockMath(data, { minDateStr: minDate }),
       reload,
@@ -167,7 +174,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
         if (restored) setData(restored);
       },
     }),
-    [data, shown, loading, loadError, minDate, reload, send, mutations],
+    [data, shown, loading, loaded, loadError, minDate, reload, send, mutations],
   );
 
   const rolePermissions = data.settings.rolePermissions;

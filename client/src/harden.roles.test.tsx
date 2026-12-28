@@ -37,6 +37,8 @@ async function open(
     data?: StockData;
     route?: NonNullable<Parameters<typeof mockPageApi>[0]>['route'];
     member?: typeof member;
+    /** `/data` never answers. */
+    hang?: boolean;
   } = {},
 ) {
   window.history.replaceState(null, '', path);
@@ -46,6 +48,11 @@ async function open(
     route: withGuides(opts.route),
     member: opts.member,
   });
+  if (opts.hang) {
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      url === '/api/data' ? new Promise<Response>(() => {}) : fetch(url, init),
+    );
+  }
   const { default: App } = await import('./App');
   render(<App />);
   await screen.findAllByRole('button', { name: 'Fomka: show a cat' }, SLOW);
@@ -127,31 +134,56 @@ describe('loading, error and empty states', () => {
     },
   );
 
-  it.fails('#226: /settings says the data did not load', async () => {
+  it('#226: /settings says the data did not load', async () => {
     await open('admin', '/settings', { route: down });
     expect(await screen.findByText('Could not load the data', {}, SLOW)).toBeTruthy();
   });
 
-  it.fails(
-    '#226: a role tick while the data is not loaded does not save the defaults',
-    async () => {
-      // The server holds: reception may do nothing. The screen never got that.
-      const fetch = await open('admin', '/settings', { route: down });
-      await heading();
-      const tick = screen.queryByRole('checkbox', { name: /Inventory count.*Reception/i });
-      if (tick) fireEvent.click(tick);
-      const sent = fetch.mock.calls
-        .filter(([, init]) => init?.method === 'PATCH')
-        .map(([, init]) => String(init?.body));
-      expect(sent).toEqual([]);
-    },
-  );
+  it('#226: a role tick while the data is not loaded does not save the defaults', async () => {
+    // The server holds: reception may do nothing. The screen never got that.
+    const fetch = await open('admin', '/settings', { route: down });
+    await heading();
+    const tick = screen.queryByRole('checkbox', { name: /Inventory count.*Reception/i });
+    if (tick) fireEvent.click(tick);
+    const sent = fetch.mock.calls
+      .filter(([, init]) => init?.method === 'PATCH')
+      .map(([, init]) => String(init?.body));
+    expect(sent).toEqual([]);
+  });
+
+  it('#226: /settings offers no dataset control until a load succeeds, then shows the stored values', async () => {
+    let ok = false;
+    const data = stockFixture();
+    data.settings.saluteText = 'Super';
+    await open('admin', '/settings', {
+      data,
+      route: (m, p, b) => (ok ? undefined : down!(m, p, b)),
+    });
+    await screen.findByText('Could not load the data', {}, SLOW);
+    const main = within(screen.getByRole('main'));
+    expect(main.queryAllByRole('checkbox')).toEqual([]);
+    expect(main.queryByRole('button', { name: /restore|backup|excel|thresholds/i })).toBeNull();
+    expect(main.queryByDisplayValue('Super')).toBeNull();
+    // The PINs have their own endpoint
+    expect(main.getAllByLabelText('New PIN').length).toBe(3);
+    ok = true;
+    fireEvent.focus(window);
+    expect(await screen.findByDisplayValue('Super', {}, SLOW)).toBeTruthy();
+  });
 
   it.fails('#227: a failed first load does not move a deep link by the default roles', async () => {
     // The admin gave reception the Stock page; the permissions are unknown while /data fails
     await open('reception', '/stock', { route: down });
     await screen.findByText('Could not load the data', {}, SLOW);
     expect(window.location.pathname).toBe('/stock');
+  });
+
+  it('#226: /settings offers no dataset control while the data is loading', async () => {
+    await open('admin', '/settings', { hang: true });
+    expect((await screen.findAllByLabelText('New PIN', {}, SLOW)).length).toBe(3);
+    const main = within(screen.getByRole('main'));
+    expect(main.queryAllByRole('checkbox')).toEqual([]);
+    expect(main.queryByRole('button', { name: /restore|backup|excel|thresholds/i })).toBeNull();
   });
 
   it('/guides says its data did not load', async () => {

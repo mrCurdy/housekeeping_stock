@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported       |
 | ---- | -------- | ---- | ---- | ------ | ---------- | -------------- |
-| bug  | P1       | ui   | S    | open   | –          | H19 2026-12-28 |
+| bug  | P1       | ui   | S    | fixed  | –          | H19 2026-12-28 |
 
 **Kickoff:** `Fix issue 226 (docs/issues/226-settings-defaults-while-data-missing.md) using the fix-issue skill.`
 
@@ -46,4 +46,7 @@ Admin, server stopped after login, reload /settings: an error, no role checkboxe
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`StockContext` has a `loaded` flag (true after the first successful `/data`); `Settings.tsx` renders
+the dataset cards (Roles, Data incl. Restore, fireworks text, levels, room cards) only then, with a
+spinner or the load alert before. PIN and QR cards stay (own endpoints; QR's own failure is #122).
+Tests in `harden.roles.test.tsx`: the two `it.fails` flipped, plus recovery and loading cases.
