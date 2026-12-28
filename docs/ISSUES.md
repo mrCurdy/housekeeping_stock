@@ -21,6 +21,7 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 125 | An explicit env PIN wins over another role\u2019s default | change | P2 | auth | open | – |
 | 126 | Sessions expire on the server after one year | change | P2 | auth · db | open | – |
 | 127 | Restoring a member as archived ends their sessions | change | P2 | db · auth | open | – |
+| 128 | The Vite dev server serves the database and backups over /@fs/ | bug | P1 | ops · ui | open | – |
 
 ## Roadmap (next stage)
 
