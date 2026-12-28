@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | ui   | M    | open   | 097        | user 2026-12-28 |
+| feature | P2       | ui   | M    | fixed  | 097        | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 101 (docs/issues/101-menu-slide-animation.md) using the fix-issue skill.`
 
@@ -52,4 +52,9 @@ Skill `ui` (animation names).
 
 ## Resolution
 
-_(filled by the fixer)_
+- The menu stays mounted and slides with CSS transitions (no timers, no keyframes): a toggle mid-move just
+  turns it around, and page load / navigation animate nothing. All of it behind `motion-safe:`.
+- Desktop: the sidebar's negative margin moves it and the page together. Phone: the drawer slides, the scrim fades.
+- Links: 18 ms step, 200 ms each (up to ~345 ms); on close they leave with the container (200 ms).
+- Closed menu: `inert`, `aria-hidden`, `invisible`. Only the menu for the current width is rendered.
+- Tests: 3 in `AppShell.test.tsx` (toggle, quick repeated toggles, phone drawer).

@@ -56,6 +56,50 @@ describe('AppShell desktop sidebar', () => {
   });
 });
 
+describe('AppShell menu slide (#101)', () => {
+  // The menu stays mounted so it can slide out: a closed one must be out of reach
+  const links = () => screen.getByText('Dispatcher', { selector: 'nav span' });
+  const reachable = () => !links().closest('[inert]') && teamLink() !== null;
+
+  it('the menu toggle hides the links from the keyboard when closed and brings them back', async () => {
+    await start();
+    expect(reachable()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Close menu' }));
+    expect(links().closest('[inert]')).not.toBeNull();
+    expect(teamLink()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    expect(reachable()).toBe(true);
+  });
+
+  it('quick repeated toggles end in the state of the last click', async () => {
+    await start();
+    const menu = screen.getByRole('button', { name: 'Close menu' });
+    for (let i = 1; i <= 5; i++) {
+      fireEvent.click(menu);
+      expect(reachable()).toBe(i % 2 === 0);
+      expect(menu.getAttribute('aria-expanded')).toBe(String(i % 2 === 0));
+    }
+  });
+
+  it('the phone drawer is out of reach until opened, and again after a link click', async () => {
+    const width = window.innerWidth;
+    window.innerWidth = 500;
+    try {
+      await start('Open menu');
+      expect(reachable()).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+      expect(reachable()).toBe(true);
+      fireEvent.click(teamLink()!);
+      await waitFor(() => expect(window.location.pathname).toBe('/team'));
+      expect(reachable()).toBe(false);
+      fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+      expect(reachable()).toBe(true);
+    } finally {
+      window.innerWidth = width;
+    }
+  });
+});
+
 describe('AppShell content width', () => {
   const box = () => screen.getByRole('main').firstElementChild as HTMLElement;
   it('the Team plan page is not capped at max-w-7xl; Stock is', async () => {

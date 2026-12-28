@@ -15,7 +15,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useEffect, useState, type ComponentType } from 'react';
+import { useEffect, useState, type ComponentType, type CSSProperties } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { Button, EmptyState } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
@@ -94,6 +94,31 @@ function useSidebar() {
   return [open, toggle] as const;
 }
 
+/**
+ * The menu stays mounted and slides with CSS transitions, so a toggle in the middle of a move just
+ * turns it around, and nothing moves on page load. `inert` + `invisible` keep a closed menu out of
+ * reach; `aria-hidden` says the same to tools that don't know `inert`.
+ */
+const menuState = (open: boolean) => ({ inert: !open, 'aria-hidden': !open || undefined });
+
+/** Container and scrim: in 300 ms, out 200 ms. */
+const slide = (open: boolean) =>
+  open
+    ? 'motion-safe:duration-300 motion-safe:ease-menu'
+    : 'motion-safe:duration-200 motion-safe:ease-in';
+
+/**
+ * A link: slides in one step after the one above it. On close it stays put in its container and
+ * goes back to the start only when that is out of sight (after its 200 ms).
+ */
+const ladder = (open: boolean) =>
+  cn(
+    'motion-safe:transition-[translate,opacity]',
+    open
+      ? 'motion-safe:delay-[calc(var(--menu-step)*18ms)] motion-safe:duration-200 motion-safe:ease-menu'
+      : '-translate-x-8 opacity-0 motion-safe:delay-200 motion-safe:duration-0',
+  );
+
 export function AppShell() {
   const { t } = useI18n();
   const { ready, logout } = useAuth();
@@ -117,23 +142,24 @@ export function AppShell() {
 
   const sidebar = (
     <nav className="flex flex-col gap-1 p-3">
-      {NAV.filter(allowed).map(({ to, label, icon: Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          onClick={() => setMobileOpen(false)}
-          className={({ isActive }) =>
-            cn(
-              'focus-ring flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-              isActive
-                ? 'bg-primary-soft text-primary'
-                : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
-            )
-          }
-        >
-          <Icon className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1 truncate">{label(t)}</span>
-        </NavLink>
+      {NAV.filter(allowed).map(({ to, label, icon: Icon }, i) => (
+        <div key={to} className={ladder(menuShown)} style={{ '--menu-step': i } as CSSProperties}>
+          <NavLink
+            to={to}
+            onClick={() => setMobileOpen(false)}
+            className={({ isActive }) =>
+              cn(
+                'focus-ring flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                isActive
+                  ? 'bg-primary-soft text-primary'
+                  : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
+              )
+            }
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{label(t)}</span>
+          </NavLink>
+        </div>
       ))}
     </nav>
   );
@@ -172,21 +198,45 @@ export function AppShell() {
         </Button>
       </header>
       <div className="flex min-h-0 flex-1">
-        {/* Desktop sidebar */}
-        {sidebarOpen && (
-          <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-surface md:flex aurora:max-h-full aurora:self-start aurora:overflow-y-auto aurora:rounded-r-lg aurora:border-r-0 aurora:scrollbar-thin">
+        {/* Desktop sidebar: the negative margin slides it out and gives its width to the page */}
+        {desktop && (
+          <aside
+            {...menuState(sidebarOpen)}
+            className={cn(
+              'flex w-56 shrink-0 flex-col border-r border-border bg-surface motion-safe:transition-[margin-left,visibility] aurora:max-h-full aurora:self-start aurora:overflow-y-auto aurora:rounded-r-lg aurora:border-r-0 aurora:scrollbar-thin',
+              slide(sidebarOpen),
+              !sidebarOpen && 'invisible -ml-56',
+            )}
+          >
             {sidebar}
           </aside>
         )}
 
         {/* Mobile drawer */}
-        {mobileOpen && (
-          <div className="fixed inset-0 z-40 md:hidden">
+        {!desktop && (
+          <div
+            {...menuState(mobileOpen)}
+            className={cn(
+              'fixed inset-0 z-40 motion-safe:transition-[visibility]',
+              slide(mobileOpen),
+              !mobileOpen && 'pointer-events-none invisible',
+            )}
+          >
             <div
-              className="absolute inset-0 animate-fade-in bg-scrim"
+              className={cn(
+                'absolute inset-0 bg-scrim motion-safe:transition-opacity',
+                slide(mobileOpen),
+                !mobileOpen && 'opacity-0',
+              )}
               onClick={() => setMobileOpen(false)}
             />
-            <aside className="absolute inset-y-0 left-0 w-64 animate-slide-up border-r border-border bg-surface">
+            <aside
+              className={cn(
+                'absolute inset-y-0 left-0 w-64 border-r border-border bg-surface motion-safe:transition-[translate]',
+                slide(mobileOpen),
+                !mobileOpen && '-translate-x-full',
+              )}
+            >
               <div className="flex items-center justify-end p-2 pb-0">
                 <Button
                   variant="ghost"

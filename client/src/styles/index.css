@@ -354,6 +354,9 @@
   /* Base unit for p-*, m-*, gap-*, h-*, w-*… scaled by the density knob */
   --spacing: calc(0.25rem * var(--density));
 
+  /* The menu's slide (AppShell): quick start, soft landing */
+  --ease-menu: cubic-bezier(0.22, 1, 0.36, 1);
+
   --animate-fade-in: fade-in 150ms ease-out;
   --animate-slide-up: slide-up 200ms ease-out;
   /* My day's game layer (always behind motion-safe:) */
