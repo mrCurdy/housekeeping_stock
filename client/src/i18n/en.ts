@@ -316,7 +316,7 @@ export const en = {
       nothing: 'Nothing to fix',
     },
     title: 'Room statuses',
-    titleOfRoom: (number: string) => `Inspection: ${number}`,
+    titleOfRoom: (tab: string, number: string) => `${tab}: ${number}`,
     description: 'What each room needs: the status of every unit',
     empty: 'No rooms yet',
     emptyHint: 'Add the rooms in Settings.',

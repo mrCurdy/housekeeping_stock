@@ -25,18 +25,18 @@ export default function Rooms() {
   // the Inspection search sits on the tab row; leaving the tab (any way) forgets it
   const [search, setSearch] = useState('');
   if (tab !== 'inspection' && search) setSearch('');
-  // the room whose card is open on Inspection names the page
+  // the room whose card is open on the current tab names the page
   const [openNumber, setOpenNumber] = useState<string | null>(null);
 
   const content = {
-    status: <StatusTab />,
+    status: <StatusTab onOpenRoom={setOpenNumber} />,
     inspection: <Inspection search={search} onSearch={setSearch} onOpenRoom={setOpenNumber} />,
   };
 
   return (
     <>
       <PageHeader
-        title={tab === 'inspection' && openNumber ? tx.titleOfRoom(openNumber) : tx.title}
+        title={openNumber ? tx.titleOfRoom(tx.tabs[tab], openNumber) : tx.title}
         description={tx.description}
       />
 

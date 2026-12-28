@@ -22,7 +22,12 @@ const SORTS = ['status', 'count'] as const satisfies readonly StatusSort[];
  * opens that room's card (only that unit's group unfolded), where the status is changed: from `lg` up right of the units (as on
  * Inspection), below that above them.
  */
-export function StatusTab() {
+export function StatusTab({
+  onOpenRoom,
+}: {
+  /** the number of the room whose card is open, for the page title */
+  onOpenRoom: (number: string | null) => void;
+}) {
   const { data } = useStock();
   const { t } = useI18n();
   const tx = t.rooms;
@@ -39,6 +44,13 @@ export function StatusTab() {
     // on desktop the card is sticky; jsdom has no scrollIntoView
     if (pressed && !desktop) cardRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [pressed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openRoom = data.rooms.find((r) => r.id === pressed?.roomId);
+  // without units there are no chips and no card
+  const openNumber = data.roomUnits.length > 0 ? (openRoom?.number ?? null) : null;
+  useEffect(() => {
+    onOpenRoom(openNumber);
+    return () => onOpenRoom(null);
+  }, [openNumber, onOpenRoom]);
 
   if (data.roomUnits.length === 0) {
     return (
@@ -58,7 +70,6 @@ export function StatusTab() {
   }
 
   const units = statusUnits(data, view);
-  const openRoom = data.rooms.find((r) => r.id === pressed?.roomId);
   const list =
     units.length === 0 ? (
       <Card>

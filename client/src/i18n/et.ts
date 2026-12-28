@@ -316,7 +316,7 @@ export const et: Messages = {
       nothing: 'Pole midagi parandada',
     },
     title: 'Tubade olek',
-    titleOfRoom: (number) => `Ülevaatus: ${number}`,
+    titleOfRoom: (tab, number) => `${tab}: ${number}`,
     description: 'Mis igas toas vajab tähelepanu: iga osa olek',
     empty: 'Tube pole veel',
     emptyHint: 'Lisa toad seadetes.',

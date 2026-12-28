@@ -80,3 +80,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 111 | Clicking "Fomka" shows a random cat for 5 seconds | feature | fixed | Restart the server (CSP); click "Fomka" on desktop and phone: cat slides in top left, leaves after 5 s; second click: new cat; offline: nothing |
 | 112 | The sliding page covers the cat for a moment | bug | fixed | Click "Fomka", then a menu item: the cat stays on top and does not move |
 | 113 | Phone: page title in the header instead of "Fomka"; menu styled like desktop | change | fixed | Phone: each page's header, open a room, switch location, tap the title (cat); open/close the menu in every theme; desktop unchanged |
+| 114 | Status tab: the header title names the opened room | change | fixed | Status: press a room chip: title "Status: 302"; switch chip, close the card; phone and desktop; Inspection unchanged |

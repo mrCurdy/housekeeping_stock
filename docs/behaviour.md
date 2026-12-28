@@ -113,7 +113,7 @@ Status: one card per unit (name, group label) with a grid of chips, one per room
 - Sort (remembered per device with the group, `rooms.status`): "By status" (default; red, then other colours, then yellow, within those the status list order) or "By number of rooms" (most first); ties in unit order.
 - Group filter "All" or one unit group (shown with more than one). Nothing to list: "Nothing to fix" (+ Show all when a group is chosen).
 
-Inspection: one card per room, by level then number (`sortByLevel`), 1/2/3-column grid. While a room card is open (compact tile, or the desktop split) the page title reads "Inspection: <number>" instead of "Room statuses".
+Inspection: one card per room, by level then number (`sortByLevel`), 1/2/3-column grid. While a room card is open (compact tile, or the desktop split; on Status after a chip press) the page title reads "<tab name>: <number>" ("Inspection: 302", "Status: 302") instead of "Room statuses".
 
 - Desktop (from `lg`, 1024 px): a split view instead. Every visible room is a tile on the left, one card is on the right (sticky, scrolls on its own, no ×), its tile highlighted. The first visible room opens by default and takes over when the open one is filtered out; a re-sort keeps the open one. No View toggle there (the stored Full / Compact applies below `lg`).
 
