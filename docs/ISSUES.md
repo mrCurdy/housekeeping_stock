@@ -101,3 +101,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 128 | The Vite dev server serves the database and backups over /@fs/ | bug | fixed | With `npm run dev`: the app loads; http://localhost:5173/@fs/<repo path>/data/stock.db answers 403 |
 | 132 | "Download PNG" of the QR code is blocked by the CSP in production | bug | fixed | Production build on a throwaway DB: new code, Download PNG, scan it (never make a new code on the live server) |
 | 150 | Aurora is the base look, three palettes, the old themes go | change | fixed | Three palettes on phone and desktop; a member with an old palette logs in; reload doesn't flash |
+| 151 | Dark Aurora, Lagoon and Graphite | change | fixed | The six looks on phone and desktop; checkboxes and selected items readable in dark; reload doesn't flash |
