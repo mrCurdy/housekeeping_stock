@@ -119,6 +119,23 @@ describe('room card morph (#153)', () => {
     await settled();
   });
 
+  // Over the dim backdrop two half-clear surfaces add up to less than one: a dark blink (#254)
+  it('Cleaning: the dialog is opaque before the shape under it fades', async () => {
+    await open('/cleaning');
+    await screen.findByRole('button', { name: /^Room 2: / });
+    const shells: (string | undefined)[] = [];
+    vi.mocked(Element.prototype.animate).mockImplementation(function (this: Element, frames) {
+      const el = this as HTMLElement;
+      if (el.dataset.morphLayer === 'card' && frames && 'opacity' in frames) {
+        shells.push(screen.getByRole('dialog').dataset.morphShell);
+      }
+      return { cancel() {} } as unknown as Animation;
+    });
+    press(/^Room 2: /);
+    await settled();
+    expect(shells).toEqual([undefined]);
+  });
+
   it('fast clicks leave one move and nothing behind, also when the page is left', async () => {
     await open('/rooms');
     await screen.findByRole('article', { name: 'Door' });

@@ -363,8 +363,9 @@ export function openCard(
     full,
     pace,
     onSettle: () => {
-      // A window covers the page: it takes over at once, or the page would shine through
-      if (pace) delete card.dataset.morphShell;
+      // A window or a dialog lies over a dim or other-coloured page: it takes over at once, or two
+      // half-clear surfaces would let that shine through, a dark blink (#254)
+      if (pace || modal) delete card.dataset.morphShell;
       else card.dataset.morphShell = 'back';
     },
     onFinish: () => {
