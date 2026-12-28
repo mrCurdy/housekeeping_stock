@@ -79,6 +79,7 @@ The selected day (`DateContext`) rolls over when the local day changes (checked 
 - Items: Consumption / Income / Total for the day; × clears a manual value. Needs `daily` (default admin only); without it fields are disabled with no ×. Totals from room counts are blue with "2/3 rooms".
 - Overview (`OverviewCard`):
   - a column per navigable day up to tomorrow (further only up to the selected day or the last future day with an entry); sideways scroll with pinned item names (`scrollbar-thick`); the selected day is centred;
+  - below `sm` the name column is always narrow (about 7rem, names wrap to 2 lines; a longer single word widens it, never breaks);
   - "—" on days without consumption, income or count;
   - an item's name opens one row per room with that day's count ("—" = not counted) and a "Removed rooms" row.
 

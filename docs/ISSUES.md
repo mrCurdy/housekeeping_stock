@@ -64,3 +64,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 095 | Aurora: harmonious status colours, room chips and tiles | change | fixed | Aurora: /rooms Status and a room card, /cleaning, status menu; phone; light and dark unchanged |
 | 096 | Aurora: round checkboxes with a themed tick | change | fixed | Aurora: Checklist tick/untick, task note, Settings roles; phone; light and dark unchanged |
 | 097 | Aurora: Jakarta font, calm untranslated colour, rounded desktop menu | change | fixed | Aurora desktop: menu card, hide/show with ☰, low window scrolls; Russian and English fonts; untranslated names (admin); phone, light and dark unchanged |
+| 098 | Stock Overview on phones: name column always narrow | change | fixed | Phone /stock: narrow name column, no word broken, open an item's rooms; Aurora bottom corners; desktop unchanged |

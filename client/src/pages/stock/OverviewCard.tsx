@@ -113,6 +113,8 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
   };
 
   const pinned = 'sticky left-0 z-10 bg-surface shadow-pinned';
+  // Phones always get a narrow name column: two lines, but a long word widens it instead of breaking
+  const narrowName = 'max-sm:line-clamp-2 max-sm:w-20 max-sm:min-w-min max-sm:whitespace-normal';
   const dayTint = (str: string) =>
     cn(
       str === today && 'bg-primary-soft/50',
@@ -126,14 +128,14 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
         description={t.stock.overview.description}
         grip={grip}
       />
-      <div ref={scroller} className="overflow-x-auto scrollbar-thick">
+      <div ref={scroller} className="overflow-x-auto scrollbar-thick aurora:rounded-b-lg">
         <table className="w-full text-sm">
           <thead className="border-b border-border">
             <tr>
               <th
                 className={cn(
                   pinned,
-                  'h-12 px-4 text-left text-xs font-medium tracking-wide text-fg-muted uppercase',
+                  'h-12 px-4 text-left text-xs font-medium tracking-wide text-fg-muted uppercase max-sm:px-2',
                 )}
               >
                 {t.common.stockName}
@@ -159,13 +161,23 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
           </thead>
           <tbody>
             {data.items.map((item) => {
-              const name = item.name || t.common.unnamedItem;
+              const Name = hasRooms ? 'span' : 'div'; // a span inside the rooms button
+              const name = (
+                <Name className={cn(narrowName, 'max-sm:text-xs max-sm:leading-[15px]')}>
+                  {item.name || t.common.unnamedItem}
+                </Name>
+              );
               const isOpen = open.has(item.id);
               const panelId = `overview-rooms-${item.id}`;
               return (
                 <Fragment key={item.id}>
                   <tr className="border-b border-border last:border-0">
-                    <td className={cn(pinned, 'px-4 py-2.5 font-medium whitespace-nowrap')}>
+                    <td
+                      className={cn(
+                        pinned,
+                        'px-4 py-2.5 font-medium whitespace-nowrap max-sm:px-2 max-sm:py-1',
+                      )}
+                    >
                       {hasRooms ? (
                         <button
                           type="button"
@@ -173,12 +185,12 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
                           aria-controls={panelId}
                           title={isOpen ? t.stock.overview.hideRooms : t.stock.overview.showRooms}
                           onClick={() => toggle(item.id)}
-                          className="focus-ring -my-1 flex w-full items-center justify-between gap-3 rounded-md py-1 text-left"
+                          className="focus-ring -my-1 flex w-full items-center justify-between gap-3 rounded-md py-1 text-left max-sm:gap-1"
                         >
                           {name}
                           <ChevronDown
                             className={cn(
-                              'h-4 w-4 shrink-0 text-fg-muted transition-transform',
+                              'h-4 w-4 shrink-0 text-fg-muted transition-transform max-sm:h-3 max-sm:w-3',
                               isOpen && 'rotate-180',
                             )}
                           />
@@ -235,10 +247,12 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
                           title={row.title}
                           className={cn(
                             pinned,
-                            'bg-surface-2 py-1.5 pr-4 pl-8 whitespace-nowrap text-fg-muted',
+                            'bg-surface-2 py-1.5 pr-4 pl-8 whitespace-nowrap text-fg-muted max-sm:py-1 max-sm:pr-2 max-sm:pl-4',
                           )}
                         >
-                          {row.label}
+                          <span className={cn(narrowName, 'max-sm:leading-[15px]')}>
+                            {row.label}
+                          </span>
                         </td>
                         {days.map((day) => {
                           const v = row.value(day.str);

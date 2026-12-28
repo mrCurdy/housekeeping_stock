@@ -146,6 +146,19 @@ describe('stock page', () => {
   });
 });
 
+describe('overview on a phone', () => {
+  it('keeps the name column narrow, wrapping names to two lines', async () => {
+    start();
+    const { default: App } = await import('../App');
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Overview' });
+
+    const name = within(wrapper('Overview')).getByText('Towels');
+    expect(name).toHaveClass('max-sm:w-20', 'max-sm:line-clamp-2', 'max-sm:whitespace-normal');
+    expect(name).not.toHaveClass('max-sm:break-words');
+  });
+});
+
 describe('stock items', () => {
   const total = (item: string) => screen.getByRole('spinbutton', { name: `Total stock ${item}` });
 
