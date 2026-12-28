@@ -148,7 +148,7 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
         description={t.stock.overview.description}
         grip={grip}
       />
-      <div ref={scroller} className="overflow-x-auto scrollbar-thick aurora:rounded-b-lg">
+      <div ref={scroller} className="overflow-x-auto scrollbar-thick rounded-b-lg">
         <table className="w-full text-sm">
           <thead className="border-b border-border">
             <tr>

@@ -228,7 +228,7 @@ export function AppShell() {
         if (mainRef.current && (desktop || !mobileOpen)) forwardWheel(e, mainRef.current);
       }}
     >
-      <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4 max-md:gap-0 max-md:px-2 aurora:border-transparent aurora:bg-transparent">
+      <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-transparent bg-transparent px-4 max-md:gap-0 max-md:px-2">
         <Button
           variant="ghost"
           size="icon"
@@ -267,7 +267,7 @@ export function AppShell() {
           <aside
             {...menuState(sidebarOpen)}
             className={cn(
-              'flex w-56 shrink-0 flex-col overflow-y-auto scrollbar-thin border-r border-border bg-surface motion-safe:transition-[margin-left,visibility] aurora:max-h-full aurora:self-start aurora:rounded-r-lg aurora:border-r-0',
+              'flex w-56 shrink-0 flex-col overflow-y-auto scrollbar-thin bg-surface motion-safe:transition-[margin-left,visibility] max-h-full self-start rounded-r-lg',
               slide(sidebarOpen),
               !sidebarOpen && 'invisible -ml-56',
             )}
@@ -296,7 +296,7 @@ export function AppShell() {
             />
             <aside
               className={cn(
-                'absolute top-0 left-0 max-h-full w-56 overflow-y-auto overscroll-contain scrollbar-thin border-r border-b border-border bg-surface motion-safe:transition-[translate] aurora:rounded-r-lg aurora:border-0',
+                'absolute top-0 left-0 max-h-full w-56 overflow-y-auto overscroll-contain scrollbar-thin bg-surface motion-safe:transition-[translate] rounded-r-lg',
                 slide(mobileOpen),
                 !mobileOpen && '-translate-x-full',
               )}

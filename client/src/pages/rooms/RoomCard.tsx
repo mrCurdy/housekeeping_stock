@@ -200,12 +200,7 @@ export function RoomCard({
                     return (
                       <li
                         key={unit.id}
-                        className={cn(
-                          'rounded-md border-l-4 px-3 py-2',
-                          colors.border,
-                          colors.soft,
-                          colors.tint,
-                        )}
+                        className={cn('rounded-md px-3 py-2', colors.soft, colors.tint)}
                       >
                         <div className="flex items-center gap-2">
                           <span

@@ -32,12 +32,8 @@ function RoomChip({
       aria-label={label}
       aria-pressed={selected}
       className={cn(
-        'w-full border-l-4',
-        colors?.stripe,
-        colors?.soft,
-        colors?.tint,
-        colors?.auroraSoft,
-        colors && ['aurora:hover:brightness-95', colors.auroraText],
+        'w-full',
+        colors && [colors.soft, colors.hoverSoft, colors.tint, colors.text, 'hover:brightness-95'],
         selected && 'ring-2 ring-primary',
       )}
       onClick={onOpen}

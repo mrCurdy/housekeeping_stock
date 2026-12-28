@@ -51,17 +51,17 @@ export function normalizeSalute(s: {
 }
 
 /**
- * The app's colour schemes (styles/index.css `[data-palette]`); `violet` is the default. Not the
+ * The app's colour schemes (styles/index.css `[data-palette]`); `aurora` is the default. Not the
  * fireworks sets above (`SALUTE_COLOR_SETS`), which are separate.
  */
-export const PALETTES = ['violet', 'ocean', 'berry', 'forest', 'sunset'] as const;
+export const PALETTES = ['aurora', 'lagoon', 'graphite'] as const;
 export type Palette = (typeof PALETTES)[number];
-export const THEME_PREFERENCES = ['light', 'dark', 'aurora', 'system'] as const;
+export const THEME_PREFERENCES = ['light', 'dark'] as const;
 export type ThemePreference = (typeof THEME_PREFERENCES)[number];
 
 /**
  * A member's own app colours and language (they follow them to any device). Unset colours = the
- * default (`violet`, `system`), never stored; unset `lang` = the device's language.
+ * default (`aurora`, `light`), never stored; unset `lang` = the device's language.
  */
 export interface MemberLook {
   palette?: Palette;
@@ -78,11 +78,11 @@ export function normalizeLook(l: {
   const out: MemberLook = {};
   if (
     typeof l.palette === 'string' &&
-    l.palette !== 'violet' &&
+    l.palette !== 'aurora' &&
     (PALETTES as readonly string[]).includes(l.palette)
   )
     out.palette = l.palette as Palette;
-  if (l.theme === 'light' || l.theme === 'dark' || l.theme === 'aurora') out.theme = l.theme;
+  if (l.theme === 'dark') out.theme = l.theme;
   if (typeof l.lang === 'string' && (NAME_LANGS as readonly string[]).includes(l.lang))
     out.lang = l.lang as NameLang;
   return Object.keys(out).length > 0 ? out : undefined;

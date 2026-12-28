@@ -28,7 +28,7 @@ export function RoomSwitcher({
       <Button
         variant="outline"
         size="icon"
-        className="h-12 w-12 shrink-0 rounded-lg"
+        className="h-12 w-12 shrink-0"
         onClick={() => go(pages[index - 1])}
         disabled={index <= 0}
         aria-label={t.counter.prevRoom}
@@ -54,7 +54,7 @@ export function RoomSwitcher({
       <Button
         variant="outline"
         size="icon"
-        className="h-12 w-12 shrink-0 rounded-lg"
+        className="h-12 w-12 shrink-0"
         onClick={() => go(pages[index + 1])}
         disabled={index >= pages.length - 1}
         aria-label={t.counter.nextRoom}

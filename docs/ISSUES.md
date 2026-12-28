@@ -100,3 +100,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 117 | PIN rate limit bypassed with X-Forwarded-For without a proxy | bug | fixed | After deploy behind NPM: 10 wrong PINs on one phone lock only that phone; a proxy without the npm overlay needs TRUST_PROXY_HOPS=1 |
 | 128 | The Vite dev server serves the database and backups over /@fs/ | bug | fixed | With `npm run dev`: the app loads; http://localhost:5173/@fs/<repo path>/data/stock.db answers 403 |
 | 132 | "Download PNG" of the QR code is blocked by the CSP in production | bug | fixed | Production build on a throwaway DB: new code, Download PNG, scan it (never make a new code on the live server) |
+| 150 | Aurora is the base look, three palettes, the old themes go | change | fixed | Three palettes on phone and desktop; a member with an old palette logs in; reload doesn't flash |

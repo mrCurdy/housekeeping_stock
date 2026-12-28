@@ -113,7 +113,7 @@ export default function MyDay() {
       {day && day.tasks.length > 0 && (
         <div
           data-no-fade
-          className="sticky top-0 z-10 -mt-6 border-b border-border bg-bg pb-2 pt-3 aurora:bg-bg/75 aurora:backdrop-blur-md"
+          className="sticky top-0 z-10 -mt-6 border-b border-border bg-bg/75 pb-2 pt-3 backdrop-blur-md"
         >
           <ProgressScale progress={day.progress} />
         </div>

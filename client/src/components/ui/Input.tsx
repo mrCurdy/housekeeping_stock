@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn';
 
 /** Shared look for text-like controls (Input, Textarea, Select). */
 export const fieldClass =
-  'w-full rounded-md border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-muted/70 transition-colors focus-ring focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/40 aurora:rounded-full';
+  'w-full rounded-full border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-muted/70 transition-colors focus-ring focus-visible:border-primary disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/40';
 
 export interface InputProps extends ComponentProps<'input'> {
   invalid?: boolean;

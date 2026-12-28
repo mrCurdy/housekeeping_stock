@@ -1,10 +1,10 @@
-import { Monitor, Moon, Sparkles, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { Button, Tooltip } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useTheme, type ThemePreference } from '@/context/ThemeContext';
 
-const order: ThemePreference[] = ['light', 'dark', 'aurora', 'system'];
-const icons = { light: Sun, dark: Moon, aurora: Sparkles, system: Monitor };
+const order: ThemePreference[] = ['light', 'dark'];
+const icons = { light: Sun, dark: Moon };
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();

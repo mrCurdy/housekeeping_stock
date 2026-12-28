@@ -146,7 +146,7 @@ Member sessions only (personal PIN; NAV `needsMember`, first in NAV = their home
 - Order (`myDayGroups`): open groups in plan order, then done by `doneAt`; the card slides after ~300 ms (`useFlip`).
 - Data: Done/Undo shows at once (`dayProgress`), `PUT /me/tasks/:id/done`; failure → toast + reload. Refreshed every 15 s and on focus (`useMyDay`).
 - Game layer: timings in `pages/myday/motionTiming.ts`, all `motion-safe:`: count-up points, gliding scale, "+35" float, star flight for ⭐ tasks, level-up badge flight (`aria-live`), `Salute` fireworks on the Done that finishes the day (member's text/colours, else `settings.saluteText`/"Tubli!" and theme; none if off). Undo is plain. `prefers-reduced-motion`: no animations.
-- **My colours and language:** palette (Violet · Ocean · Berry · Forest · Sunset), theme and language are picked only in the top bar and go to `PUT /me/look` (failure → toast, old look back). A member's look (from `/auth/me`) wins over the device's `localStorage` while logged in (`ThemeContext`, `I18nContext` `bindMember`). Themes cycle light → dark → Aurora → system (`system` never picks Aurora). Aurora (`[data-theme='aurora']`) has fixed colours and a gradient behind the pages; the palette button is hidden in it, the stored palette is kept. It also has rounder corners, pill buttons, single-line fields and tabs, and the Plus Jakarta Sans font (Manrope for Cyrillic), a slate (not orange) untranslated colour, and a menu that ends with its links, rounded on the right. Other roles keep per-device choices. Stored as `team_members.look` (migration 14), defaults not stored.
+- **My colours and language:** palette (Aurora · Lagoon · Graphite), theme (light · dark) and language are picked only in the top bar and go to `PUT /me/look` (failure → toast, old look back). A member's look (from `/auth/me`) wins over the device's `localStorage` while logged in (`ThemeContext`, `I18nContext` `bindMember`). One design, Aurora (#150): themes light (default) and dark, both toggles always shown; no `system` setting. A palette changes only the gradient behind the pages and the accent (Aurora lilac → peach + lime, Lagoon sky → mint + teal, Graphite grey + sand); in dark the palettes look alike until #151. Removed stored values (old palettes, `aurora`/`system` themes) mean light Aurora. Everywhere: rounder corners, pill buttons, single-line fields and tabs, and the Plus Jakarta Sans font (Manrope for Cyrillic), a slate (not orange) untranslated colour, and a menu that ends with its links, rounded on the right. Other roles keep per-device choices. Stored as `team_members.look` (migration 14), defaults not stored.
 - General cleaning task: see Team → General cleaning task.
 
 ### `/team` "Dispatcher"
@@ -189,7 +189,7 @@ Personal profiles, a task game, a planning board, a schedule. Code: `shared/src/
 
 ```ts
 TeamData {
-  members: { id, name, archived?: true, salute?, look?: { palette?, theme?, lang? } }[]  // array order = display order; look never violet/system
+  members: { id, name, archived?: true, salute?, look?: { palette?, theme?, lang? } }[]  // array order = display order; look never aurora/light
   templates: { id, title, description, minutes, points, special?: true, single?: true, kind?: 'cleaning', color?: RoomColor, guideTopicId?: string }[]  // the task library (day copies don't carry color)
   days: { [YYYY-MM-DD]: TeamDayTask[] }                    // copies of templates; empty day not stored
   schedule: { [memberId]: { [YYYY-MM-DD]: hours } }        // missing = off

@@ -1,59 +1,56 @@
 @import 'tailwindcss';
 
 /*
- * ===== Design tokens (from the boilerplate) =====
- * Layer 1 – parameters: a handful of knobs (brand hue/chroma, neutral tint, font, radius, density, shadow).
- *   Change the brand here.
- * Layer 2 – semantic colors derived from the parameters, per light/dark mode.
+ * ===== Design tokens: Aurora =====
+ * Layer 1 – parameters: font, radius, density, shadow.
+ * Layer 2 – semantic colors, per theme (`light` on :root, `dark`); a palette (`data-palette`) only moves
+ *   the gradient behind the pages and the accent. The default palette (Aurora) needs no attribute.
  * Layer 3 – `@theme` maps them to Tailwind utilities: bg-surface, text-fg-muted, bg-primary, rounded-md, p-4, ...
- * Components only use semantic utilities, never raw palette colors, so every knob re-themes the whole UI.
+ * Components only use semantic utilities, never raw palette colors.
  */
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
-@custom-variant aurora (&:where([data-theme='aurora'], [data-theme='aurora'] *));
 
 :root {
   /* Layer 1: parameters */
-  --brand-h: 277;
-  --brand-c: 0.23;
-  --neutral-h: 265;
-  --neutral-tint: 1;
-  --font-user: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Jakarta has no basic Cyrillic: Russian text falls back to Manrope, glyph by glyph */
+  --font-user:
+    'Plus Jakarta Sans', 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-size-root: 16px;
-  --radius-scale: 1;
+  --radius-scale: 2;
   --density: 1;
   --shadow-strength: 1;
 
-  /* Layer 2: light mode */
-  --bg: oklch(0.985 calc(0.002 * var(--neutral-tint)) var(--neutral-h));
-  --surface: oklch(1 calc(0.001 * var(--neutral-tint)) var(--neutral-h));
-  --surface-2: oklch(0.967 calc(0.004 * var(--neutral-tint)) var(--neutral-h));
-  --border: oklch(0.91 calc(0.006 * var(--neutral-tint)) var(--neutral-h));
-  --fg: oklch(0.21 calc(0.02 * var(--neutral-tint)) var(--neutral-h));
-  --fg-muted: oklch(0.52 calc(0.02 * var(--neutral-tint)) var(--neutral-h));
+  /* Light Aurora (docs/example.webp) */
+  --bg: oklch(0.95 0.003 285);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.955 0.004 285);
+  --border: oklch(0.9 0.008 300);
+  --fg: oklch(0.2 0.008 285);
+  --fg-muted: oklch(0.45 0.012 285);
 
-  --primary: oklch(0.51 var(--brand-c) var(--brand-h));
-  --primary-hover: oklch(0.46 var(--brand-c) var(--brand-h));
+  --primary: oklch(0.22 0.005 285);
+  --primary-hover: oklch(0.34 0.008 285);
   --primary-fg: oklch(0.99 0 0);
-  --primary-soft: oklch(0.95 calc(var(--brand-c) * 0.13) var(--brand-h));
+  --primary-soft: oklch(0.86 0.11 115);
 
-  --success: oklch(0.6 0.15 155);
-  --success-soft: oklch(0.95 0.04 155);
-  --warning: oklch(0.72 0.16 70);
-  --warning-soft: oklch(0.96 0.05 85);
-  /* A name shown from its base name: no version in the UI language yet (admin only) */
-  --untranslated: oklch(0.55 0.15 55);
-  --danger: oklch(0.58 0.22 25);
+  --success: oklch(0.51 0.125 148);
+  --success-soft: oklch(0.94 0.065 140);
+  --warning: oklch(0.53 0.115 72);
+  --warning-soft: oklch(0.94 0.055 82);
+  /* Names with no version in the UI language: a calm slate, apart from --fg and the statuses */
+  --untranslated: oklch(0.48 0.07 260);
+  --danger: oklch(0.53 0.185 24);
   --danger-fg: oklch(0.99 0 0);
   --knob: oklch(1 0 0);
   --scrim: oklch(0 0 0 / 0.4);
   --avatar-l: 0.6;
   --avatar-c: 0.15;
   --avatar-fg: oklch(0.99 0 0);
-  --danger-hover: oklch(0.52 0.22 25);
-  --danger-soft: oklch(0.95 0.03 25);
-  --info: oklch(0.6 0.14 235);
-  --info-soft: oklch(0.95 0.03 235);
+  --danger-hover: oklch(0.47 0.18 24);
+  --danger-soft: oklch(0.93 0.034 18);
+  --info: oklch(0.52 0.13 255);
+  --info-soft: oklch(0.945 0.027 250);
   /* Team month levels (the brush badge) */
   --level-bronze: oklch(0.55 0.11 55);
   --level-bronze-soft: oklch(0.94 0.04 60);
@@ -67,43 +64,48 @@
   --viewer-fg: oklch(0.97 0 0);
 
   /* Room status colours (ROOM_COLORS): the 3 main ones, then 7 more. `-soft` = chip background */
-  --status-green: oklch(0.62 0.16 150);
-  --status-green-soft: oklch(0.95 0.04 150);
-  --status-yellow: oklch(0.78 0.16 90);
-  --status-yellow-soft: oklch(0.95 0.04 90);
-  --status-red: oklch(0.58 0.21 27);
-  --status-red-soft: oklch(0.95 0.052 27);
-  --status-blue: oklch(0.58 0.16 255);
-  --status-blue-soft: oklch(0.95 0.04 255);
-  --status-purple: oklch(0.55 0.2 300);
-  --status-purple-soft: oklch(0.95 0.05 300);
-  --status-orange: oklch(0.68 0.17 55);
-  --status-orange-soft: oklch(0.95 0.043 55);
-  --status-teal: oklch(0.62 0.11 195);
-  --status-teal-soft: oklch(0.95 0.028 195);
-  --status-pink: oklch(0.64 0.19 350);
-  --status-pink-soft: oklch(0.95 0.048 350);
-  --status-brown: oklch(0.52 0.08 55);
-  --status-brown-soft: oklch(0.95 0.02 55);
-  --status-grey: oklch(0.58 0.01 265);
-  --status-grey-soft: oklch(0.95 0.003 265);
+  /* One status family: text ≥ 4.5:1 on white and on its soft fill; stock colours match it */
+  --status-green: oklch(0.51 0.125 148);
+  --status-green-soft: oklch(0.94 0.065 140);
+  --status-yellow: oklch(0.535 0.11 85);
+  --status-yellow-soft: oklch(0.95 0.09 98);
+  --status-red: oklch(0.53 0.185 24);
+  --status-red-soft: oklch(0.93 0.034 18);
+  --status-blue: oklch(0.52 0.13 255);
+  --status-blue-soft: oklch(0.945 0.027 250);
+  --status-purple: oklch(0.52 0.15 300);
+  --status-purple-soft: oklch(0.94 0.034 305);
+  --status-orange: oklch(0.515 0.13 48);
+  --status-orange-soft: oklch(0.93 0.042 58);
+  --status-teal: oklch(0.515 0.085 205);
+  --status-teal-soft: oklch(0.94 0.05 200);
+  --status-pink: oklch(0.535 0.17 355);
+  --status-pink-soft: oklch(0.93 0.042 350);
+  --status-brown: oklch(0.45 0.055 50);
+  --status-brown-soft: oklch(0.915 0.022 55);
+  --status-grey: oklch(0.5 0.012 285);
+  --status-grey-soft: oklch(0.94 0.006 285);
 
-  --ring: oklch(0.51 var(--brand-c) var(--brand-h) / 0.45);
+  --ring: oklch(0.22 0.005 285 / 0.5);
   color-scheme: light;
+  /* The palette's gradient: top and middle, fading into `--bg` */
+  --glow-top: oklch(0.86 0.075 322);
+  --glow-mid: oklch(0.9 0.045 55);
+  --check-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23161619' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.5l3 3 6-6.5'/%3E%3C/svg%3E");
 }
 
 [data-theme='dark'] {
-  --bg: oklch(0.16 calc(0.01 * var(--neutral-tint)) var(--neutral-h));
-  --surface: oklch(0.205 calc(0.012 * var(--neutral-tint)) var(--neutral-h));
-  --surface-2: oklch(0.25 calc(0.014 * var(--neutral-tint)) var(--neutral-h));
-  --border: oklch(0.31 calc(0.015 * var(--neutral-tint)) var(--neutral-h));
-  --fg: oklch(0.95 calc(0.005 * var(--neutral-tint)) var(--neutral-h));
-  --fg-muted: oklch(0.7 calc(0.015 * var(--neutral-tint)) var(--neutral-h));
+  --bg: oklch(0.16 0.01 265);
+  --surface: oklch(0.205 0.012 265);
+  --surface-2: oklch(0.25 0.014 265);
+  --border: oklch(0.31 0.015 265);
+  --fg: oklch(0.95 0.005 265);
+  --fg-muted: oklch(0.7 0.015 265);
 
-  --primary: oklch(0.65 calc(var(--brand-c) * 0.83) var(--brand-h));
-  --primary-hover: oklch(0.71 calc(var(--brand-c) * 0.74) var(--brand-h));
-  --primary-fg: oklch(0.16 calc(var(--brand-c) * 0.09) var(--brand-h));
-  --primary-soft: oklch(0.3 calc(var(--brand-c) * 0.3) var(--brand-h));
+  --primary: oklch(0.93 0.003 285);
+  --primary-hover: oklch(0.85 0.005 285);
+  --primary-fg: oklch(0.2 0.008 285);
+  --primary-soft: oklch(0.36 0.06 115);
 
   --success: oklch(0.72 0.15 155);
   --success-soft: oklch(0.3 0.06 155);
@@ -154,120 +156,41 @@
   --status-grey: oklch(0.7 0.01 265);
   --status-grey-soft: oklch(0.3 0.004 265);
 
-  --ring: oklch(0.65 calc(var(--brand-c) * 0.83) var(--brand-h) / 0.5);
+  --ring: oklch(0.86 0.11 115 / 0.6);
+  /* The checkbox tick: in `--fg`'s colour written out, a data URI can't read a variable */
+  --check-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23eeeef0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.5l3 3 6-6.5'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
 
-/* Aurora (docs/example.webp): a light theme with its own fixed colours. Every token the knobs would
-   move is set literally, so the chosen palette has no effect; the rest come from :root. It also has
-   rounder corners and Plus Jakarta Sans; the pill shapes are `aurora:` classes in the UI kit. */
-[data-theme='aurora'] {
-  --radius-scale: 2;
-  /* Jakarta has no basic Cyrillic: Russian text falls back to Manrope, glyph by glyph */
-  --font-user:
-    'Plus Jakarta Sans', 'Manrope', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-    sans-serif;
-
-  --bg: oklch(0.95 0.003 285);
-  --surface: oklch(1 0 0);
-  --surface-2: oklch(0.955 0.004 285);
-  --border: oklch(0.9 0.008 300);
-  --fg: oklch(0.2 0.008 285);
-  --fg-muted: oklch(0.45 0.012 285);
-
-  --primary: oklch(0.22 0.005 285);
-  --primary-hover: oklch(0.34 0.008 285);
-  --primary-fg: oklch(0.99 0 0);
-  --primary-soft: oklch(0.86 0.11 115);
-  /* Names with no version in the UI language: a calm slate, apart from --fg and the statuses */
-  --untranslated: oklch(0.48 0.07 260);
-
-  /* One status family: text ≥ 4.5:1 on white and on its soft fill; stock colours match it */
-  --status-green: oklch(0.51 0.125 148);
-  --status-green-soft: oklch(0.94 0.065 140);
-  --status-yellow: oklch(0.535 0.11 85);
-  --status-yellow-soft: oklch(0.95 0.09 98);
-  --status-red: oklch(0.53 0.185 24);
-  --status-red-soft: oklch(0.93 0.034 18);
-  --status-blue: oklch(0.52 0.13 255);
-  --status-blue-soft: oklch(0.945 0.027 250);
-  --status-purple: oklch(0.52 0.15 300);
-  --status-purple-soft: oklch(0.94 0.034 305);
-  --status-orange: oklch(0.515 0.13 48);
-  --status-orange-soft: oklch(0.93 0.042 58);
-  --status-teal: oklch(0.515 0.085 205);
-  --status-teal-soft: oklch(0.94 0.05 200);
-  --status-pink: oklch(0.535 0.17 355);
-  --status-pink-soft: oklch(0.93 0.042 350);
-  --status-brown: oklch(0.45 0.055 50);
-  --status-brown-soft: oklch(0.915 0.022 55);
-  --status-grey: oklch(0.5 0.012 285);
-  --status-grey-soft: oklch(0.94 0.006 285);
-  --success: oklch(0.51 0.125 148);
-  --success-soft: oklch(0.94 0.065 140);
-  --warning: oklch(0.53 0.115 72);
-  --warning-soft: oklch(0.94 0.055 82);
-  --danger: oklch(0.53 0.185 24);
-  --danger-soft: oklch(0.93 0.034 18);
-  --info: oklch(0.52 0.13 255);
-  --info-soft: oklch(0.945 0.027 250);
-  --danger-hover: oklch(0.47 0.18 24);
-
-  --ring: oklch(0.22 0.005 285 / 0.5);
-  color-scheme: light;
+/* Palettes in light: Lagoon sky → mint with a teal accent, Graphite neutral grey with a sandy one */
+[data-theme='light'][data-palette='lagoon'] {
+  --glow-top: oklch(0.86 0.065 235);
+  --glow-mid: oklch(0.93 0.05 170);
+  --primary-soft: oklch(0.86 0.09 190);
+  --ring: oklch(0.48 0.085 205 / 0.65);
 }
-/* The gradient behind the pages: lilac/pink → peach → the grey `--bg` */
-[data-theme='aurora'] body {
-  background-image: linear-gradient(
-    to bottom,
-    oklch(0.86 0.075 322),
-    oklch(0.9 0.045 55) 28%,
-    var(--bg) 60%
-  );
+[data-theme='light'][data-palette='graphite'] {
+  --glow-top: oklch(0.82 0.004 285);
+  --glow-mid: oklch(0.89 0.004 285);
+  --primary-soft: oklch(0.88 0.09 90);
+  --ring: oklch(0.48 0.07 80 / 0.65);
+}
+
+/* The gradient behind the pages */
+[data-theme='light'] body {
+  background-image: linear-gradient(to bottom, var(--glow-top), var(--glow-mid) 28%, var(--bg) 60%);
   background-attachment: fixed;
 }
 
-/* Colour schemes (palette shifter in the header): each one only moves the brand and neutral knobs,
-   so light and dark mode both follow. Hues stay clear of success/warning/danger, which mark stock values. */
-/* forest (green) and sunset (orange) sit between the stock colours: forest is bluer than success (155)
-   and calmer, sunset is redder than warning (70) and yellower than danger (25). At these chromas the
-   light primary keeps white text ≥ 4.5:1 and the dark one keeps its dark text ≥ 4.5:1, like the others. */
-:root[data-palette='ocean'],
-[data-swatch='ocean'] {
-  --brand-h: 245;
-  --brand-c: 0.17;
-  --neutral-h: 240;
-  --neutral-tint: 1.3;
+/* A palette's colour dot (Profiles): its accent, whatever the current palette is */
+[data-swatch='aurora'] {
+  background-color: oklch(0.86 0.11 115);
 }
-:root[data-palette='berry'],
-[data-swatch='berry'] {
-  --brand-h: 350;
-  --brand-c: 0.19;
-  --neutral-h: 345;
-  --neutral-tint: 0.9;
+[data-swatch='lagoon'] {
+  background-color: oklch(0.72 0.11 195);
 }
-:root[data-palette='forest'],
-[data-swatch='forest'] {
-  --brand-h: 170;
-  --brand-c: 0.12;
-  --neutral-h: 165;
-  --neutral-tint: 1;
-}
-:root[data-palette='sunset'],
-[data-swatch='sunset'] {
-  --brand-h: 45;
-  --brand-c: 0.16;
-  --neutral-h: 50;
-  --neutral-tint: 0.9;
-}
-
-/* A palette's colour dot (My colours, Profiles): `data-swatch` sets the palette's knobs on the dot only. */
-[data-swatch='violet'] {
-  --brand-h: 277;
-  --brand-c: 0.23;
-}
-[data-swatch] {
-  background-color: oklch(0.58 var(--brand-c) var(--brand-h));
+[data-swatch='graphite'] {
+  background-color: oklch(0.8 0.1 85);
 }
 
 @theme inline {
@@ -599,32 +522,25 @@
   background-color: var(--primary-soft);
   box-shadow:
     0 0 0 6px var(--primary-soft),
-    0 0 18px 6px var(--primary);
-}
-
-/* The primary glow would be a black halo in Aurora: glow in the lime instead */
-[data-theme='aurora'] .points-glow {
-  box-shadow:
-    0 0 0 6px var(--primary-soft),
     0 0 18px 6px var(--primary-soft);
 }
 
-/* Aurora checkboxes: round, lime when ticked. Unlayered, so it beats the inputs' utilities (size and
-   focus ring stay theirs). The tick is an image (Firefox draws no ::before on inputs), in `--fg`'s
-   colour written out: a data URI can't read a variable. */
-[data-theme='aurora'] input[type='checkbox'] {
+/* Checkboxes: round, the accent when ticked. Unlayered, so it beats the inputs' utilities (size and
+   focus ring stay theirs). The tick is
+   an image (`--check-mark`; Firefox draws no ::before on inputs). */
+input[type='checkbox'] {
   appearance: none;
   flex-shrink: 0;
   border-radius: 9999px;
   border: 1.5px solid color-mix(in oklch, var(--fg-muted) 70%, var(--surface));
   background: var(--surface) center / 100% no-repeat;
 }
-[data-theme='aurora'] input[type='checkbox']:checked {
+input[type='checkbox']:checked {
   border-color: color-mix(in oklch, var(--primary-soft) 55%, var(--fg));
   background-color: var(--primary-soft);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23161619' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.5l3 3 6-6.5'/%3E%3C/svg%3E");
+  background-image: var(--check-mark);
 }
-[data-theme='aurora'] input[type='checkbox']:disabled {
+input[type='checkbox']:disabled {
   opacity: 0.5;
 }
 

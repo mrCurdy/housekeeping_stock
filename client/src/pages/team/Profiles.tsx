@@ -257,10 +257,10 @@ export function Profiles() {
                   />
                 )}
                 <span
-                  data-swatch={m.look?.palette ?? 'violet'}
+                  data-swatch={m.look?.palette ?? 'aurora'}
                   role="img"
-                  aria-label={t.palette.current(t.palette.names[m.look?.palette ?? 'violet'])}
-                  title={t.palette.current(t.palette.names[m.look?.palette ?? 'violet'])}
+                  aria-label={t.palette.current(t.palette.names[m.look?.palette ?? 'aurora'])}
+                  title={t.palette.current(t.palette.names[m.look?.palette ?? 'aurora'])}
                   className="ml-1 h-3 w-3 shrink-0 rounded-full"
                 />
                 <CommitInput

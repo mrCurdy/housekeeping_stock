@@ -326,16 +326,26 @@ describe('normalizeSalute', () => {
 describe('normalizeLook', () => {
   it('normalizeLook keeps a known lang and drops an unknown one', () => {
     expect(normalizeLook({ lang: 'ru' })).toEqual({ lang: 'ru' });
-    expect(normalizeLook({ lang: 'en', palette: 'forest' })).toEqual({
+    expect(normalizeLook({ lang: 'en', palette: 'lagoon' })).toEqual({
       lang: 'en',
-      palette: 'forest',
+      palette: 'lagoon',
     });
     expect(normalizeLook({ lang: 'de' })).toBeUndefined();
     expect(normalizeLook({ lang: 5, theme: 'dark' })).toEqual({ theme: 'dark' });
   });
 
-  it('normalizeLook keeps the aurora theme', () => {
-    expect(normalizeLook({ theme: 'aurora' })).toEqual({ theme: 'aurora' });
+  it('#150 normalizeLook stores only what differs from light Aurora', () => {
+    expect(normalizeLook({ palette: 'aurora', theme: 'light' })).toBeUndefined();
+    expect(normalizeLook({ palette: 'graphite', theme: 'dark' })).toEqual({
+      palette: 'graphite',
+      theme: 'dark',
+    });
+  });
+
+  it('#150 normalizeLook drops the removed themes and palettes', () => {
+    for (const theme of ['aurora', 'system']) expect(normalizeLook({ theme })).toBeUndefined();
+    for (const palette of ['violet', 'ocean', 'berry', 'forest', 'sunset'])
+      expect(normalizeLook({ palette })).toBeUndefined();
   });
 
   it('teamSchema keeps a member look lang and drops a bad one', () => {

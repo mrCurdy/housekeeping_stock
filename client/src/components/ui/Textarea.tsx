@@ -10,7 +10,7 @@ export function Textarea({
   return (
     <textarea
       aria-invalid={invalid || undefined}
-      className={cn(fieldClass, 'min-h-24 py-2 leading-relaxed aurora:rounded-md', className)}
+      className={cn(fieldClass, 'min-h-24 py-2 leading-relaxed rounded-md', className)}
       {...props}
     />
   );

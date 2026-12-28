@@ -69,7 +69,7 @@ export default function Login({ onSubmit, notice }: LoginProps) {
   const message = error ?? (pin === '' ? notice : undefined);
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-bg p-4 aurora:bg-transparent">
+    <div className="flex min-h-full items-center justify-center p-4">
       <div className="flex w-full max-w-xs flex-col items-center gap-5">
         <div className="flex items-center gap-2 font-semibold">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-fg">
@@ -97,7 +97,7 @@ export default function Login({ onSubmit, notice }: LoginProps) {
             value={pin}
             disabled={busy}
             onChange={(e) => change(e.target.value)}
-            className="focus-ring h-12 w-40 rounded-md border border-border bg-surface text-center text-2xl tracking-pin aurora:rounded-full"
+            className="focus-ring h-12 w-40 rounded-full border border-border bg-surface text-center text-2xl tracking-pin"
           />
           {pin.length === LENGTH && !busy && <Button type="submit">{t.auth.login}</Button>}
         </form>

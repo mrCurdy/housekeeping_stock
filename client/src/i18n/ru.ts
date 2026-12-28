@@ -63,13 +63,13 @@ export const ru: Messages = {
   },
 
   theme: {
-    names: { light: 'светлая', dark: 'тёмная', aurora: 'Аврора', system: 'как в системе' },
+    names: { light: 'светлая', dark: 'тёмная' },
     current: (name) => `Тема: ${name}`,
     switchTo: (name) => `Сменить тему: ${name}`,
   },
 
   palette: {
-    names: { violet: 'Фиолетовая', ocean: 'Океан', berry: 'Ягода', forest: 'Лес', sunset: 'Закат' },
+    names: { aurora: 'Аврора', lagoon: 'Лагуна', graphite: 'Графит' },
     current: (name) => `Цвета: ${name}`,
     switchTo: (name) => `Сменить цвета: ${name}`,
   },

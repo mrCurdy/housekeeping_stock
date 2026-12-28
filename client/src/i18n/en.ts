@@ -69,13 +69,13 @@ export const en = {
   },
 
   theme: {
-    names: { light: 'light', dark: 'dark', aurora: 'Aurora', system: 'system' },
+    names: { light: 'light', dark: 'dark' },
     current: (name: string) => `Theme: ${name}`,
     switchTo: (name: string) => `Switch to ${name} theme`,
   },
 
   palette: {
-    names: { violet: 'Violet', ocean: 'Ocean', berry: 'Berry', forest: 'Forest', sunset: 'Sunset' },
+    names: { aurora: 'Aurora', lagoon: 'Lagoon', graphite: 'Graphite' },
     current: (name: string) => `Colours: ${name}`,
     switchTo: (name: string) => `Switch colours to ${name}`,
   },

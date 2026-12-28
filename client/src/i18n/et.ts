@@ -63,19 +63,13 @@ export const et: Messages = {
   },
 
   theme: {
-    names: { light: 'hele', dark: 'tume', aurora: 'Aurora', system: 'süsteemi oma' },
+    names: { light: 'hele', dark: 'tume' },
     current: (name) => `Teema: ${name}`,
     switchTo: (name) => `Vaheta teemaks: ${name}`,
   },
 
   palette: {
-    names: {
-      violet: 'Violetne',
-      ocean: 'Ookean',
-      berry: 'Mari',
-      forest: 'Mets',
-      sunset: 'Päikeseloojang',
-    },
+    names: { aurora: 'Aurora', lagoon: 'Laguun', graphite: 'Grafiit' },
     current: (name) => `Värvid: ${name}`,
     switchTo: (name) => `Vaheta värvid: ${name}`,
   },
