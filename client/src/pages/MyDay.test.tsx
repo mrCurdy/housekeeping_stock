@@ -490,6 +490,13 @@ describe('My day', () => {
     expect(document.querySelector('[data-star-flight]')).toBeNull();
   });
 
+  it('the scale is a card with a success fill from the start (#253)', async () => {
+    await open([task('t1', 'Beds', 30, {}), task('t2', 'Bins', 120)]);
+    const bar = await scale();
+    expect(bar.closest('[data-morph="card"]')).not.toBeNull();
+    expect(bar.firstElementChild).toHaveClass('bg-success');
+  });
+
   it('desktop: greeting in the banner, progress bar sticky and before the date', async () => {
     await open([task('t1', 'Beds', 30)]);
     const bar = await screen.findByRole('progressbar');

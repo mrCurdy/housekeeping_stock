@@ -19,6 +19,7 @@ export * from './LevelBadge';
 export * from './Modal';
 export * from './PageTurn';
 export * from './PhotoViewer';
+export * from './Progress';
 export * from './Select';
 export * from './SideScroll';
 export * from './Skeleton';

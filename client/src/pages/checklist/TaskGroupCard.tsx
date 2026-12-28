@@ -2,7 +2,16 @@ import { NAME_MAX } from '@app/shared';
 import type { DayTask, TaskGroup } from '@app/shared';
 import { ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { AddForm, Button, Card, CardHeader, CardTitle, EmptyState, Input } from '@/components/ui';
+import {
+  AddForm,
+  Button,
+  Card,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Input,
+  ProgressBar,
+} from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useSelectedDate } from '@/context/DateContext';
@@ -157,14 +166,7 @@ export function TaskGroupCard({
                 </Button>
               )}
             </div>
-            {total > 0 && (
-              <div className="h-2 overflow-hidden rounded-full bg-surface-2">
-                <div
-                  className="h-full rounded-full bg-success transition-all"
-                  style={{ width: `${(100 * done) / total}%` }}
-                />
-              </div>
-            )}
+            {total > 0 && <ProgressBar percent={(100 * done) / total} />}
           </div>
         )}
       </CardHeader>

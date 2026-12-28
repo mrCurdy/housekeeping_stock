@@ -12,6 +12,8 @@ import {
   Input,
   LevelBadge,
   PhotoViewer,
+  ProgressBar,
+  ProgressSegments,
   Switch,
 } from '.';
 
@@ -226,5 +228,22 @@ describe('PhotoViewer', () => {
     fireEvent.pointerDown(one, { pointerId: 2, button: 0, clientX: 220, clientY: 220 });
     fireEvent.pointerUp(one, { pointerId: 2, button: 0, clientX: 220, clientY: 220 });
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  });
+});
+
+describe('Progress (#253)', () => {
+  it('ProgressBar: a success fill of the given width on a visible track', () => {
+    render(<ProgressBar percent={20} role="progressbar" aria-label="Done" />);
+    const bar = screen.getByRole('progressbar', { name: 'Done' });
+    expect(bar).toHaveClass('bg-border', 'rounded-full');
+    expect(bar.firstElementChild).toHaveClass('bg-success');
+    expect(bar.firstElementChild).toHaveStyle({ width: '20%' });
+  });
+
+  it('ProgressSegments: one segment per part, done ones success', () => {
+    const { container } = render(<ProgressSegments parts={[true, false]} />);
+    const [a, b] = container.querySelector('[data-segments]')!.children;
+    expect(a).toHaveClass('bg-success');
+    expect(b).toHaveClass('bg-border');
   });
 });

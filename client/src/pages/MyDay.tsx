@@ -3,7 +3,7 @@ import { ClipboardCheck } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { Salute } from '@/components/Salute';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Alert, Button, EmptyState, Spinner } from '@/components/ui';
+import { Alert, Button, Card, EmptyState, Spinner } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
@@ -111,11 +111,11 @@ export default function MyDay() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       {day && day.tasks.length > 0 && (
-        <div
-          data-no-fade
-          className="sticky top-0 z-10 -mt-6 border-b border-border bg-bg/75 pb-2 pt-3 backdrop-blur-md"
-        >
-          <ProgressScale progress={day.progress} />
+        // Stuck flush under the top bar (`-top-2` takes the padding back): no gap for the list to show in
+        <div data-no-fade className="sticky -top-2 z-10 -mt-6 pt-2">
+          <Card className="px-4 py-3">
+            <ProgressScale progress={day.progress} />
+          </Card>
         </div>
       )}
       <PageHeader

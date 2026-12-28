@@ -2,7 +2,7 @@ import { cleaningLevel, cleanThresholds, formatDate, type MyDayTask } from '@app
 import { Check, Star, Undo2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, Card } from '@/components/ui';
+import { Button, Card, ProgressSegments } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
@@ -168,17 +168,7 @@ export function TaskCard({
             <span>{tx.groupDone(status.done, status.total)}</span>
             {done && <Check className="h-4 w-4 text-success" aria-hidden />}
           </p>
-          <div aria-hidden data-segments className="flex gap-0.5">
-            {copies.map((x) => (
-              <span
-                key={x.id}
-                className={cn(
-                  'h-2 flex-1 rounded-full transition-colors',
-                  x.doneAt ? 'bg-success' : 'bg-surface-2',
-                )}
-              />
-            ))}
-          </div>
+          <ProgressSegments parts={copies.map((x) => !!x.doneAt)} />
         </div>
       )}
       {many && !done && status.done > 0 ? (

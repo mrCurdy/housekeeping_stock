@@ -156,7 +156,7 @@ Inspection: one card per room, by level then number (`sortByLevel`), full cards 
 
 Member sessions only (personal PIN; NAV `needsMember`, first in NAV = their home; shared housekeeper PIN, QR and other roles have no entry and redirect). Phone first. Rules: see Team. The member's "today" is the server's (`TZ`, Docker default Europe/Tallinn; `/api/health` shows `timeZone`).
 
-- Layout: greeting and date; score strip (month points and ⭐, today's `LevelBadge`, "Today: 47 %", "next level at 85 %"); today's scale; the member's task cards with a big Done (done = tinted, ✓, Undo). No tasks: "No tasks for you today yet".
+- Layout: greeting and date; score strip (month points and ⭐, today's `LevelBadge`, "Today: 47 %", "next level at 85 %"); today's scale (a card stuck under the top bar; its fill is `success` at every percent, #253); the member's task cards with a big Done (done = tinted, ✓, Undo). No tasks: "No tasks for you today yet".
 - Identical copies (see Team) are one card ("35 min each", "1/12 done" + bar): Done ticks the next open copy, Undo the latest ticked, each its own request and effects.
 - Order (`myDayGroups`): open groups in plan order, then done by `doneAt`; the card slides after ~300 ms (`useFlip`).
 - Data: Done/Undo shows at once (`dayProgress`), `PUT /me/tasks/:id/done`; failure → toast + reload. Refreshed every 15 s and on focus (`useMyDay`).
