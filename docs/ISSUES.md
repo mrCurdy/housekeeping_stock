@@ -11,7 +11,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title                                                             | Type | Sev | Area | Status | Depends on |
 | --- | ----------------------------------------------------------------- | ---- | --- | ---- | ------ | ---------- |
-| 119 | deploy.sh checks the wrong variables for default PINs             | bug  | P2  | ops  | open   | –          |
 | 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop | bug  | P2  | ops  | open   | 117        |
 
 ## Roadmap (next stage)
@@ -133,3 +132,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 190 | A photo opened in "Preview as phone" stays behind the editor                   | bug     | fixed  | Edit a topic, Preview as phone, tap a photo: swipe, close                                                                                                                                                                                          |
 | 191 | With `npm run dev` the photo viewer closes at once                             | bug     | fixed  | `npm run dev`: open a guide photo, close with x, Esc and Back                                                                                                                                                                                      |
 | 176 | Flaky test: Stock overview mouse wheel fails under load                        | bug     | fixed  | – (test reliability)                                                                                                                                                                                                                               |
+| 119 | deploy.sh checks the wrong variables for default PINs                          | bug     | fixed  | Next deploy: no false warning with all three PINs in `.env`                                                                                                                                                                                        |

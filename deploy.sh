@@ -9,7 +9,7 @@
 # previous image is started again.
 #
 # Settings come from .env next to this file (see .env.example), e.g.:
-#   ADMIN_PIN=4821  WORKER_PIN=1357   (first start only; must differ)
+#   ADMIN_PIN=4821  HOUSEKEEPER_PIN=1357  RECEPTION_PIN=2468   (first start only; must differ)
 #   APP_PORT=3000   APP_BIND=127.0.0.1 (behind a reverse proxy)   HTTPS_ONLY=true
 # Script options (environment): DEPLOY_BRANCH (default: production), KEEP_BACKUPS (default: 10),
 # HEALTH_TIMEOUT seconds (default: 90).
@@ -41,9 +41,11 @@ compose() { docker compose "$@"; }
 
 # ---------- config ----------
 if [[ ! -f .env ]]; then
-  warn "no .env: using defaults (port 3000, PINs 1234/0000 on the first start). See .env.example."
-elif ! grep -Eq '^ADMIN_PIN=[0-9]{4}$' .env || ! grep -Eq '^WORKER_PIN=[0-9]{4}$' .env; then
-  warn "ADMIN_PIN/WORKER_PIN not set in .env: a new database starts with 1234/0000 (change them in Settings)"
+  warn "no .env: using defaults (port 3000, PINs 1234/1111/0000 on the first start). See .env.example."
+elif ! grep -Eq '^ADMIN_PIN=[0-9]{4}$' .env ||
+  ! grep -Eq '^(HOUSEKEEPER|WORKER)_PIN=[0-9]{4}$' .env ||
+  ! grep -Eq '^RECEPTION_PIN=[0-9]{4}$' .env; then
+  warn "ADMIN_PIN/HOUSEKEEPER_PIN/RECEPTION_PIN not all set in .env: a new database starts with 1234/1111/0000 for the missing ones (change them in Settings)"
 fi
 
 # ---------- code ----------

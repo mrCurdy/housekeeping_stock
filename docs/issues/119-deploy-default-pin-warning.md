@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported          |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ----------------- |
-| bug  | P2       | ops  | S    | open   | –          | tester 2026-12-28 |
+| bug  | P2       | ops  | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 119 (docs/issues/119-deploy-default-pin-warning.md) using the fix-issue skill.`
 
@@ -45,4 +45,4 @@ Next deploy: no false warning with all three PINs in `.env`.
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`deploy.sh` warns unless ADMIN_PIN, HOUSEKEEPER_PIN (or WORKER_PIN) and RECEPTION_PIN are all set, names 1234/1111/0000, and its header example uses the new names. Checked with `bash -n` only; not run.
