@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported    |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ----------- |
-| bug  | P2       | ui   | S    | open   | –          | H18 testing |
+| bug  | P2       | ui   | S    | fixed  | –          | H18 testing |
 
 **Kickoff:** `Fix issue 215 (docs/issues/215-topic-sheet-load-error-spins.md) using the fix-issue skill.`
 
@@ -29,3 +29,7 @@ The sheet shows the load error (the guide pages already do); Back still closes i
 ## Files likely touched
 
 - `client/src/pages/guides/TopicSheet.tsx`
+
+## Resolution
+
+`TopicSheet` shows `loadError` in place of the spinner until a load succeeds; Back still closes and nothing is marked read. Test: the H18 repro (also checks the alert and no mark).

@@ -140,10 +140,12 @@ describe('H18 guides (client)', () => {
     expect(await screen.findByText('Make a bed properly')).toBeInTheDocument();
   });
 
-  it.fails('#215: the topic sheet shows the load error instead of spinning for ever', async () => {
+  it('#215: the topic sheet shows the load error instead of spinning for ever', async () => {
     await open('/guides/g1?topic=t1', { data: guides(), fail: true });
 
     const sheet = await screen.findByRole('dialog', { name: 'Guides' });
     await waitFor(() => expect(within(sheet).queryByRole('status')).not.toBeInTheDocument());
+    expect(within(sheet).getByRole('alert')).toBeInTheDocument();
+    expect(localStorage.getItem('fomka.guideReads')).toBeNull();
   });
 });

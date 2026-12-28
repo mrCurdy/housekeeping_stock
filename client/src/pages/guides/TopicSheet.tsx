@@ -3,6 +3,7 @@ import { AlertCircle, Check, ChevronLeft, Circle, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -43,7 +44,7 @@ export function TopicSheet({
 }) {
   const { t } = useI18n();
   const [, setSearchParams] = useSearchParams();
-  const { data, loaded, reads, markRead } = useGuides();
+  const { data, loaded, loadError, reads, markRead } = useGuides();
   const sheet = useRef<HTMLDivElement>(null);
   const [viewer, setViewer] = useState<{ index: number } | null>(null);
 
@@ -115,8 +116,8 @@ export function TopicSheet({
   if (!topic) {
     if (!loaded) {
       return frame(
-        <div className="flex flex-1 items-center justify-center">
-          <Spinner />
+        <div className="flex flex-1 items-center justify-center px-4">
+          {loadError ? <Alert tone="danger">{loadError}</Alert> : <Spinner />}
         </div>,
         t.guides.title,
       );
