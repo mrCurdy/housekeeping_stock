@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported    |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ----------- |
-| bug  | P1       | ui   | S    | open   | –          | H18 testing |
+| bug  | P1       | ui   | S    | fixed  | –          | H18 testing |
 
 **Kickoff:** `Fix issue 211 (docs/issues/211-guide-captions-overwrite-base.md) using the fix-issue skill.`
 
@@ -31,3 +31,7 @@ Like titles and topic text: an edit changes the version of the UI language; base
 ## Files likely touched
 
 - `client/src/pages/guides/TopicEditor.tsx`
+
+## Resolution
+
+`TopicEditor` builds the photo and checklist saves on `rawData` and writes a typed caption or point into the UI language's version (empty base filled). Clearing a caption that has no other language version clears the base, so it can still be removed. Updated the old "a caption saves on blur" case; added a point case. Content already overwritten in the base is left as it is.

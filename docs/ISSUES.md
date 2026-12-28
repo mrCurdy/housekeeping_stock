@@ -14,7 +14,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 216 | Signed-in JSON answers may be stored in the browser cache            | bug  | P2  | server | open   | –          |
 | 217 | A confirm dialog stays open on the PIN screen after the session ends | bug  | P2  | ui     | open   | –          |
 | 210 | The notes window says "Room cleaned" after a refused Done            | bug  | P2  | ui     | open   | –          |
-| 211 | Editing a guide photo or point overwrites the base text              | bug  | P1  | ui     | open   | –          |
 | 213 | A photo upload finishing after the editor closed undoes newer edits  | bug  | P1  | ui     | open   | –          |
 | 214 | Guides are never reloaded, so old content gets marked read           | bug  | P1  | ui     | open   | –          |
 | 215 | The topic sheet spins for ever when guides cannot load               | bug  | P2  | ui     | open   | –          |
@@ -147,3 +146,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 199 | An edit form left open writes old values over another device's change          | bug     | fixed  | Open ✎ on a task/room/library task/day template/fireworks, change the same thing on another device, Save without typing: the other change stays                                                                                                                              |
 | 200 | A ticked checkbox keeps the focus and stops the refresh                        | bug     | fixed  | Tick a task and leave the device; a change from another one shows within 15 s                                                                                                                                                                                                |
 | 212 | Topic text written in the editor is empty for other languages                  | bug     | fixed  | Admin, UI in Russian: new topic, write its text, switch to English: the text is there.                                                                                                                                                                                       |
+| 211 | Editing a guide photo or point overwrites the base text                        | bug     | fixed  | Admin, topic editor in Estonian: edit a caption and a checklist point, switch to English: unchanged.                                                                                                                                                                         |

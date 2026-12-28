@@ -67,22 +67,40 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('H18 guides (client)', () => {
-  it.fails(
-    '#211: a caption edit changes the version of the UI language, not the base',
-    async () => {
-      const log: Log = [];
-      await open('/guides/g1', { data: guides() }, log);
-      await userEvent.click(await screen.findByRole('button', { name: 'Edit Make a bed' }));
+  it('#211: a caption edit changes the version of the UI language, not the base', async () => {
+    const log: Log = [];
+    await open('/guides/g1', { data: guides() }, log);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Make a bed' }));
 
-      const caption = await screen.findByLabelText('Caption for photo 1');
-      await userEvent.clear(caption);
-      await userEvent.type(caption, 'Tight');
-      fireEvent.blur(caption);
+    const caption = await screen.findByLabelText('Caption for photo 1');
+    await userEvent.clear(caption);
+    await userEvent.type(caption, 'Tight');
+    fireEvent.blur(caption);
 
-      await waitFor(() => expect(lastPhotos(log)).toBeDefined());
-      expect(lastPhotos(log)![0]).toMatchObject({ caption: 'First', captions: { en: 'Tight' } });
-    },
-  );
+    await waitFor(() => expect(lastPhotos(log)).toBeDefined());
+    expect(lastPhotos(log)![0]).toMatchObject({ caption: 'First', captions: { en: 'Tight' } });
+  });
+
+  it('#211: a checklist point edit keeps the base and the other versions', async () => {
+    const log: Log = [];
+    const data = guides();
+    data.topics[0]!.checklist = [{ id: 'p1', text: 'Corners', texts: { et: 'Nurgad' } }];
+    await open('/guides/g1', { data }, log);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Make a bed' }));
+
+    const point = await screen.findByDisplayValue('Corners');
+    await userEvent.clear(point);
+    await userEvent.type(point, 'Tight');
+    fireEvent.blur(point);
+
+    await waitFor(() => expect(log.some((c) => c.path === '/guide-topics/t1')).toBe(true));
+    const sent = log.at(-1)!.body as { checklist: unknown[] };
+    expect(sent.checklist[0]).toEqual({
+      id: 'p1',
+      text: 'Corners',
+      texts: { et: 'Nurgad', en: 'Tight' },
+    });
+  });
 
   it.fails(
     '#213: an upload finishing after the editor was reopened keeps the newer edits',

@@ -1,4 +1,5 @@
 import {
+  cleanNames,
   GUIDE_CAPTION_MAX,
   GUIDE_PHOTOS_MAX,
   GUIDE_POINT_TEXT_MAX,
@@ -6,6 +7,8 @@ import {
   GUIDE_TOPIC_TEXT_MAX,
   type GuidePhoto,
   type GuidePoint,
+  type LocalizedNames,
+  type NameLang,
 } from '@app/shared';
 import { Eye, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -49,19 +52,52 @@ function moved<T>(list: T[], from: number, to: number): T[] {
 const newPointId = () => Math.random().toString(36).slice(2, 10) || '1';
 
 /**
+ * A caption or point after the text shown in `lang` was edited to `value`: that version changes,
+ * the base and the other versions stay. An empty base is filled; clearing the only text there is
+ * (no other versions, and it was the base that showed) clears the base too.
+ */
+function editVersion(
+  base: string,
+  versions: LocalizedNames | undefined,
+  value: string,
+  lang: NameLang,
+) {
+  const { [lang]: own, ...others } = versions ?? {};
+  const clear = !value && !cleanNames(others) && (own ?? base) === base;
+  return {
+    base: clear ? '' : base || value,
+    versions: cleanNames({ ...others, ...(value && { [lang]: value }) }),
+  };
+}
+
+function editCaption(photo: GuidePhoto, value: string, lang: NameLang): GuidePhoto {
+  const { captions, ...rest } = photo;
+  const next = editVersion(photo.caption, captions, value, lang);
+  return { ...rest, caption: next.base, ...(next.versions && { captions: next.versions }) };
+}
+
+function editPoint(point: GuidePoint, value: string, lang: NameLang): GuidePoint {
+  const { texts, ...rest } = point;
+  const next = editVersion(point.text, texts, value, lang);
+  return { ...rest, text: next.base, ...(next.versions && { texts: next.versions }) };
+}
+
+/**
  * The admin's topic editor (a wide dialog): title, text, the photo album (upload several at once,
  * captions, ✅/❌/none, reorder, delete), the checklist and a "Preview as phone". Every field saves
  * on blur or Enter (`CommitInput`), one request each. "Small fix – don't mark as updated" sends
  * `minor` with the saves made while it is ticked, so readers keep their read mark.
  */
 export function TopicEditor({ topicId, onClose }: { topicId: string; onClose: () => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const toast = useToast();
   const confirm = useConfirm();
-  const { data, updateTopic, removeTopic, uploadGuideImage } = useGuides();
+  const { data, rawData, updateTopic, removeTopic, uploadGuideImage } = useGuides();
+  // Shown: the UI language's versions. Saved: built on the stored entries, every version kept.
   const topic = data.topics.find((x) => x.id === topicId);
-  const photos = topic?.photos;
-  const points = topic?.checklist ?? [];
+  const stored = rawData.topics.find((x) => x.id === topicId);
+  const photos = stored?.photos;
+  const points = stored?.checklist ?? [];
 
   const [minor, setMinor] = useState(false);
   const [preview, setPreview] = useState(false);
@@ -96,9 +132,6 @@ export function TopicEditor({ topicId, onClose }: { topicId: string; onClose: ()
     updateTopic(topicId, { ...patch, ...(minor && { minor: true }) });
   };
 
-  const setPhoto = (index: number, change: Partial<GuidePhoto>) => {
-    savePhotos(photosRef.current.map((p, i) => (i === index ? { ...p, ...change } : p)));
-  };
   const setTone = (index: number, tone: Tone) => {
     savePhotos(
       photosRef.current.map((p, i) => {
@@ -134,9 +167,7 @@ export function TopicEditor({ topicId, onClose }: { topicId: string; onClose: ()
         savePhotos([...photosRef.current, { imageId: info.id, caption: '', w: info.w, h: info.h }]);
         setUploads((list) => list.filter((u) => u.key !== key));
       } catch {
-        setUploads((list) =>
-          list.map((u) => (u.key === key ? { ...u, status: 'failed' } : u)),
-        );
+        setUploads((list) => list.map((u) => (u.key === key ? { ...u, status: 'failed' } : u)));
         toast.error(t.guides.uploadFailed(file.name));
       }
     }
@@ -303,12 +334,18 @@ export function TopicEditor({ topicId, onClose }: { topicId: string; onClose: ()
                   />
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <CommitInput
-                      value={p.caption}
+                      value={topic.photos[i]?.caption ?? ''}
                       maxLength={GUIDE_CAPTION_MAX}
                       placeholder={t.guides.caption}
                       aria-label={t.guides.photoCaption(i + 1)}
                       onCommit={(text) => {
-                        if (text.trim() !== p.caption) setPhoto(i, { caption: text.trim() });
+                        const next = text.trim();
+                        if (next === (topic.photos[i]?.caption ?? '')) return;
+                        savePhotos(
+                          photosRef.current.map((x, j) =>
+                            j === i ? editCaption(x, next, lang) : x,
+                          ),
+                        );
                       }}
                     />
                     <div role="group" aria-label={t.guides.tone} className="flex flex-wrap gap-1">
@@ -372,16 +409,16 @@ export function TopicEditor({ topicId, onClose }: { topicId: string; onClose: ()
                         />
                       )}
                       <CommitInput
-                        value={p.text}
+                        value={topic.checklist?.[i]?.text ?? ''}
                         maxLength={GUIDE_POINT_TEXT_MAX}
                         aria-label={t.guides.pointText(i + 1)}
                         className="min-w-0 flex-1"
                         onCommit={(text) => {
                           const next = text.trim();
-                          if (next === p.text) return;
+                          if (next === (topic.checklist?.[i]?.text ?? '')) return;
                           savePoints(
                             next
-                              ? points.map((x, j) => (j === i ? { ...x, text: next } : x))
+                              ? points.map((x, j) => (j === i ? editPoint(x, next, lang) : x))
                               : points.filter((_, j) => j !== i),
                           );
                         }}
@@ -412,9 +449,7 @@ export function TopicEditor({ topicId, onClose }: { topicId: string; onClose: ()
         </section>
       </div>
 
-      {preview && (
-        <TopicSheet topicId={topicId} preview onClose={() => setPreview(false)} />
-      )}
+      {preview && <TopicSheet topicId={topicId} preview onClose={() => setPreview(false)} />}
     </Modal>
   );
 }
