@@ -102,6 +102,7 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
   const onCloseRef = useRef(onClose);
   const pushedRef = useRef(false);
   const closingRef = useRef(false);
+  const mountedRef = useRef(false);
   const current = clamp(index, 0, Math.max(0, count - 1));
 
   useEffect(() => {
@@ -110,7 +111,11 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
 
   // One history entry so the phone's back gesture (and the browser Back) closes the viewer.
   useEffect(() => {
-    window.history.pushState({ ...window.history.state, [HISTORY_KEY]: true }, '');
+    mountedRef.current = true;
+    // StrictMode runs this twice (`npm run dev`): the second run keeps the first one's entry.
+    if (!window.history.state?.[HISTORY_KEY]) {
+      window.history.pushState({ ...window.history.state, [HISTORY_KEY]: true }, '');
+    }
     pushedRef.current = true;
     const onPop = () => {
       if (!pushedRef.current) return;
@@ -121,10 +126,13 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
     window.addEventListener('popstate', onPop);
     return () => {
       window.removeEventListener('popstate', onPop);
-      if (pushedRef.current && window.history.state?.[HISTORY_KEY]) {
+      mountedRef.current = false;
+      // A moment later: only a real unmount takes the entry back, not StrictMode's rehearsal.
+      queueMicrotask(() => {
+        if (mountedRef.current || !pushedRef.current) return;
         pushedRef.current = false;
-        window.history.back();
-      }
+        if (window.history.state?.[HISTORY_KEY]) window.history.back();
+      });
     };
   }, []);
 

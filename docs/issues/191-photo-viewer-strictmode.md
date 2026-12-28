@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported             |
 | ---- | -------- | ---- | ---- | ------ | ---------- | -------------------- |
-| bug  | P2       | ui   | S    | open   | –          | fixer 157 2026-12-28 |
+| bug  | P2       | ui   | S    | fixed  | –          | fixer 157 2026-12-28 |
 
 **Kickoff:** `Fix issue 191 (docs/issues/191-photo-viewer-strictmode.md) using the fix-issue skill.`
 
@@ -41,4 +41,4 @@ none
 
 ## Resolution
 
-_(filled by the fixer)_
+The second StrictMode run reuses the history entry, and the cleanup takes it back a microtask later, only on a real unmount (instead of ignoring the own `popstate`). jsdom does not send that `popstate`, so the #191 test checks that no `back()` happens on mount and no entry is left; seen failing first.

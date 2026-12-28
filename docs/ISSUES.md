@@ -14,7 +14,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 119 | deploy.sh checks the wrong variables for default PINs             | bug  | P2  | ops  | open   | –          |
 | 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop | bug  | P2  | ops  | open   | 117        |
 | 176 | Flaky test: Stock overview mouse wheel fails under load           | bug  | P2  | ui   | open   | –          |
-| 191 | With `npm run dev` the photo viewer closes at once                | bug  | P2  | ui   | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -133,3 +132,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 193 | Checklist text over the server limit is typed, refused and lost                | bug     | fixed  | Paste a very long shift note: it is cut at the limit and saves                                                                                                                                                                                     |
 | 194 | Room setup "add" fields accept more than the server limit                      | bug     | fixed  | Paste a very long name into "New unit": it is cut at 100                                                                                                                                                                                           |
 | 190 | A photo opened in "Preview as phone" stays behind the editor                   | bug     | fixed  | Edit a topic, Preview as phone, tap a photo: swipe, close                                                                                                                                                                                          |
+| 191 | With `npm run dev` the photo viewer closes at once                             | bug     | fixed  | `npm run dev`: open a guide photo, close with x, Esc and Back                                                                                                                                                                                      |
