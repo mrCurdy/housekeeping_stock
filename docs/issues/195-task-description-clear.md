@@ -2,7 +2,7 @@
 
 | Type | Severity | Area   | Size | Status | Depends on | Reported    |
 | ---- | -------- | ------ | ---- | ------ | ---------- | ----------- |
-| bug  | P1       | shared | S    | open   | –          | H16 testing |
+| bug  | P1       | shared | S    | fixed  | –          | H16 testing |
 
 **Kickoff:** `Fix issue 195 (docs/issues/195-task-description-clear.md) using the fix-issue skill.`
 
@@ -42,4 +42,4 @@ Plan, Library: clear a description, save, reopen the task (en and ru).
 
 ## Resolution
 
-_(filled by the fixer)_
+Fixed: `retitleTemplate` with `lang` and an empty description also clears the base (kept when another language's version equals it); `localizeTask` no longer falls back to a day copy's own description when the template's base is empty. Tests: the H16 repro and two rules in `shared/src/team.test.ts`. The client's optimistic edit uses the same function.

@@ -519,8 +519,12 @@ export function retitleTemplate<T extends TaskTemplate>(
     else next.title = title;
   }
   if (description !== undefined) {
-    if (lang) d = { ...d, [lang]: description };
-    else next.description = description;
+    if (lang) {
+      d = { ...d, [lang]: description };
+      // #195: emptied, the base goes too, unless it was written in another language.
+      if (!description.trim() && !NAME_LANGS.some((l) => l !== lang && d?.[l] === next.description))
+        next.description = '';
+    } else next.description = description;
   }
   const ct = cleanNames(t);
   const cd = cleanNames(d);
@@ -553,7 +557,9 @@ export function localizeTask<T extends TaskTemplate | TeamDayTask>(
 ): T {
   if (!template) return task;
   const title = own(template.titles, lang) || task.title;
-  const description = own(template.descriptions, lang) || task.description;
+  // #195: a template without a base description was cleared (or never had one): no own copy left.
+  const description =
+    own(template.descriptions, lang) || (template.description && task.description);
   const builtIn = template.kind === 'cleaning' && !template.title.trim();
   const missing = !own(template.titles, lang) && !builtIn;
   if (title === task.title && description === task.description && missing === !!task.titleMissing)

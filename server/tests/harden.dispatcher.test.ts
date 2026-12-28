@@ -65,7 +65,7 @@ describe('harden: dispatcher', () => {
     expect(data.team.members).toHaveLength(1);
   });
 
-  it.fails('#195: a task description cleared in the editor stays cleared', async () => {
+  it('#195: a task description cleared in the editor stays cleared', async () => {
     const tpl = await template('Use the blue cloth');
     const cleared = (
       await env

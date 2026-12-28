@@ -26,6 +26,8 @@ import {
   toDayTemplateTask,
   type TeamDayTask,
   type TeamData,
+  localizeTask,
+  retitleTemplate,
 } from './team';
 
 const shift = (d: string, n: number) => formatDate(addDays(parseDateLocal(d), n));
@@ -485,5 +487,24 @@ describe('dayMatchesTemplate (#079)', () => {
     expect(dayMatchesTemplate([...day, task('c')], tpl)).toBe(false);
     expect(dayMatchesTemplate([day[0]!], tpl)).toBe(false);
     expect(dayMatchesTemplate([day[0]!, { ...day[1]!, minutes: 11 }], tpl)).toBe(false);
+  });
+});
+
+describe('#195: an emptied task description', () => {
+  const tpl = { id: 't', title: 'T', description: 'A', minutes: 5, points: 5 };
+  const copy = { id: 'c', templateId: 't', title: 'T', description: 'A', minutes: 5, points: 5 };
+
+  it('leaves nothing on the template or its day copies, even after earlier edits', () => {
+    const edited = { ...tpl, descriptions: { en: 'B' } };
+    const cleared = retitleTemplate(edited, { description: '' }, 'en');
+    expect(localizeTask(cleared, cleared, 'en').description).toBe('');
+    expect(localizeTask(copy, cleared, 'en').description).toBe('');
+  });
+
+  it('keeps a base written in another language', () => {
+    const translated = { ...tpl, descriptions: { ru: 'A', en: 'B' } };
+    const cleared = retitleTemplate(translated, { description: '' }, 'en');
+    expect(cleared.description).toBe('A');
+    expect(cleared.descriptions).toEqual({ ru: 'A' });
   });
 });
