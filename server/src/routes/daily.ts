@@ -2,15 +2,29 @@ import { Router } from 'express';
 import {
   countSchema,
   departuresSchema,
+  formatDate,
+  lastStockDate,
   recordPatchSchema,
+  todayLocal,
   type CountInput,
   type DeparturesInput,
   type RecordPatchInput,
 } from '@app/shared';
+import type { Request } from 'express';
 import { allow } from '../auth/middleware';
 import type { AppContext } from '../context';
+import { HttpError } from '../lib/errors';
 import { dateParam, found, param } from '../lib/params';
 import { validateBody } from '../middleware/validate';
+
+/** The `:date` param of a stock write: a far-future entry would never be pruned (400). */
+const stockDate = (req: Request): string => {
+  const date = dateParam(req);
+  if (date > lastStockDate(formatDate(todayLocal()))) {
+    throw HttpError.badRequest(`Date too far ahead: ${date}`);
+  }
+  return date;
+};
 
 /**
  * Day-by-day figures. Each call changes one value, so several people can enter data at once
@@ -27,7 +41,7 @@ export function dailyRouter({ db }: AppContext) {
     async (req, res) => {
       const rec = await db.records.patch(
         param(req, 'itemId'),
-        dateParam(req),
+        stockDate(req),
         req.body as RecordPatchInput,
       );
       res.json(found(rec, 'Item'));
@@ -41,7 +55,7 @@ export function dailyRouter({ db }: AppContext) {
     validateBody(departuresSchema),
     async (req, res) => {
       const { d } = req.body as DeparturesInput;
-      found(await db.departures.set(param(req, 'groupId'), dateParam(req), d), 'Group');
+      found(await db.departures.set(param(req, 'groupId'), stockDate(req), d), 'Group');
       res.json({ d });
     },
   );
@@ -55,7 +69,7 @@ export function dailyRouter({ db }: AppContext) {
     validateBody(countSchema),
     async (req, res) => {
       const { value } = req.body as CountInput;
-      const date = dateParam(req);
+      const date = stockDate(req);
       const day = await db.counts.set(date, param(req, 'locationId'), param(req, 'itemId'), value);
       res.json(found(day, 'Room or item'));
     },

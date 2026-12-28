@@ -1,7 +1,7 @@
 // "Excel" button: the human-readable history workbook. Loaded on first use (dynamic import), so
 // ExcelJS (~1 MB) stays out of the main bundle. ExcelJS rather than SheetJS because SheetJS
 // community edition can't write cell styles. Item names are often Cyrillic: another reason for .xlsx over CSV.
-import { dateRange, formatDate, type StockData, type StockMath } from '@app/shared';
+import { dateRange, formatDate, lastStockDate, type StockData, type StockMath } from '@app/shared';
 import ExcelJS from 'exceljs';
 import type { Messages } from '@/i18n/en';
 import { downloadBlob } from './download';
@@ -10,13 +10,15 @@ import { cleaningSheet } from './excelRows';
 /**
  * First day with data (never before `from`, the oldest selectable day, so the carried-over count
  * that stock pruning leaves the day before isn't exported) up to max(last day with data, today);
- * empty when there is no data from `from` on.
+ * empty when there is no data from `from` on. Days past `lastStockDate` are ignored: one stored
+ * year-9999 entry would mean millions of rows.
  */
 function historyRange(data: StockData, from: string, todayStr: string): string[] {
   let first: string | null = null;
   let last = todayStr;
+  const max = lastStockDate(todayStr);
   const see = (d: string) => {
-    if (d < from) return;
+    if (d < from || d > max) return;
     if (first === null || d < first) first = d;
     if (d > last) last = d;
   };

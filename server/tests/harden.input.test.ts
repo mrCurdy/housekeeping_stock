@@ -1,4 +1,4 @@
-import { backupSchema, createStockMath, formatDate, todayLocal } from '@app/shared';
+import { addDays, backupSchema, createStockMath, formatDate, todayLocal } from '@app/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setup, type TestEnv } from './helpers';
 
@@ -246,7 +246,7 @@ describe('defects', () => {
     expect(parsed.cleanings.r?.map((c) => c.date)).toContain('2026-11-20');
   });
 
-  it.fails('#160: stock figures far in the future are 400', async () => {
+  it('#160: stock figures far in the future are 400', async () => {
     const api = env.api();
     const res = [
       await api.put(`/api/counts/9999-12-31/${location}/${item}`).send({ value: 1 }),
@@ -254,6 +254,19 @@ describe('defects', () => {
       await api.put(`/api/departures/${group}/9999-12-31`).send({ d: 1 }),
     ];
     expect(res.map((r) => r.status)).toEqual([400, 400, 400]);
+  });
+
+  it('#160: departures planned as far ahead as the app selects are accepted', async () => {
+    const api = env.api();
+    const ahead = (n: number) => formatDate(addDays(todayLocal(), n));
+    await api
+      .put(`/api/departures/${group}/${ahead(7)}`)
+      .send({ d: 2 })
+      .expect(200);
+    await api
+      .put(`/api/departures/${group}/${ahead(10)}`)
+      .send({ d: 2 })
+      .expect(400);
   });
 
   it.fails('#161: a multiplier for a group that does not exist is not stored', async () => {

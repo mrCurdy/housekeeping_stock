@@ -2,7 +2,7 @@
 
 | Type | Severity | Area        | Size | Status | Depends on | Reported   |
 | ---- | -------- | ----------- | ---- | ------ | ---------- | ---------- |
-| bug  | P2       | server · ui | S    | open   | –          | tester H07 |
+| bug  | P2       | server · ui | S    | fixed  | –          | tester H07 |
 
 **Kickoff:** `Fix issue 160 (docs/issues/160-far-future-stock-dates.md) using the fix-issue skill.`
 
@@ -45,4 +45,7 @@ Admin: enter figures for today + 7; export to Excel.
 
 ## Resolution
 
-_(filled by the fixer)_
+- `lastStockDate(today)` in shared (today + `DAYS_AHEAD` 7 + 2 days slack); `DAYS_AHEAD` moved there.
+- The three stock writes in `daily.ts` answer 400 past it (clearing with null too); `historyRange` ignores later days.
+- Stored and restored data is unchanged, so old backups load as before.
+- Tests: `harden.input.test.ts` (two `#160`), new `client/src/lib/excel.test.ts`.

@@ -41,7 +41,7 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // newest first; 
 - **Room unit groups:** every unit has a `group` (missing or unknown = default group `units`, `unitGroupOf`). `unitGroupList` = stored groups + the default while a unit needs it; `normalizeStockData` stores it (migration 8 does the same for old DBs).
   - A group with units can't be deleted (`removeUnitGroupIn` → 'notEmpty', 409). One `pos` orders all units; groups have their own.
 - **Pruning** (driver `prune`, on start and with every write, so also after Restore; a cheap date check makes it run about once a day, after that day's backup):
-  - stock: records, departures and room counts before `keepFrom` = today − `HISTORY_DAYS` (30) − 2 are dropped; the day before it is written as one carried-over `m` per item (`pruneStock`). The Excel export starts at the oldest selectable day.
+  - stock: records, departures and room counts before `keepFrom` = today − `HISTORY_DAYS` (30) − 2 are dropped; the day before it is written as one carried-over `m` per item (`pruneStock`). The Excel export starts at the oldest selectable day. Records, departures and counts can't be saved past `lastStockDate` (today + `DAYS_AHEAD` 7, + 2 slack; 400), and the export ignores later days already stored (#160).
   - checklist ticks and notes older than `CHECKLIST_DAYS` (30) (`pruneChecklist`); cleanings older than `HISTORY_DAYS` except each room's latest (`pruneCleanings`).
 - **Tasks change from a day onwards** (the day shown on `/checklist`); earlier days keep their list, wording and ticks.
   - On day D when `added ≤ D < removed`. `earlier` holds old wordings, each used before its `until`.
