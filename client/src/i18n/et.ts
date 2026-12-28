@@ -85,6 +85,7 @@ export const et: Messages = {
     wrongPin: 'Vale PIN. Proovi uuesti.',
     tooMany: 'Liiga palju valesid katseid. Oota 15 minutit ja proovi uuesti.',
     qrInvalid: 'See QR-kood ei kehti enam. Küsi administraatorilt uus.',
+    logoutFailed: 'Välja logimine ebaõnnestus',
   },
 
   date: {

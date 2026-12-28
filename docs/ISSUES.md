@@ -13,7 +13,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | --- | ---------------------------------------------------------------------- | ------- | --- | ----------- | ------ | ---------- |
 | 119 | deploy.sh checks the wrong variables for default PINs                  | bug     | P2  | ops         | open   | –          |
 | 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop      | bug     | P2  | ops         | open   | 117        |
-| 121 | A failed logout is shown as done                                       | bug     | P2  | auth        | open   | –          |
 | 122 | QR card: a failed status load lets the code be replaced without asking | bug     | P2  | ui          | open   | –          |
 | 123 | QR key: with `npm run dev` the scanned phone lands on the PIN screen   | bug     | P2  | auth        | open   | –          |
 | 124 | Warn the admin in the app while default PINs are in use                | feature | P2  | auth · ui   | open   | –          |
@@ -116,3 +115,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 174 | Restore inserts item multipliers for unknown groups | bug | fixed | Admin: restore a real backup; items per departure unchanged |
 | 175 | An expired session sending over 10 kB gets 413, not 401 | bug | fixed | Log out in one tab, upload a photo in another: PIN screen; PIN and QR login |
 | 155 | Flaky leak test: '9876' also matches the log line's "time" | bug | fixed | none |
+| 121 | A failed logout is shown as done | bug | fixed | Phone, wifi off, Log out: the app stays and shows an error; wifi on: logs out |

@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported          |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ----------------- |
-| bug  | P2       | auth | S    | open   | –          | tester 2026-12-28 |
+| bug  | P2       | auth | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 121 (docs/issues/121-failed-logout-shown-as-done.md) using the fix-issue skill.`
 
@@ -46,4 +46,6 @@ Phone: switch wifi off, press Log out: the app stays and shows an error; with wi
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`AuthContext.logout` shows the PIN screen only when the server did the logout (or answers 401:
+the session is already gone); otherwise an error toast `auth.logoutFailed` (en/et/ru).
+Tests: `harden.session.test.tsx`, two `#121` tests.

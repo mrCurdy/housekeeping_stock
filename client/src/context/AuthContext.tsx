@@ -119,17 +119,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMe({ role: res.role, member });
   }, []);
 
+  const toast = useOptionalToast();
+
+  // The cookie stays valid if the request fails: only a logout the server did shows the PIN screen
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
-    } finally {
       setMe(null);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) setMe(null);
+      else toast?.error(t.auth.logoutFailed, apiErrorMessage(err, t));
     }
-  }, []);
+  }, [t, toast]);
 
   const bindMember = useBindMemberLook();
   const bindMemberLang = useBindMemberLang();
-  const toast = useOptionalToast();
   const member = me?.member;
   useEffect(() => {
     if (!member) {

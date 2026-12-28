@@ -91,6 +91,7 @@ export const en = {
     wrongPin: 'Wrong PIN. Try again.',
     tooMany: 'Too many wrong tries. Wait 15 minutes and try again.',
     qrInvalid: 'This QR code no longer works. Ask the admin for a new one.',
+    logoutFailed: 'Not logged out',
   },
 
   date: {
