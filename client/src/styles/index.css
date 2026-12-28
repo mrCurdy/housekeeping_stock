@@ -34,8 +34,9 @@
   --primary-fg: oklch(0.99 0 0);
   --primary-soft: oklch(0.86 0.11 115);
 
-  --success: oklch(0.51 0.125 148);
-  --success-soft: oklch(0.94 0.065 140);
+  /* "Done / ok", tuned per palette (here Aurora: jade, apart from the lime accent) */
+  --success: oklch(0.5 0.085 162);
+  --success-soft: oklch(0.945 0.035 162);
   --warning: oklch(0.53 0.115 72);
   --warning-soft: oklch(0.94 0.055 82);
   /* Names with no version in the UI language: a calm slate, apart from --fg and the statuses */
@@ -64,7 +65,7 @@
   --viewer-fg: oklch(0.97 0 0);
 
   /* Room status colours (ROOM_COLORS): the 3 main ones, then 7 more. `-soft` = chip background */
-  /* One status family: text ≥ 4.5:1 on white and on its soft fill; stock colours match it */
+  /* One status family: text ≥ 4.5:1 on white and on its soft fill. Fixed for every palette */
   --status-green: oklch(0.51 0.125 148);
   --status-green-soft: oklch(0.94 0.065 140);
   --status-yellow: oklch(0.535 0.11 85);
@@ -112,8 +113,8 @@
   --primary-soft: #3a3f1e;
   --check-fill: var(--accent);
 
-  --success: #8fdb9a;
-  --success-soft: #1f3524;
+  --success: #79cca4;
+  --success-soft: #1a3428;
   --warning: #e9cb6a;
   --warning-soft: #3a3016;
   --untranslated: #9aa8c7;
@@ -168,18 +169,23 @@
   --glow-mid: #33261f;
 }
 
-/* Palettes in light: Lagoon sky → mint with a teal accent, Graphite neutral grey with a sandy one */
+/* Palettes in light: Lagoon sky → mint with a teal accent (leaf-green success), Graphite neutral grey
+   with a sandy one (muted eucalyptus success, far from the sand and the warning amber) */
 [data-theme='light'][data-palette='lagoon'] {
   --glow-top: oklch(0.86 0.065 235);
   --glow-mid: oklch(0.93 0.05 170);
   --primary-soft: oklch(0.86 0.09 190);
   --ring: oklch(0.48 0.085 205 / 0.65);
+  --success: oklch(0.5 0.1 152);
+  --success-soft: oklch(0.945 0.045 152);
 }
 [data-theme='light'][data-palette='graphite'] {
   --glow-top: oklch(0.84 0.004 285);
   --glow-mid: oklch(0.89 0.004 285);
   --primary-soft: oklch(0.88 0.09 90);
   --ring: oklch(0.48 0.07 80 / 0.65);
+  --success: oklch(0.49 0.065 172);
+  --success-soft: oklch(0.942 0.025 172);
 }
 
 /* Palettes in dark: Lagoon deep blue → sea with a teal accent, Graphite near black with a sandy one */
@@ -189,6 +195,8 @@
   --accent: #7fd6cf;
   --primary-soft: #143c3e;
   --ring: #7fd6cf99;
+  --success: #6acc8e;
+  --success-soft: #1b3422;
 }
 [data-theme='dark'][data-palette='graphite'] {
   --glow-top: #262629;
@@ -196,6 +204,8 @@
   --accent: #e2c58a;
   --primary-soft: #3d3420;
   --ring: #e2c58a99;
+  --success: #8fcdb9;
+  --success-soft: #1c332c;
 }
 
 /* The gradient behind the pages */
