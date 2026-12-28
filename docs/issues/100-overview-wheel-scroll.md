@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported        |
 | ------ | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| change | P2       | ui   | S    | open   | –          | user 2026-12-28 |
+| change | P2       | ui   | S    | fixed  | –          | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 100 (docs/issues/100-overview-wheel-scroll.md) using the fix-issue skill.`
 
@@ -47,4 +47,6 @@ Desktop /stock: wheel over the Overview, then past its ends.
 
 ## Resolution
 
-_(filled by the fixer)_
+`OverviewCard` adds a non-passive `wheel` listener on its scroller: vertical delta (pixels, lines or
+pages) moves `scrollLeft`; not cancelled at either end, with Shift/Ctrl, or on sideways swipes.
+Test: `Stock.test.tsx` "the wheel over the overview scrolls it sideways and leaves the page at the ends".

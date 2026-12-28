@@ -65,6 +65,26 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
     firstScroll.current = false;
   }, [date]);
 
+  // A vertical wheel scrolls the days; at either end it goes to the page. Not React's onWheel:
+  // that listener is passive and can't preventDefault
+  useEffect(() => {
+    const wrap = scroller.current;
+    if (!wrap) return;
+    const onWheel = (e: WheelEvent) => {
+      // Shift+wheel, Ctrl+wheel zoom and sideways swipes stay native
+      if (e.shiftKey || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      const max = wrap.scrollWidth - wrap.clientWidth;
+      // 1px slack: zoomed screens stop at fractional positions
+      if (e.deltaY > 0 ? wrap.scrollLeft >= max - 1 : wrap.scrollLeft <= 0) return;
+      e.preventDefault();
+      // deltaMode: pixels, lines or pages. Writing scrollLeft also stops a smooth day scroll
+      const unit = [1, 16, wrap.clientWidth][e.deltaMode] ?? 1;
+      wrap.scrollLeft = Math.min(max, Math.max(0, wrap.scrollLeft + e.deltaY * unit));
+    };
+    wrap.addEventListener('wheel', onWheel, { passive: false });
+    return () => wrap.removeEventListener('wheel', onWheel);
+  }, []);
+
   // Items opened to show their count per room (like a task's instructions)
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const toggle = (id: string) =>
