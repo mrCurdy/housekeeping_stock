@@ -124,23 +124,21 @@ describe('H18 guides (client)', () => {
     await waitFor(() => expect(log.some((c) => c.path === '/guide-images')).toBe(true));
     await new Promise((r) => setTimeout(r, 100));
     expect(JSON.stringify(lastPhotos(log))).toContain('Kept');
+    expect(JSON.stringify(lastPhotos(log))).toContain('img9');
   });
 
-  it.fails(
-    '#214: a guide page opened again shows what changed on the server meanwhile',
-    async () => {
-      const server: Server = { data: guides() };
-      await open('/guides/g1', server);
-      await screen.findByText('Make a bed');
-      await userEvent.click(screen.getByRole('link', { name: 'Back' }));
-      await screen.findByDisplayValue('Basics');
+  it('#214: a guide page opened again shows what changed on the server meanwhile', async () => {
+    const server: Server = { data: guides() };
+    await open('/guides/g1', server);
+    await screen.findByText('Make a bed');
+    await userEvent.click(screen.getByRole('link', { name: 'Back' }));
+    await screen.findByDisplayValue('Basics');
 
-      server.data = guides('Make a bed properly');
-      await userEvent.click(screen.getByRole('link', { name: 'Open Basics' }));
+    server.data = guides('Make a bed properly');
+    await userEvent.click(screen.getByRole('link', { name: 'Open Basics' }));
 
-      expect(await screen.findByText('Make a bed properly')).toBeInTheDocument();
-    },
-  );
+    expect(await screen.findByText('Make a bed properly')).toBeInTheDocument();
+  });
 
   it.fails('#215: the topic sheet shows the load error instead of spinning for ever', async () => {
     await open('/guides/g1?topic=t1', { data: guides(), fail: true });

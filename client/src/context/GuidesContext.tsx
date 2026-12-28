@@ -65,7 +65,7 @@ export interface GuidesApi extends GuideMutations {
   /** Set when the last load failed. */
   loadError: string | null;
   reload(): Promise<void>;
-  /** Fetches once, the first time a guide page or the topic sheet opens (`useGuides` calls it). */
+  /** Fetches whenever a guide page or the topic sheet opens (`useGuides` calls it). */
   ensureLoaded(): void;
   reads: GuideReads;
   /** Marks a topic read now (server for members, this device's localStorage otherwise). */
@@ -156,7 +156,7 @@ function movedList<T>(list: readonly T[], from: number, to: number): T[] | null 
 
 /**
  * Guides data on the client. Not part of `StockData` (no 15 s poll): `GET /guides` and the read
- * marks load the first time a guide page or the topic sheet opens. Edits are optimistic and fall
+ * marks load each time a guide page or the topic sheet opens (the cached ones show meanwhile). Edits are optimistic and fall
  * back to a reload with a toast when a request fails, like `StockContext`. Members keep read
  * marks on the server (`/me/guide-reads`); shared PIN/QR sessions keep them in `localStorage`.
  */
@@ -176,7 +176,6 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
   const version = useRef(0);
   const readsVersion = useRef(0);
   const loadingRef = useRef(false);
-  const loadedRef = useRef(false);
 
   const setReadsNow = useCallback((next: GuideReads) => {
     readsRef.current = next;
@@ -202,7 +201,6 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
           readsVersion.current++;
           setReads(freshReads);
         }
-        loadedRef.current = true;
         setLoaded(true);
         setLoadError(null);
         setLoading(false);
@@ -217,7 +215,7 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
   }, [member, t]);
 
   const ensureLoaded = useCallback(() => {
-    if (loadedRef.current || loadingRef.current) return;
+    if (loadingRef.current) return;
     void reload();
   }, [reload]);
 
@@ -394,7 +392,7 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
   return <GuidesContext value={value}>{children}</GuidesContext>;
 }
 
-/** Guides data; loads it lazily the first time a guide page or the topic sheet uses it. */
+/** Guides data; (re)loads it each time a guide page or the topic sheet starts using it. */
 export function useGuides(): GuidesApi {
   const ctx = use(GuidesContext);
   if (!ctx) throw new Error('useGuides must be used inside <GuidesProvider>');

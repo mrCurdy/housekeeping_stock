@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported    |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ----------- |
-| bug  | P1       | ui   | S    | open   | –          | H18 testing |
+| bug  | P1       | ui   | S    | fixed  | –          | H18 testing |
 
 **Kickoff:** `Fix issue 214 (docs/issues/214-guides-never-refetched.md) using the fix-issue skill.`
 
@@ -31,3 +31,7 @@ Opening a guide page or the topic sheet again fetches the guides and marks anew,
 ## Files likely touched
 
 - `client/src/context/GuidesContext.tsx`, `docs/behaviour.md`
+
+## Resolution
+
+`ensureLoaded` fetches again whenever a guide page or the topic sheet opens (unless a load is running); cached guides show meanwhile and the version guards keep pending edits. The optional "mark only the shown revision" is not done. Test: the H18 repro.
