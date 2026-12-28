@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported          |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ----------------- |
-| bug  | P2       | ui   | S    | open   | –          | tester 2026-12-28 |
+| bug  | P2       | ui   | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 210 (docs/issues/210-notes-window-after-refused-done.md) using the fix-issue skill.`
 
@@ -48,4 +48,4 @@ Member, phone: switch the network off, tap Done on a General cleaning card: toas
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`setDone` answers whether the server accepted; on a refused or failed Done `MyDay` closes that task's notes window (it still opens at once). The reload after a failure is no longer awaited. Test: the H-phase repro.

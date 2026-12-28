@@ -117,23 +117,20 @@ describe('H17: my day when a Done fails', () => {
     );
   });
 
-  it.fails(
-    '#210: the notes window does not stay at "Room 305 cleaned" after a refused Done',
-    async () => {
-      await open([
-        task('g1', '', 60, {
-          kind: 'cleaning',
-          single: true,
-          templateId: 'tpl-general-cleaning',
-          roomId: 'r305',
-          room: { id: 'r305', number: '305', notes: [] },
-        } as Partial<TeamDayTask>),
-      ]);
-      const user = userEvent.setup();
-      const card = await screen.findByRole('article');
-      await user.click(within(card).getByRole('button', { name: /Done/ }));
-      expect(await screen.findByText('Not saved')).toBeInTheDocument();
-      await waitFor(() => expect(screen.queryByText('Room 305 cleaned ✓')).not.toBeInTheDocument());
-    },
-  );
+  it('#210: the notes window does not stay at "Room 305 cleaned" after a refused Done', async () => {
+    await open([
+      task('g1', '', 60, {
+        kind: 'cleaning',
+        single: true,
+        templateId: 'tpl-general-cleaning',
+        roomId: 'r305',
+        room: { id: 'r305', number: '305', notes: [] },
+      } as Partial<TeamDayTask>),
+    ]);
+    const user = userEvent.setup();
+    const card = await screen.findByRole('article');
+    await user.click(within(card).getByRole('button', { name: /Done/ }));
+    expect(await screen.findByText('Not saved')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Room 305 cleaned ✓')).not.toBeInTheDocument());
+  });
 });

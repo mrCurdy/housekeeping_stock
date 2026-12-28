@@ -96,7 +96,7 @@ export default function MyDay() {
       };
       setFlights((all) => [...all, flight]);
     }
-    void setDone(taskId, done);
+    return setDone(taskId, done);
   };
   const land = useCallback((key: number) => {
     setFlights((all) => all.filter((f) => f.key !== key));
@@ -162,9 +162,15 @@ export default function MyDay() {
                       onDone={(done, star, tap) => {
                         const target = done ? status.nextOpen : status.lastDone;
                         if (!target) return;
-                        tick(target.id, done, star, tap);
+                        const saved = tick(target.id, done, star, tap);
                         const mine = target as MyDayTask;
-                        if (done && mine.kind === 'cleaning' && mine.room) setNotesFor(mine);
+                        if (done && mine.kind === 'cleaning' && mine.room) {
+                          setNotesFor(mine);
+                          // A refused Done: no window may go on saying the room is cleaned
+                          void saved.then((ok) => {
+                            if (!ok) setNotesFor((cur) => (cur?.id === mine.id ? undefined : cur));
+                          });
+                        }
                       }}
                     />
                   </div>
