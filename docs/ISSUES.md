@@ -21,9 +21,10 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 Logged for the stage after "Team"; not dispatched with the current batch.
 
-| ID  | Title                                   | Type    | Sev | Area        | Status | Depends on    |
-| --- | --------------------------------------- | ------- | --- | ----------- | ------ | ------------- |
-| 015 | Live progress on the admin's Team board | feature | P2  | server · ui | open   | 008, 010, 011 |
+| ID  | Title                                                     | Type    | Sev | Area        | Status | Depends on    |
+| --- | --------------------------------------------------------- | ------- | --- | ----------- | ------ | ------------- |
+| 015 | Live progress on the admin's Team board                   | feature | P2  | server · ui | open   | 008, 010, 011 |
+| 194 | Room setup "add" fields accept more than the server limit | bug     | P2  | ui          | open   | –             |
 
 ## Closed
 
