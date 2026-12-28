@@ -34,11 +34,11 @@ afterEach(() => vi.unstubAllGlobals());
 describe('#124: default PINs warning', () => {
   it('tells the admin which roles, with a link to Settings, until the PINs are changed', async () => {
     await open('admin');
-    const warning = await screen.findByText(/default PINs/i, {}, { timeout: 8000 });
+    const warning = await screen.findByText(/default PINs/i);
     expect(warning.closest('[role=alert]')).toHaveTextContent('Admin PIN, Reception PIN');
 
     await userEvent.click(screen.getByRole('link', { name: 'Change in Settings' }));
-    const form = await screen.findByRole('form', { name: 'Admin PIN' }, { timeout: 8000 });
+    const form = await screen.findByRole('form', { name: 'Admin PIN' });
     const [pin, repeat] = Array.from(form.querySelectorAll('input'));
     await userEvent.type(pin!, '4821');
     await userEvent.type(repeat!, '4821');
