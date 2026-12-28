@@ -13,7 +13,7 @@ export function PageHeader({
 }) {
   const slot = useContext(PageTitleContext);
   const h1 = slot ? (
-    createPortal(<h1 className="truncate font-semibold tracking-tight">{title}</h1>, slot)
+    createPortal(<h1 className="truncate font-semibold tracking-tight max-md:line-clamp-2 max-md:text-sm max-md:leading-tight max-md:whitespace-normal">{title}</h1>, slot)
   ) : (
     <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
   );

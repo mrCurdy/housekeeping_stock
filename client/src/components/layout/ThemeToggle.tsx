@@ -16,6 +16,7 @@ export function ThemeToggle() {
       <Button
         variant="ghost"
         size="icon"
+        className="max-md:w-8"
         aria-label={t.theme.switchTo(t.theme.names[next])}
         onClick={() => setTheme(next)}
       >

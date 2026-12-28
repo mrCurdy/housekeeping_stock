@@ -54,3 +54,8 @@ changes it; offline → message and "Try again".
 draws the name as a plain `span`. Source stays cataas.com (CSP unchanged). Tests: `AppShell.test.tsx`
 (seen failing first); role and morph tests use the new button. Nobody loses a way home: the name was
 not a link since #111. On a 390 px phone the page title has 40 px less room and truncates sooner.
+
+**Follow-up (phone titles):** the cat button cut page titles at 390 px ("Inventory c..."). On a phone
+the header buttons are now 32 x 40 px, the language button shows only its code, and the title is
+`text-sm` on up to two lines. Checked in Chromium at 360 and 390 px, en/et/ru, every page: no title
+is cut. No automated test (jsdom has no layout).

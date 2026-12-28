@@ -237,6 +237,7 @@ export function AppShell() {
         <Button
           variant="ghost"
           size="icon"
+          className="max-md:w-8"
           title={t.nav.logout}
           aria-label={t.nav.logout}
           onClick={logout}

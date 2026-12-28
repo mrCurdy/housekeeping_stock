@@ -22,6 +22,7 @@ export function CatButton() {
       <Button
         variant="ghost"
         size="icon"
+        className="max-md:w-8"
         title={t.nav.showCat}
         aria-label={t.nav.showCat}
         onClick={next}
