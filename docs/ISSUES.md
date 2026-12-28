@@ -21,10 +21,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 Logged for the stage after "Team"; not dispatched with the current batch.
 
-| ID  | Title                                                     | Type    | Sev | Area        | Status | Depends on    |
-| --- | --------------------------------------------------------- | ------- | --- | ----------- | ------ | ------------- |
-| 015 | Live progress on the admin's Team board                   | feature | P2  | server · ui | open   | 008, 010, 011 |
-| 194 | Room setup "add" fields accept more than the server limit | bug     | P2  | ui          | open   | –             |
+| ID  | Title                                   | Type    | Sev | Area        | Status | Depends on    |
+| --- | --------------------------------------- | ------- | --- | ----------- | ------ | ------------- |
+| 015 | Live progress on the admin's Team board | feature | P2  | server · ui | open   | 008, 010, 011 |
 
 ## Closed
 
@@ -133,3 +132,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 154 | The browser bar colour stays lilac in every palette and in dark                | bug     | fixed  | Phone: switch the palettes in light and dark, reload: the browser bar matches the page top                                                                                                                                                         |
 | 192 | An open task editor saves another day's wording after the date changes         | bug     | fixed  | Open ✎ on a past day, press Today: no old text can be saved                                                                                                                                                                                        |
 | 193 | Checklist text over the server limit is typed, refused and lost                | bug     | fixed  | Paste a very long shift note: it is cut at the limit and saves                                                                                                                                                                                     |
+| 194 | Room setup "add" fields accept more than the server limit                      | bug     | fixed  | Paste a very long name into "New unit": it is cut at 100                                                                                                                                                                                           |

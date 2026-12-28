@@ -1,4 +1,4 @@
-import { unitsByGroup, type RoomUnit } from '@app/shared';
+import { NAME_MAX, unitsByGroup, type RoomUnit } from '@app/shared';
 import { Trash2 } from 'lucide-react';
 import { AddForm, Button, CommitInput, DragGrip } from '@/components/ui';
 import { useConfirm } from '@/context/ConfirmContext';
@@ -189,13 +189,19 @@ export function UnitGroups() {
               <AddForm
                 placeholder={tx.newUnit}
                 label={tx.addUnit}
+                maxLength={NAME_MAX}
                 onAdd={(unitName) => stock.addRoomUnit(unitName, group.id)}
               />
             </div>
           );
         })}
       </div>
-      <AddForm placeholder={tx.newGroup} label={tx.addGroup} onAdd={stock.addRoomUnitGroup} />
+      <AddForm
+        placeholder={tx.newGroup}
+        label={tx.addGroup}
+        maxLength={NAME_MAX}
+        onAdd={stock.addRoomUnitGroup}
+      />
     </section>
   );
 }

@@ -11,7 +11,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('room setup add fields', () => {
-  it.fails('#194: every "add" field stops at the server limit', async () => {
+  it('#194: every "add" field stops at the server limit', async () => {
     mockApp(
       'admin',
       stockFixture({
