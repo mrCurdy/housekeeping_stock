@@ -77,3 +77,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 108 | Inspection: hide "Show green" where it has no effect | change | fixed | Phone /rooms: button only with full cards, gone with tiles; desktop: none; Status tab still has it |
 | 109 | Inspection: the header title names the opened room | change | fixed | /rooms Inspection: phone open and close a tile; desktop pick rooms; Status keeps "Room statuses"; et and ru |
 | 110 | The boxes logo is the menu button and rearranges as the menu opens | feature | fixed | Desktop and phone drawer: open/close, boxes rearrange (instant with reduced motion); tab icon; PIN screen; all themes |
+| 111 | Clicking "Fomka" shows a random cat for 5 seconds | feature | fixed | Restart the server (CSP); click "Fomka" on desktop and phone: cat slides in top left, leaves after 5 s; second click: new cat; offline: nothing |

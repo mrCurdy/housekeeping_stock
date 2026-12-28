@@ -51,6 +51,8 @@ export const et: Messages = {
     guides: 'Juhendid',
     openMenu: 'Ava menüü',
     closeMenu: 'Sulge menüü',
+    showCat: 'Fomka: näita kassi',
+    catAlt: 'Juhuslik kass',
     logout: 'Logi välja',
     settings: 'Seaded',
     rooms: 'Tubade olek',

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockApp, stockFixture } from '@/test/fixtures';
 
@@ -25,6 +25,7 @@ async function start(menu = 'Close menu') {
   render(<App />);
   await screen.findByRole('button', { name: menu });
 }
+const BRAND = 'Fomka: show a cat';
 const teamLink = () => screen.queryByRole('link', { name: 'Dispatcher' });
 
 describe('AppShell desktop sidebar', () => {
@@ -44,15 +45,60 @@ describe('AppShell desktop sidebar', () => {
     expect(teamLink()).not.toBeNull();
   });
 
-  it('the brand link stays in the header when the sidebar is hidden', async () => {
+  it('the brand name stays in the header when the sidebar is hidden', async () => {
     await start();
-    const brand = () => screen.getByRole('link', { name: 'Fomka' });
+    const brand = () => screen.getByRole('button', { name: BRAND });
     const before = brand();
     const menu = screen.getByRole('button', { name: 'Close menu' });
     expect(menu.compareDocumentPosition(before) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(menu);
-    expect(screen.getAllByRole('link', { name: 'Fomka' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: BRAND })).toHaveLength(1);
     expect(brand()).toBe(before);
+  });
+});
+
+describe('AppShell cat (#111)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const cat = () => screen.queryByAltText<HTMLImageElement>('Random cat');
+  const shown = () => !cat()!.classList.contains('invisible');
+  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+  it('clicking Fomka shows a cat for 5 seconds, a second click brings a new one, nothing is loaded before the click', async () => {
+    await start();
+    expect(document.querySelector('img[src*="cataas"]')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Fomka' })).toBeNull();
+    vi.useFakeTimers();
+    const brand = screen.getByRole('button', { name: BRAND });
+    expect(brand.textContent).toBe('Fomka');
+    fireEvent.click(brand);
+    const first = cat()!;
+    expect(first.src).toMatch(/^https:\/\/cataas\.com\/cat\?/);
+    expect(first.getAttribute('referrerpolicy')).toBe('no-referrer');
+    expect(first.getAttribute('crossorigin')).toBe('anonymous');
+    // Nothing on screen until the picture has loaded; the 5 s start then
+    expect(shown()).toBe(false);
+    wait(10_000);
+    fireEvent.load(first);
+    expect(shown()).toBe(true);
+    wait(4000);
+    expect(shown()).toBe(true);
+
+    fireEvent.click(brand);
+    expect(cat()!.src).not.toBe(first.src);
+    fireEvent.load(cat()!);
+    wait(4999);
+    expect(shown()).toBe(true);
+    wait(1);
+    expect(shown()).toBe(false);
+  });
+
+  it('a picture that fails to load shows nothing', async () => {
+    await start();
+    fireEvent.click(screen.getByRole('button', { name: BRAND }));
+    fireEvent.error(cat()!);
+    expect(cat()).toBeNull();
   });
 });
 
@@ -71,8 +117,8 @@ describe('AppShell logo button (#110)', () => {
     expect(logo().getAttribute('data-arrangement')).toBe('column');
     expect(boxes()).not.toEqual(pyramid);
     expect(teamLink()).toBeNull();
-    // The name is a plain home link, without a badge of its own
-    expect(screen.getByRole('link', { name: 'Fomka' }).querySelector('svg')).toBeNull();
+    // The name has no badge of its own
+    expect(screen.getByRole('button', { name: BRAND }).querySelector('svg')).toBeNull();
   });
 });
 

@@ -51,6 +51,8 @@ export const ru: Messages = {
     guides: 'Инструкции',
     openMenu: 'Открыть меню',
     closeMenu: 'Закрыть меню',
+    showCat: 'Fomka: показать котика',
+    catAlt: 'Случайный котик',
     logout: 'Выйти',
     settings: 'Настройки',
     rooms: 'Статусы номеров',

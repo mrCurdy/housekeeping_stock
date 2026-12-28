@@ -67,6 +67,8 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // newest first; 
 
 ## Pages
 
+**Header:** "Fomka" is a button (#111), not a home link: a click slides a random cat into the top-left corner for 5 s once it has loaded (a new click brings a new one; a load error shows nothing; it blocks no clicks). The picture is from `https://cataas.com/cat`, the app's only external source (CSP `img-src`), asked for only on a click, without cookies or referrer.
+
 ### `/stock`
 
 Three cards in `stockCards` order, then the legend.

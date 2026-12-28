@@ -56,6 +56,8 @@ export const en = {
     guides: 'Guides',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
+    showCat: 'Fomka: show a cat',
+    catAlt: 'Random cat',
     logout: 'Log out',
     settings: 'Settings',
     rooms: 'Room statuses',

@@ -29,7 +29,7 @@ async function open(
   mockApp(role, data, undefined, member);
   const { default: App } = await import('./App');
   render(<App />);
-  await screen.findAllByRole('link', { name: 'Fomka' });
+  await screen.findAllByRole('button', { name: 'Fomka: show a cat' });
 }
 
 const PAGES = [

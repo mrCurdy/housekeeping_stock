@@ -31,6 +31,7 @@ import { cn } from '@/lib/cn';
 import { prefersReducedMotion } from '@/lib/motion';
 import { TopicSheetHost } from '@/pages/guides/TopicSheetHost';
 import { BoxesLogo } from './BoxesLogo';
+import { CatButton } from './CatButton';
 import { PageTitleContext } from './PageTitleContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { PaletteToggle } from './PaletteToggle';
@@ -238,7 +239,7 @@ export function AppShell() {
         >
           <LogoBadge open={menuShown} />
         </Button>
-        <Brand home={home} />
+        <CatButton />
         <div className="flex-1" />
         {desktop && (
           <div
@@ -352,14 +353,5 @@ function LogoBadge({ open }: { open: boolean }) {
     <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-fg">
       <BoxesLogo open={open} className={slide(open)} />
     </span>
-  );
-}
-
-function Brand({ home = '/' }: { home?: string }) {
-  const { t } = useI18n();
-  return (
-    <NavLink to={home} className="focus-ring rounded-md font-semibold">
-      {t.appName}
-    </NavLink>
   );
 }

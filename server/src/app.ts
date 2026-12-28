@@ -36,7 +36,11 @@ export function createApp(ctx: AppContext) {
     helmet({
       hsts: config.httpsOnly,
       contentSecurityPolicy: {
-        directives: { upgradeInsecureRequests: config.httpsOnly ? [] : null },
+        directives: {
+          // The only external source: the cat picture behind the app name
+          imgSrc: ["'self'", 'data:', 'https://cataas.com'],
+          upgradeInsecureRequests: config.httpsOnly ? [] : null,
+        },
       },
     }),
   );

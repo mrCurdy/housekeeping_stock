@@ -37,6 +37,14 @@ describe('REST API', () => {
     await env.cleanup();
   });
 
+  it('the CSP allows images from cataas.com and nothing else new (#111)', async () => {
+    const res = await env.api().get('/api/health').expect(200);
+    const csp = String(res.headers['content-security-policy']);
+    expect(csp).toContain("img-src 'self' data: https://cataas.com;");
+    expect(csp).toContain("default-src 'self';");
+    expect(csp.match(/cataas/g)).toHaveLength(1);
+  });
+
   const data = async () => (await env.api().get('/api/data').expect(200)).body as StockData;
 
   it('health is ok', async () => {
