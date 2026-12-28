@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported       |
 | ---- | -------- | ---- | ---- | ------ | ---------- | -------------- |
-| bug  | P1       | ui   | S    | open   | –          | H10 2026-12-28 |
+| bug  | P1       | ui   | S    | fixed  | –          | H10 2026-12-28 |
 
 **Kickoff:** `Fix issue 200 (docs/issues/200-focused-checkbox-stops-refresh.md) using the fix-issue skill.`
 
@@ -38,3 +38,8 @@ checkbox, radio or file input doesn't stop it.
 ## Files likely touched
 
 - `client/src/context/StockContext.tsx`
+
+## Resolution
+
+`isTyping` (StockContext) ignores inputs of type checkbox, radio, file, button, submit and reset.
+Tests: `harden.transfer.test.tsx` (`#200` tick, and a focused text field still holds the refresh off).

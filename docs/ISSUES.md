@@ -9,9 +9,8 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                   | Type | Sev | Area | Status | Depends on |
-| --- | ------------------------------------------------------- | ---- | --- | ---- | ------ | ---------- |
-| 200 | A ticked checkbox keeps the focus and stops the refresh | bug  | P1  | ui   | open   | –          |
+| ID  | Title | Type | Sev | Area | Status | Depends on |
+| --- | ----- | ---- | --- | ---- | ------ | ---------- |
 
 ## Roadmap (next stage)
 
@@ -139,3 +138,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 197 | An archived member is offered as an assign target                              | bug     | fixed  | Fixed: the Day cards get no `target` for an archived member, `Board` ignores drops (panel, cards, tab label) onto one, and their panel stepper cannot go up (also when a card has more than 50 copies it is just the count). Tests: the H16 repro and one for "+" and drops. |
 | 198 | Leaving the quantity field of a card with over 50 copies removes copies        | bug     | fixed  | Fixed: `apply` in `TaskGroupCard.tsx` returns when nothing was typed (Day column and member panel). Test: the H16 repro.                                                                                                                                                     |
 | 199 | An edit form left open writes old values over another device's change          | bug     | fixed  | Open ✎ on a task/room/library task/day template/fireworks, change the same thing on another device, Save without typing: the other change stays                                                                                                                              |
+| 200 | A ticked checkbox keeps the focus and stops the refresh                        | bug     | fixed  | Tick a task and leave the device; a change from another one shows within 15 s                                                                                                                                                                                                |

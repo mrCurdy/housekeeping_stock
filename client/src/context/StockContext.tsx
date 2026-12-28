@@ -38,7 +38,7 @@ import {
  * sends one small request for just that value, so several people can work at the same time.
  * If a request fails, an error toast is shown and the data is reloaded from the server.
  * Every 15 s and when the window regains focus the data is refreshed, so changes made on other
- * devices show up; that is skipped while a request is pending or an input has focus.
+ * devices show up; that is skipped while a request is pending or a text field has focus.
  */
 interface StockApi extends StockMutations {
   /**
@@ -62,9 +62,13 @@ const StockContext = createContext<StockApi | null>(null);
 /** How often the data is refreshed from the server */
 export const POLL_MS = 15_000;
 
+/** Inputs without typed text: keeping the focus after a tap, they must not stop the refresh (#200). */
+const NOT_TEXT = ['checkbox', 'radio', 'file', 'button', 'submit', 'reset'];
+
 const isTyping = () => {
   const el = document.activeElement;
-  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
+  if (el instanceof HTMLInputElement) return !NOT_TEXT.includes(el.type);
+  return el instanceof HTMLTextAreaElement;
 };
 
 export function StockProvider({ children }: { children: ReactNode }) {

@@ -171,7 +171,7 @@ describe('#199 what the user typed is still sent', () => {
 });
 
 describe('H10 the refresh after a tick', () => {
-  it.fails('#200: a ticked checkbox keeping the focus does not stop the refresh', async () => {
+  it('#200: a ticked checkbox keeping the focus does not stop the refresh', async () => {
     const { server, user } = await open('/checklist');
     const box = await screen.findByRole('checkbox', { name: 'Beds' });
     await user.click(box);
@@ -180,5 +180,15 @@ describe('H10 the refresh after a tick', () => {
     const before = server.gets;
     act(() => void window.dispatchEvent(new Event('focus')));
     await waitFor(() => expect(server.gets).toBeGreaterThan(before), { timeout: 200 });
+  });
+
+  it('#200: a focused text field still holds the refresh off', async () => {
+    const { server, user } = await open('/checklist');
+    await user.click(await screen.findByRole('button', { name: 'Edit Beds' }));
+    expect(screen.getByRole('textbox', { name: 'Task' })).toHaveFocus();
+    const before = server.gets;
+    act(() => void window.dispatchEvent(new Event('focus')));
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(server.gets).toBe(before);
   });
 });
