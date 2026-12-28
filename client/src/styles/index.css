@@ -529,7 +529,7 @@
 
 /* Switching menu items (AppShell `usePageSlide`): the old and the new page move side by side, clipped to
    the page area. Only `main` is pictured, so the header and the menu stay live and clickable. The
-   phone drawer and the toasts are named just to stay above the moving page. */
+   phone drawer, the toasts and the cat are named just to stay above the moving page. */
 :root {
   view-transition-name: none;
 }
@@ -562,11 +562,14 @@
 ::view-transition-group(drawer),
 ::view-transition-new(drawer),
 ::view-transition-group(toasts),
-::view-transition-new(toasts) {
+::view-transition-new(toasts),
+::view-transition-group(cat),
+::view-transition-new(cat) {
   animation: none;
 }
 ::view-transition-old(drawer),
-::view-transition-old(toasts) {
+::view-transition-old(toasts),
+::view-transition-old(cat) {
   display: none;
 }
 @keyframes page-out {
