@@ -2,7 +2,7 @@
 
 | Type | Severity | Area        | Size | Status | Depends on | Reported    |
 | ---- | -------- | ----------- | ---- | ------ | ---------- | ----------- |
-| bug  | P1       | shared · ui | S    | open   | –          | H16 testing |
+| bug  | P1       | shared · ui | S    | fixed  | –          | H16 testing |
 
 **Kickoff:** `Fix issue 196 (docs/issues/196-group-drag-down.md) using the fix-issue skill.`
 
@@ -42,4 +42,4 @@ Plan, Day: add two copies of a task and two other tasks, drag the x2 card down, 
 
 ## Resolution
 
-_(filled by the fixer)_
+Plan, Day: drag an x2 card down past two tasks, reload

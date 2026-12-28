@@ -9,13 +9,12 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                                   | Type | Sev | Area        | Status | Depends on |
-| --- | ----------------------------------------------------------------------- | ---- | --- | ----------- | ------ | ---------- |
-| 199 | An edit form left open writes old values over another device's change   | bug  | P1  | ui          | open   | –          |
-| 200 | A ticked checkbox keeps the focus and stops the refresh                 | bug  | P1  | ui          | open   | –          |
-| 196 | A group card dragged down does not move                                 | bug  | P1  | shared · ui | open   | –          |
-| 197 | An archived member is offered as an assign target                       | bug  | P2  | ui          | open   | –          |
-| 198 | Leaving the quantity field of a card with over 50 copies removes copies | bug  | P1  | ui          | open   | –          |
+| ID  | Title                                                                   | Type | Sev | Area | Status | Depends on |
+| --- | ----------------------------------------------------------------------- | ---- | --- | ---- | ------ | ---------- |
+| 199 | An edit form left open writes old values over another device's change   | bug  | P1  | ui   | open   | –          |
+| 200 | A ticked checkbox keeps the focus and stops the refresh                 | bug  | P1  | ui   | open   | –          |
+| 197 | An archived member is offered as an assign target                       | bug  | P2  | ui   | open   | –          |
+| 198 | Leaving the quantity field of a card with over 50 copies removes copies | bug  | P1  | ui   | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -139,3 +138,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 119 | deploy.sh checks the wrong variables for default PINs                          | bug     | fixed  | Next deploy: no false warning with all three PINs in `.env`                                                                                                                                                                                        |
 | 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop              | bug     | fixed  | Read the new warning; `:3000` stays open until `APP_BIND` is set by hand                                                                                                                                                                           |
 | 195 | A task description cleared in the editor comes back                            | bug     | fixed  | Plan, Library: clear a description, save, reopen (en, ru); My day shows none                                                                                                                                                                       |
+| 196 | A group card dragged down does not move                                        | bug     | fixed  | Fixed: `Board.tsx` `drop` moves a group before a card one copy at a time from the last, each before the previous one, with indexes computed as each move leaves the list (same on screen and in the PATCH sequence). Test: the H16 repro.          |

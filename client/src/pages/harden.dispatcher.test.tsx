@@ -52,7 +52,7 @@ async function open(tasks: TeamDayTask[]) {
 const day = () => screen.getByRole('region', { name: 'Day' });
 
 describe('harden: planning board', () => {
-  it.fails('#196: a group card dragged down lands where it is dropped', async () => {
+  it('#196: a group card dragged down lands where it is dropped', async () => {
     await open([task('a1', 'Alpha'), task('a2', 'Alpha'), task('b', 'Beta'), task('c', 'Gamma')]);
     const card = (name: string) => within(day()).getByRole('heading', { name }).closest('li')!;
     const dataTransfer = {

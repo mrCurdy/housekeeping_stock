@@ -50,8 +50,21 @@ export function Board() {
     }
     const ids = e.dataTransfer.getData(TASK_DRAG).split(',').filter(Boolean);
     if (!ids.length || (beforeId && ids.includes(beforeId))) return;
-    const at = indexOf(ids);
-    ids.forEach((id, k) => moveDayTask(date, id, memberId ?? null, at === undefined ? at : at + k));
+    if (indexOf(ids) === undefined) {
+      ids.forEach((id) => moveDayTask(date, id, memberId ?? null));
+      return;
+    }
+    // #196: a move only leaves out its own task, so the copies still waiting count too: move the
+    // last one first, each before the previous one.
+    let order = list.map((x) => x.id);
+    let anchor = beforeId!;
+    for (const id of [...ids].reverse()) {
+      order = order.filter((x) => x !== id);
+      const i = order.indexOf(anchor);
+      moveDayTask(date, id, memberId ?? null, i);
+      order.splice(i, 0, id);
+      anchor = id;
+    }
   };
 
   return (
