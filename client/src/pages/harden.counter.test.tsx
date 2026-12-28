@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 describe('count room list', () => {
-  it.fails('#186: Enter on the last empty row sets off no fireworks', async () => {
+  it('#186: Enter on the last empty row sets off no fireworks', async () => {
     const day = { l1: { towels: 3 } };
     mockApp(
       'housekeeper',

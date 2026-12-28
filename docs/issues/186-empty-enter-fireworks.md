@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported        |
 | ---- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| bug  | P2       | ui   | S    | open   | –          | test 2026-12-28 |
+| bug  | P2       | ui   | S    | fixed  | –          | test 2026-12-28 |
 
 **Kickoff:** `Fix issue 186 (docs/issues/186-empty-enter-fireworks.md) using the fix-issue skill.`
 
@@ -42,4 +42,5 @@ Count all items but one, press Enter in the empty field: no fireworks.
 
 ## Resolution
 
-_(filled by the fixer)_
+`completes` now requires a number (`value !== null`).
+Tests: `harden.counter` #186 (now `it`).
