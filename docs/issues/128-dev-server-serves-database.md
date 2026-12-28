@@ -1,8 +1,8 @@
 # 128 — The Vite dev server serves the database, snapshots and backups over `/@fs/`
 
-| Type | Severity | Area      | Size | Status | Depends on | Reported          |
-| ---- | -------- | --------- | ---- | ------ | ---------- | ----------------- |
-| bug  | P1       | ops · ui  | S    | open   | –          | tester 2026-12-28 |
+| Type | Severity | Area     | Size | Status | Depends on | Reported          |
+| ---- | -------- | -------- | ---- | ------ | ---------- | ----------------- |
+| bug  | P1       | ops · ui | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 128 (docs/issues/128-dev-server-serves-database.md) using the fix-issue skill.`
 
@@ -36,3 +36,10 @@ The dev server never serves `data/`, `backups/`, `.manual-test/` or database fil
 
 - `client/src/harden.devserver.test.ts`: "#128: does not serve the databases, snapshots or deploy
   backups" (`it.fails` → `it`).
+
+## Resolution
+
+`client/vite.config.ts`: `server.fs.allow` narrowed to `client/`, `shared/`, `node_modules/`;
+`deny` keeps Vite's defaults and adds database extensions (covers paths through the node_modules
+symlinks). Allow list chosen over `**/data/**`, which would also block source or package `data`
+folders. Test `#128` flipped to `it`, with more allowed and denied paths. Production unchanged.

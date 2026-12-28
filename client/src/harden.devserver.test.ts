@@ -17,17 +17,26 @@ describe('dev server file access', () => {
   });
 
   it('serves the client sources and denies .env', () => {
-    expect(isFileLoadingAllowed(config, path('./main.tsx'))).toBe(true);
+    for (const rel of [
+      './main.tsx',
+      './pages/data/Example.tsx',
+      '../../shared/src/index.ts',
+      '../../node_modules/react/index.js',
+    ])
+      expect(isFileLoadingAllowed(config, path(rel)), rel).toBe(true);
     expect(isFileLoadingAllowed(config, path('../../.env'))).toBe(false);
   });
 
-  it.fails('#128: does not serve the databases, snapshots or deploy backups', () => {
+  it('#128: does not serve the databases, snapshots or deploy backups', () => {
     for (const rel of [
       '../../data/stock.db',
       '../../data/stock.db-wal',
       '../../data/backups/db-2026-01-01.json',
       '../../backups/stock-2026-01-01.db',
       '../../.manual-test/manual.db',
+      '../../.manual-test/backups/db-2026-01-01.json',
+      // the workspace symlinks in node_modules must not open a way to a database
+      '../../node_modules/@app/server/data/stock.db',
     ])
       expect(isFileLoadingAllowed(config, path(rel)), rel).toBe(false);
   });

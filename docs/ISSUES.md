@@ -9,19 +9,18 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                 | Type | Sev | Area | Status | Depends on |
-| --- | ----------------------------------------------------- | ---- | --- | ---- | ------ | ---------- |
-| 118 | Simultaneous PIN changes can create duplicate PINs    | bug  | P2  | auth | open   | –          |
-| 119 | deploy.sh checks the wrong variables for default PINs | bug  | P2  | ops  | open   | –          |
-| 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop | bug | P2 | ops | open | 117 |
-| 121 | A failed logout is shown as done | bug | P2 | auth | open | – |
-| 122 | QR card: a failed status load lets the code be replaced without asking | bug | P2 | ui | open | – |
-| 123 | QR key: with `npm run dev` the scanned phone lands on the PIN screen | bug | P2 | auth | open | – |
-| 124 | Warn the admin in the app while default PINs are in use | feature | P2 | auth · ui | open | – |
-| 125 | An explicit env PIN wins over another role\u2019s default | change | P2 | auth | open | – |
-| 126 | Sessions expire on the server after one year | change | P2 | auth · db | open | – |
-| 127 | Restoring a member as archived ends their sessions | change | P2 | db · auth | open | – |
-| 128 | The Vite dev server serves the database and backups over /@fs/ | bug | P1 | ops · ui | open | – |
+| ID  | Title                                                                  | Type    | Sev | Area      | Status | Depends on |
+| --- | ---------------------------------------------------------------------- | ------- | --- | --------- | ------ | ---------- |
+| 118 | Simultaneous PIN changes can create duplicate PINs                     | bug     | P2  | auth      | open   | –          |
+| 119 | deploy.sh checks the wrong variables for default PINs                  | bug     | P2  | ops       | open   | –          |
+| 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop      | bug     | P2  | ops       | open   | 117        |
+| 121 | A failed logout is shown as done                                       | bug     | P2  | auth      | open   | –          |
+| 122 | QR card: a failed status load lets the code be replaced without asking | bug     | P2  | ui        | open   | –          |
+| 123 | QR key: with `npm run dev` the scanned phone lands on the PIN screen   | bug     | P2  | auth      | open   | –          |
+| 124 | Warn the admin in the app while default PINs are in use                | feature | P2  | auth · ui | open   | –          |
+| 125 | An explicit env PIN wins over another role\u2019s default              | change  | P2  | auth      | open   | –          |
+| 126 | Sessions expire on the server after one year                           | change  | P2  | auth · db | open   | –          |
+| 127 | Restoring a member as archived ends their sessions                     | change  | P2  | db · auth | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -95,3 +94,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 115 | Menu button: one bigger box that opens and closes with the menu | change | fixed | Open/close the menu on desktop and phone, all themes: cube box, two top flaps open and shut; login and tab icon keep three boxes |
 | 116 | Checklist: no date on the left; date switcher ends at the card’s right edge | change | fixed | /checklist desktop and phone, ru: one date, Today button ends at the card’s right edge |
 | 117 | PIN rate limit bypassed with X-Forwarded-For without a proxy | bug | fixed | After deploy behind NPM: 10 wrong PINs on one phone lock only that phone; a proxy without the npm overlay needs TRUST_PROXY_HOPS=1 |
+| 128 | The Vite dev server serves the database and backups over /@fs/ | bug | fixed | With `npm run dev`: the app loads; http://localhost:5173/@fs/<repo path>/data/stock.db answers 403 |

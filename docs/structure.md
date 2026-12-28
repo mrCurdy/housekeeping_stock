@@ -116,7 +116,7 @@ A create answers 201 with the entity, a delete 204, an update the entity; missin
 
 ### `client/src/`
 
-React 19, Vite, Tailwind 4, React Router 7.
+React 19, Vite, Tailwind 4, React Router 7. The dev server reads files only from `client/`, `shared/` and `node_modules/`, never database files (`server.fs` in `vite.config.ts`).
 
 - `main.tsx`, `App.tsx`: provider stack (I18n → Theme → Toast → Confirm → Auth → Date → Stock → Guides → Router) and the lazy route table.
 - `context/`:
