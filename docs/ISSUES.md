@@ -24,6 +24,7 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 130 | Requests without a session get up to 20 MB of JSON parsed              | bug     | P2  | server      | open   | –          |
 | 131 | A same-host form post is accepted with the session cookie              | bug     | P2  | server · ui | open   | –          |
 | 133 | Dev server serves JSON snapshots of a data folder inside server/       | bug     | P2  | ops · ui    | open   | –          |
+| 154 | The browser bar colour stays lilac in every palette and in dark        | bug     | P2  | ui          | open   | 150, 151   |
 
 ## Roadmap (next stage)
 
