@@ -25,6 +25,11 @@ One session = one issue. The issue file is the brief. CLAUDE.md is already loade
    rules: `shared/src/*.test.ts`). Run only that file and confirm it fails **for the right reason**
    (missing route/field/text, wrong status), not a typo:
    `cd server && npx vitest run tests/<file>.test.ts` (same for `shared/`, `client/`).
+   **A tester's issue** already has the test as `it.fails('#NNN: …')`: change it to `it`, see it
+   fail for the reason in the issue, then fix. Never delete or weaken it; if the test itself is
+   wrong, say why in Resolution. If `it.fails` already passes as `it`, the defect is gone (step 3).
+   **Review round** (the issue has a `## Review` section): fix only its blocking points, each with a
+   test, as a new commit `Issue #NNN: review fixes`; add one line to Resolution.
 6. **Implement** the Plan with the area skills, in the CLAUDE.md layer order, until the tests pass.
    Functional tests only: no browser, screenshots or servers. The user checks looks by hand.
 7. **Scope discipline.** Anything else you notice becomes a new issue file (next free ID, row in

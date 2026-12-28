@@ -45,6 +45,7 @@ If the app behaves unlike the code (e.g. the server ignores a new field), check 
   - **`report-issue`**: the default for any new bug, feature or change the user describes (see Workflow).
   - **`fix-issue`**: one logged issue, test first, one commit (run by the `issue-fixer` agent).
   - **`manual-test`**: the user's test script (`docs/manual-test.md`) and an isolated app copy on :5174.
+  - **`run-hardening`**: the testing phase in `docs/plan-hardening.md`: `tester` (`test-ticket`) → `issue-fixer` → `reviewer` (`review-change`), one agent at a time.
   - **`plan-step`**: doing one step of a `docs/plan-*.md`.
   - **`run-stage`**: finishing all unchecked steps of a `docs/plan-*.md`, each by a fresh `step-runner` agent (`.claude/agents/`), stopping on any failure.
 
@@ -53,7 +54,7 @@ If the app behaves unlike the code (e.g. the server ignores a new field), check 
 When the user writes a new issue (bug, feature, change, screenshot), don't code it in the main session:
 
 1. **Plan and log** it (`report-issue`): one issue per root cause in `docs/issues/NNN-*.md` + a row in `docs/ISSUES.md`, with a layered plan and the tests to write first. Ask the user only the decisions that are theirs.
-2. **Fix** each issue with a **fresh `issue-fixer` agent**, one at a time, test first, one commit each. Stop the agent (`TaskStop`) as soon as it reports; never reuse it for the next issue.
+2. **Fix** each issue with a **fresh `issue-fixer` agent**, one at a time, test first, one commit each; a fix touching server, shared, auth or data flow then gets a read-only `reviewer`. Stop the agent (`TaskStop`) as soon as it reports; never reuse it for the next issue.
 3. **Manual test** after the last fix (`manual-test`): the script in `docs/manual-test.md` and the session on http://localhost:5174, for the user to check by hand.
 
 A request too big for ~3 issues becomes a numbered issue series (one stage) or a `docs/plan-<topic>.md` run with `run-stage`. Delete a plan once all its steps are done (git keeps it).

@@ -72,6 +72,11 @@ repo that aren't the user's own `npm run dev` or the manual-test session.
 - `git log -1 --oneline` is a new commit `Issue #NNN: …`;
 - the row is in the Closed table with `fixed`; `git status --porcelain` is empty.
 
+**Review:** if the commit touches `server/`, `shared/`, auth, storage or the data flow
+(`StockContext`, `lib/api.ts`), spawn a fresh `reviewer`: `Review commit <hash> for
+docs/issues/NNN-slug.md.` On `CHANGES` follow the review round in the `run-hardening` skill. Skip it
+for pure styling or text.
+
 Tell the user 2–3 lines per issue: commit, what changed, new issues the fixer logged.
 
 If `STATUS` isn't `DONE` or a check fails: **stop the batch**, show the QUESTION or failing output,
