@@ -93,8 +93,6 @@
   --glow-top: oklch(0.86 0.075 322);
   --glow-mid: oklch(0.9 0.045 55);
   --check-fill: var(--primary-soft);
-  /* The glyph on the accent in the tab icon (`lib/favicon.ts`), in every look */
-  --brand-ink: #161619;
   --check-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23161619' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.5l3 3 6-6.5'/%3E%3C/svg%3E");
 }
 

@@ -1,6 +1,5 @@
 import { type MemberLook, type Palette, PALETTES, type ThemePreference } from '@app/shared';
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { DEFAULT_INK, paintFavicon } from '@/lib/favicon';
 
 /** Colour schemes (shared, so the server can check a member's look); CSS under `[data-palette]`. */
 export { PALETTES, type Palette, type ThemePreference };
@@ -67,15 +66,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     else document.documentElement.dataset.palette = palette;
   }, [palette]);
 
-  // The phone browser's own bar takes the colour of the top of the page, the tab icon the accent.
+  // The phone browser's own bar takes the colour of the top of the page.
   // Declared after the two effects above: the tokens are read once the new look is on <html>.
   useEffect(() => {
     const css = getComputedStyle(document.documentElement);
     const token = (name: string) => css.getPropertyValue(name).trim();
     const top = token('--glow-top');
     if (top) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top);
-    const accent = token('--check-fill');
-    if (accent) paintFavicon(accent, token('--brand-ink') || DEFAULT_INK);
   }, [theme, palette]);
 
   const value = useMemo<ThemeState>(

@@ -47,6 +47,9 @@ Switch palette and theme: the tab icon changes colour; readable on a dark and a 
 
 ## Resolution
 
+Superseded by #252 (one outlined box, fixed pink; `lib/favicon.ts` removed).
+
+
 `lib/favicon.ts` draws three solid boxes on the accent tile with a faint ink rim; `ThemeContext` repaints the
 icon link with the theme-color. Static SVG default updated; `theme-color` was already right. Tests: `lib/favicon.test.tsx`.
 No apple-touch-icon or manifest exists, none added. `BoxesLogo` (Login) is unchanged.

@@ -1,7 +1,7 @@
 /** Each box's top left corner on the 24 × 24 canvas. */
 const BOXES = [1.5, 9, 16.5];
 
-/** The Fomka mark: three stacked boxes (the tab icon has its own, `lib/favicon.ts`). */
+/** The Fomka mark: three stacked boxes (the tab icon has its own, `public/favicon.svg`). */
 export function BoxesLogo() {
   return (
     <svg
