@@ -9,8 +9,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| ID  | Title                                                  | Type   | Sev | Area | Status | Depends on |
+| --- | ------------------------------------------------------ | ------ | --- | ---- | ------ | ---------- |
+| 100 | Stock Overview: mouse wheel scrolls the table sideways | change | P2  | ui   | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -65,3 +66,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 096 | Aurora: round checkboxes with a themed tick | change | fixed | Aurora: Checklist tick/untick, task note, Settings roles; phone; light and dark unchanged |
 | 097 | Aurora: Jakarta font, calm untranslated colour, rounded desktop menu | change | fixed | Aurora desktop: menu card, hide/show with ☰, low window scrolls; Russian and English fonts; untranslated names (admin); phone, light and dark unchanged |
 | 098 | Stock Overview on phones: name column always narrow | change | fixed | Phone /stock: narrow name column, no word broken, open an item's rooms; Aurora bottom corners; desktop unchanged |
+| 099 | Stock table on phones: numbers cut off in their fields | bug | fixed | Phone /stock in Aurora: three- and four-digit totals fully visible; table scrolls sideways; departures and group items dialog; light and dark |

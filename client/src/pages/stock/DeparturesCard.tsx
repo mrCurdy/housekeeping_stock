@@ -103,7 +103,7 @@ export function DeparturesCard({
                   inputMode="numeric"
                   placeholder="0"
                   aria-label={tx.departuresOf(group.name)}
-                  className="no-spin h-9 text-right"
+                  className="no-spin h-9 min-w-20 text-right"
                   value={data.groupRecords[group.id]?.[date]?.d}
                   disabled={!daily}
                   onCommit={(text) => {

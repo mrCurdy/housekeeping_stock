@@ -106,7 +106,7 @@ export function ItemsCard({ grip }: { grip?: ReactNode }) {
                       title={tx.consumptionHint}
                       aria-label={tx.consumptionOf(item.name)}
                       className={cn(
-                        'h-9 text-right font-medium',
+                        'h-9 min-w-24 text-right font-medium',
                         rec?.mc != null ? 'val-manual' : 'val-calc',
                       )}
                       value={rec?.mc ?? math.autoConsumption(item, date) + (rec?.c ?? 0)}
@@ -126,7 +126,7 @@ export function ItemsCard({ grip }: { grip?: ReactNode }) {
                       inputMode="decimal"
                       placeholder="0"
                       aria-label={tx.incomeOf(item.name)}
-                      className="no-spin h-9 text-right"
+                      className="no-spin h-9 min-w-24 text-right"
                       value={rec?.i}
                       disabled={!daily}
                       onCommit={save(item.id, 'i', parseQty)}
@@ -139,7 +139,7 @@ export function ItemsCard({ grip }: { grip?: ReactNode }) {
                       title={tx.totalHint}
                       aria-label={tx.totalOf(item.name)}
                       className={cn(
-                        'h-9 text-right font-semibold',
+                        'h-9 min-w-24 text-right font-semibold',
                         rec?.m != null ? 'val-manual' : rooms ? 'val-rooms' : 'val-calc',
                       )}
                       value={math.calculateTotal(item.id, date)}
