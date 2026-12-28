@@ -21,7 +21,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 133 | Dev server serves JSON snapshots of a data folder inside server/       | bug     | P2  | ops · ui    | open   | –          |
 | 154 | The browser bar colour stays lilac in every palette and in dark        | bug     | P2  | ui          | open   | 150, 151   |
 | 155 | Flaky leak test: '9876' also matches the log line's "time"             | bug     | P2  | server      | open   | –          |
-| 159 | A date that is not in the calendar is accepted                         | bug     | P2  | shared · server | open   | –          |
 | 160 | Stock figures can be saved for any future year                         | bug     | P2  | server · ui     | open   | –          |
 | 161 | An item multiplier for a group that does not exist is stored           | bug     | P2  | db              | open   | –          |
 
@@ -112,3 +111,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 172 | Status tab: the room chips are only as wide as the number | change | fixed | /rooms Status, desktop and phone: narrow chips in even columns, a long number is whole |
 | 173 | Side room card: soft edges where it scrolls | change | fixed | Desktop, a room with many units, Status and Inspection: only the bottom edge soft at first, both in the middle, only the top at the end; none when the card fits; dark mode |
 | 130 | Requests without a session get up to 20 MB of JSON parsed | bug | fixed | Admin: restore a real backup, upload a guide photo; log in with a PIN and the printed QR code |
+| 159 | A date that is not in the calendar is accepted | bug | fixed | Stock and Checklist: entering and saving for today and past days works as before |

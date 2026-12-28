@@ -2,7 +2,7 @@
 
 | Type | Severity | Area            | Size | Status | Depends on | Reported   |
 | ---- | -------- | --------------- | ---- | ------ | ---------- | ---------- |
-| bug  | P2       | shared · server | S    | open   | –          | tester H07 |
+| bug  | P2       | shared · server | S    | fixed  | –          | tester H07 |
 
 **Kickoff:** `Fix issue 159 (docs/issues/159-impossible-dates-accepted.md) using the fix-issue skill.`
 
@@ -45,4 +45,7 @@ Stock and Checklist: entering and saving for today and past days works as before
 
 ## Resolution
 
-_(filled by the fixer)_
+- `dateSchema` now requires a day that exists (round-trip through `formatDate`), so every body and `:date` param answers 400.
+- Backup and stored team data keep the shape-only `storedDate`, so one bad value never drops its neighbours (team days, cleanings, room notes).
+- `normalizeStockData` drops counts, records and departures on impossible days (restore); other impossible dates are kept as they were.
+- Rows already in the live DB stay until a backup is restored. Tests: the two `#159` tests plus a restore test in `harden.input.test.ts`.

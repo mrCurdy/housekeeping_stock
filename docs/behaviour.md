@@ -182,7 +182,7 @@ Admin only (`pins`; others redirect home).
 - **Data and backups** (`DataCard`; housekeeper and reception have no Excel/Backup):
   - Excel (from the oldest selectable day): "Stock" sheet (a row per day, Consumption/Income/Stock per item), "Departures" sheet when groups exist (both only with items and days with data), "Cleanings" sheet when rooms exist (a row per room by level: number, type, last cleaning, days ago, who, earlier dates; never = "never"). "No data" only with neither items nor rooms.
   - Backup: JSON download (`GET /data?full=1`, all team history; failure → toast) of everything; refused ("No data to back up yet") only when `hasData` is false.
-  - Restore (`restore`): validates with `backupSchema`, asks confirmation (file's items, groups, count locations, rooms with cleanings; counts of 0 left out), then replaces everything.
+  - Restore (`restore`): validates with `backupSchema`, asks confirmation (file's items, groups, count locations, rooms with cleanings; counts of 0 left out), then replaces everything. A request date must exist in the calendar; a restore drops counts, records and departures dated otherwise (#159).
 - Fireworks text (≤ 12 characters, blank = "Tubli!") with Preview; saved for everyone (`PATCH /settings`, `setup`).
 - **Team levels** (`TeamLevelsCard`, `team`): "Silver brush from (%)" and "Golden brush from (%)" (1–100, silver < gold, checked before saving) → `PATCH /settings { teamLevels }` (server 400 on silver ≥ gold; equal to defaults 60/85 = not stored). Used by My day (`GET /me/day` `levels`) and the board badges.
 - **Room cards** (`RoomSetupCard`, `setup`):

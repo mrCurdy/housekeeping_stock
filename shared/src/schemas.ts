@@ -10,6 +10,7 @@ import {
   GUIDE_TOPIC_TEXT_MAX,
   normalizeGuides,
 } from './guides';
+import { formatDate, parseDateLocal } from './dates';
 import { cleanNames, NAME_LANGS, type LocalizedNames, type NameLang } from './names';
 import { roomStatusList, unitGroupList, unitGroupOf } from './rooms';
 import {
@@ -47,7 +48,15 @@ import {
 
 /** Request bodies. The server validates with these (validateBody); the client can reuse them. */
 
-export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
+/**
+ * The shape only: for stored data and backups, where one impossible date (saved before #159) must
+ * not drop its neighbours. `normalizeStockData` removes those that would break the stock figures.
+ */
+const storedDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
+/** Whether the day exists (not 2026-11-31; years below 1000 don't). */
+const isCalendarDate = (date: string) => formatDate(parseDateLocal(date)) === date;
+/** A date in a request: an existing day, YYYY-MM-DD. */
+export const dateSchema = storedDate.refine(isCalendarDate, 'No such date');
 const name = z.string().trim().max(100);
 /** A quantity: 0 or more. null clears the value. */
 const qty = z.number().finite().min(0);
@@ -478,11 +487,11 @@ const dayTemplate: z.ZodType<DayTemplate> = z.object({
 export const teamSchema: z.ZodType<TeamData> = z.object({
   members: lenientList(teamMember),
   templates: lenientList(taskTemplate),
-  days: z.record(dateSchema, lenientList(dayTask)).catch({}),
-  schedule: z.record(z.string(), z.record(dateSchema, z.number().finite()).catch({})).catch({}),
+  days: z.record(storedDate, lenientList(dayTask)).catch({}),
+  schedule: z.record(z.string(), z.record(storedDate, z.number().finite()).catch({})).catch({}),
   // #065 (added later: missing = none)
   dayTemplates: lenientList(dayTemplate).optional(),
-  dayTemplateOf: z.record(dateSchema, z.string().min(1)).optional().catch(undefined),
+  dayTemplateOf: z.record(storedDate, z.string().min(1)).optional().catch(undefined),
 });
 
 // ---- Guides ----
@@ -639,14 +648,14 @@ export const backupSchema = z
       .array(
         idName.extend({
           description: z.string().catch('').default(''),
-          added: dateSchema.optional().catch(undefined),
-          removed: dateSchema.optional().catch(undefined),
+          added: storedDate.optional().catch(undefined),
+          removed: storedDate.optional().catch(undefined),
           earlier: z
             .array(
               z.object({
                 name: z.string().catch(''),
                 description: z.string().catch(''),
-                until: dateSchema,
+                until: storedDate,
               }),
             )
             .optional()
@@ -707,7 +716,7 @@ export const backupSchema = z
       .catch({})
       .default({}),
     cleanings: z
-      .record(z.string(), z.array(z.object({ date: dateSchema, by: z.string().catch('') })))
+      .record(z.string(), z.array(z.object({ date: storedDate, by: z.string().catch('') })))
       .catch({})
       .default({}),
     roomNotes: z
@@ -716,7 +725,7 @@ export const backupSchema = z
         z.array(
           z.object({
             id: z.string().min(1),
-            date: dateSchema,
+            date: storedDate,
             by: z.string().catch(''),
             text: z.string().catch(''),
           }),
@@ -783,15 +792,18 @@ export function normalizeStockData(raw: {
   for (const [itemId, byDate] of Object.entries(raw.records)) {
     for (const [date, rec] of Object.entries(byDate)) {
       const clean = cleanRecord(rec);
-      if (clean) (out.records[itemId] ??= {})[date] = clean;
+      if (clean && isCalendarDate(date)) (out.records[itemId] ??= {})[date] = clean;
     }
   }
   for (const [groupId, byDate] of Object.entries(raw.groupRecords)) {
     for (const [date, rec] of Object.entries(byDate)) {
-      if (rec.d != null && rec.d !== 0) (out.groupRecords[groupId] ??= {})[date] = { d: rec.d };
+      if (rec.d != null && rec.d !== 0 && isCalendarDate(date))
+        (out.groupRecords[groupId] ??= {})[date] = { d: rec.d };
     }
   }
   for (const [date, byLocation] of Object.entries(raw.counts)) {
+    // An impossible day would pass for the latest count and zero the totals (#159)
+    if (!isCalendarDate(date)) continue;
     for (const [locationId, byItem] of Object.entries(byLocation)) {
       for (const [itemId, value] of Object.entries(byItem)) {
         if (value != null) ((out.counts[date] ??= {})[locationId] ??= {})[itemId] = value;

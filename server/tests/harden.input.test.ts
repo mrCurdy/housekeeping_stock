@@ -1,4 +1,4 @@
-import { createStockMath, formatDate, todayLocal } from '@app/shared';
+import { backupSchema, createStockMath, formatDate, todayLocal } from '@app/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setup, type TestEnv } from './helpers';
 
@@ -197,22 +197,53 @@ describe('bad input', () => {
 });
 
 describe('defects', () => {
-  it.fails('#159: a date that is not in the calendar is 400', async () => {
+  it('#159: a date that is not in the calendar is 400', async () => {
     const api = env.api();
     const res = [
       await api.put(`/api/counts/2026-11-31/${location}/${item}`).send({ value: 7 }),
       await api.patch(`/api/records/${item}/2026-99-99`).send({ i: 1 }),
       await api.post(`/api/rooms/${room}/cleanings`).send({ date: '0000-00-00', by: 'x' }),
+      await api.put(`/api/notes/2025-02-29`).send({ text: 'x' }),
+      await api.put(`/api/notes/0999-01-01`).send({ text: 'x' }),
     ];
-    expect(res.map((r) => r.status)).toEqual([400, 400, 400]);
+    expect(res.map((r) => r.status)).toEqual([400, 400, 400, 400, 400]);
+    await api.put('/api/notes/2028-02-29').send({ text: 'leap' }).expect(200);
   });
 
-  it.fails('#159: an accepted count never makes a later total 0', async () => {
+  it('#159: an accepted count never makes a later total 0', async () => {
     const api = env.api();
     await api.put(`/api/counts/2026-11-20/${location}/${item}`).send({ value: 10 }).expect(200);
     await api.put(`/api/counts/2026-11-31/${location}/${item}`).send({ value: 10 });
     const math = createStockMath((await data()) as never, { minDateStr: '2026-11-01' });
     expect(math.calculateTotal(item, '2026-12-01')).toBe(10);
+  });
+
+  it('#159: a restore drops impossible dates without losing the rest', () => {
+    const task = { id: 't', title: 'Task' };
+    const parsed = backupSchema.parse({
+      items: [{ id: 'i', name: 'Towel' }],
+      rooms: [{ id: 'r', number: '1' }],
+      records: { i: { '2026-11-30': { i: 1 }, '2026-11-31': { i: 2 } } },
+      groupRecords: { g: { '2026-11-30': { d: 1 }, '2026-99-99': { d: 2 } } },
+      counts: { '2026-11-20': { l: { i: 10 } }, '2026-11-31': { l: { i: 3 } } },
+      cleanings: {
+        r: [
+          { date: '2026-11-20', by: 'x' },
+          { date: '0000-00-00', by: 'x' },
+        ],
+      },
+      team: {
+        members: [],
+        templates: [],
+        days: { '2026-11-20': [task], '2026-11-31': [task] },
+        schedule: {},
+      },
+    });
+    expect(Object.keys(parsed.records.i!)).toEqual(['2026-11-30']);
+    expect(Object.keys(parsed.groupRecords.g!)).toEqual(['2026-11-30']);
+    expect(Object.keys(parsed.counts)).toEqual(['2026-11-20']);
+    expect(parsed.team?.days['2026-11-20']).toHaveLength(1);
+    expect(parsed.cleanings.r?.map((c) => c.date)).toContain('2026-11-20');
   });
 
   it.fails('#160: stock figures far in the future are 400', async () => {
