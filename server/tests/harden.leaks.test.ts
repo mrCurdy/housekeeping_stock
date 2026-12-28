@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pino } from 'pino';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { formatDate, todayLocal } from '@app/shared';
 import { createApp } from '../src/app';
 import { loadConfig } from '../src/config';
@@ -126,7 +126,24 @@ describe('public and error answers', () => {
   });
 });
 
+/** Log lines without pino's own numbers, where a short PIN can turn up by chance (#155). */
+const logged = (lines: string[]) =>
+  lines
+    .map((line) => {
+      const { time, pid, hostname, responseTime, ...rest } = JSON.parse(line);
+      return JSON.stringify(rest);
+    })
+    .join('\n');
+
 describe('request logs', () => {
+  it('the PIN check skips timestamps but still sees a logged PIN', () => {
+    const line = (extra: object) =>
+      JSON.stringify({ time: 1_798_769_876_000, pid: 9876, responseTime: 9876, ...extra });
+    expect(logged([line({ msg: 'request completed' })])).not.toContain('9876');
+    expect(logged([line({ msg: 'PIN 9876' })])).toContain('9876');
+    expect(logged([line({ body: '{"pin":"9876"' })])).toContain('9876');
+  });
+
   it('never contain a PIN, a cookie or a request body', async () => {
     const lines: string[] = [];
     const stream = pino.symbols.streamSym;
@@ -134,6 +151,8 @@ describe('request logs', () => {
     const before = { stream: target[stream], level: logger.level };
     target[stream] = { write: (line: string) => lines.push(line) };
     logger.level = 'trace';
+    // A timestamp that happens to hold the PIN sent below is no leak (#155)
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1_798_769_876_000);
     try {
       const config = loadConfig({
         NODE_ENV: 'development',
@@ -149,7 +168,7 @@ describe('request logs', () => {
       await agent.post('/api/auth/link').send({ token: 'qr-secret-token' });
       await agent.post('/api/auth/login').type('json').send('{"pin":"9876"').expect(400);
       await agent.post('/api/auth/login').type('json; charset=nope').send('{"pin":"9876"}');
-      const log = lines.join('');
+      const log = logged(lines);
       expect(log).toContain('/api/auth/login');
       expect(log).not.toContain(cookie);
       expect(log).not.toContain('"pin"');
@@ -157,6 +176,7 @@ describe('request logs', () => {
       expect(log).not.toContain('qr-secret-token');
       expect(log).not.toContain('bad-secret-body');
     } finally {
+      clock.mockRestore();
       target[stream] = before.stream;
       logger.level = before.level;
     }

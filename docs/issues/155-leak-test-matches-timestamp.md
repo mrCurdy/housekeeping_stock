@@ -2,7 +2,7 @@
 
 | Type | Severity | Area   | Size | Status | Depends on | Reported         |
 | ---- | -------- | ------ | ---- | ------ | ---------- | ---------------- |
-| bug  | P2       | server | S    | open   | –          | agent 2026-12-28 |
+| bug  | P2       | server | S    | fixed  | –          | agent 2026-12-28 |
 
 **Kickoff:** `Fix issue 155 (docs/issues/155-leak-test-matches-timestamp.md) using the fix-issue skill.`
 
@@ -48,4 +48,4 @@ none
 
 ## Resolution
 
-_(filled by the fixer)_
+The test drops `time`, `pid`, `hostname` and `responseTime` from each log line before the checks, and runs with a fixed clock whose value holds `9876` (failed before). A second case shows a logged PIN is still found. No product code changes.

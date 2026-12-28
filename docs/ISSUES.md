@@ -20,7 +20,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 131 | A same-host form post is accepted with the session cookie              | bug     | P2  | server · ui | open   | –          |
 | 133 | Dev server serves JSON snapshots of a data folder inside server/       | bug     | P2  | ops · ui    | open   | –          |
 | 154 | The browser bar colour stays lilac in every palette and in dark        | bug     | P2  | ui          | open   | 150, 151   |
-| 155 | Flaky leak test: '9876' also matches the log line's "time"             | bug     | P2  | server      | open   | –          |
 | 176 | Flaky test: Stock overview mouse wheel fails under load                | bug     | P2  | ui          | open   | –          |
 
 ## Roadmap (next stage)
@@ -116,3 +115,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 171 | The menu opens and closes in the amorphous style | change | fixed | Menu button on desktop and phone, slowly and fast; dim area and link on the phone; reload with the menu open; dark, reduced motion |
 | 174 | Restore inserts item multipliers for unknown groups | bug | fixed | Admin: restore a real backup; items per departure unchanged |
 | 175 | An expired session sending over 10 kB gets 413, not 401 | bug | fixed | Log out in one tab, upload a photo in another: PIN screen; PIN and QR login |
+| 155 | Flaky leak test: '9876' also matches the log line's "time" | bug | fixed | none |
