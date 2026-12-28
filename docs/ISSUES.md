@@ -20,6 +20,8 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 176 | Flaky test: Stock overview mouse wheel fails under load           | bug     | P2  | ui              | open   | –          |
 | 177 | A just-uploaded guide photo is deleted by another photo save      | bug     | P2  | db · server     | open   | –          |
 | 179 | Restore of a backup with a repeated id answers 500                | bug     | P2  | shared · server | open   | –          |
+| 190 | A photo opened in "Preview as phone" stays behind the editor      | bug     | P2  | ui              | open   | –          |
+| 191 | With `npm run dev` the photo viewer closes at once                | bug     | P2  | ui              | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -121,3 +123,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 156 | Filters, sorting, tabs, lists and folds move instead of jumping | change | fixed | Desktop and phone: level, sort and view buttons; Rooms and Dispatcher tabs; library search; add, remove, drag a task; open instructions and an Overview row; type fast meanwhile; reduced motion |
 | 178 | Restore: one bad entry silently empties a whole section | bug | fixed | Admin: restore a real backup; rooms, cleanings, team board as before |
 | 180 | Excel export ignores the stock carried over by pruning | bug | fixed | Admin: Excel, today's Stock column equals the Stock page |
+| 157 | Windows, menus and toasts grow out of their trigger and return into it | change | fixed | Settings → Add room, a delete question, language menu, a toast, a guide and its photo, the cat; close with ×, Esc, outside; phone, dark, reduced motion |

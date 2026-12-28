@@ -2,7 +2,16 @@ import { guideMark, type GuideMark } from '@app/shared';
 import { AlertCircle, Check, ChevronLeft, Circle, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
-import { Badge, Button, Card, CardBody, CardHeader, CardTitle, Spinner } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  CardTitle,
+  Spinner,
+  WindowMorph,
+} from '@/components/ui';
 import { PhotoViewer, type PhotoViewerPhoto } from '@/components/ui/PhotoViewer';
 import { useGuides } from '@/context/GuidesContext';
 import { useI18n } from '@/context/I18nContext';
@@ -35,6 +44,7 @@ export function TopicSheet({
   const { t } = useI18n();
   const [, setSearchParams] = useSearchParams();
   const { data, loaded, reads, markRead } = useGuides();
+  const sheet = useRef<HTMLDivElement>(null);
   const [viewer, setViewer] = useState<{ index: number } | null>(null);
 
   const topic = data.topics.find((x) => x.id === topicId);
@@ -87,16 +97,19 @@ export function TopicSheet({
   );
 
   const frame = (children: ReactNode, title: string, right: ReactNode = null) => (
-    <div
-      className="fixed inset-0 z-50 flex flex-col bg-surface"
-      role="dialog"
-      data-no-fade
-      aria-modal="true"
-      aria-label={title}
-    >
-      {topBar(title, right)}
-      {children}
-    </div>
+    <WindowMorph open target={sheet}>
+      <div
+        ref={sheet}
+        className="fixed inset-0 z-50 flex flex-col bg-surface"
+        role="dialog"
+        data-no-fade
+        aria-modal="true"
+        aria-label={title}
+      >
+        {topBar(title, right)}
+        {children}
+      </div>
+    </WindowMorph>
   );
 
   if (!topic) {

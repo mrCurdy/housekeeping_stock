@@ -4,7 +4,8 @@
  * real content is there from the start and only grows in, a dead copy of the old content shrinks away.
  *
  * Opening, the layer is inside the card itself (under its content), so it works in a `<dialog>`'s top
- * layer too. Closing, the card is gone and the layer lies over the page. One move at a time.
+ * layer too. Closing, the card is gone and the layer lies over the page. One room card moves at a time;
+ * windows and menus (`windowMorph.ts`, #157) use the same moves side by side, with a `Pace` of their own.
  */
 import { CARD_MORPH_MS, flowBoxes, type Box } from './morph';
 import { bits, blurAt, deaden, gooFilter, shapeClass } from './morphDom';
@@ -34,13 +35,27 @@ interface Move {
   delay?: number;
 }
 
-interface Running {
+export interface Running {
   key?: string;
   look: () => Look;
   finish: () => void;
+  done: () => boolean;
 }
 
+/** What tells a window's move from a room card's. */
+export interface Pace {
+  ms: number;
+  /** The shapes' background class. */
+  fill: string;
+}
+
+/** The room card's move. */
 let current: Running | undefined;
+/** Every card or window that is growing right now. */
+const growing = new Map<HTMLElement, Running>();
+
+/** Ends the move of an open card or window at once. */
+export const settleCard = (card: HTMLElement) => growing.get(card)?.finish();
 
 /** The last part: the finished card or tile takes over from the shape. */
 const SETTLE_MS = 160;
@@ -91,7 +106,7 @@ function cardLook(card: HTMLElement): Look & { whole: Box } {
 export function takeCard(card: HTMLElement): CardShot | undefined {
   const look = cardLook(card);
   if (!look.box.w || !look.box.h) return undefined;
-  const moving = card.dataset.roomMorph !== undefined;
+  const moving = growing.get(card);
   const content = [...card.children].find((el) => !el.matches('[data-morph-layer]'));
   const opacity = moving && content ? Number(getComputedStyle(content).opacity || 1) : 1;
 
@@ -118,7 +133,7 @@ export function takeCard(card: HTMLElement): CardShot | undefined {
   });
   return {
     ...look,
-    ...(moving && current && { box: current.look().box }),
+    ...(moving && { box: moving.look().box }),
     copy,
     opacity,
     scrollTop: card.scrollTop,
@@ -148,6 +163,8 @@ interface PlayOptions {
   old?: CardShot;
   full: boolean;
   key?: string;
+  /** A window; without it a room card. */
+  pace?: Pace;
   onSettle?: () => void;
   onFinish?: () => void;
 }
@@ -158,15 +175,16 @@ type Animate = (
   options?: KeyframeAnimationOptions,
 ) => void;
 
-/** Draws the shapes and the old content in a new layer in `host`. Returns the move's `animate`. */
-function play(options: PlayOptions): Animate {
-  const { host, moves, target, old, full, key } = options;
+/** Draws the shapes and the old content in a new layer in `host`. */
+function play(options: PlayOptions): { animate: Animate; layer: HTMLElement; move: Running } {
+  const { host, moves, target, old, full, key, pace } = options;
+  const ms = pace?.ms ?? CARD_MORPH_MS;
   const running: Animation[] = [];
   const timers: ReturnType<typeof setTimeout>[] = [];
   let frame = 0;
   let done = false;
   const animate: Animate = (el, frames, o) => {
-    running.push(el.animate(frames, { duration: CARD_MORPH_MS, fill: 'both', ...o }));
+    running.push(el.animate(frames, { duration: ms, fill: 'both', ...o }));
   };
 
   const start = target && rect(target);
@@ -204,7 +222,7 @@ function play(options: PlayOptions): Animate {
   const shapes = moves.map(({ from, to, delay }) => {
     const el = document.createElement('div');
     el.dataset.morphBlob = '';
-    el.className = `${shapeClass(full)} overflow-hidden bg-surface`;
+    el.className = `${shapeClass(full)} overflow-hidden ${pace?.fill ?? 'bg-surface'}`;
     animate(
       el,
       flowBoxes(from.box, to.box, { calm: full ? false : 'early', delay }).map((b) => ({
@@ -213,7 +231,9 @@ function play(options: PlayOptions): Animate {
         height: `${b.h.toFixed(1)}px`,
       })),
     );
-    animate(el, { borderRadius: [`${from.radius}px`, `${to.radius}px`] });
+    // A window is round on its way, also between a square sheet and a plain link
+    const round = pace ? [Math.max(28, from.radius, to.radius)] : [];
+    animate(el, { borderRadius: [from.radius, ...round, to.radius].map((r) => `${r}px`) });
     // The status colour washes out of the card, or comes back with the tile
     const tint = document.createElement('div');
     tint.className = 'absolute inset-0';
@@ -242,7 +262,20 @@ function play(options: PlayOptions): Animate {
     deaden(view);
     layer.append(view);
     old.copy.scrollTop = old.scrollTop;
-    const out = { duration: 0.28 * CARD_MORPH_MS, easing: 'ease-in' };
+    if (pace) {
+      // A window's words go with the shape, never beside it
+      const { from, to } = moves[0]!;
+      const side = (px: number) => `${Math.max(0, px).toFixed(1)}px`;
+      const top = Math.max(old.whole.y, old.box.y);
+      const height = Math.min(old.whole.h, window.innerHeight);
+      animate(view, {
+        clipPath: flowBoxes(from.box, to.box, { calm: full ? false : 'early' }).map(
+          (b) =>
+            `inset(${side(b.y - top)} ${side(old.whole.x + old.whole.w - b.x - b.w)} ${side(top + height - b.y - b.h)} ${side(b.x - old.whole.x)} round ${old.radius}px)`,
+        ),
+      });
+    }
+    const out = { duration: 0.28 * ms, easing: 'ease-in' };
     animate(view, { opacity: [old.opacity, 0] }, out);
     for (const bit of bits(old.copy)) animate(bit, { scale: [1, full ? 0.4 : 0.8] }, out);
   }
@@ -256,18 +289,21 @@ function play(options: PlayOptions): Animate {
     layer.remove();
     options.onFinish?.();
     if (current === self) current = undefined;
+    if (target && growing.get(target) === self) growing.delete(target);
   };
   const last = moves[0]!.to;
   const self: Running = {
     key,
     finish,
+    done: () => done,
     look: () => ({ ...last, box: rect(shapes[0]!) }),
   };
-  current = self;
+  if (!pace) current = self;
+  if (target) growing.set(target, self);
 
   const t0 = performance.now();
   const tick = (now: number) => {
-    const t = Math.max(0, now - t0) / CARD_MORPH_MS;
+    const t = Math.max(0, now - t0) / ms;
     if (target && start) {
       const at = rect(target);
       // Its content changed (a group folded, the window resized): the shape no longer fits
@@ -284,16 +320,22 @@ function play(options: PlayOptions): Animate {
     setTimeout(() => {
       options.onSettle?.();
       animate(layer, { opacity: [1, 0] }, { duration: SETTLE_MS, easing: 'ease-in' });
-    }, CARD_MORPH_MS),
-    setTimeout(finish, CARD_MORPH_MS + SETTLE_MS),
+    }, ms),
+    setTimeout(finish, ms + SETTLE_MS),
   );
-  return animate;
+  return { animate, layer, move: self };
 }
 
 /** `card` has just opened: it grows out of `door`, or out of the card that was open before. */
 export function openCard(
   card: HTMLElement,
-  { from, door, back, full }: { from?: CardShot; door?: Look; back?: Look; full: boolean },
+  {
+    from,
+    door,
+    back,
+    full,
+    pace,
+  }: { from?: CardShot; door?: Look; back?: Look; full: boolean; pace?: Pace },
 ) {
   const to = cardLook(card);
   if (!to.box.w || !to.box.h) return;
@@ -308,30 +350,36 @@ export function openCard(
   const content = [...card.children];
   const grown = bits(card);
   const modal = card instanceof HTMLDialogElement;
-  // The dialog's own entrance; cleared for good, or it would play when the move ends
-  if (modal) card.style.animation = 'none';
-  card.dataset.roomMorph = '';
+  const mark = pace ? 'windowMorph' : 'roomMorph';
+  const ms = pace?.ms ?? CARD_MORPH_MS;
+  card.dataset[mark] = '';
   card.dataset.morphShell = 'off';
-  const animate = play({
+  const { animate } = play({
     host: card,
     className: '-z-1',
     moves,
     target: card,
     old: from,
     full,
-    onSettle: () => (card.dataset.morphShell = 'back'),
+    pace,
+    onSettle: () => {
+      // A window covers the page: it takes over at once, or the page would shine through
+      if (pace) delete card.dataset.morphShell;
+      else card.dataset.morphShell = 'back';
+    },
     onFinish: () => {
       delete card.dataset.morphShell;
-      delete card.dataset.roomMorph;
+      delete card.dataset[mark];
     },
   });
 
-  const wait = (full ? 0.22 : 0.3) * CARD_MORPH_MS;
+  // Without a swing the shape is there later than its words would be
+  const wait = (full ? 0.22 : pace ? 0.42 : 0.3) * ms;
   for (const el of content) {
     animate(
       el,
       { opacity: [0, 1] },
-      { delay: wait, duration: 0.4 * CARD_MORPH_MS, easing: 'ease-out', fill: 'backwards' },
+      { delay: wait, duration: 0.4 * ms, easing: 'ease-out', fill: 'backwards' },
     );
   }
   grown.forEach((bit, i) =>
@@ -339,14 +387,14 @@ export function openCard(
       bit,
       { scale: [full ? 0.4 : 0.8, 1] },
       {
-        delay: wait + Math.min(i * 20, 0.15 * CARD_MORPH_MS),
-        duration: 0.5 * CARD_MORPH_MS,
+        delay: wait + Math.min(i * 20, 0.15 * ms),
+        duration: 0.5 * ms,
         easing: full ? 'cubic-bezier(0.3, 1.45, 0.5, 1)' : 'ease-out',
         fill: 'backwards',
       },
     ),
   );
-  if (modal) {
+  if (modal && !from?.modal) {
     animate(card, { opacity: [0, 1] }, { duration: 200, pseudoElement: '::backdrop' });
   }
 }
@@ -354,30 +402,37 @@ export function openCard(
 /** The card has just closed: it returns into its tile `back`, or shrinks away without one. */
 export function closeCard(
   shot: CardShot,
-  { key, back, full }: { key: string; back?: Look; full: boolean },
-) {
+  {
+    key,
+    back,
+    full,
+    pace,
+    host = document.body,
+  }: { key?: string; back?: Look; full: boolean; pace?: Pace; host?: HTMLElement },
+): Running {
   const { box } = shot;
   const middle = { x: box.x + box.w / 2, y: box.y + box.h / 2, w: 0, h: 0 };
-  const animate = play({
-    host: document.body,
-    className: shot.modal ? 'z-50' : 'z-30',
+  const { animate, layer, move } = play({
+    host,
+    className: pace ? 'z-60' : shot.modal ? 'z-50' : 'z-30',
     moves: [{ from: shot, to: back ?? { box: middle, radius: shot.radius } }],
     old: shot,
     full,
     key,
+    pace,
   });
-  const layer = document.body.querySelector<HTMLElement>(':scope > [data-morph-layer="card"]')!;
   if (shot.modal) {
     const scrim = document.createElement('div');
     scrim.className = 'absolute inset-0 bg-scrim';
     layer.prepend(scrim);
-    animate(scrim, { opacity: [1, 0] }, { duration: 0.5 * CARD_MORPH_MS });
-    return;
+    animate(scrim, { opacity: [1, 0] }, { duration: 0.5 * (pace?.ms ?? CARD_MORPH_MS) });
   }
+  if (shot.modal || pace) return move;
   // Never over the header or the menu
   const main = document.querySelector('main');
   if (main) {
     const view = rect(main);
     layer.style.clipPath = `inset(${view.y}px ${window.innerWidth - view.x - view.w}px 0 ${view.x}px)`;
   }
+  return move;
 }

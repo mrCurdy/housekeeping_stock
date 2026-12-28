@@ -106,7 +106,12 @@ export class RoomMorph extends Component<Props> {
   override render() {
     const { className, children } = this.props;
     return (
-      <div ref={this.root} data-flow-own="" className={cn('relative', className)}>
+      <div
+        ref={this.root}
+        data-flow-own=""
+        data-room-dialog={this.props.card === 'dialog' ? '' : undefined}
+        className={cn('relative', className)}
+      >
         {children}
       </div>
     );

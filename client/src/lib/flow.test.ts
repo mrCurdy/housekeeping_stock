@@ -80,6 +80,24 @@ describe('flow (#156)', () => {
     expect(animate.mock.contexts[0]).toBe(card);
   });
 
+  it('a full-screen sheet opened in a dialog leaves the blocks around it alone (#157)', async () => {
+    const dialog = add('dialog', '', 0) as HTMLDialogElement;
+    dialog.open = true;
+    const block = add('div', '', 0, dialog);
+    add('div', 'title', 0, block);
+    add('ul', 'rows', 0, block);
+    start();
+    const sheet = add('div', '', 0, block);
+    sheet.className = 'fixed inset-0';
+    sheet.setAttribute('role', 'dialog');
+    add('div', 'photo', 0, sheet).dataset.morph = 'card';
+    await settle();
+    sheet.remove();
+    await settle();
+    expect(animate).not.toHaveBeenCalled();
+    expect(root.querySelector('[data-flow-gone]')).toBeNull();
+  });
+
   it('a card flows to its new size, also on a phone', async () => {
     const card = add('div', '', 0);
     card.dataset.morph = 'card';

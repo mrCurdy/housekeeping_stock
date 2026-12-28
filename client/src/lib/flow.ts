@@ -31,6 +31,8 @@ type Offset = { x: number; y: number };
 const CARD = '[data-morph="card"]';
 const PIECES = `li, tbody > tr, [data-flow], ${CARD}, ${CARD} > *`;
 const SKIP = 'dialog, canvas, script, .fixed, [data-flow="off"]';
+/** A full-screen sheet inside a page or a dialog: `WindowMorph` moves it as a whole (#157). */
+const WINDOW = '.fixed[role="dialog"]';
 /** What the movers themselves put into the page. */
 const LAYERS = '[data-flow-gone], [data-reflow-gone], [data-morph-layer], [data-flow-pill]';
 /** More than this at once and the rest is simply there. */
@@ -146,7 +148,7 @@ export class Flow {
     const seen = new Set<Element>([root]);
     add(root);
     for (const card of root.querySelectorAll(CARD)) {
-      if (card.closest('[data-flow-own]')) continue;
+      if (card.closest(`[data-flow-own], ${WINDOW}`)) continue;
       for (let p = card.parentElement; p && !seen.has(p); p = p.parentElement) {
         seen.add(p);
         add(p);
@@ -154,7 +156,7 @@ export class Flow {
     }
     const places = new Map<HTMLElement, Place>();
     for (const el of found) {
-      if (el.matches(SKIP) || el.closest('[inert]')) continue;
+      if (el.matches(SKIP) || el.closest(`[inert], ${WINDOW}`)) continue;
       const w = el.offsetWidth;
       const h = el.offsetHeight;
       if (!w && !h) continue; // folded away

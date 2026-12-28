@@ -27,3 +27,4 @@ export * from './Table';
 export * from './Tabs';
 export * from './Textarea';
 export * from './Tooltip';
+export * from './WindowMorph';

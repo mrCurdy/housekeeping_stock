@@ -301,9 +301,9 @@ body {
 
   /* The lid of the menu button's box (AppShell): quick start, soft landing */
   --ease-menu: cubic-bezier(0.22, 1, 0.36, 1);
+  /* A small thing that springs out of its trigger (Tooltip) */
+  --ease-pop: cubic-bezier(0.3, 1.45, 0.5, 1);
 
-  --animate-fade-in: fade-in 150ms ease-out;
-  --animate-slide-up: slide-up 200ms ease-out;
   /* My day's game layer (always behind motion-safe:) */
   /* Durations of float-up, star-burst and the level-up ones come from pages/myday/motionTiming.ts */
   --animate-float-up: float-up 1800ms ease-out forwards;
@@ -390,25 +390,6 @@ body {
     }
     50% {
       box-shadow: 0 0 18px 2px color-mix(in oklch, var(--success) 45%, transparent);
-    }
-  }
-
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-  @keyframes slide-up {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
     }
   }
 }
@@ -530,7 +511,8 @@ body {
 }
 /* A room card that grows out of its tile (`lib/cardMorph.ts`, #153): its shape is inside it, under the
    content, and flies over the neighbours. A dialog is in the top layer already. */
-[data-room-morph] {
+[data-room-morph],
+[data-window-morph] {
   isolation: isolate;
 }
 [data-room-morph]:not(dialog) {
