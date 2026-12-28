@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported    |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ----------- |
-| bug  | P1       | ui   | S    | open   | –          | H18 testing |
+| bug  | P1       | ui   | S    | fixed  | –          | H18 testing |
 
 **Kickoff:** `Fix issue 213 (docs/issues/213-guide-upload-after-close-overwrites.md) using the fix-issue skill.`
 
@@ -29,3 +29,7 @@ A finished upload appends its photo to the album as it is now; nothing else chan
 ## Files likely touched
 
 - `client/src/pages/guides/TopicEditor.tsx`, `client/src/context/GuidesContext.tsx`
+
+## Resolution
+
+New `appendPhoto` in `GuidesContext` adds an uploaded photo to the album as it is now (a ref kept in step with the stored data), so a closed editor's upload no longer sends its old list. A full album or removed topic marks the upload failed. Test: the H18 repro (also checks the photo arrives).

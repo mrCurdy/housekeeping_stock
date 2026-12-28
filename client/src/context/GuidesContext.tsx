@@ -1,9 +1,11 @@
 import {
   cleanNames,
+  GUIDE_PHOTOS_MAX,
   localizeGuides,
   type Guide,
   type GuideData,
   type GuideImageCreateInput,
+  type GuidePhoto,
   type GuideTopic,
   type LocalizedNames,
   type NameLang,
@@ -45,6 +47,8 @@ export interface GuideMutations {
   addTopic(guideId: string, title: string, text?: string): Promise<GuideTopic | undefined>;
   updateTopic(id: string, patch: TopicPatchInput): void;
   removeTopic(id: string): void;
+  /** Adds a photo to the album as it is now; false when it is full or the topic is gone. */
+  appendPhoto(id: string, photo: GuidePhoto, minor?: boolean): boolean;
   moveTopic(guideId: string, from: number, to: number): void;
   /** Uploads an already resized photo (`lib/images.ts` `prepareImage`). */
   uploadGuideImage(input: GuideImageCreateInput): Promise<GuideImageInfo | undefined>;
@@ -161,6 +165,8 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
   const { t, lang } = useI18n();
   const toast = useToast();
   const [raw, setRaw] = useState<GuideData>(emptyData);
+  /** The latest `raw`, also for callbacks made before the last change (a running upload). */
+  const rawRef = useRef(raw);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -187,7 +193,10 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
     const marks = member ? api.get<GuideReads>('/me/guide-reads') : Promise.resolve(null);
     return Promise.all([guides, marks]).then(
       ([fresh, freshReads]) => {
-        if (pending.current === 0 && version.current === startedAt) setRaw(fresh);
+        if (pending.current === 0 && version.current === startedAt) {
+          rawRef.current = fresh;
+          setRaw(fresh);
+        }
         if (freshReads && readsVersion.current === readsAt) {
           readsRef.current = freshReads;
           readsVersion.current++;
@@ -213,11 +222,10 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
   }, [reload]);
 
   const edit = useCallback((fn: (data: GuideData) => void) => {
-    setRaw((prev) => {
-      const next = structuredClone(prev);
-      fn(next);
-      return next;
-    });
+    const next = structuredClone(rawRef.current);
+    fn(next);
+    rawRef.current = next;
+    setRaw(next);
   }, []);
 
   const send = useCallback(
@@ -262,6 +270,18 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
       });
     },
     [member, send, setReadsNow],
+  );
+
+  const updateTopic = useCallback(
+    (id: string, patch: TopicPatchInput) => {
+      const body: TopicPatchInput = { ...patch, lang: patch.lang ?? lang };
+      edit((d) => {
+        const i = d.topics.findIndex((topic) => topic.id === id);
+        if (i >= 0) d.topics[i] = patchedTopic(d.topics[i]!, body);
+      });
+      void send(() => api.patch(`/guide-topics/${encodeURIComponent(id)}`, body));
+    },
+    [edit, lang, send],
   );
 
   const mutations = useMemo<GuideMutations>(
@@ -313,13 +333,12 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
         if (res) edit((d) => void d.topics.push(res));
         return res;
       },
-      updateTopic(id, patch) {
-        const body: TopicPatchInput = { ...patch, lang: patch.lang ?? lang };
-        edit((d) => {
-          const i = d.topics.findIndex((topic) => topic.id === id);
-          if (i >= 0) d.topics[i] = patchedTopic(d.topics[i]!, body);
-        });
-        void send(() => api.patch(`/guide-topics/${encodeURIComponent(id)}`, body));
+      updateTopic,
+      appendPhoto(id, photo, minor) {
+        const topic = rawRef.current.topics.find((x) => x.id === id);
+        if (!topic || topic.photos.length >= GUIDE_PHOTOS_MAX) return false;
+        updateTopic(id, { photos: [...topic.photos, photo], ...(minor && { minor }) });
+        return true;
       },
       removeTopic(id) {
         edit((d) => {
@@ -351,7 +370,7 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
         return send(() => api.post<GuideImageInfo>('/guide-images', input));
       },
     }),
-    [edit, lang, raw, send],
+    [edit, lang, raw, send, updateTopic],
   );
 
   const data = localizeGuides(raw, lang);

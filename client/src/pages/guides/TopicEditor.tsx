@@ -92,7 +92,7 @@ export function TopicEditor({ topicId, onClose }: { topicId: string; onClose: ()
   const { t, lang } = useI18n();
   const toast = useToast();
   const confirm = useConfirm();
-  const { data, rawData, updateTopic, removeTopic, uploadGuideImage } = useGuides();
+  const { data, rawData, updateTopic, removeTopic, appendPhoto, uploadGuideImage } = useGuides();
   // Shown: the UI language's versions. Saved: built on the stored entries, every version kept.
   const topic = data.topics.find((x) => x.id === topicId);
   const stored = rawData.topics.find((x) => x.id === topicId);
@@ -164,7 +164,9 @@ export function TopicEditor({ topicId, onClose }: { topicId: string; onClose: ()
           h: prepared.h,
         });
         if (!info) throw new Error('upload');
-        savePhotos([...photosRef.current, { imageId: info.id, caption: '', w: info.w, h: info.h }]);
+        // Onto the album as it is now: the editor may have been closed (or reopened) meanwhile
+        const photo = { imageId: info.id, caption: '', w: info.w, h: info.h };
+        if (!appendPhoto(topicId, photo, minor)) throw new Error('append');
         setUploads((list) => list.filter((u) => u.key !== key));
       } catch {
         setUploads((list) => list.map((u) => (u.key === key ? { ...u, status: 'failed' } : u)));

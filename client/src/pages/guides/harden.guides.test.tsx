@@ -102,32 +102,29 @@ describe('H18 guides (client)', () => {
     });
   });
 
-  it.fails(
-    '#213: an upload finishing after the editor was reopened keeps the newer edits',
-    async () => {
-      const log: Log = [];
-      let finish!: (p: PreparedImage) => void;
-      vi.mocked(prepareImage).mockReturnValueOnce(new Promise((r) => (finish = r)));
-      await open('/guides/g1', { data: guides() }, log);
-      await userEvent.click(await screen.findByRole('button', { name: 'Edit Make a bed' }));
-      const input = await screen.findByLabelText('Add photos');
-      await userEvent.upload(input, new File(['x'], 'bed.jpg', { type: 'image/jpeg' }));
+  it('#213: an upload finishing after the editor was reopened keeps the newer edits', async () => {
+    const log: Log = [];
+    let finish!: (p: PreparedImage) => void;
+    vi.mocked(prepareImage).mockReturnValueOnce(new Promise((r) => (finish = r)));
+    await open('/guides/g1', { data: guides() }, log);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Make a bed' }));
+    const input = await screen.findByLabelText('Add photos');
+    await userEvent.upload(input, new File(['x'], 'bed.jpg', { type: 'image/jpeg' }));
 
-      const dialog = input.closest('dialog') as HTMLElement;
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
-      await userEvent.click(screen.getByRole('button', { name: 'Edit Make a bed' }));
-      const caption = await screen.findByLabelText('Caption for photo 1');
-      await userEvent.clear(caption);
-      await userEvent.type(caption, 'Kept');
-      fireEvent.blur(caption);
-      await waitFor(() => expect(JSON.stringify(lastPhotos(log))).toContain('Kept'));
+    const dialog = input.closest('dialog') as HTMLElement;
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Make a bed' }));
+    const caption = await screen.findByLabelText('Caption for photo 1');
+    await userEvent.clear(caption);
+    await userEvent.type(caption, 'Kept');
+    fireEvent.blur(caption);
+    await waitFor(() => expect(JSON.stringify(lastPhotos(log))).toContain('Kept'));
 
-      finish(PREPARED);
-      await waitFor(() => expect(log.some((c) => c.path === '/guide-images')).toBe(true));
-      await new Promise((r) => setTimeout(r, 100));
-      expect(JSON.stringify(lastPhotos(log))).toContain('Kept');
-    },
-  );
+    finish(PREPARED);
+    await waitFor(() => expect(log.some((c) => c.path === '/guide-images')).toBe(true));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(JSON.stringify(lastPhotos(log))).toContain('Kept');
+  });
 
   it.fails(
     '#214: a guide page opened again shows what changed on the server meanwhile',
