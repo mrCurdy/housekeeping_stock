@@ -82,3 +82,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 113 | Phone: page title in the header instead of "Fomka"; menu styled like desktop | change | fixed | Phone: each page's header, open a room, switch location, tap the title (cat); open/close the menu in every theme; desktop unchanged |
 | 114 | Status tab: the header title names the opened room | change | fixed | Status: press a room chip: title "Status: 302"; switch chip, close the card; phone and desktop; Inspection unchanged |
 | 115 | Menu button: one bigger box that opens and closes with the menu | change | fixed | Open/close the menu on desktop and phone, all themes: cube box, two top flaps open and shut; login and tab icon keep three boxes |
+| 116 | Checklist: no date on the left; date switcher ends at the card’s right edge | change | fixed | /checklist desktop and phone, ru: one date, Today button ends at the card’s right edge |

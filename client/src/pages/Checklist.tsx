@@ -6,7 +6,6 @@ import { Salute } from '@/components/Salute';
 import { AddForm, Alert, Card, DragGrip, Spinner } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useSelectedDate } from '@/context/DateContext';
-import { formatLongDate } from '@/lib/format';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
@@ -25,7 +24,7 @@ import { TaskGroupCard } from './checklist/TaskGroupCard';
 export default function Checklist() {
   const { data, loading, loadError, moveTask, moveTaskGroup, addTaskGroup } = useStock();
   const { date } = useSelectedDate();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const tx = t.checklist;
   const canEdit = useAuth().can('tasks');
   const [salute, setSalute] = useState(false);
@@ -68,11 +67,10 @@ export default function Checklist() {
 
   return (
     <>
-      <PageHeader
-        title={tx.title}
-        description={formatLongDate(date, locale)}
-        actions={<DateSwitcher />}
-      />
+      {/* The list's width, so the date switcher ends at the cards' right edge */}
+      <div className="mx-auto w-full max-w-3xl">
+        <PageHeader title={tx.title} actions={<DateSwitcher />} />
+      </div>
 
       {loadError && (
         <Alert tone="danger" title={t.common.loadFailed} className="mb-6">
