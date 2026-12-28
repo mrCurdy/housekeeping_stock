@@ -143,7 +143,7 @@ Member sessions only (personal PIN; NAV `needsMember`, first in NAV = their home
 - Order (`myDayGroups`): open groups in plan order, then done by `doneAt`; the card slides after ~300 ms (`useFlip`).
 - Data: Done/Undo shows at once (`dayProgress`), `PUT /me/tasks/:id/done`; failure → toast + reload. Refreshed every 15 s and on focus (`useMyDay`).
 - Game layer: timings in `pages/myday/motionTiming.ts`, all `motion-safe:`: count-up points, gliding scale, "+35" float, star flight for ⭐ tasks, level-up badge flight (`aria-live`), `Salute` fireworks on the Done that finishes the day (member's text/colours, else `settings.saluteText`/"Tubli!" and theme; none if off). Undo is plain. `prefers-reduced-motion`: no animations.
-- **My colours and language:** palette (Violet · Ocean · Berry · Forest · Sunset), theme and language are picked only in the top bar and go to `PUT /me/look` (failure → toast, old look back). A member's look (from `/auth/me`) wins over the device's `localStorage` while logged in (`ThemeContext`, `I18nContext` `bindMember`). Other roles keep per-device choices. Stored as `team_members.look` (migration 14), defaults not stored.
+- **My colours and language:** palette (Violet · Ocean · Berry · Forest · Sunset), theme and language are picked only in the top bar and go to `PUT /me/look` (failure → toast, old look back). A member's look (from `/auth/me`) wins over the device's `localStorage` while logged in (`ThemeContext`, `I18nContext` `bindMember`). Themes cycle light → dark → Aurora → system (`system` never picks Aurora). Aurora (`[data-theme='aurora']`) has fixed colours and a gradient behind the pages; the palette button is hidden in it, the stored palette is kept. Other roles keep per-device choices. Stored as `team_members.look` (migration 14), defaults not stored.
 - General cleaning task: see Team → General cleaning task.
 
 ### `/team` "Dispatcher"
@@ -216,7 +216,6 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
 - **`GET /data`** sends `team` only to admin. The polled answer is windowed: `team.days` from `today − HISTORY_DAYS − 2` on (future all), the rest in full (`snapshot({ teamFrom })`); `?full=1` has every day; optimistic edits only touch days in the window.
 - **`/me/day`** and done/undo never read the whole dataset: `db.team.member`, `memberDayTasks`, `memberMonth` feed `monthScore` and `dayScore`.
 - **Stale lazy page** (dev HMR, new deploy): the failed `import()` reloads the tab once (sessionStorage guard, 10 s); a second failure or any route error shows `RouteError` inside the layout with a Reload button.
-
 
 ## Guides
 

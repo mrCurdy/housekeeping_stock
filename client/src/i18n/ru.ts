@@ -61,7 +61,7 @@ export const ru: Messages = {
   },
 
   theme: {
-    names: { light: 'светлая', dark: 'тёмная', system: 'как в системе' },
+    names: { light: 'светлая', dark: 'тёмная', aurora: 'Аврора', system: 'как в системе' },
     current: (name) => `Тема: ${name}`,
     switchTo: (name) => `Сменить тему: ${name}`,
   },

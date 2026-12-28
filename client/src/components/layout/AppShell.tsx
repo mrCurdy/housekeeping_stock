@@ -140,7 +140,7 @@ export function AppShell() {
 
   return (
     <div className="relative flex h-full flex-col overflow-clip">
-      <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4">
+      <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4 aurora:border-transparent aurora:bg-transparent">
         <Button
           variant="ghost"
           size="icon"

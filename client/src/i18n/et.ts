@@ -61,7 +61,7 @@ export const et: Messages = {
   },
 
   theme: {
-    names: { light: 'hele', dark: 'tume', system: 'süsteemi oma' },
+    names: { light: 'hele', dark: 'tume', aurora: 'Aurora', system: 'süsteemi oma' },
     current: (name) => `Teema: ${name}`,
     switchTo: (name) => `Vaheta teemaks: ${name}`,
   },

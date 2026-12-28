@@ -111,7 +111,7 @@ export default function MyDay() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       {day && day.tasks.length > 0 && (
-        <div className="sticky top-0 z-10 -mt-6 border-b border-border bg-bg pb-2 pt-3">
+        <div className="sticky top-0 z-10 -mt-6 border-b border-border bg-bg pb-2 pt-3 aurora:bg-bg/75 aurora:backdrop-blur-md">
           <ProgressScale progress={day.progress} />
         </div>
       )}

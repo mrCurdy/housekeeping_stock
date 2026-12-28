@@ -56,7 +56,7 @@ export function normalizeSalute(s: {
  */
 export const PALETTES = ['violet', 'ocean', 'berry', 'forest', 'sunset'] as const;
 export type Palette = (typeof PALETTES)[number];
-export const THEME_PREFERENCES = ['light', 'dark', 'system'] as const;
+export const THEME_PREFERENCES = ['light', 'dark', 'aurora', 'system'] as const;
 export type ThemePreference = (typeof THEME_PREFERENCES)[number];
 
 /**
@@ -82,8 +82,7 @@ export function normalizeLook(l: {
     (PALETTES as readonly string[]).includes(l.palette)
   )
     out.palette = l.palette as Palette;
-  if (typeof l.theme === 'string' && (l.theme === 'light' || l.theme === 'dark'))
-    out.theme = l.theme;
+  if (l.theme === 'light' || l.theme === 'dark' || l.theme === 'aurora') out.theme = l.theme;
   if (typeof l.lang === 'string' && (NAME_LANGS as readonly string[]).includes(l.lang))
     out.lang = l.lang as NameLang;
   return Object.keys(out).length > 0 ? out : undefined;

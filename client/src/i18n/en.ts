@@ -67,7 +67,7 @@ export const en = {
   },
 
   theme: {
-    names: { light: 'light', dark: 'dark', system: 'system' },
+    names: { light: 'light', dark: 'dark', aurora: 'Aurora', system: 'system' },
     current: (name: string) => `Theme: ${name}`,
     switchTo: (name: string) => `Switch to ${name} theme`,
   },

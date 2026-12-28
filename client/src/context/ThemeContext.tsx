@@ -15,7 +15,7 @@ export interface MemberLookBinding {
 
 interface ThemeState {
   theme: ThemePreference;
-  resolved: 'light' | 'dark';
+  resolved: 'light' | 'dark' | 'aurora';
   setTheme(t: ThemePreference): void;
   palette: Palette;
   setPalette(p: Palette): void;
@@ -29,7 +29,7 @@ const media = () => window.matchMedia('(prefers-color-scheme: dark)');
 const readStored = (): ThemePreference => {
   try {
     const v = localStorage.getItem('theme');
-    return v === 'light' || v === 'dark' ? v : 'system';
+    return v === 'light' || v === 'dark' || v === 'aurora' ? v : 'system';
   } catch {
     return 'system';
   }

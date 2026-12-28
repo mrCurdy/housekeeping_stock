@@ -4,9 +4,11 @@ import { useI18n } from '@/context/I18nContext';
 import { PALETTES, useTheme } from '@/context/ThemeContext';
 
 export function PaletteToggle() {
-  const { palette, setPalette } = useTheme();
+  const { resolved, palette, setPalette } = useTheme();
   const { t } = useI18n();
   const next = PALETTES[(PALETTES.indexOf(palette) + 1) % PALETTES.length]!;
+  // Aurora has its own fixed colours; the stored palette comes back in light and dark
+  if (resolved === 'aurora') return null;
   return (
     <Tooltip content={t.palette.current(t.palette.names[palette])} side="bottom" align="end">
       <Button

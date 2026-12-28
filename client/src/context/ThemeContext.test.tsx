@@ -67,12 +67,27 @@ describe('Theme: a member’s own look', () => {
     const fetch = await open(ANNA);
     await userEvent.click(await screen.findByRole('button', { name: 'Switch colours to Violet' }));
     await waitFor(() => expect(html.dataset.palette).toBeUndefined());
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to Aurora theme' }));
     await userEvent.click(screen.getByRole('button', { name: 'Switch to system theme' }));
-    await waitFor(() => expect(puts(fetch)).toHaveLength(2));
+    await waitFor(() => expect(puts(fetch)).toHaveLength(3));
     expect(JSON.parse(String(puts(fetch)[0]![1]!.body))).toEqual({ palette: 'violet' });
-    expect(JSON.parse(String(puts(fetch)[1]![1]!.body))).toEqual({ theme: 'system' });
+    expect(JSON.parse(String(puts(fetch)[1]![1]!.body))).toEqual({ theme: 'aurora' });
+    expect(JSON.parse(String(puts(fetch)[2]![1]!.body))).toEqual({ theme: 'system' });
     expect(localStorage.getItem('palette')).toBe('ocean');
     expect(localStorage.getItem('theme')).toBe('light');
+  });
+
+  it('aurora hides the palette button and keeps the palette', async () => {
+    await open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Switch to dark theme' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to Aurora theme' }));
+    expect(html.dataset.theme).toBe('aurora');
+    expect(localStorage.getItem('theme')).toBe('aurora');
+    expect(screen.queryByRole('button', { name: /^Switch colours/ })).toBeNull();
+    expect(localStorage.getItem('palette')).toBe('ocean');
+    expect(html.dataset.palette).toBe('ocean');
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to system theme' }));
+    expect(screen.getByRole('button', { name: 'Switch colours to Berry' })).toBeDefined();
   });
 
   it('a shared session keeps the device choice and its toggles', async () => {

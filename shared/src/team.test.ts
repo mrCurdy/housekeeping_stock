@@ -334,6 +334,10 @@ describe('normalizeLook', () => {
     expect(normalizeLook({ lang: 5, theme: 'dark' })).toEqual({ theme: 'dark' });
   });
 
+  it('normalizeLook keeps the aurora theme', () => {
+    expect(normalizeLook({ theme: 'aurora' })).toEqual({ theme: 'aurora' });
+  });
+
   it('teamSchema keeps a member look lang and drops a bad one', () => {
     const member = (look: object) =>
       teamSchema.parse({ members: [{ id: 'm', name: 'M', look }], templates: [], days: {} })
@@ -456,7 +460,12 @@ describe('dayMatchesTemplate (#079)', () => {
   const tpl = { id: 't', name: 'T', tasks: day.map(toDayTemplateTask) };
 
   it('same tasks in order (ids, people, done state ignored) -> true', () => {
-    const other = day.map((x, i) => ({ ...x, id: `z${i}`, memberId: 'm1', doneAt: '2026-03-10T05:00' }));
+    const other = day.map((x, i) => ({
+      ...x,
+      id: `z${i}`,
+      memberId: 'm1',
+      doneAt: '2026-03-10T05:00',
+    }));
     expect(dayMatchesTemplate(other, tpl)).toBe(true);
   });
 

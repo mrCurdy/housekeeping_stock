@@ -10,6 +10,7 @@
  */
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant aurora (&:where([data-theme='aurora'], [data-theme='aurora'] *));
 
 :root {
   /* Layer 1: parameters */
@@ -155,6 +156,35 @@
 
   --ring: oklch(0.65 calc(var(--brand-c) * 0.83) var(--brand-h) / 0.5);
   color-scheme: dark;
+}
+
+/* Aurora (docs/example.webp): a light theme with its own fixed colours. Every token the knobs would
+   move is set literally, so the chosen palette has no effect; the rest come from :root. */
+[data-theme='aurora'] {
+  --bg: oklch(0.95 0.003 285);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.955 0.004 285);
+  --border: oklch(0.9 0.008 300);
+  --fg: oklch(0.2 0.008 285);
+  --fg-muted: oklch(0.45 0.012 285);
+
+  --primary: oklch(0.22 0.005 285);
+  --primary-hover: oklch(0.34 0.008 285);
+  --primary-fg: oklch(0.99 0 0);
+  --primary-soft: oklch(0.86 0.11 115);
+
+  --ring: oklch(0.22 0.005 285 / 0.5);
+  color-scheme: light;
+}
+/* The gradient behind the pages: lilac/pink → peach → the grey `--bg` */
+[data-theme='aurora'] body {
+  background-image: linear-gradient(
+    to bottom,
+    oklch(0.86 0.075 322),
+    oklch(0.9 0.045 55) 28%,
+    var(--bg) 60%
+  );
+  background-attachment: fixed;
 }
 
 /* Colour schemes (palette shifter in the header): each one only moves the brand and neutral knobs,
@@ -452,6 +482,13 @@
   box-shadow:
     0 0 0 6px var(--primary-soft),
     0 0 18px 6px var(--primary);
+}
+
+/* The primary glow would be a black halo in Aurora: glow in the lime instead */
+[data-theme='aurora'] .points-glow {
+  box-shadow:
+    0 0 0 6px var(--primary-soft),
+    0 0 18px 6px var(--primary-soft);
 }
 
 /* Range thumb for <Slider> (pseudo-elements can't be targeted with utilities cleanly) */

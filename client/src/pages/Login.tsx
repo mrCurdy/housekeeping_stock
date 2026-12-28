@@ -68,7 +68,7 @@ export default function Login({ onSubmit, notice }: LoginProps) {
   const message = error ?? (pin === '' ? notice : undefined);
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-bg p-4">
+    <div className="flex min-h-full items-center justify-center bg-bg p-4 aurora:bg-transparent">
       <div className="flex w-full max-w-xs flex-col items-center gap-5">
         <div className="flex items-center gap-2 font-semibold">
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-fg">
