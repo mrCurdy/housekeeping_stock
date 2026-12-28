@@ -118,3 +118,46 @@ describe('theme-init.js (before first paint)', () => {
     expect(html.dataset.palette).toBe(wantPalette);
   });
 });
+
+describe('#154: the browser bar colour (meta theme-color)', () => {
+  it('theme-color follows the palette and the theme', async () => {
+    // jsdom loads no stylesheet: stand in for the `--glow-top` token of each look
+    const real = window.getComputedStyle.bind(window);
+    const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      if (el !== html) return real(el, pseudo);
+      const look = `${html.dataset.palette ?? 'aurora'}-${html.dataset.theme}`;
+      return {
+        getPropertyValue: (name: string) => (name === '--glow-top' ? ` top-${look}` : ''),
+      } as CSSStyleDeclaration;
+    });
+    const meta = document.head.appendChild(document.createElement('meta'));
+    meta.name = 'theme-color';
+
+    const { ThemeProvider, useTheme } = await import('./ThemeContext');
+    function Picker() {
+      const { setTheme, setPalette } = useTheme();
+      return (
+        <>
+          <button onClick={() => setTheme('dark')}>dark</button>
+          <button onClick={() => setPalette('graphite')}>graphite</button>
+          <button onClick={() => setPalette('aurora')}>aurora</button>
+        </>
+      );
+    }
+    render(
+      <ThemeProvider>
+        <Picker />
+      </ThemeProvider>,
+    );
+    const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+    expect(meta.content).toBe('top-lagoon-light'); // the stored look, right after a reload
+    await click('dark');
+    expect(meta.content).toBe('top-lagoon-dark');
+    await click('graphite');
+    expect(meta.content).toBe('top-graphite-dark');
+    await click('aurora');
+    expect(meta.content).toBe('top-aurora-dark');
+    meta.remove();
+    spy.mockRestore();
+  });
+});

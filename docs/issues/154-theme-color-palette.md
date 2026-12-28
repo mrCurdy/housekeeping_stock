@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported              |
 | ---- | -------- | ---- | ---- | ------ | ---------- | --------------------- |
-| bug  | P2       | ui   | S    | open   | 150, 151   | dispatcher 2026-12-28 |
+| bug  | P2       | ui   | S    | fixed  | 150, 151   | dispatcher 2026-12-28 |
 
 **Kickoff:** `Fix issue 154 (docs/issues/154-theme-color-palette.md) using the fix-issue skill.`
 
@@ -45,4 +45,5 @@ Phone browser: switch the three palettes in light and dark, then reload: the bar
 
 ## Resolution
 
-_(filled by the fixer)_
+`ThemeContext` sets the `theme-color` meta from the computed `--glow-top` after each theme or palette change (first render included). `index.html` unchanged (value before the app starts); no second colour list.
+Test: `ThemeContext.test.tsx` "#154" (computed style stubbed: jsdom loads no CSS).

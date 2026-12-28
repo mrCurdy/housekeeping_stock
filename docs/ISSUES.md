@@ -13,7 +13,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | --- | ---------------------------------------------------------------------- | ---- | --- | ---- | ------ | ---------- |
 | 119 | deploy.sh checks the wrong variables for default PINs                  | bug  | P2  | ops  | open   | –          |
 | 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop      | bug  | P2  | ops  | open   | 117        |
-| 154 | The browser bar colour stays lilac in every palette and in dark        | bug  | P2  | ui   | open   | 150, 151   |
 | 176 | Flaky test: Stock overview mouse wheel fails under load                | bug  | P2  | ui   | open   | –          |
 | 190 | A photo opened in "Preview as phone" stays behind the editor           | bug  | P2  | ui   | open   | –          |
 | 191 | With `npm run dev` the photo viewer closes at once                     | bug  | P2  | ui   | open   | –          |
@@ -132,3 +131,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 124 | Warn the admin in the app while default PINs are in use                        | feature | fixed  | Fresh install, admin: warning; change the three PINs: gone                                                                                                                                                                                         |
 | 131 | A same-host form post is accepted with the session cookie                      | bug     | fixed  | Log out, copy a day to the next, new QR code (not the printed one unless reprinting), scan the printed code                                                                                                                                        |
 | 133 | Dev server serves JSON snapshots of a data folder inside server/               | bug     | fixed  | npm run dev: the app loads                                                                                                                                                                                                                         |
+| 154 | The browser bar colour stays lilac in every palette and in dark                | bug     | fixed  | Phone: switch the palettes in light and dark, reload: the browser bar matches the page top                                                                                                                                                         |

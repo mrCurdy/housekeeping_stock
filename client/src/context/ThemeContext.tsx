@@ -66,6 +66,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     else document.documentElement.dataset.palette = palette;
   }, [palette]);
 
+  // The phone browser's own bar takes the colour of the top of the page. Declared after the two
+  // effects above: the token is read once the new look is on <html>.
+  useEffect(() => {
+    const top = getComputedStyle(document.documentElement).getPropertyValue('--glow-top').trim();
+    if (top) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top);
+  }, [theme, palette]);
+
   const value = useMemo<ThemeState>(
     () => ({
       theme,
