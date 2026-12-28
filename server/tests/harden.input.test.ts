@@ -269,7 +269,7 @@ describe('defects', () => {
       .expect(400);
   });
 
-  it.fails('#161: a multiplier for a group that does not exist is not stored', async () => {
+  it('#161: a multiplier for a group that does not exist is not stored', async () => {
     await env
       .api()
       .patch(`/api/items/${item}`)

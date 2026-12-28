@@ -43,12 +43,14 @@ export function createItems(ctx: Ctx): ItemRepo {
         }
         for (const [groupId, qty] of Object.entries(patch.multipliers ?? {})) {
           if (qty) {
+            // A stale tab may still name a deleted group: nothing would ever remove that row.
             run(
-              `INSERT INTO multipliers (item_id, group_id, qty) VALUES (?, ?, ?)
+              `INSERT INTO multipliers (item_id, group_id, qty)
+               SELECT ?, id, ? FROM groups WHERE id = ?
                ON CONFLICT (item_id, group_id) DO UPDATE SET qty = excluded.qty`,
               id,
-              groupId,
               qty,
+              groupId,
             );
           } else run('DELETE FROM multipliers WHERE item_id = ? AND group_id = ?', id, groupId);
         }

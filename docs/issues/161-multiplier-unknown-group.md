@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported   |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ---------- |
-| bug  | P2       | db   | S    | open   | –          | tester H07 |
+| bug  | P2       | db   | S    | fixed  | –          | tester H07 |
 
 **Kickoff:** `Fix issue 161 (docs/issues/161-multiplier-unknown-group.md) using the fix-issue skill.`
 
@@ -42,4 +42,5 @@ Stock: set and clear items per departure in a group's dialog.
 
 ## Resolution
 
-_(filled by the fixer)_
+`items.update` inserts a multiplier only when its group exists (`INSERT … SELECT FROM groups`); unknown ids are ignored (200, not 404), so a stale tab's save still keeps the known ones. Clearing works as before.
+Test: `#161` in `server/tests/harden.input.test.ts` (was `it.fails`). Rows already stored for unknown ids are not cleaned up.
