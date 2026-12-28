@@ -123,7 +123,7 @@ describe('H15 rooms: unknown ids, leftovers and parallel calls', () => {
     await api.patch(`${base}/${task.id}`).send({ roomId: room }).expect(200);
     await api.put(`${base}/${task.id}/done`).send({ done: true }).expect(200);
     await api.delete(`/api/rooms/${room}`).expect(204);
-    await api.post(`/api/team/days/${today}/copy-to-next`).expect(200);
+    await api.post(`/api/team/days/${today}/copy-to-next`).type('json').expect(200);
     await api.put(`${base}/${task.id}/done`).send({ done: false }).expect(200);
     await api.put(`${base}/${task.id}/done`).send({ done: true }).expect(409);
     expect(rows('SELECT COUNT(*) n FROM cleanings')).toBe(0);
