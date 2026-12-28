@@ -24,7 +24,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 129 | A bad or too large request answers 500 instead of 4xx                  | bug     | P2  | server      | open   | –          |
 | 130 | Requests without a session get up to 20 MB of JSON parsed              | bug     | P2  | server      | open   | –          |
 | 131 | A same-host form post is accepted with the session cookie              | bug     | P2  | server · ui | open   | –          |
-| 132 | "Download PNG" of the QR code is blocked by the CSP in production      | bug     | P1  | ui          | open   | –          |
 | 133 | Dev server serves JSON snapshots of a data folder inside server/       | bug     | P2  | ops · ui    | open   | –          |
 
 ## Roadmap (next stage)
@@ -100,3 +99,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 116 | Checklist: no date on the left; date switcher ends at the card’s right edge | change | fixed | /checklist desktop and phone, ru: one date, Today button ends at the card’s right edge |
 | 117 | PIN rate limit bypassed with X-Forwarded-For without a proxy | bug | fixed | After deploy behind NPM: 10 wrong PINs on one phone lock only that phone; a proxy without the npm overlay needs TRUST_PROXY_HOPS=1 |
 | 128 | The Vite dev server serves the database and backups over /@fs/ | bug | fixed | With `npm run dev`: the app loads; http://localhost:5173/@fs/<repo path>/data/stock.db answers 403 |
+| 132 | "Download PNG" of the QR code is blocked by the CSP in production | bug | fixed | Production build on a throwaway DB: new code, Download PNG, scan it (never make a new code on the live server) |

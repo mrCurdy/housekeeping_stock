@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported          |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ----------------- |
-| bug  | P1       | ui   | S    | open   | –          | tester 2026-12-28 |
+| bug  | P1       | ui   | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 132 (docs/issues/132-qr-png-download-blocked-by-csp.md) using the fix-issue skill.`
 
@@ -41,4 +41,6 @@ Production build (`npm run build && npm start` on a throwaway DB): make a code, 
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`lib/qr.ts` decodes the data URL's base64 into the PNG Blob instead of `fetch`ing it; CSP unchanged.
+The encoded link (content and format) is unchanged, so printed codes keep working.
+Test: `client/src/lib/harden.qr.test.ts` (`it.fails` -> `it`).

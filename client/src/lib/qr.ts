@@ -10,7 +10,11 @@ export const qrSvg = (text: string) => QRCode.toString(text, { ...options, type:
 /** Downloads the QR code as a large PNG, for printing elsewhere. */
 export async function downloadQrPng(text: string, fileName: string) {
   const dataUrl = await QRCode.toDataURL(text, { ...options, width: 1024 });
-  downloadBlob(await (await fetch(dataUrl)).blob(), fileName);
+  // Decoded by hand: the CSP (connect-src 'self') refuses to fetch a data: URL
+  const bytes = Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) =>
+    c.charCodeAt(0),
+  );
+  downloadBlob(new Blob([bytes], { type: 'image/png' }), fileName);
 }
 
 /** Opens a print window with the title and the QR code. */
