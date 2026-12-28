@@ -13,6 +13,8 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | --- | ----------------------------------------------------- | ---- | --- | ---- | ------ | ---------- |
 | 118 | Simultaneous PIN changes can create duplicate PINs    | bug  | P2  | auth | open   | –          |
 | 119 | deploy.sh checks the wrong variables for default PINs | bug  | P2  | ops  | open   | –          |
+| 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop | bug | P2 | ops | open | 117 |
+| 121 | A failed logout is shown as done | bug | P2 | auth | open | – |
 
 ## Roadmap (next stage)
 

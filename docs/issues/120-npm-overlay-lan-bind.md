@@ -1,0 +1,45 @@
+# 120 — NPM overlay: port :3000 stays open to the LAN, where X-Forwarded-For is trusted
+
+| Type | Severity | Area | Size | Status | Depends on | Reported                        |
+| ---- | -------- | ---- | ---- | ------ | ---------- | ------------------------------- |
+| bug  | P2       | ops  | S    | open   | 117        | reviewer (117) 2026-12-28       |
+
+**Kickoff:** `Fix issue 120 (docs/issues/120-npm-overlay-lan-bind.md) using the fix-issue skill.`
+
+## Problem / request
+
+The overlay sets one trusted proxy hop, but without `APP_BIND=127.0.0.1` a LAN client can reach :3000
+directly and dodge the login limit with a made-up `X-Forwarded-For`.
+
+## Evidence
+
+- `docker-compose.npm.yml:12` hop = 1; the published port's bind comes from `APP_BIND` (default 0.0.0.0)
+
+## Expected
+
+- With the overlay the port is not reachable around the proxy (bound to localhost or not published), or the
+  setup warns clearly. NPM must still reach the app. Check how it connects before choosing.
+
+## Plan
+
+1. ops: the overlay, README, `.env.example`.
+
+## Tests first
+
+- none (compose config); evidence by `file:line`.
+
+## Files likely touched
+
+- `docker-compose.npm.yml`, `README.md`, `.env.example`
+
+## Docs to update
+
+README deploy section.
+
+## Manual check
+
+On the server: the app opens through the proxy, not directly on :3000 from another machine.
+
+## Resolution
+
+_(filled by the fixer)_
