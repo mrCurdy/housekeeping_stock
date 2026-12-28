@@ -9,8 +9,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| ID  | Title                                                | Type | Sev | Area | Status | Depends on |
+| --- | ---------------------------------------------------- | ---- | --- | ---- | ------ | ---------- |
+| 245 | `/` is blank when the first loaded data is discarded | bug  | P2  | ui   | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -155,3 +156,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 226 | Settings shows default values while the data is not loaded, and saving keeps them | bug     | fixed  | Admin, server stopped, reload /settings: an error, no role checkboxes; back online: stored values.                                                                                                                                                                           |
 | 227 | A failed first load redirects by the default role permissions                     | bug     | fixed  | Reception with Stock granted, offline reload of /stock, then Try again online: still on Stock.                                                                                                                                                                               |
 | 225 | A path in another letter case skips the role redirect                             | bug     | fixed  | Housekeeper, address bar: /Settings goes to Inventory count.                                                                                                                                                                                                                 |
+| 244 | The default-PIN warning stays on another open admin device                        | bug     | fixed  | Two admin devices: change a default PIN on one, the other's warning goes within 15 s                                                                                                                                                                                         |
