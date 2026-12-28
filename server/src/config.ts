@@ -18,8 +18,11 @@ const envSchema = z
     SQLITE_PATH: z.string().default('../data/stock.db'),
     /** The old JSON database: imported once into an empty SQLite database, then renamed *.imported. */
     JSON_DB_PATH: z.string().default('../data/db.json'),
-    /** Daily JSON copies of the data kept in backups/ next to the database. 0 = off. */
-    BACKUP_DAYS: z.coerce.number().int().min(0).default(30),
+    /** Daily JSON copies of the data kept in backups/ next to the database. 0 = off. Empty means unset. */
+    BACKUP_DAYS: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.coerce.number().int().min(0).default(30),
+    ),
 
     /**
      * Site is served over HTTPS (directly or via a TLS-terminating proxy): enables HSTS and

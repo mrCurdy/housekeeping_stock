@@ -2,7 +2,7 @@
 
 | Type | Severity | Area         | Size | Status | Depends on | Reported          |
 | ---- | -------- | ------------ | ---- | ------ | ---------- | ----------------- |
-| bug  | P2       | server · ops | S    | open   | –          | tester 2026-12-28 |
+| bug  | P2       | server · ops | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 241 (docs/issues/241-empty-backup-days-turns-backups-off.md) using the fix-issue skill.`
 
@@ -43,4 +43,5 @@ none.
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`BACKUP_DAYS` uses the same `z.preprocess` (empty → unset, 30) as `TRUST_PROXY_HOPS`; `0` still turns copies off.
+Test: the H20 repro `#241` in `harden.config.test.ts`, now `it`.

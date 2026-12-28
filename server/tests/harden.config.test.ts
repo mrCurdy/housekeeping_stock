@@ -36,7 +36,7 @@ describe('env validation', () => {
     expect(loadConfig({ BACKUP_DAYS: '0' }).BACKUP_DAYS).toBe(0);
   });
 
-  it.fails('#241: an empty BACKUP_DAYS means unset, not "daily copies off"', () => {
+  it('#241: an empty BACKUP_DAYS means unset, not "daily copies off"', () => {
     expect(loadConfig({ BACKUP_DAYS: '' }).BACKUP_DAYS).toBe(30);
   });
 });

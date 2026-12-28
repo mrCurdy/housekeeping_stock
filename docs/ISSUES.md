@@ -9,10 +9,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID                                                       | Title                                                                     | Type   | Sev | Area         | Status | Depends on |
-| -------------------------------------------------------- | ------------------------------------------------------------------------- | ------ | --- | ------------ | ------ | ---------- |
-| [241](issues/241-empty-backup-days-turns-backups-off.md) | An empty BACKUP_DAYS silently turns the daily backups off                 | bug    | P2  | server · ops | open   | –          |
-| [242](issues/242-npm-audit-advisories.md)                | Dependencies with advisories: body-parser (before login), Vite dev server | change | P2  | ops          | open   | –          |
+| ID                                        | Title                                                                     | Type   | Sev | Area | Status | Depends on |
+| ----------------------------------------- | ------------------------------------------------------------------------- | ------ | --- | ---- | ------ | ---------- |
+| [242](issues/242-npm-audit-advisories.md) | Dependencies with advisories: body-parser (before login), Vite dev server | change | P2  | ops  | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -151,3 +150,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 217 | A confirm dialog stays open on the PIN screen after the session ends           | bug     | fixed  | Admin, two tabs: open a delete confirm in one, log out in the other, wait 15 s: PIN screen without the dialog.                                                                                                                                                               |
 | 218 | Client tests time out under machine load                                       | bug     | fixed  | –                                                                                                                                                                                                                                                                            |
 | 240 | deploy.sh: no backup when the app is stopped, no deploy over a crash loop      | bug     | fixed  | Test machine: `docker compose stop`, then `./deploy.sh --no-pull` leaves a file in `backups/`.                                                                                                                                                                               |
+| 241 | An empty BACKUP_DAYS silently turns the daily backups off                      | bug     | fixed  | –                                                                                                                                                                                                                                                                            |
