@@ -15,8 +15,8 @@ const SORTS = ['attention'] as const satisfies readonly RoomSort[];
 
 /**
  * The bar above the room cards: one level at a time (or All), the attention sort toggle
- * (pressing it again goes back to level order), hide-green and show-green units (both only with
- * units) and the
+ * (pressing it again goes back to level order), hide-green (only with units), show-green units
+ * (only above the full cards list, the one place it changes) and the
  * full cards / compact tiles switch (not on desktop, where the list is always tiles).
  */
 export function RoomFilters({
@@ -24,12 +24,14 @@ export function RoomFilters({
   view,
   onChange,
   showHideGreen,
+  showShowGreen,
   showMode,
 }: {
   levels: readonly string[];
   view: StoredRoomView;
   onChange: (patch: Partial<StoredRoomView>) => void;
   showHideGreen: boolean;
+  showShowGreen: boolean;
   showMode: boolean;
 }) {
   const tx = useI18n().t.rooms.filter;
@@ -59,22 +61,23 @@ export function RoomFilters({
       </div>
 
       {showHideGreen && (
-        <>
-          <Button
-            {...toggleProps(view.hideGreen)}
-            leftIcon={<EyeOff className="h-4 w-4" />}
-            onClick={() => onChange({ hideGreen: !view.hideGreen })}
-          >
-            {tx.hideGreen}
-          </Button>
-          <Button
-            {...toggleProps(view.showGreen)}
-            leftIcon={<Eye className="h-4 w-4" />}
-            onClick={() => onChange({ showGreen: !view.showGreen })}
-          >
-            {tx.showGreen}
-          </Button>
-        </>
+        <Button
+          {...toggleProps(view.hideGreen)}
+          leftIcon={<EyeOff className="h-4 w-4" />}
+          onClick={() => onChange({ hideGreen: !view.hideGreen })}
+        >
+          {tx.hideGreen}
+        </Button>
+      )}
+
+      {showShowGreen && (
+        <Button
+          {...toggleProps(view.showGreen)}
+          leftIcon={<Eye className="h-4 w-4" />}
+          onClick={() => onChange({ showGreen: !view.showGreen })}
+        >
+          {tx.showGreen}
+        </Button>
       )}
 
       {showMode && (

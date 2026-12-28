@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported        |
 | ------ | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| change | P2       | ui   | S    | open   | 105        | user 2026-12-28 |
+| change | P2       | ui   | S    | fixed  | 105        | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 108 (docs/issues/108-hide-show-green-no-effect.md) using the fix-issue skill.`
 
@@ -44,4 +44,6 @@ Phone: switch View between cards and tiles; desktop: no button; Status still has
 
 ## Resolution
 
-_(filled by the fixer)_
+`RoomFilters` got a `showShowGreen` prop; `Inspection` passes it only above the full cards list (not desktop,
+`mode: 'full'`, with units). The stored value is untouched. Tests: two new ones in `Rooms.test.tsx`
+(compact/full, desktop); the 105 test no longer expects the button in compact view or on desktop.

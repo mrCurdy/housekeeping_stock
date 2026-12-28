@@ -67,6 +67,7 @@ export function Inspection({
           view={view}
           onChange={setView}
           showHideGreen={data.roomUnits.length > 0}
+          showShowGreen={data.roomUnits.length > 0 && !desktop && view.mode === 'full'}
           showMode={!desktop}
         />
       )}

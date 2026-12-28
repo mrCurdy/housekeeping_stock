@@ -354,8 +354,7 @@ describe('rooms filter bar', () => {
     mockApp('admin', rooms());
     const user = userEvent.setup();
     await renderApp();
-    const toggle = await screen.findByRole('button', { name: 'Show green' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await screen.findByRole('button', { name: 'Hide all-green rooms' });
     // the desktop split opens the first room (10) by itself
     if (!desktop) await user.click(screen.getByRole('button', { name: /\b10\b/ }));
     for (const unit of ['Bed', 'Shower']) {
@@ -363,6 +362,35 @@ describe('rooms filter bar', () => {
         within(card('10')).getByRole('combobox', { name: `Status of ${unit} in room 10` }),
       ).toBeVisible();
     }
+  });
+
+  it('Show green is offered only in the full cards list', async () => {
+    localStorage.setItem('rooms.view', JSON.stringify({ showGreen: false }));
+    mockApp('admin', rooms());
+    const user = userEvent.setup();
+    await renderApp();
+    const toggle = () => screen.queryByRole('button', { name: 'Show green' });
+    await screen.findByRole('button', { name: 'Hide all-green rooms' });
+    expect(toggle()).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Compact tiles' }));
+    expect(toggle()).toBeNull();
+    expect(JSON.parse(localStorage.getItem('rooms.view')!)).toMatchObject({ showGreen: false });
+
+    await user.click(screen.getByRole('button', { name: 'Full cards' }));
+    expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('Show green is not offered on desktop', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('min-width'),
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    mockApp('admin', rooms());
+    await renderApp();
+    await screen.findByRole('button', { name: 'Hide all-green rooms' });
+    expect(screen.queryByRole('button', { name: 'Show green' })).toBeNull();
   });
 
   it('no filter bar or search without rooms', async () => {

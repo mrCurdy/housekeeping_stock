@@ -9,9 +9,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
-| 108 | Inspection: hide "Show green" where it has no effect | change | P2 | ui | open | 105 |
+| ID  | Title                                              | Type   | Sev | Area      | Status | Depends on |
+| --- | -------------------------------------------------- | ------ | --- | --------- | ------ | ---------- |
+| 109 | Inspection: the header title names the opened room | change | P2  | ui · i18n | open   | 107        |
 
 ## Roadmap (next stage)
 
@@ -75,3 +75,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 105 | Inspection: an opened room lists all its units | bug | fixed | "Show green" off, open an all-green room (phone compact, desktop): units listed |
 | 106 | Menu opening animation slower | change | fixed | ☰ on desktop and phone: opens in about 600 ms, the link ladder visible; closing as before |
 | 107 | Switching menu items slides the page content sideways | feature | fixed | Click menu items down and up, desktop and phone, all themes; fast clicks; Back; /stock and /team after scrolling; reduced motion: no slide |
+| 108 | Inspection: hide "Show green" where it has no effect | change | fixed | Phone /rooms: button only with full cards, gone with tiles; desktop: none; Status tab still has it |
