@@ -9,16 +9,19 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                             | Type    | Sev | Area        | Status | Depends on |
-| --- | ----------------------------------------------------------------- | ------- | --- | ----------- | ------ | ---------- |
-| 119 | deploy.sh checks the wrong variables for default PINs             | bug     | P2  | ops         | open   | –          |
-| 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop | bug     | P2  | ops         | open   | 117        |
-| 124 | Warn the admin in the app while default PINs are in use           | feature | P2  | auth · ui   | open   | –          |
-| 131 | A same-host form post is accepted with the session cookie         | bug     | P2  | server · ui | open   | –          |
-| 133 | Dev server serves JSON snapshots of a data folder inside server/  | bug     | P2  | ops · ui    | open   | –          |
-| 154 | The browser bar colour stays lilac in every palette and in dark   | bug     | P2  | ui          | open   | 150, 151   |
-| 176 | Flaky test: Stock overview mouse wheel fails under load           | bug     | P2  | ui          | open   | –          |
-| 177 | A just-uploaded guide photo is deleted by another photo save      | bug     | P2  | db · server | open   | –          |
+| ID  | Title                                                             | Type    | Sev | Area            | Status | Depends on |
+| --- | ----------------------------------------------------------------- | ------- | --- | --------------- | ------ | ---------- |
+| 119 | deploy.sh checks the wrong variables for default PINs             | bug     | P2  | ops             | open   | –          |
+| 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop | bug     | P2  | ops             | open   | 117        |
+| 124 | Warn the admin in the app while default PINs are in use           | feature | P2  | auth · ui       | open   | –          |
+| 131 | A same-host form post is accepted with the session cookie         | bug     | P2  | server · ui     | open   | –          |
+| 133 | Dev server serves JSON snapshots of a data folder inside server/  | bug     | P2  | ops · ui        | open   | –          |
+| 154 | The browser bar colour stays lilac in every palette and in dark   | bug     | P2  | ui              | open   | 150, 151   |
+| 176 | Flaky test: Stock overview mouse wheel fails under load           | bug     | P2  | ui              | open   | –          |
+| 177 | A just-uploaded guide photo is deleted by another photo save      | bug     | P2  | db · server     | open   | –          |
+| 178 | Restore: one bad entry silently empties a whole section           | bug     | P0  | shared · server | open   | –          |
+| 179 | Restore of a backup with a repeated id answers 500                | bug     | P2  | shared · server | open   | –          |
+| 180 | Excel export ignores the stock carried over by pruning            | bug     | P1  | ui              | open   | –          |
 
 ## Roadmap (next stage)
 
