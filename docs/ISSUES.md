@@ -19,7 +19,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 154 | The browser bar colour stays lilac in every palette and in dark   | bug     | P2  | ui              | open   | 150, 151   |
 | 176 | Flaky test: Stock overview mouse wheel fails under load           | bug     | P2  | ui              | open   | –          |
 | 177 | A just-uploaded guide photo is deleted by another photo save      | bug     | P2  | db · server     | open   | –          |
-| 178 | Restore: one bad entry silently empties a whole section           | bug     | P0  | shared · server | open   | –          |
 | 179 | Restore of a backup with a repeated id answers 500                | bug     | P2  | shared · server | open   | –          |
 | 180 | Excel export ignores the stock carried over by pruning            | bug     | P1  | ui              | open   | –          |
 
@@ -121,3 +120,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 122 | QR card: a failed status load lets the code be replaced without asking | bug | fixed | Admin, Settings with the server stopped: QR card shows an error and Try again only |
 | 123 | QR key: with `npm run dev` the scanned phone lands on the PIN screen | bug | fixed | `npm run dev`: open the QR address in a private window: the housekeeper's page opens |
 | 156 | Filters, sorting, tabs, lists and folds move instead of jumping | change | fixed | Desktop and phone: level, sort and view buttons; Rooms and Dispatcher tabs; library search; add, remove, drag a task; open instructions and an Overview row; type fast meanwhile; reduced motion |
+| 178 | Restore: one bad entry silently empties a whole section | bug | fixed | Admin: restore a real backup; rooms, cleanings, team board as before |

@@ -168,7 +168,7 @@ describe('backup and restore', () => {
     ],
   ];
   for (const [name, damage, size] of broken) {
-    it.fails(`#178: one bad entry (${name}) does not empty the whole section`, async () => {
+    it(`#178: one bad entry (${name}) does not empty the whole section`, async () => {
       const env = await open();
       await fill(env);
       await env
@@ -185,6 +185,26 @@ describe('backup and restore', () => {
       expect(size((await env.api().get('/api/data?full=1')).body)).toBe(had);
     });
   }
+
+  const wrong: [string, (b: Backup) => void][] = [
+    ['rooms not a list', (b) => (b.rooms = {})],
+    ['team without its lists', (b) => (b.team = { members: {} })],
+    ['team not an object', (b) => (b.team = [])],
+    ['guides not an object', (b) => (b.guides = 'x')],
+    ['settings not an object', (b) => (b.settings = 'x')],
+    ['a bad multiplier', (b) => (b.items[0].multipliers = { g: 'a', h: 2 })],
+    ['an unknown room status shape', (b) => (b.unitStatus = { r: { u: 'x' } })],
+    ['a schedule date', (b) => (b.team.schedule.x = { '2026-1-5': 8 })],
+  ];
+  it.each(wrong)('#178: %s is refused and nothing changes', async (_name, damage) => {
+    const env = await open();
+    await fill(env);
+    const backup = (await env.api().get('/api/data?full=1').expect(200)).body;
+    const before = dump(env);
+    damage(backup);
+    await env.api().post('/api/restore').send(backup).expect(400);
+    expect(dump(env)).toEqual(before);
+  });
 
   it('an old backup (stock only) keeps the team and the guides and prunes old stock', async () => {
     const env = await open();

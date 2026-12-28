@@ -385,8 +385,9 @@ describe('team schemas', () => {
     expect(teamLevelsSchema.safeParse({ silver: 60, gold: 85 }).success).toBe(true);
   });
 
-  it('teamSchema is lenient for backups', () => {
-    const parsed = teamSchema.parse({ members: [{ id: 'm', name: 'A' }], days: 'junk' });
+  it('teamSchema fills in absent sections and fails a damaged one (#178)', () => {
+    expect(teamSchema.safeParse({ members: [], days: 'junk' }).success).toBe(false);
+    const parsed = teamSchema.parse({ members: [{ id: 'm', name: 'A' }] });
     expect(parsed).toEqual({
       members: [{ id: 'm', name: 'A' }],
       templates: [],

@@ -2,7 +2,7 @@
 
 | Type | Severity | Area            | Size | Status | Depends on | Reported          |
 | ---- | -------- | --------------- | ---- | ------ | ---------- | ----------------- |
-| bug  | P0       | shared · server | M    | open   | –          | tester 2026-12-28 |
+| bug  | P0       | shared · server | M    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 178 (docs/issues/178-restore-bad-entry-empties-section.md) using the fix-issue skill.`
 
@@ -55,4 +55,9 @@ Admin: restore a real backup: rooms, cleanings and the team board as before.
 
 ## Resolution
 
-_(filled by the fixer)_
+`backupSchema`/`teamSchema`: removed the section-level `.catch`; `.default` covers only an absent
+section, so a damaged entry or wrong type refuses the file (400, client "not a backup").
+Entries dropped alone as before: team and guide lists, now also unknown stock cards.
+Same for one bad item multiplier, task `earlier` entry and a non-object `settings`.
+Tests: the four `#178` cases in `harden.backup.test.ts` plus eight refusal cases.
+`shared/src/team.test.ts` expected `days: 'junk'` to load as `{}` (the defect): now expects a failure.

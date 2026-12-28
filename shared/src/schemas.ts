@@ -400,17 +400,17 @@ export const scheduleSchema = z.object({
 });
 export type ScheduleInput = z.infer<typeof scheduleSchema>;
 
-/** Drops the entries of an array that don't parse, instead of failing the whole backup. */
+/**
+ * Drops the entries of an array that don't parse, instead of failing the whole backup. A value that
+ * isn't a list fails it (#178): callers add `.default([])` where the key may be absent.
+ */
 const lenientList = <T>(item: z.ZodType<T>) =>
-  z
-    .array(z.unknown())
-    .catch([])
-    .transform((list) =>
-      list.flatMap((x) => {
-        const r = item.safeParse(x);
-        return r.success ? [r.data] : [];
-      }),
-    );
+  z.array(z.unknown()).transform((list) =>
+    list.flatMap((x) => {
+      const r = item.safeParse(x);
+      return r.success ? [r.data] : [];
+    }),
+  );
 const special = z.literal(true).optional().catch(undefined);
 const taskFields = {
   id: z.string().min(1),
@@ -481,14 +481,14 @@ const dayTemplate: z.ZodType<DayTemplate> = z.object({
       ...dayTemplateTaskFields,
       templateId: z.string().optional().catch(undefined),
     }) as z.ZodType<DayTemplateTask>,
-  ),
+  ).default([]),
 });
 
 export const teamSchema: z.ZodType<TeamData> = z.object({
-  members: lenientList(teamMember),
-  templates: lenientList(taskTemplate),
-  days: z.record(storedDate, lenientList(dayTask)).catch({}),
-  schedule: z.record(z.string(), z.record(storedDate, z.number().finite()).catch({})).catch({}),
+  members: lenientList(teamMember).default([]),
+  templates: lenientList(taskTemplate).default([]),
+  days: z.record(storedDate, lenientList(dayTask)).default({}),
+  schedule: z.record(z.string(), z.record(storedDate, z.number().finite())).default({}),
   // #065 (added later: missing = none)
   dayTemplates: lenientList(dayTemplate).optional(),
   dayTemplateOf: z.record(storedDate, z.string().min(1)).optional().catch(undefined),
@@ -602,8 +602,8 @@ const guideBackupTopic = z.object({
   titles: names,
   text: z.string().catch('').default(''),
   texts: names,
-  photos: lenientList(guideBackupPhoto).catch([]),
-  checklist: lenientList(guideBackupPoint).optional().catch(undefined),
+  photos: lenientList(guideBackupPhoto).default([]),
+  checklist: lenientList(guideBackupPoint).optional(),
   revisedAt: z.string().catch(''),
   pos: z.number().finite().catch(0),
 });
@@ -616,16 +616,19 @@ const guidesBackupSchema = z
         titles: names,
         pos: z.number().finite().catch(0),
       }),
-    ).catch([]),
-    topics: lenientList(guideBackupTopic).catch([]),
+    ).default([]),
+    topics: lenientList(guideBackupTopic).default([]),
   })
   .transform(normalizeGuides);
 
-/** A backup file (also the format of data/db.json). Unknown fields are dropped, blanks pruned. */
+/**
+ * A backup file (also the format of data/db.json). Unknown fields are dropped, blanks pruned.
+ * `.default` is only for an absent section: a damaged one fails the whole file, never empties (#178).
+ */
 export const backupSchema = z
   .object({
     items: z.array(
-      localized.extend({ multipliers: z.record(z.string(), looseNumber).catch({}).default({}) }),
+      localized.extend({ multipliers: z.record(z.string(), looseNumber).default({}) }),
     ),
     groups: z.array(idName).default([]),
     locations: z.array(idName).default([]),
@@ -658,16 +661,15 @@ export const backupSchema = z
                 until: storedDate,
               }),
             )
-            .optional()
-            .catch(undefined),
+            .optional(),
           group: z.string().optional().catch(undefined),
         }),
       )
       .default([]),
-    taskGroups: z.array(idName).catch([]).default([]),
+    taskGroups: z.array(idName).default([]),
     checks: z.record(z.string(), z.record(z.string(), z.string())).default({}),
     notes: z.record(z.string(), z.string()).default({}),
-    stockCards: z.array(z.enum(STOCK_CARDS)).catch([]).default([]),
+    stockCards: lenientList(z.enum(STOCK_CARDS)).default([]),
     settings: z
       .object({
         saluteText: z.string().max(SALUTE_TEXT_MAX).optional().catch(undefined),
@@ -676,7 +678,6 @@ export const backupSchema = z
         rolePermissions: rolePermissionsSchema.optional().catch(undefined),
         teamLevels: teamLevelsSchema.optional().catch(undefined),
       })
-      .catch({})
       .default({}),
     // Rooms (added later: older backups don't have them)
     rooms: z
@@ -688,17 +689,14 @@ export const backupSchema = z
           note: z.string().optional().catch(undefined),
         }),
       )
-      .catch([])
       .default([]),
-    roomTypes: z.array(localized).catch([]).default([]),
+    roomTypes: z.array(localized).default([]),
     roomUnits: z
       .array(localized.extend({ group: z.string().optional().catch(undefined) }))
-      .catch([])
       .default([]),
-    roomUnitGroups: z.array(localized).catch([]).default([]),
+    roomUnitGroups: z.array(localized).default([]),
     roomStatuses: z
       .array(localized.extend({ color: z.enum(ROOM_COLORS).catch('grey') }))
-      .catch([])
       .default([]),
     unitStatus: z
       .record(
@@ -713,11 +711,9 @@ export const backupSchema = z
           }),
         ),
       )
-      .catch({})
       .default({}),
     cleanings: z
       .record(z.string(), z.array(z.object({ date: storedDate, by: z.string().catch('') })))
-      .catch({})
       .default({}),
     roomNotes: z
       .record(
@@ -731,12 +727,11 @@ export const backupSchema = z
           }),
         ),
       )
-      .catch({})
       .default({}),
     // Team (added later: a backup without it leaves the stored team as it is)
-    team: teamSchema.optional().catch(undefined),
+    team: teamSchema.optional(),
     // Guides (text only; added later: a backup without them keeps the stored guides)
-    guides: guidesBackupSchema.optional().catch(undefined),
+    guides: guidesBackupSchema.optional(),
   })
   .transform((raw) => {
     const { guides, ...rest } = raw;
