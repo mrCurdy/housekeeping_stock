@@ -159,8 +159,12 @@
 }
 
 /* Aurora (docs/example.webp): a light theme with its own fixed colours. Every token the knobs would
-   move is set literally, so the chosen palette has no effect; the rest come from :root. */
+   move is set literally, so the chosen palette has no effect; the rest come from :root. It also has
+   rounder corners and Manrope; the pill shapes are `aurora:` classes in the UI kit. */
 [data-theme='aurora'] {
+  --radius-scale: 2;
+  --font-user: 'Manrope', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
   --bg: oklch(0.95 0.003 285);
   --surface: oklch(1 0 0);
   --surface-2: oklch(0.955 0.004 285);

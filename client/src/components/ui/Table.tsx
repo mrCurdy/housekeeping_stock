@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
 /** Composable table primitives. Wrap in <Card> for a bordered look. */
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
-    <div className="w-full overflow-x-auto scrollbar-thin">
+    <div className="w-full overflow-x-auto scrollbar-thin aurora:rounded-b-lg">
       <table className={cn('w-full caption-bottom text-sm', className)} {...props} />
     </div>
   );

@@ -2,7 +2,7 @@
 
 | Type    | Severity | Area | Size | Status | Depends on | Reported        |
 | ------- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| feature | P2       | ui   | S    | open   | 093        | user 2026-12-28 |
+| feature | P2       | ui   | S    | fixed  | 093        | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 094 (docs/issues/094-aurora-shapes-font.md) using the fix-issue skill.`
 
@@ -50,4 +50,7 @@ Aurora on phone width in Russian: Stock table, Rooms, Team board — shapes, fon
 
 ## Resolution
 
-_(filled by the fixer)_
+- Aurora token block: `--radius-scale: 2`, Manrope with Inter fallback; Manrope added to the font link.
+- `aurora:rounded-full` on `Button`, `fieldClass` (inputs, selects, room switcher) and `Tabs`; `Textarea` stays `aurora:rounded-md`.
+- Beyond the plan: `Table` wrapper gets `aurora:rounded-b-lg` (cells stay inside round cards); the Login PIN field (a raw input in a page) gets the pill class.
+- No new tests (CSS only, per the issue); full check green. Looks not verified in a browser.

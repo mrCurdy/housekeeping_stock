@@ -65,7 +65,10 @@ export function Tabs({
           role="tablist"
           aria-label={label}
           onKeyDown={onKeyDown}
-          className={cn('inline-flex gap-1 rounded-lg bg-surface-2 p-1', listClassName)}
+          className={cn(
+            'inline-flex gap-1 rounded-lg bg-surface-2 p-1 aurora:rounded-full',
+            listClassName,
+          )}
         >
           {items.map((item) => {
             const active = item.value === value;
@@ -82,7 +85,7 @@ export function Tabs({
                 data-value={item.value}
                 onClick={() => onValueChange(item.value)}
                 className={cn(
-                  'focus-ring cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                  'focus-ring cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors aurora:rounded-full',
                   active ? 'bg-surface text-fg shadow-card' : 'text-fg-muted hover:text-fg',
                   item.tabProps?.className,
                 )}
