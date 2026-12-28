@@ -9,8 +9,10 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| ID  | Title                                                                 | Type | Sev | Area | Status | Depends on |
+| --- | --------------------------------------------------------------------- | ---- | --- | ---- | ------ | ---------- |
+| 199 | An edit form left open writes old values over another device's change | bug  | P1  | ui   | open   | –          |
+| 200 | A ticked checkbox keeps the focus and stops the refresh               | bug  | P1  | ui   | open   | –          |
 
 ## Roadmap (next stage)
 
