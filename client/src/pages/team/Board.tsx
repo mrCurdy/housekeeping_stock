@@ -37,6 +37,8 @@ export function Board() {
 
   /** A drop into `memberId`'s list (undefined = the pool), before task `beforeId` if given. */
   const drop = (e: DragEvent, memberId: string | undefined, beforeId?: string) => {
+    // #197: an archived member gets nothing (the server refuses it).
+    if (team.members.some((m) => m.id === memberId && m.archived)) return;
     const list = tasks.filter((x) => x.memberId === memberId);
     const indexOf = (moving: string[] = []) => {
       if (!beforeId) return undefined;
@@ -75,7 +77,7 @@ export function Board() {
         all={tasks}
         members={targets}
         everyone={team.members}
-        target={active}
+        target={active?.archived ? undefined : active}
         onDrop={(e, before) => drop(e, undefined, before)}
       />
       <div className="flex min-h-0 min-w-0 flex-col gap-4">

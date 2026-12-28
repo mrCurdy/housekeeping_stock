@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported    |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ----------- |
-| bug  | P2       | ui   | S    | open   | –          | H16 testing |
+| bug  | P2       | ui   | S    | fixed  | –          | H16 testing |
 
 **Kickoff:** `Fix issue 197 (docs/issues/197-archived-assign-target.md) using the fix-issue skill.`
 
@@ -41,4 +41,4 @@ Archive a member with a task today, open their tab on Plan.
 
 ## Resolution
 
-_(filled by the fixer)_
+Archive a member with a task today, open their tab: nothing can be added, unassign works
