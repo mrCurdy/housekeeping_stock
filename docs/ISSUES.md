@@ -9,8 +9,11 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| ID                                                       | Title                                                                     | Type   | Sev | Area         | Status | Depends on |
+| -------------------------------------------------------- | ------------------------------------------------------------------------- | ------ | --- | ------------ | ------ | ---------- |
+| [240](issues/240-deploy-backup-needs-running-app.md)     | deploy.sh: no backup when the app is stopped, no deploy over a crash loop | bug    | P2  | ops          | open   | –          |
+| [241](issues/241-empty-backup-days-turns-backups-off.md) | An empty BACKUP_DAYS silently turns the daily backups off                 | bug    | P2  | server · ops | open   | –          |
+| [242](issues/242-npm-audit-advisories.md)                | Dependencies with advisories: body-parser (before login), Vite dev server | change | P2  | ops          | open   | –          |
 
 ## Roadmap (next stage)
 

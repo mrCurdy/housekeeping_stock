@@ -36,5 +36,5 @@ The listed points are a starting list: the tester completes it from the code.
 
 ## D. Operations and gate
 
-- [ ] **H20. Config and deploy** (read and test only; never run docker or `deploy.sh`): env validation, unsafe defaults in production, `Dockerfile`, compose, `deploy.sh` backup and rollback, health check, build info, `npm audit`.
+- [x] **H20. Config and deploy** (read and test only; never run docker or `deploy.sh`): env validation, unsafe defaults in production, `Dockerfile`, compose, `deploy.sh` backup and rollback, health check, build info, `npm audit`.
 - [ ] **H21. Gate**: re-check every fixed issue's test, no `it.fails` left without an open issue, `docs/behaviour.md` "Known weak spots" updated, coverage files have no unchecked points without a reason.
