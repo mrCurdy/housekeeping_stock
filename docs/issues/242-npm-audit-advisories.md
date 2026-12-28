@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported          |
 | ------ | -------- | ---- | ---- | ------ | ---------- | ----------------- |
-| change | P2       | ops  | S    | open   | –          | tester 2026-12-28 |
+| change | P2       | ops  | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 242 (docs/issues/242-npm-audit-advisories.md) using the fix-issue skill.`
 
@@ -52,4 +52,6 @@ none.
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`npm audit fix` (no `--force`), lockfile only: body-parser 2.4.0, vite 8.4.6, react-router 8.5.5 and dev tooling; no `package.json` changed.
+`npm audit` now shows 3 findings, all the `exceljs` chain (`unzipper`, `uuid`), whose offered fix is a breaking downgrade: not taken.
+vite 8.4 narrowed the type of `isFileLoadingAllowed`: a cast in `harden.devserver.test.ts`. Full check and `npm run build` green.

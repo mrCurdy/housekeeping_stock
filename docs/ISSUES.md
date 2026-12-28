@@ -9,9 +9,8 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID                                        | Title                                                                     | Type   | Sev | Area | Status | Depends on |
-| ----------------------------------------- | ------------------------------------------------------------------------- | ------ | --- | ---- | ------ | ---------- |
-| [242](issues/242-npm-audit-advisories.md) | Dependencies with advisories: body-parser (before login), Vite dev server | change | P2  | ops  | open   | –          |
+| ID  | Title | Type | Sev | Area | Status | Depends on |
+| --- | ----- | ---- | --- | ---- | ------ | ---------- |
 
 ## Roadmap (next stage)
 
@@ -151,3 +150,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 218 | Client tests time out under machine load                                       | bug     | fixed  | –                                                                                                                                                                                                                                                                            |
 | 240 | deploy.sh: no backup when the app is stopped, no deploy over a crash loop      | bug     | fixed  | Test machine: `docker compose stop`, then `./deploy.sh --no-pull` leaves a file in `backups/`.                                                                                                                                                                               |
 | 241 | An empty BACKUP_DAYS silently turns the daily backups off                      | bug     | fixed  | –                                                                                                                                                                                                                                                                            |
+| 242 | Dependencies with advisories: body-parser (before login), Vite dev server      | change  | fixed  | –                                                                                                                                                                                                                                                                            |

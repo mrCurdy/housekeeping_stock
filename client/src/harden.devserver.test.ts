@@ -7,13 +7,14 @@ const path = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
 
 /** Which files `vite` (npm run dev, the manual-test session) answers on `/@fs/<path>`. Reads none. */
 describe('dev server file access', () => {
-  let config: Awaited<ReturnType<typeof resolveConfig>>;
+  // vite 8.4 types the parameter as an environment's config; the top-level one has `server.fs` too
+  let config: Parameters<typeof isFileLoadingAllowed>[0];
 
   beforeAll(async () => {
-    config = await resolveConfig(
+    config = (await resolveConfig(
       { root: path('..'), configFile: path('../vite.config.ts') },
       'serve',
-    );
+    )) as typeof config;
   });
 
   it('serves the client sources and denies .env', () => {
