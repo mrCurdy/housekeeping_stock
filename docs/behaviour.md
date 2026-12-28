@@ -64,6 +64,7 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // newest first; 
 - A manual count `m` is the end-of-day figure: that day's income and consumption are ignored (confirmed by the user).
 - Totals are never stored. `calculateTotal` replays from the latest count on or before the day (no count: from the earliest record). `series(item, toDate)` returns all days in one pass (Overview, Excel).
 - Negative totals are shortages (`val-short`).
+- Every sum is rounded to 6 decimals (`roundQty`), so decimal input gives decimal results (#183).
 
 ## Pages
 

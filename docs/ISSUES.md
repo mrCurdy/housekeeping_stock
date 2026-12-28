@@ -19,7 +19,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 154 | The browser bar colour stays lilac in every palette and in dark   | bug     | P2  | ui          | open   | 150, 151   |
 | 176 | Flaky test: Stock overview mouse wheel fails under load           | bug     | P2  | ui          | open   | –          |
 | 177 | A just-uploaded guide photo is deleted by another photo save      | bug     | P2  | db · server | open   | –          |
-| 183 | Decimal quantities show as 10.100000000000001                     | bug     | P2  | shared      | open   | –          |
 | 185 | Stock card does not mark a negative total as a shortage           | bug     | P2  | ui          | open   | –          |
 | 186 | Enter on an empty last row plays the fireworks                    | bug     | P2  | ui          | open   | –          |
 | 190 | A photo opened in "Preview as phone" stays behind the editor      | bug     | P2  | ui          | open   | –          |
@@ -130,3 +129,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 184 | A stock figure typed before midnight is saved to the next day                  | bug     | fixed  | Type in Income just before midnight, blur after: it lands on the old day                                                                                                                                                                           |
 | 158 | Everything that moves sideways: day and month paging, scrolling strips, photos | change  | fixed  | Stock, Counter, Checklist, Plan: ‹ › slowly and fast; Counter ‹ room ›; Schedule ‹ month ›; wheel over the Overview to both ends; a guide with several photos; phone, dark, reduced motion                                                         |
 | 182 | Settings equal to the defaults are stored                                      | bug     | fixed  | none                                                                                                                                                                                                                                               |
+| 183 | Decimal quantities show as 10.100000000000001                                  | bug     | fixed  | Count 10,3, consumption 0,2 next day: Stock shows 10.1                                                                                                                                                                                             |

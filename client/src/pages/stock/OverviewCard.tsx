@@ -1,4 +1,4 @@
-import { addDays, dateRange, formatDate, parseDateLocal } from '@app/shared';
+import { addDays, dateRange, formatDate, parseDateLocal, roundQty } from '@app/shared';
 import { ChevronDown } from 'lucide-react';
 import {
   Fragment,
@@ -168,7 +168,7 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
     const removed = (date: string) =>
       removedIds.reduce<number | null>((sum, id) => {
         const v = count(date, id);
-        return v == null ? sum : (sum ?? 0) + v;
+        return v == null ? sum : roundQty((sum ?? 0) + v);
       }, null);
     if (days.some(({ str }) => removed(str) != null))
       rows.push({

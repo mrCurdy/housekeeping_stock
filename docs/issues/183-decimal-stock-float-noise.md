@@ -2,7 +2,7 @@
 
 | Type | Severity | Area   | Size | Status | Depends on | Reported        |
 | ---- | -------- | ------ | ---- | ------ | ---------- | --------------- |
-| bug  | P2       | shared | S    | open   | –          | test 2026-12-28 |
+| bug  | P2       | shared | S    | fixed  | –          | test 2026-12-28 |
 
 **Kickoff:** `Fix issue 183 (docs/issues/183-decimal-stock-float-noise.md) using the fix-issue skill.`
 
@@ -44,4 +44,5 @@ Count 10,3, then consumption 0,2 next day: Stock shows 10.1.
 
 ## Resolution
 
-_(filled by the fixer)_
+`roundQty` (6 decimals) on every sum in `createStockMath` and the two removed-rooms sums (counter table, Overview).
+Tests: `harden.stock` three #183 cases (now `it`).
