@@ -81,3 +81,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 112 | The sliding page covers the cat for a moment | bug | fixed | Click "Fomka", then a menu item: the cat stays on top and does not move |
 | 113 | Phone: page title in the header instead of "Fomka"; menu styled like desktop | change | fixed | Phone: each page's header, open a room, switch location, tap the title (cat); open/close the menu in every theme; desktop unchanged |
 | 114 | Status tab: the header title names the opened room | change | fixed | Status: press a room chip: title "Status: 302"; switch chip, close the card; phone and desktop; Inspection unchanged |
+| 115 | Menu button: one bigger box that opens and closes with the menu | change | fixed | Open/close the menu on desktop and phone, all themes: cube box, two top flaps open and shut; login and tab icon keep three boxes |

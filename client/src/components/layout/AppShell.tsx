@@ -29,7 +29,7 @@ import type { Messages } from '@/i18n/en';
 import { cn } from '@/lib/cn';
 import { prefersReducedMotion } from '@/lib/motion';
 import { TopicSheetHost } from '@/pages/guides/TopicSheetHost';
-import { BoxesLogo } from './BoxesLogo';
+import { BoxIcon } from './BoxIcon';
 import { CatButton } from './CatButton';
 import { PageTitleContext } from './PageTitleContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -334,11 +334,11 @@ export function AppShell() {
   );
 }
 
-/** The round badge with the boxes; they rearrange in time with the menu's slide. */
+/** The round badge with the box; its lid opens and shuts in time with the menu's slide. */
 function LogoBadge({ open }: { open: boolean }) {
   return (
     <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-fg">
-      <BoxesLogo open={open} className={slide(open)} />
+      <BoxIcon open={open} className={slide(open)} />
     </span>
   );
 }

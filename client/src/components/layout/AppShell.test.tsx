@@ -103,20 +103,24 @@ describe('AppShell cat (#111)', () => {
   });
 });
 
-describe('AppShell logo button (#110)', () => {
-  it('the logo button toggles the menu and shows the arrangement for its state', async () => {
+describe('AppShell box button (#110, #115)', () => {
+  it('the menu button shows a closed box, open when the menu is open', async () => {
     await start();
     const button = () => screen.getByRole('button', { name: /(Open|Close) menu/, expanded: open });
     let open = true;
-    const logo = () => button().querySelector('[data-arrangement]')!;
-    const boxes = () => [...logo().querySelectorAll<SVGElement>('g')].map((g) => g.style.transform);
-    expect(logo().getAttribute('data-arrangement')).toBe('pyramid');
-    const pyramid = boxes();
-    expect(pyramid).toHaveLength(3);
+    const box = () => button().querySelector('[data-box]')!;
+    const flaps = () =>
+      [...box().querySelectorAll<SVGElement>('[data-flap]')].map((f) => f.style.transform);
+    expect(box().getAttribute('data-box')).toBe('open');
+    const opened = flaps();
+    expect(opened).toHaveLength(2);
     fireEvent.click(button());
     open = false;
-    expect(logo().getAttribute('data-arrangement')).toBe('column');
-    expect(boxes()).not.toEqual(pyramid);
+    expect(box().getAttribute('data-box')).toBe('closed');
+    const closed = flaps();
+    expect(closed).toHaveLength(2);
+    expect(closed[0]).not.toEqual(opened[0]);
+    expect(closed[1]).not.toEqual(opened[1]);
     expect(teamLink()).toBeNull();
     // The name has no badge of its own
     expect(screen.getByRole('button', { name: BRAND }).querySelector('svg')).toBeNull();
