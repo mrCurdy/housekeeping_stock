@@ -289,11 +289,15 @@ export const toDayTemplate = (r: TeamDayTemplateRow): DayTemplate => ({
   tasks: JSON.parse(r.tasks) as DayTemplateTask[],
 });
 
-/** Drops the PINs, sessions and guide reads of members that no longer exist. */
+/**
+ * Drops the PINs, sessions and guide reads of members that no longer exist, and the sessions of
+ * archived ones.
+ */
 export const deleteOrphanMemberAuth = (run: Ctx['run']) => {
   run(
     'DELETE FROM sessions WHERE member_id IS NOT NULL AND member_id NOT IN (SELECT id FROM team_members)',
   );
+  run('DELETE FROM sessions WHERE member_id IN (SELECT id FROM team_members WHERE archived = 1)');
   run('DELETE FROM member_pins WHERE member_id NOT IN (SELECT id FROM team_members)');
   run('DELETE FROM guide_reads WHERE member_id NOT IN (SELECT id FROM team_members)');
 };

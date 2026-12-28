@@ -174,6 +174,23 @@ describe('H02 sessions', () => {
     await loginCookie(ADMIN_PIN);
   });
 
+  it('#127: restoring a member as archived ends their sessions, not their PIN', async () => {
+    const mari = await addMember('Mari', '4321');
+    const cookie = await loginCookie('4321');
+    const url = `/api/team/members/${mari.id}`;
+    await env.api().patch(url).send({ archived: true }).expect(200);
+    const backup = (await env.api().get('/api/data?full=1').expect(200)).body;
+    await env.api().patch(url).send({ archived: false }).expect(200);
+    const live = await loginCookie('4321');
+    await env.api().post('/api/restore').send(backup).expect(200);
+    await me(live).expect(401);
+    expect(sessionRows().filter((r) => r.member_id === mari.id)).toEqual([]);
+    await env.api().patch(url).send({ archived: false }).expect(200);
+    await me(live).expect(401);
+    await me(cookie).expect(401);
+    await me(await loginCookie('4321')).expect(200);
+  });
+
   it('restoring a backup without the member ends their session for good', async () => {
     const backup = (await env.api().get('/api/data?full=1').expect(200)).body;
     const mari = await addMember('Mari', '4321');

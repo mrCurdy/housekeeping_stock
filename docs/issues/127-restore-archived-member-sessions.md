@@ -1,8 +1,8 @@
 # 127 — Restoring a member as archived ends their sessions
 
-| Type | Severity | Area | Size | Status | Depends on | Reported |
-| ---- | -------- | ---- | ---- | ------ | ---------- | -------- |
-| change | P2 | db · auth | S | open | – | user 2026-12-28 |
+| Type   | Severity | Area      | Size | Status | Depends on | Reported        |
+| ------ | -------- | --------- | ---- | ------ | ---------- | --------------- |
+| change | P2       | db · auth | S    | fixed  | –          | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 127 (docs/issues/127-restore-archived-member-sessions.md) using the fix-issue skill.`
 
@@ -40,4 +40,6 @@ none
 
 ## Resolution
 
-_(filled by the fixer)_
+`deleteOrphanMemberAuth` (restore/import `fill()` and `init()`, so also on start) now deletes the
+sessions of archived members; PINs stay. Test `#127` in `harden.session.test.ts`. Also README: a
+login lasts at most a year (leftover of #126).

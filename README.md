@@ -21,7 +21,7 @@ npm install
 npm run dev        # client http://localhost:5173 · API http://localhost:3000
 ```
 
-On the first start the PINs are admin **1234**, housekeeper **1111** and reception **0000** (or `ADMIN_PIN`/`HOUSEKEEPER_PIN`/`RECEPTION_PIN` from `.env`; the old `WORKER_PIN` still sets the housekeeper's). An upgraded install keeps its worker PIN as the housekeeper PIN, and reception gets the first free one of 0000/1111/2222… (logged); change them under **Settings**. A browser stays logged in until **Logout**.
+On the first start the PINs are admin **1234**, housekeeper **1111** and reception **0000** (or `ADMIN_PIN`/`HOUSEKEEPER_PIN`/`RECEPTION_PIN` from `.env`; the old `WORKER_PIN` still sets the housekeeper's). An upgraded install keeps its worker PIN as the housekeeper PIN, and reception gets the first free one of 0000/1111/2222… (logged); change them under **Settings**. A browser stays logged in until **Logout**, for up to a year.
 
 Pages: `/stock` (departures, consumption/income/stock per day, overview), `/counter` (all rooms) and `/counter/<roomId>` (one room's counting list; bookmark it per floor), `/checklist` (daily tasks and shift notes), `/rooms` ("Room statuses", admin: one card per hotel room with each unit's status and a note; search, level filter and an attention sort), `/cleaning` (admin and housekeeper: every room as a tile with the days since its last general cleaning; tap to register one, a "Dirty first" sort), `/settings` (admin: PINs, the counting QR code, Excel/Backup/Restore, adding rooms and the room cards' units, statuses, types and cleaning thresholds).
 
