@@ -73,7 +73,7 @@ then check in the browser's Network tab that `/api/data` has `content-encoding: 
 
 - `data/stock.db` (SQLite, `SQLITE_PATH`) holds everything. PINs and sessions are stored there too, but never in backups.
 - An old `data/db.json` from before the switch is imported automatically on the first start and renamed `db.json.imported`.
-- Before the first change of each day the server writes a JSON snapshot (backup format) to `data/backups/db-YYYY-MM-DD.json` (kept for `BACKUP_DAYS`, default 30).
+- Before the first change of each day the server writes a JSON snapshot (backup format) to `data/backups/db-YYYY-MM-DD.json` (kept for `BACKUP_DAYS`, default 30). Before a Restore it saves the data being replaced to `data/backups/pre-restore-<date>-<time>.json`, kept just as long.
 - In **Settings** (admin only) → "Data and backups": **Backup** downloads the data as JSON. **Restore** replaces all data with a backup file (old-format backups work too). **Excel** downloads the day-by-day stock history of the selectable days, plus a "Cleanings" sheet (each room's last general cleaning, days ago, who and the earlier kept dates).
 - Stock data older than 30 days is removed; counts carry the totals over, so no figure changes. Older history remains only in the daily backups (`BACKUP_DAYS`): keep a monthly Excel/Backup download if you need longer history.
 

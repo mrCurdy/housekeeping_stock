@@ -123,3 +123,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 180 | Excel export ignores the stock carried over by pruning | bug | fixed | Admin: Excel, today's Stock column equals the Stock page |
 | 157 | Windows, menus and toasts grow out of their trigger and return into it | change | fixed | Settings → Add room, a delete question, language menu, a toast, a guide and its photo, the cat; close with ×, Esc, outside; phone, dark, reduced motion |
 | 179 | Restore of a backup with a repeated id answers 500 | bug | fixed | Admin: restore a real backup: it loads as before |
+| 181 | Restore keeps no copy of the data it replaces | bug | fixed | Admin: Restore warns about guide photos; data/backups gets a pre-restore file |

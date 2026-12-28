@@ -117,7 +117,7 @@ export const et: Messages = {
             (c.cleaned ? ` (${c.cleaned} suurpuhastusega)` : ''),
       ].filter(Boolean);
       const has = parts.length ? `„${file}“ sisaldab: ${parts.join(', ')}.` : `„${file}“ on tühi.`;
-      return `${has} See asendab KÕIK praegused andmed, ka loetud kogused, toa olekud ja suurpuhastused.`;
+      return `${has} See asendab KÕIK praegused andmed, ka loetud kogused, toa olekud ja suurpuhastused. Pärast seda varukoopiat lisatud juhendite fotod kustutatakse jäädavalt.`;
     },
     restored: 'Varukoopia taastatud',
     restoreFailed: 'Taastamine ebaõnnestus',

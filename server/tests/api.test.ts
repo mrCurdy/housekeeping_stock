@@ -453,7 +453,8 @@ describe('REST API', () => {
     it('writes a start-of-day copy before the first change', async () => {
       await env.db.close();
       expect(existsSync(join(env.dir, 'backups'))).toBe(true);
-      const copies = readdirSync(join(env.dir, 'backups'));
+      // (the restores above also left their pre-restore copies, #181)
+      const copies = readdirSync(join(env.dir, 'backups')).filter((f) => f.startsWith('db-'));
       expect(copies).toHaveLength(1);
       // The first change of the day was creating "Towel": the copy is the empty file from before it
       const copy = JSON.parse(readFileSync(join(env.dir, 'backups', copies[0]!), 'utf8'));

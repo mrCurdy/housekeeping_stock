@@ -110,7 +110,7 @@ A create answers 201 with the entity, a delete 204, an update the entity; missin
 
 #### Server details
 
-- **Env:** `ADMIN_PIN`/`HOUSEKEEPER_PIN`/`RECEPTION_PIN` (first start; default 1234/1111/0000; must differ; `WORKER_PIN` = old name of `HOUSEKEEPER_PIN`, migration 6 renamed the `worker` PIN/sessions). `SQLITE_PATH` (default `data/stock.db`). `BACKUP_DAYS`: how long daily `data/backups/db-YYYY-MM-DD.json` snapshots are kept (written before the day's first change).
+- **Env:** `ADMIN_PIN`/`HOUSEKEEPER_PIN`/`RECEPTION_PIN` (first start; default 1234/1111/0000; must differ; `WORKER_PIN` = old name of `HOUSEKEEPER_PIN`, migration 6 renamed the `worker` PIN/sessions). `SQLITE_PATH` (default `data/stock.db`). `BACKUP_DAYS`: how long daily `data/backups/db-YYYY-MM-DD.json` snapshots are kept (written before the day's first change), and the `pre-restore-*.json` copies Restore writes first.
 - **Old JSON data:** on the first start with an empty DB, `JSON_DB_PATH` (old `data/db.json`) is imported and renamed `db.json.imported`.
 - **Sessions:** `sm_session` cookie (random token, SHA-256 stored, httpOnly, 1 year). Auth rows live in `db.auth`, not in `StockData` or backups.
 

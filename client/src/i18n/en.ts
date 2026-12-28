@@ -124,7 +124,7 @@ export const en = {
             (c.cleaned ? ` (${c.cleaned} with cleanings)` : ''),
       ].filter(Boolean);
       const has = parts.length ? `"${file}" contains: ${parts.join(', ')}.` : `"${file}" is empty.`;
-      return `${has} This replaces ALL current data, including counts, room statuses and cleanings.`;
+      return `${has} This replaces ALL current data, including counts, room statuses and cleanings. Guide photos added after this backup will be permanently deleted.`;
     },
     restored: 'Backup restored',
     restoreFailed: 'Restore failed',

@@ -466,8 +466,11 @@ export interface Db {
   driver: DbDriver;
   /** The whole dataset (the client computes stock from it); `teamFrom` windows the team's days. */
   snapshot(opts?: SnapshotOptions): Promise<SnapshotData>;
-  /** Replaces everything (backup restore; without `guides` the stored guides stay). */
-  replace(data: SnapshotData): Promise<void>;
+  /**
+   * Replaces everything (backup restore; without `guides` the stored guides stay). `keepCopy`: first
+   * save the current data to a new file in backups/; rejects, changing nothing, if that fails.
+   */
+  replace(data: SnapshotData, opts?: { keepCopy?: boolean }): Promise<void>;
   items: ItemRepo;
   groups: NamedRepo<Group>;
   /** Removing a room keeps its counts: they still count in the stock totals. */

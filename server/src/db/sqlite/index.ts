@@ -50,7 +50,8 @@ import { createTeam } from './team';
  *
  * Before the first change of each day the whole dataset is written as JSON to
  * backups/db-YYYY-MM-DD.json (= the data at the start of that day, in the Backup/Restore format);
- * copies older than `backupDays` are deleted. Checklist ticks, notes and task history older than
+ * copies older than `backupDays` are deleted. Restore first writes the data it replaces to its own
+ * pre-restore-YYYY-MM-DD-<time>.json, kept the same number of days (#181). Checklist ticks, notes and task history older than
  * CHECKLIST_DAYS are dropped on start and with every change; room cleanings older than HISTORY_DAYS
  * too, except each room's latest. Stock data (records, departures, room
  * counts) older than HISTORY_DAYS + 2 days is dropped the same way, with `pruneStock` carrying the
@@ -170,9 +171,31 @@ export function createSqliteDb(
     }
     lastBackup = day;
     const keep = new Set(Array.from({ length: backupDays }, (_, n) => backupName(daysAgo(n))));
+    const oldest = daysAgo(backupDays - 1);
     for (const f of readdirSync(backupDir)) {
-      if (f.startsWith('db-') && !keep.has(f)) unlinkSync(join(backupDir, f));
+      // the date follows the prefix in a pre-restore name
+      const stale = f.startsWith('pre-restore-')
+        ? f.slice('pre-restore-'.length).slice(0, oldest.length) < oldest
+        : f.startsWith('db-') && !keep.has(f);
+      if (stale) unlinkSync(join(backupDir, f));
     }
+  };
+
+  /**
+   * The current data in its own new file, before Restore replaces it (#181). Written even with
+   * daily copies off; throws when it can't, so nothing is replaced.
+   */
+  const preRestoreBackup = () => {
+    mkdirSync(backupDir, { recursive: true });
+    const now = new Date();
+    const time = [now.getHours(), now.getMinutes(), now.getSeconds()]
+      .map((n) => String(n).padStart(2, '0'))
+      .join('');
+    const base = `pre-restore-${today()}-${time}${String(now.getMilliseconds()).padStart(3, '0')}`;
+    let target = join(backupDir, `${base}.json`);
+    for (let n = 2; existsSync(target); n++) target = join(backupDir, `${base}-${n}.json`);
+    writeFileSync(`${target}.tmp`, JSON.stringify(snapshot({ guides: true }), null, 2));
+    renameSync(`${target}.tmp`, target);
   };
 
   /** Runs one change: the daily backup first, then `fn` and pruning in one transaction. */
@@ -248,7 +271,8 @@ export function createSqliteDb(
       return snapshot(opts);
     },
 
-    async replace(next) {
+    async replace(next, { keepCopy } = {}) {
+      if (keepCopy) preRestoreBackup();
       write(() => {
         const { guides } = next;
         fill({ ...normalizeStockData(next), ...(guides && { guides }) });
