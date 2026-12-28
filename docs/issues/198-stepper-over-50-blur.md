@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported    |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ----------- |
-| bug  | P1       | ui   | S    | open   | –          | H16 testing |
+| bug  | P1       | ui   | S    | fixed  | –          | H16 testing |
 
 **Kickoff:** `Fix issue 198 (docs/issues/198-stepper-over-50-blur.md) using the fix-issue skill.`
 
@@ -40,4 +40,4 @@ Add 51 copies of a task, click the number, click elsewhere.
 
 ## Resolution
 
-_(filled by the fixer)_
+Add 51 copies of a task, click the number, click elsewhere: still 51

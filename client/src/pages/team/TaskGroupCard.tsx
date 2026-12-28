@@ -88,6 +88,8 @@ export function TaskGroupCard({ date, copies, members, member, onDrop, target }:
   };
 
   const apply = () => {
+    // #198: nothing typed, nothing to apply (a card may hold more copies than the field allows).
+    if (draft === undefined) return;
     const typed = Math.round(Number(text));
     const n = Math.min(top, Math.max(bottom, text.trim() && !Number.isNaN(typed) ? typed : count));
     setDraft(undefined);

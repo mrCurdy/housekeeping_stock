@@ -87,7 +87,7 @@ describe('harden: planning board', () => {
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toEqual([]);
   });
 
-  it.fails('#198: leaving the quantity field of a 51-copy card removes nothing', async () => {
+  it('#198: leaving the quantity field of a 51-copy card removes nothing', async () => {
     const fetch = await open(Array.from({ length: 51 }, (_, i) => task(`a${i}`, 'Alpha')));
     const field = within(day()).getByRole('spinbutton');
     fireEvent.focus(field);
