@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
 import { Button } from './Button';
@@ -34,7 +34,8 @@ export function Modal({
   const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
+  // Before paint, and before a wrapper measures it (`RoomMorph`)
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
@@ -45,6 +46,12 @@ export function Modal({
     <dialog
       ref={ref}
       onClose={onClose}
+      onCancel={(e) => {
+        // Esc closes through the owner, so the dialog is still open when `RoomMorph` pictures it
+        if (e.target !== ref.current) return;
+        e.preventDefault();
+        onClose();
+      }}
       onClick={(e) => e.target === ref.current && onClose()}
       className={cn(
         'm-auto w-[calc(100%-2rem)] rounded-lg border border-border bg-surface p-0 text-fg shadow-pop backdrop:bg-scrim backdrop:backdrop-blur-scrim open:animate-slide-up',

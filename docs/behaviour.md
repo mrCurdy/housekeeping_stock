@@ -71,6 +71,8 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // newest first; 
 
 **Switching menu items (#152, also Back and links to another menu item):** the page starts at the top and is usable at once while its containers grow out of the old ones for 900 ms (`MORPH_MS` in `lib/morph.ts`, the one number to tune). Desktop: cards flow into the new cards in reading order; more cards divide one, fewer merge, joined by a soft gooey outline; old content shrinks away, new content grows in; title, tabs and filters travel. Phone: the first card becomes the new first card, the rest fades, no goo; into small tiles everything only fades. Another click mid-move starts from the shapes as they are; a resize or the sidebar ends the move. None on first load, on tabs inside a menu item or with reduced motion.
 
+**Room cards (#153: Status chips, Inspection tiles, the General cleaning dialog):** the card grows out of the pressed tile or chip and returns into it on close, 650 ms (`CARD_MORPH_MS`). Another room: the open card flows into the new one; on desktop the new tile merges in and a drop goes back to the old tile. Desktop has the gooey outline, phones only size and position. The card is usable at once, another click starts from where the shape is. Reduced motion: instant.
+
 ### `/stock`
 
 Three cards in `stockCards` order, then the legend.

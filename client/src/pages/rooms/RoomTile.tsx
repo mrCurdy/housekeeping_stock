@@ -34,6 +34,7 @@ export function RoomTile({
     <button
       type="button"
       data-morph="card"
+      data-room-door={room.id}
       aria-label={tx.filter.openRoom(room.number)}
       aria-current={selected || undefined}
       onClick={onOpen}

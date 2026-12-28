@@ -89,7 +89,7 @@ export function RoomCard({
 
   return (
     <article aria-label={tx.roomNamed(room.number)} className={cn('min-w-0', className)}>
-      <Card className="flex h-full flex-col">
+      <Card data-room-card className="flex h-full flex-col">
         {editing ? (
           <RoomEditor
             room={room}

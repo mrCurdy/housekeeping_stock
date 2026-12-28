@@ -6,6 +6,9 @@
 /** How long a page switch takes, on desktop and phone. The one number to tune (the menu: ~600 ms). */
 export const MORPH_MS = 900;
 
+/** How long a room card takes to grow out of its tile, or to return into it (#153). */
+export const CARD_MORPH_MS = 650;
+
 export interface Box {
   x: number;
   y: number;
@@ -93,6 +96,7 @@ export function spring(t: number): number {
   return 1 - Math.exp(-5 * t) * (Math.cos(5.5 * t) + (5 / 5.5) * Math.sin(5.5 * t));
 }
 
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 
 /** How much later the trailing edges set off (share of the whole time). */
@@ -101,15 +105,19 @@ const LAG = 0.14;
 /**
  * The boxes on the way from one container to another, evenly spaced in time. Every edge has its own
  * spring: the ones that move outwards go first, so the shape stretches, then pulls itself together.
- * `calm`: all edges together and no swing. `delay`: the share of the time to wait first.
+ * `calm`: all edges together and no swing (`'early'`: most of the way at once, before the content). `delay`: the share of the time to wait first.
  */
 export function flowBoxes(
   from: Box,
   to: Box,
-  { calm = false, delay = 0, steps = 40 }: { calm?: boolean; delay?: number; steps?: number } = {},
+  {
+    calm = false,
+    delay = 0,
+    steps = 40,
+  }: { calm?: boolean | 'early'; delay?: number; steps?: number } = {},
 ): Box[] {
   const edge = (a: number, b: number, outwards: boolean) => (t: number) => {
-    if (calm) return a + (b - a) * easeInOut(t);
+    if (calm) return a + (b - a) * (calm === 'early' ? easeOut : easeInOut)(t);
     return a + (b - a) * spring(outwards ? t / (1 - LAG) : (t - LAG) / (1 - LAG));
   };
   const left = edge(from.x, to.x, to.x < from.x);

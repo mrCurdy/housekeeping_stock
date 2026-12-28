@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/useIsDesktop';
 import { toggleProps } from './LevelFilter';
 import { RoomCard } from './RoomCard';
+import { RoomMorph } from './RoomMorph';
 import { StatusUnitCard } from './StatusUnitCard';
 import { statusUnits, type StatusSort } from './statusView';
 import { useStatusView } from './useStatusView';
@@ -186,14 +187,15 @@ export function StatusTab({
         </Button>
       </div>
 
-      <div
+      <RoomMorph
+        open={openRoom ? `${openRoom.id}:${pressed!.unitId}` : null}
         className={cn(
           'grid items-start gap-4',
           openRoom && desktop && 'grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]',
         )}
       >
         {desktop ? [column, card] : [card, column]}
-      </div>
+      </RoomMorph>
     </div>
   );
 }

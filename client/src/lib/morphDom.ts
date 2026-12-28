@@ -89,7 +89,7 @@ const hasOwnText = (el: Element) =>
   [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
 
 /** The parts of a piece that shrink and grow, each around its own middle. By structure only. */
-function bits(el: HTMLElement): HTMLElement[] {
+export function bits(el: HTMLElement): HTMLElement[] {
   if (hasOwnText(el)) return [el];
   const found = [...el.children].flatMap((child) => {
     const inner = [...child.children];
@@ -122,7 +122,7 @@ function shapeOf({ el, box }: { el: Element; box: Box }, stage: DOMRect): Shape 
 }
 
 /** The dead copy must not answer to ids, take part in forms or play its own animations again. */
-function deaden(copy: HTMLElement) {
+export function deaden(copy: HTMLElement) {
   copy.setAttribute('aria-hidden', 'true');
   copy.setAttribute('inert', '');
   for (const el of [copy, ...copy.querySelectorAll('[id], [name], [autofocus]')]) {
@@ -208,7 +208,7 @@ export function takeShot({ stage, scroller, root, title }: MorphOptions, last?: 
 
 /** The filter that joins near shapes into one: blur, then keep what is dense enough. */
 let filters = 0;
-function gooFilter() {
+export function gooFilter() {
   const id = `morph-goo-${++filters}`;
   const holder = document.createElement('div');
   holder.className = 'absolute size-0';
@@ -233,7 +233,7 @@ function gooFilter() {
 /** Stickiness over time: none at both ends (crisp cards), most while the shapes part or meet. */
 const REST_BLUR = 1;
 const PEAK_BLUR = 12;
-const blurAt = (t: number) => {
+export const blurAt = (t: number) => {
   const k = t < 0.12 ? t / 0.12 : t < 0.5 ? 1 : Math.max(0, 1 - (t - 0.5) / 0.4);
   return REST_BLUR + (PEAK_BLUR - REST_BLUR) * k * k * (3 - 2 * k);
 };
@@ -487,5 +487,5 @@ export function playMorph(
 }
 
 /** With the filter a shape is bare (the rim is drawn around the joined ones); without it, a card. */
-const shapeClass = (bare: boolean) =>
+export const shapeClass = (bare: boolean) =>
   `absolute top-0 left-0 box-border ${bare ? '' : 'border border-border shadow-card'}`;

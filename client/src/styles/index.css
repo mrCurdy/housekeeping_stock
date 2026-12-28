@@ -495,6 +495,15 @@ body {
     border-color 200ms,
     box-shadow 200ms !important;
 }
+/* A room card that grows out of its tile (`lib/cardMorph.ts`, #153): its shape is inside it, under the
+   content, and flies over the neighbours. A dialog is in the top layer already. */
+[data-room-morph] {
+  isolation: isolate;
+}
+[data-room-morph]:not(dialog) {
+  position: relative;
+  z-index: 1;
+}
 [data-morph-layer='old'] * {
   animation: none !important;
   transition: none !important;

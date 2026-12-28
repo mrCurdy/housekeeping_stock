@@ -12,6 +12,7 @@ import { CleaningDialog } from './cleaning/CleaningDialog';
 import { CleaningFilters } from './cleaning/CleaningFilters';
 import { CleaningTile } from './cleaning/CleaningTile';
 import { useCleaningView } from './cleaning/useCleaningView';
+import { RoomMorph } from './rooms/RoomMorph';
 import { RoomSearch } from './rooms/RoomSearch';
 import { roomLevels, viewCleaning } from './rooms/roomView';
 import { ROOM_TILE_GRID } from './rooms/tiles';
@@ -39,7 +40,7 @@ export default function Cleaning() {
   const open = openId === null ? undefined : data.rooms.find((r) => r.id === openId);
 
   return (
-    <>
+    <RoomMorph open={open?.id ?? null} card="dialog">
       <PageHeader title={tx.title} description={tx.description} />
 
       {loadError && (
@@ -124,6 +125,6 @@ export default function Cleaning() {
       {salute && (
         <Salute text={data.settings.saluteText || DEFAULT_SALUTE_TEXT} onDone={endSalute} />
       )}
-    </>
+    </RoomMorph>
   );
 }

@@ -1,4 +1,5 @@
 import { Component, createRef, type ReactNode, type RefObject } from 'react';
+import { finishCardMorph } from '@/lib/cardMorph';
 import { canMorph, playMorph, takeShot, type Morph, type Shot } from '@/lib/morphDom';
 
 interface Props {
@@ -30,6 +31,7 @@ export class PageMorph extends Component<Props> {
 
   override getSnapshotBeforeUpdate(prev: Props): Shot | null {
     if (prev.page === this.props.page) return null;
+    finishCardMorph(); // a room card mid-way is not a container of this page
     const options = this.options();
     const wanted = prev.page >= 0 && this.props.page >= 0 && canMorph();
     const shot = options && wanted ? takeShot(options, this.morph) : null;

@@ -9,12 +9,15 @@ import type { StatusUnit } from './statusView';
 
 /** One room as a button tinted by its status; click opens its room card, ringed while open. */
 function RoomChip({
+  door,
   number,
   label,
   statusId,
   selected,
   onOpen,
 }: {
+  /** Its card's key: the card grows out of this chip (`RoomMorph`). */
+  door: string;
   number: string;
   label: string;
   statusId: string;
@@ -29,6 +32,7 @@ function RoomChip({
     <Button
       variant="outline"
       size="sm"
+      data-room-door={door}
       aria-label={label}
       aria-pressed={selected}
       className={cn(
@@ -83,6 +87,7 @@ export function StatusUnitCard({
           {rooms.map((room) => (
             <RoomChip
               key={room.id}
+              door={`${room.id}:${unit.id}`}
               number={room.number}
               label={tx.statusOf(unit.name, room.number)}
               statusId={unitStatusOf(data, room.id, unit.id).status.id}

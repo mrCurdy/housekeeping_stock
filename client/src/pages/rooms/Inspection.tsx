@@ -7,6 +7,7 @@ import { useStock } from '@/context/StockContext';
 import { useIsDesktop } from '@/lib/useIsDesktop';
 import { RoomCard } from './RoomCard';
 import { RoomFilters } from './RoomFilters';
+import { RoomMorph } from './RoomMorph';
 import { RoomTile } from './RoomTile';
 import { roomLevels, viewRooms } from './roomView';
 import { ROOM_TILE_GRID } from './tiles';
@@ -111,7 +112,11 @@ export function Inspection({
           />
         </Card>
       ) : desktop ? (
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-start gap-4">
+        <RoomMorph
+          key="split"
+          open={openId}
+          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-start gap-4"
+        >
           <div className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2 p-0.5">
             {rooms.map((room) => (
               <RoomTile
@@ -128,9 +133,9 @@ export function Inspection({
               <RoomCard key={openRoom.id} room={openRoom} />
             </div>
           )}
-        </div>
+        </RoomMorph>
       ) : view.mode === 'compact' ? (
-        <div className={ROOM_TILE_GRID}>
+        <RoomMorph key="compact" open={openId} className={ROOM_TILE_GRID}>
           {rooms.map((room) =>
             room.id === openId ? (
               <RoomCard
@@ -143,7 +148,7 @@ export function Inspection({
               <RoomTile key={room.id} room={room} onOpen={() => setOpenId(room.id)} />
             ),
           )}
-        </div>
+        </RoomMorph>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {rooms.map((room) => (

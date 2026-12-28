@@ -22,6 +22,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 133 | Dev server serves JSON snapshots of a data folder inside server/       | bug     | P2  | ops · ui    | open   | –          |
 | 154 | The browser bar colour stays lilac in every palette and in dark        | bug     | P2  | ui          | open   | 150, 151   |
 | 155 | Flaky leak test: '9876' also matches the log line's "time"             | bug     | P2  | server      | open   | –          |
+| 170 | Room tiles: smallest size, grouped by level, open card on the right    | change  | P2  | ui          | open   | 153        |
+| 172 | Status tab: the room chips are only as wide as the number               | change  | P2  | ui          | open   | 170        |
+| 173 | Side room card: soft edges where it scrolls                            | change  | P2  | ui          | open   | 170        |
 
 ## Roadmap (next stage)
 
@@ -105,3 +108,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 126 | Sessions expire on the server after one year | change | fixed | none |
 | 127 | Restoring a member as archived ends their sessions | change | fixed | none |
 | 129 | A bad or too large request answers 500 instead of 4xx | bug | fixed | Admin: restore from a file larger than 20 MB → "The file is too large.", not a server error |
+| 153 | Room cards grow out of the pressed tile and return into it | feature | fixed | Status chip → card → another chip → ×; Inspection tiles, fast; General cleaning dialog with ×, Esc, click outside; phone (no goo), dark, reduced motion |

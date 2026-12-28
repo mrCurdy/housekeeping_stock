@@ -32,6 +32,7 @@ export function CleaningTile({
     <button
       type="button"
       data-morph="card"
+      data-room-door={room.id}
       aria-label={label}
       title={label}
       onClick={onOpen}
