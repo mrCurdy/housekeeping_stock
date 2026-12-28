@@ -130,7 +130,7 @@ describe('H11 logout on a shared device', () => {
     expect(localStorage.getItem('lang')).toBe('en');
   });
 
-  it.fails('#217: a confirm dialog of an ended session is not left on the PIN screen', async () => {
+  it('#217: a confirm dialog of an ended session is not left on the PIN screen', async () => {
     server();
     open();
     await userEvent.click(await screen.findByRole('button', { name: 'Ask' }));

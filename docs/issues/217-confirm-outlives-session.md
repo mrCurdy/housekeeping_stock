@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported        |
 | ---- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| bug  | P2       | ui   | S    | open   | –          | user 2026-12-28 |
+| bug  | P2       | ui   | S    | fixed  | –          | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 217 (docs/issues/217-confirm-outlives-session.md) using the fix-issue skill.`
 
@@ -42,4 +42,5 @@ Admin on two tabs: open a delete confirm in one, log out in the other, wait 15 s
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`ConfirmContext` settles the open dialog with `false` on `AUTH_EXPIRED` (the provider stays where it
+was). Test: `context/harden.device.test.tsx` #217 (`it.fails` → `it`).
