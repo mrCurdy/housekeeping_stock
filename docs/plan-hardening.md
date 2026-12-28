@@ -27,7 +27,7 @@ The listed points are a starting list: the tester completes it from the code.
 
 - [x] **H12. Setup**: items, groups, locations, stock cards order, settings, names per language, delete effects on past data.
 - [x] **H13. Stock**: records, departures, counts, `createStockMath`, carry-over, shortages, pruning, `HISTORY_DAYS`, day change and time zone, client and server giving the same totals.
-- [ ] **H14. Checklist**: tasks, groups, repeats, edits from a date, ticks and instruction lines, notes, past days.
+- [x] **H14. Checklist**: tasks, groups, repeats, edits from a date, ticks and instruction lines, notes, past days.
 - [ ] **H15. Rooms and cleaning**: rooms, units, unit groups, types, statuses, notes, cleanings (dates, history, clear), thresholds, deletes that others reference.
 - [ ] **H16. Dispatcher**: members, templates, day tasks, assign/move/order, cleaning rooms, day templates, copy to next day, schedule, levels, points and stars.
 - [ ] **H17. My day** (member): own tasks only, done/undo, cleaning, notes, score and levels, guide reads, look.
