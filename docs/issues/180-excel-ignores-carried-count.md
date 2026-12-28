@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported          |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ----------------- |
-| bug  | P1       | ui   | S    | open   | –          | tester 2026-12-28 |
+| bug  | P1       | ui   | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 180 (docs/issues/180-excel-ignores-carried-count.md) using the fix-issue skill.`
 
@@ -49,4 +49,7 @@ Admin: Excel, compare today's Stock column with the Stock page.
 
 ## Resolution
 
-_(filled by the fixer)_
+`excel.ts`: each item's running stock starts from `calculateTotal` of the day before the first
+exported one; with non-zero stock from before the window, today is always exported (also when the
+only data in the window is later than today). Tests: both tester tests plus one comparing every day
+row with `calculateTotal`. The auth skill got a line on renaming permissions (dispatcher's request).

@@ -7,20 +7,20 @@ description: Fomka's PIN login and roles (admin, housekeeper, reception; the QR 
 
 ## The matrix (`shared/src/auth.ts`, the only source; the ticks below are the defaults)
 
-| permission  | what                                                                                                                                                                                                          | admin | housekeeper | reception |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------- | --------- |
-| `setup`     | items, groups, rooms (add/rename/delete, items-per-departure), room master setup (units, statuses, types, thresholds), room cards (add, note, number, type, delete, unit statuses), room notes (edit, delete) | ✓     |             |           |
-| `tasks`     | checklist task editing (add/edit/reorder/remove)                                                                                                                                                              | ✓     |             |           |
-| `restore`   | `POST /restore`                                                                                                                                                                                               | ✓     |             |           |
-| `pins`      | `PUT /auth/pins`                                                                                                                                                                                              | ✓     |             |           |
-| `qr`        | `GET/POST/DELETE /auth/qr`                                                                                                                                                                                    | ✓     |             |           |
-| `daily`     | departures, records (consumption, income, manual stock)                                                                                                                                                       | ✓     |             |           |
-| `checklist` | ticks, notes                                                                                                                                                                                                  | ✓     |             | ✓         |
-| `count`     | room counts                                                                                                                                                                                                   | ✓     | ✓           |           |
-| `cleaning`  | register general cleanings with a note (`POST /rooms/:id/cleanings`)                                                                                                                                          | ✓     | ✓           |           |
-| `guides`    | read the guides and their photos (`GET /guides`, `GET /guide-images/:id`)                                                                                                                                     | ✓     | ✓           |           |
-| `guidesEdit`| write guides, topics and photo uploads (`POST/PATCH/DELETE /guides…`, `/guide-topics…`, `POST /guide-images`)                                                                                                 | ✓     |             |           |
-| `team`      | Team stage: members, task library, day planning, schedule, level thresholds                                                                                                                                   | ✓     |             |           |
+| permission   | what                                                                                                                                                                                                          | admin | housekeeper | reception |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------- | --------- |
+| `setup`      | items, groups, rooms (add/rename/delete, items-per-departure), room master setup (units, statuses, types, thresholds), room cards (add, note, number, type, delete, unit statuses), room notes (edit, delete) | ✓     |             |           |
+| `tasks`      | checklist task editing (add/edit/reorder/remove)                                                                                                                                                              | ✓     |             |           |
+| `restore`    | `POST /restore`                                                                                                                                                                                               | ✓     |             |           |
+| `pins`       | `PUT /auth/pins`                                                                                                                                                                                              | ✓     |             |           |
+| `qr`         | `GET/POST/DELETE /auth/qr`                                                                                                                                                                                    | ✓     |             |           |
+| `daily`      | departures, records (consumption, income, manual stock)                                                                                                                                                       | ✓     |             |           |
+| `checklist`  | ticks, notes                                                                                                                                                                                                  | ✓     |             | ✓         |
+| `count`      | room counts                                                                                                                                                                                                   | ✓     | ✓           |           |
+| `cleaning`   | register general cleanings with a note (`POST /rooms/:id/cleanings`)                                                                                                                                          | ✓     | ✓           |           |
+| `guides`     | read the guides and their photos (`GET /guides`, `GET /guide-images/:id`)                                                                                                                                     | ✓     | ✓           |           |
+| `guidesEdit` | write guides, topics and photo uploads (`POST/PATCH/DELETE /guides…`, `/guide-topics…`, `POST /guide-images`)                                                                                                 | ✓     |             |           |
+| `team`       | Team stage: members, task library, day planning, schedule, level thresholds                                                                                                                                   | ✓     |             |           |
 
 **Editable staff permissions:** the admin can change the housekeeper/reception columns for the five
 `STAFF_PERMISSIONS` (`daily`, `checklist`, `count`, `cleaning`, `guides`) in Settings → Roles (`RolesCard`).
@@ -36,6 +36,7 @@ became `housekeeper` (migration 6 renamed its PIN and sessions), and the old tod
 Reading (`GET /data`, Excel, Backup) needs only a login; `?full=1` adds the team only with `team` and guide text only with `guides`. To change the fixed part or the defaults, edit `FIXED` / `DEFAULT_ROLE_PERMISSIONS`
 and `shared/src/auth.test.ts`; never check role names directly elsewhere, always `can(role, perm)`.
 A new kind of action gets a new `Permission`.
+Never rename or remove a permission name without still accepting the old one in restored backups.
 
 ## Server
 

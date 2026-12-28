@@ -1,7 +1,15 @@
 // "Excel" button: the human-readable history workbook. Loaded on first use (dynamic import), so
 // ExcelJS (~1 MB) stays out of the main bundle. ExcelJS rather than SheetJS because SheetJS
 // community edition can't write cell styles. Item names are often Cyrillic: another reason for .xlsx over CSV.
-import { dateRange, formatDate, lastStockDate, type StockData, type StockMath } from '@app/shared';
+import {
+  addDays,
+  dateRange,
+  formatDate,
+  lastStockDate,
+  parseDateLocal,
+  type StockData,
+  type StockMath,
+} from '@app/shared';
 import ExcelJS from 'exceljs';
 import type { Messages } from '@/i18n/en';
 import { downloadBlob } from './download';
@@ -10,10 +18,11 @@ import { cleaningSheet } from './excelRows';
 /**
  * First day with data (never before `from`, the oldest selectable day, so the carried-over count
  * that stock pruning leaves the day before isn't exported) up to max(last day with data, today);
- * empty when there is no data from `from` on. Days past `lastStockDate` are ignored: one stored
- * year-9999 entry would mean millions of rows.
+ * empty when there is no data from `from` on. With stock `carried` over from before `from`, today
+ * is always among the days. Days past `lastStockDate` are ignored: one stored year-9999 entry would
+ * mean millions of rows.
  */
-function historyRange(data: StockData, from: string, todayStr: string): string[] {
+function historyRange(data: StockData, from: string, todayStr: string, carried: boolean): string[] {
   let first: string | null = null;
   let last = todayStr;
   const max = lastStockDate(todayStr);
@@ -25,6 +34,8 @@ function historyRange(data: StockData, from: string, todayStr: string): string[]
   Object.values(data.records).forEach((byDate) => Object.keys(byDate).forEach(see));
   Object.values(data.groupRecords).forEach((byDate) => Object.keys(byDate).forEach(see));
   Object.keys(data.counts).forEach(see);
+  // TypeScript doesn't see the assignment inside `see`
+  if (carried && (first === null || (first as string) > todayStr)) first = todayStr;
   return first === null ? [] : dateRange(first, last);
 }
 
@@ -40,7 +51,9 @@ export async function exportExcel(
   t: Messages['excel'],
 ) {
   const { items, groups, groupRecords } = data;
-  const days = historyRange(data, from, todayStr);
+  const dayBefore = (d: string) => formatDate(addDays(parseDateLocal(d), -1));
+  const carried = items.some((i) => math.calculateTotal(i.id, dayBefore(from)) !== 0);
+  const days = historyRange(data, from, todayStr, carried);
   const hasStock = items.length > 0 && days.length > 0;
   if (!hasStock && data.rooms.length === 0) return false;
 
@@ -134,8 +147,8 @@ export async function exportExcel(
     });
     ws.getRow(1).height = 30;
 
-    // Nothing happened before the first exported day, so every item starts at 0 (as in calculateTotal)
-    const running = items.map(() => 0);
+    // Older records (the count carried over by pruning) still make up the stock of the first day
+    const running = items.map((item) => math.calculateTotal(item.id, dayBefore(days[0]!)));
     days.forEach((dStr, r) => {
       const row = 3 + r;
       styleDateCell(ws.getCell(row, 1), dStr);

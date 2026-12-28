@@ -59,7 +59,7 @@ describe('Excel export', () => {
     expect(cell.value).toBe('=HYPERLINK("x")');
   });
 
-  it.fails('#180: the Stock column starts from the count carried over by pruning', async () => {
+  it('#180: the Stock column starts from the count carried over by pruning', async () => {
     const { ws, math } = await run(
       data({ records: { i: { [day(-33)]: { m: 50 }, [day(-1)]: { i: 5 } } } }),
     );
@@ -67,9 +67,21 @@ describe('Excel export', () => {
     expect(stockOfToday(ws!)).toBe(55);
   });
 
-  it.fails('#180: stock known only from the carried-over count is still exported', async () => {
+  it('#180: stock known only from the carried-over count is still exported', async () => {
     const { ok, ws } = await run(data({ records: { i: { [day(-33)]: { m: 50 } } } }));
     expect(ok).toBe(true);
     expect(stockOfToday(ws!)).toBe(50);
+  });
+
+  it('#180: every day row equals calculateTotal, with records before the exported days', async () => {
+    const records = { i: { [day(-33)]: { m: 50 }, [day(-31)]: { i: 2 }, [day(1)]: { i: 5 } } };
+    const { ws, math } = await run(data({ records }));
+    const rows: [string, unknown][] = [];
+    ws!.eachRow((row) => {
+      const date = row.getCell(1).value;
+      if (date instanceof Date) rows.push([date.toISOString().slice(0, 10), row.getCell(4).value]);
+    });
+    expect(rows).toEqual([today, day(1)].map((d) => [d, math.calculateTotal('i', d)]));
+    expect(stockOfToday(ws!)).toBe(52);
   });
 });
