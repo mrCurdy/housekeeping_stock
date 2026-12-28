@@ -1,14 +1,12 @@
 import type { Permission } from '@app/shared';
 import {
   BookOpen,
-  Boxes,
   Broom,
   ClipboardList,
   DoorOpen,
   ListChecks,
   Lock,
   LogOut,
-  Menu,
   Package,
   Settings,
   Sun,
@@ -32,6 +30,7 @@ import type { Messages } from '@/i18n/en';
 import { cn } from '@/lib/cn';
 import { prefersReducedMotion } from '@/lib/motion';
 import { TopicSheetHost } from '@/pages/guides/TopicSheetHost';
+import { BoxesLogo } from './BoxesLogo';
 import { PageTitleContext } from './PageTitleContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { PaletteToggle } from './PaletteToggle';
@@ -237,7 +236,7 @@ export function AppShell() {
           aria-expanded={menuShown}
           onClick={() => (desktop ? toggleSidebar() : setMobileOpen(!mobileOpen))}
         >
-          <Menu className="h-5 w-5" />
+          <LogoBadge open={menuShown} />
         </Button>
         <Brand home={home} />
         <div className="flex-1" />
@@ -300,7 +299,11 @@ export function AppShell() {
                 !mobileOpen && '-translate-x-full',
               )}
             >
-              <div className="flex items-center justify-end p-2 pb-0">
+              <div className="flex items-center justify-between p-2 pb-0">
+                {/* The drawer covers the header's logo button, so it shows the mark itself */}
+                <span className="px-1">
+                  <LogoBadge open={mobileOpen} />
+                </span>
                 <Button
                   variant="ghost"
                   size="icon-sm"
@@ -343,13 +346,19 @@ export function AppShell() {
   );
 }
 
+/** The round badge with the boxes; they rearrange in time with the menu's slide. */
+function LogoBadge({ open }: { open: boolean }) {
+  return (
+    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-fg">
+      <BoxesLogo open={open} className={slide(open)} />
+    </span>
+  );
+}
+
 function Brand({ home = '/' }: { home?: string }) {
   const { t } = useI18n();
   return (
-    <NavLink to={home} className="focus-ring flex items-center gap-2 rounded-md font-semibold">
-      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-fg">
-        <Boxes className="h-4 w-4" />
-      </span>
+    <NavLink to={home} className="focus-ring rounded-md font-semibold">
       {t.appName}
     </NavLink>
   );

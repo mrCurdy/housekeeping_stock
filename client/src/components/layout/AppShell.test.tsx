@@ -56,6 +56,26 @@ describe('AppShell desktop sidebar', () => {
   });
 });
 
+describe('AppShell logo button (#110)', () => {
+  it('the logo button toggles the menu and shows the arrangement for its state', async () => {
+    await start();
+    const button = () => screen.getByRole('button', { name: /(Open|Close) menu/, expanded: open });
+    let open = true;
+    const logo = () => button().querySelector('[data-arrangement]')!;
+    const boxes = () => [...logo().querySelectorAll<SVGElement>('g')].map((g) => g.style.transform);
+    expect(logo().getAttribute('data-arrangement')).toBe('pyramid');
+    const pyramid = boxes();
+    expect(pyramid).toHaveLength(3);
+    fireEvent.click(button());
+    open = false;
+    expect(logo().getAttribute('data-arrangement')).toBe('column');
+    expect(boxes()).not.toEqual(pyramid);
+    expect(teamLink()).toBeNull();
+    // The name is a plain home link, without a badge of its own
+    expect(screen.getByRole('link', { name: 'Fomka' }).querySelector('svg')).toBeNull();
+  });
+});
+
 describe('AppShell menu slide (#101)', () => {
   // The menu stays mounted so it can slide out: a closed one must be out of reach
   const links = () => screen.getByText('Dispatcher', { selector: 'nav span' });

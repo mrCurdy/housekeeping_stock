@@ -76,3 +76,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 107 | Switching menu items slides the page content sideways | feature | fixed | Click menu items down and up, desktop and phone, all themes; fast clicks; Back; /stock and /team after scrolling; reduced motion: no slide |
 | 108 | Inspection: hide "Show green" where it has no effect | change | fixed | Phone /rooms: button only with full cards, gone with tiles; desktop: none; Status tab still has it |
 | 109 | Inspection: the header title names the opened room | change | fixed | /rooms Inspection: phone open and close a tile; desktop pick rooms; Status keeps "Room statuses"; et and ru |
+| 110 | The boxes logo is the menu button and rearranges as the menu opens | feature | fixed | Desktop and phone drawer: open/close, boxes rearrange (instant with reduced motion); tab icon; PIN screen; all themes |
