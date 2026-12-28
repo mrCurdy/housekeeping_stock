@@ -526,6 +526,25 @@
     0 0 18px 6px var(--primary-soft);
 }
 
+/* Aurora checkboxes: round, lime when ticked. Unlayered, so it beats the inputs' utilities (size and
+   focus ring stay theirs). The tick is an image (Firefox draws no ::before on inputs), in `--fg`'s
+   colour written out: a data URI can't read a variable. */
+[data-theme='aurora'] input[type='checkbox'] {
+  appearance: none;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  border: 1.5px solid color-mix(in oklch, var(--fg-muted) 70%, var(--surface));
+  background: var(--surface) center / 100% no-repeat;
+}
+[data-theme='aurora'] input[type='checkbox']:checked {
+  border-color: color-mix(in oklch, var(--primary-soft) 55%, var(--fg));
+  background-color: var(--primary-soft);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23161619' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 10.5l3 3 6-6.5'/%3E%3C/svg%3E");
+}
+[data-theme='aurora'] input[type='checkbox']:disabled {
+  opacity: 0.5;
+}
+
 /* Range thumb for <Slider> (pseudo-elements can't be targeted with utilities cleanly) */
 .slider::-webkit-slider-thumb {
   appearance: none;

@@ -9,9 +9,8 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                       | Type   | Sev | Area | Status | Depends on |
-| --- | ------------------------------------------- | ------ | --- | ---- | ------ | ---------- |
-| 096 | Aurora: round checkboxes with a themed tick | change | P2  | ui   | open   | 095        |
+| ID  | Title | Type | Sev | Area | Status | Depends on |
+| --- | ----- | ---- | --- | ---- | ------ | ---------- |
 
 ## Roadmap (next stage)
 
@@ -63,3 +62,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 093 | Third theme "Aurora": colours, gradient, no palette button | feature | fixed | Toggle to Aurora (desktop, phone): gradient, white cards, black buttons, no palette button; reload keeps it; light brings the old palette back |
 | 094 | Aurora: pill shapes, larger radii, Manrope font | feature | fixed | Aurora on a phone in Russian: Stock table, Rooms, Team board: pills, round cards, Manrope, nothing cut off; light/dark unchanged |
 | 095 | Aurora: harmonious status colours, room chips and tiles | change | fixed | Aurora: /rooms Status and a room card, /cleaning, status menu; phone; light and dark unchanged |
+| 096 | Aurora: round checkboxes with a themed tick | change | fixed | Aurora: Checklist tick/untick, task note, Settings roles; phone; light and dark unchanged |

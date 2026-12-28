@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported        |
 | ------ | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| change | P2       | ui   | S    | open   | 095        | user 2026-12-28 |
+| change | P2       | ui   | S    | fixed  | 095        | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 096 (docs/issues/096-aurora-round-checkboxes.md) using the fix-issue skill.`
 
@@ -47,4 +47,7 @@ Aurora: Checklist tick/untick, task note, Settings roles; phone; light and dark 
 
 ## Resolution
 
-_(filled by the fixer)_
+One `[data-theme='aurora'] input[type='checkbox']` block in `client/src/styles/index.css` (no page
+changes): round, grey border on white; ticked = `--primary-soft` with a darker lime edge and a
+near-black SVG tick (works in Firefox, which has no `::before` on inputs); disabled is faded.
+CSS only, so no new test; full check green.
