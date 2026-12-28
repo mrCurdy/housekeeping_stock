@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported        |
 | ---- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| bug  | P1       | ui   | S    | open   | –          | test 2026-12-28 |
+| bug  | P1       | ui   | S    | fixed  | –          | test 2026-12-28 |
 
 **Kickoff:** `Fix issue 184 (docs/issues/184-draft-over-midnight-wrong-day.md) using the fix-issue skill.`
 
@@ -46,4 +46,8 @@ Hard by hand: type in Income just before midnight, leave the field focused, blur
 
 ## Resolution
 
-_(filled by the fixer)_
+Day-dependent inputs on Stock (Consumption, Income, Total, Departures) are keyed by date: on
+rollover the old field unmounts and flushes its draft with the old day's `onCommit`.
+`CommitInput` needed no change. Other date consumers: shift notes were already keyed (guard test
+added); room counts keep drafts per date and save only on Enter/button; task add/edit are explicit
+submits on the shown day; the rest are click actions.

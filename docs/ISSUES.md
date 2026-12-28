@@ -21,7 +21,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 177 | A just-uploaded guide photo is deleted by another photo save      | bug     | P2  | db · server | open   | –          |
 | 182 | Settings equal to the defaults are stored                         | bug     | P2  | server · db | open   | –          |
 | 183 | Decimal quantities show as 10.100000000000001                     | bug     | P2  | shared      | open   | –          |
-| 184 | A stock figure typed before midnight is saved to the next day     | bug     | P1  | ui          | open   | –          |
 | 185 | Stock card does not mark a negative total as a shortage           | bug     | P2  | ui          | open   | –          |
 | 186 | Enter on an empty last row plays the fireworks                    | bug     | P2  | ui          | open   | –          |
 | 190 | A photo opened in "Preview as phone" stays behind the editor      | bug     | P2  | ui          | open   | –          |
@@ -129,3 +128,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 157 | Windows, menus and toasts grow out of their trigger and return into it | change | fixed | Settings → Add room, a delete question, language menu, a toast, a guide and its photo, the cat; close with ×, Esc, outside; phone, dark, reduced motion |
 | 179 | Restore of a backup with a repeated id answers 500 | bug | fixed | Admin: restore a real backup: it loads as before |
 | 181 | Restore keeps no copy of the data it replaces | bug | fixed | Admin: Restore warns about guide photos; data/backups gets a pre-restore file |
+| 184 | A stock figure typed before midnight is saved to the next day | bug | fixed | Type in Income just before midnight, blur after: it lands on the old day |

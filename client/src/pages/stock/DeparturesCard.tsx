@@ -97,7 +97,9 @@ export function DeparturesCard({
                 )}
               </Td>
               <Td className="py-2">
+                {/* key by date: a draft is flushed to the day it was typed for (#184) */}
                 <CommitInput
+                  key={date}
                   type="number"
                   min={0}
                   inputMode="numeric"

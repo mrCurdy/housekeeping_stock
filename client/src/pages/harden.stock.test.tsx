@@ -1,4 +1,4 @@
-import { addDays, formatDate, todayLocal } from '@app/shared';
+import { addDays, todayLocal } from '@app/shared';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,25 +37,36 @@ const nextDay = () => {
 };
 
 describe('stock page: a draft typed before midnight', () => {
-  it.fails('#184: an income is saved to the day it was typed for', async () => {
+  it('#184: an income is saved to the day it was typed for', async () => {
     const fetch = await start();
     const input = await screen.findByRole('spinbutton', { name: 'Income Towels' });
     await userEvent.setup().type(input, '5');
     nextDay();
     fireEvent.blur(input);
-    expect(patches(fetch)).not.toContain(
-      `/api/records/towels/${formatDate(addDays(new Date(today), 1))}`,
-    );
+    expect(patches(fetch)).toEqual([`/api/records/towels/${today}`]);
   });
 
-  it.fails('#184: departures are saved to the day they were typed for', async () => {
+  it.each(['Consumption Towels', 'Total stock Towels'])(
+    '#184: a typed %s is saved to the day it was typed for',
+    async (name) => {
+      const fetch = await start();
+      const input = await screen.findByRole('spinbutton', { name });
+      const user = userEvent.setup();
+      await user.clear(input);
+      await user.type(input, '7');
+      nextDay();
+      fireEvent.blur(input);
+      expect(patches(fetch)).toEqual([`/api/records/towels/${today}`]);
+    },
+  );
+
+  it('#184: departures are saved to the day they were typed for', async () => {
     const fetch = await start(stockFixture({ groups: [{ id: 'g1', name: 'DOUBLE' }] }));
     const input = await screen.findByRole('spinbutton', { name: /DOUBLE/ });
     await userEvent.setup().type(input, '4');
     nextDay();
-    const tomorrow = formatDate(todayLocal());
     fireEvent.blur(input);
-    expect(patches(fetch)).not.toContain(`/api/departures/g1/${tomorrow}`);
+    expect(patches(fetch)).toEqual([`/api/departures/g1/${today}`]);
   });
 });
 

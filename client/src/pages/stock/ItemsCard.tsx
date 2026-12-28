@@ -100,7 +100,9 @@ export function ItemsCard({ grip }: { grip?: ReactNode }) {
                     )}
                   </Td>
                   <Td className="py-2">
+                    {/* key by date: a draft is flushed to the day it was typed for (#184) */}
                     <ClearableInput
+                      key={date}
                       type="number"
                       inputMode="decimal"
                       title={tx.consumptionHint}
@@ -121,6 +123,7 @@ export function ItemsCard({ grip }: { grip?: ReactNode }) {
                   </Td>
                   <Td className="py-2">
                     <CommitInput
+                      key={date}
                       type="number"
                       min={0}
                       inputMode="decimal"
@@ -134,6 +137,7 @@ export function ItemsCard({ grip }: { grip?: ReactNode }) {
                   </Td>
                   <Td className="py-2">
                     <ClearableInput
+                      key={date}
                       type="number"
                       inputMode="decimal"
                       title={tx.totalHint}
