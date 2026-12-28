@@ -20,6 +20,9 @@ directly and dodge the login limit with a made-up `X-Forwarded-For`.
 - With the overlay the port is not reachable around the proxy (bound to localhost or not published), or the
   setup warns clearly. NPM must still reach the app. Check how it connects before choosing.
 
+Decision: warning/documentation only; do not change the published port, its bind address, the protocol or
+host, because the printed QR code may use them (user requirement, 2026-12-28).
+
 ## Plan
 
 1. ops: the overlay, README, `.env.example`.

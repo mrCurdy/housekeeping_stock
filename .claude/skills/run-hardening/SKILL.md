@@ -7,6 +7,16 @@ description: Run the hardening phase in docs/plan-hardening.md from the main ses
 
 The main session is the dispatcher: it codes and tests nothing, and runs **one agent at a time**.
 
+## Rules for every ticket and fix
+
+- **Old QR codes keep working** (user, 2026-12-28): a QR code printed long ago must still log in
+  after an update. It is `<origin>/?key=<token>` (older `/counter?key=`) and may point at a direct
+  LAN `http://host:3000`. So: no change to the link format, `/auth/link`, token hashing or
+  `qr_links` rows; no QR expiry; no forced port, host or HTTPS. A fix that needs one of these stops
+  and asks the user. Pinned by `server/tests/qr.compat.test.ts`.
+- **Up to two agents.** A second agent that writes works only in its own worktree; its commit is
+  cherry-picked onto `develop` while the main tree is idle. This overrides "one agent at a time".
+
 ## Preflight
 
 Branch is not `main`/`production`; no modified tracked files (untracked files that were there
