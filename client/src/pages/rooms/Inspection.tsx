@@ -118,10 +118,7 @@ export function Inspection({
       ) : tiles ? (
         <RoomMorph
           open={openId}
-          className={cn(
-            'grid items-start gap-4',
-            split && openRoom && SPLIT_COLS,
-          )}
+          className={cn('grid items-start gap-4', split && openRoom && SPLIT_COLS)}
         >
           <RoomTiles rooms={rooms}>
             {(room) =>
@@ -149,7 +146,7 @@ export function Inspection({
           )}
         </RoomMorph>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,28rem),1fr))] gap-4">
           {rooms.map((room) => (
             <RoomCard key={room.id} room={room} showGreen={view.showGreen} />
           ))}

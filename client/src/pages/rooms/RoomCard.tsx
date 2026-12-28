@@ -215,11 +215,12 @@ export function RoomCard({
                         key={unit.id}
                         className={cn('rounded-md px-3 py-2', colors.soft, colors.tint)}
                       >
-                        <div className="flex items-center gap-2">
+                        {/* the name keeps its longest word; without room for it the select goes below */}
+                        <div className="flex flex-wrap items-center gap-2">
                           <span
                             title={untranslated(unit).title}
                             className={cn(
-                              'min-w-0 flex-1 text-sm font-medium break-words',
+                              'max-w-full flex-1 text-sm font-medium break-words',
                               untranslated(unit).className,
                             )}
                           >
@@ -232,7 +233,7 @@ export function RoomCard({
                             }
                             options={statusOptions}
                             aria-label={tx.statusOf(unit.name, room.number)}
-                            className="w-40 shrink-0"
+                            className="ml-auto w-40 shrink-0"
                           />
                         </div>
                         {entry?.note && (

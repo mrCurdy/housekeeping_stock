@@ -59,6 +59,15 @@ describe('rooms page', () => {
     expect(within(card('2')).getByRole('textbox', { name: 'Room note 2' })).toHaveValue('Sea view');
   });
 
+  it('adds a column of full cards only where each gets 28rem (#250)', async () => {
+    mockApp('admin', rooms());
+    await renderApp();
+    await screen.findByRole('heading', { level: 3, name: '2' });
+    expect(card('2').parentElement).toHaveClass(
+      'grid-cols-[repeat(auto-fill,minmax(min(100%,28rem),1fr))]',
+    );
+  });
+
   it('a card has no cleaning line, Cleaned button or history', async () => {
     mockApp('admin', rooms({ cleanings: { r10: [{ date: daysAgo(1), by: 'Ann' }] } }));
     await renderApp();
