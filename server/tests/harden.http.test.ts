@@ -99,7 +99,7 @@ describe('api', () => {
     expect(url.body).toEqual({ error: { message: 'Bad request', code: 'BAD_REQUEST' } });
   });
 
-  it.fails('#130: a request without a session does not get a large body parsed', async () => {
+  it('#130: a request without a session does not get a large body parsed', async () => {
     const res = await env.request().post('/api/restore').set('Content-Type', json).send(bigBroken);
     // 400 "Invalid JSON body" shows the 2 MB were read and parsed before the session check
     expect([401, 413]).toContain(res.status);

@@ -17,7 +17,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 122 | QR card: a failed status load lets the code be replaced without asking | bug     | P2  | ui          | open   | –          |
 | 123 | QR key: with `npm run dev` the scanned phone lands on the PIN screen   | bug     | P2  | auth        | open   | –          |
 | 124 | Warn the admin in the app while default PINs are in use                | feature | P2  | auth · ui   | open   | –          |
-| 130 | Requests without a session get up to 20 MB of JSON parsed              | bug     | P2  | server      | open   | –          |
 | 131 | A same-host form post is accepted with the session cookie              | bug     | P2  | server · ui | open   | –          |
 | 133 | Dev server serves JSON snapshots of a data folder inside server/       | bug     | P2  | ops · ui    | open   | –          |
 | 154 | The browser bar colour stays lilac in every palette and in dark        | bug     | P2  | ui          | open   | 150, 151   |
@@ -109,3 +108,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 170 | Room tiles: smallest size, grouped by level, open card on the right | change | fixed | Inspection at ~980 px with the menu open: tile → card on the right, title closes it; sort, level, hide green, search, resize: tiles travel; General cleaning in the same blocks; phone: card in place |
 | 172 | Status tab: the room chips are only as wide as the number | change | fixed | /rooms Status, desktop and phone: narrow chips in even columns, a long number is whole |
 | 173 | Side room card: soft edges where it scrolls | change | fixed | Desktop, a room with many units, Status and Inspection: only the bottom edge soft at first, both in the middle, only the top at the end; none when the card fits; dark mode |
+| 130 | Requests without a session get up to 20 MB of JSON parsed | bug | fixed | Admin: restore a real backup, upload a guide photo; log in with a PIN and the printed QR code |

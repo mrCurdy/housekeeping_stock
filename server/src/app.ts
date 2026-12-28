@@ -28,6 +28,10 @@ import { teamRouter } from './routes/team';
 
 export function createApp(ctx: AppContext) {
   const app = express();
+  // Anyone can reach the server: without a session only a login-sized body is read (#130).
+  const publicJson = express.json({ limit: '10kb' });
+  // Backups of a few years of daily data stay well below this
+  const sessionJson = express.json({ limit: '20mb' });
   const { config } = ctx;
 
   app.set('trust proxy', config.TRUST_PROXY_HOPS);
@@ -45,8 +49,6 @@ export function createApp(ctx: AppContext) {
     }),
   );
   app.use(cors({ origin: config.CLIENT_URL.split(',') }));
-  // Backups of a few years of daily data stay well below this
-  app.use(express.json({ limit: '20mb' }));
   app.use(cookieParser());
   if (config.NODE_ENV !== 'test') {
     app.use(
@@ -69,6 +71,7 @@ export function createApp(ctx: AppContext) {
   // (a guard on a '/' mount would also answer unknown routes with 403).
   const api = express.Router();
   api.use(session(ctx));
+  api.use((req, res, next) => (req.role ? sessionJson : publicJson)(req, res, next));
   api.use('/', systemRouter(ctx)); // public
   api.use('/auth', authRouter(ctx)); // login is public; the rest guard themselves
   api.use(requireAuth);

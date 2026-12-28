@@ -2,7 +2,7 @@
 
 | Type | Severity | Area          | Size | Status | Depends on | Reported          |
 | ---- | -------- | ------------- | ---- | ------ | ---------- | ----------------- |
-| bug  | P2       | server · auth | S    | open   | –          | tester 2026-12-28 |
+| bug  | P2       | server · auth | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 130 (docs/issues/130-body-parsed-before-login.md) using the fix-issue skill.`
 
@@ -41,4 +41,6 @@ Admin: restore a real backup, upload a guide photo; log in with a PIN and with t
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`app.ts`: the global 20 MB parser is gone; after `session`, the `/api` router reads 10 kB without a session
+(more → 413) and 20 MB with one (chosen by `req.role`, the plan's second option, so no signed-in route changes).
+Bodies outside `/api` are no longer parsed. QR link and login unchanged. Test: `harden.http.test.ts` #130.
