@@ -21,6 +21,7 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 133 | Dev server serves JSON snapshots of a data folder inside server/       | bug     | P2  | ops · ui    | open   | –          |
 | 154 | The browser bar colour stays lilac in every palette and in dark        | bug     | P2  | ui          | open   | 150, 151   |
 | 155 | Flaky leak test: '9876' also matches the log line's "time"             | bug     | P2  | server      | open   | –          |
+| 176 | Flaky test: Stock overview mouse wheel fails under load                | bug     | P2  | ui          | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -112,3 +113,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 159 | A date that is not in the calendar is accepted | bug | fixed | Stock and Checklist: entering and saving for today and past days works as before |
 | 160 | Stock figures can be saved for any future year | bug | fixed | Admin: enter figures for today + 7, then export to Excel |
 | 161 | An item multiplier for a group that does not exist is stored | bug | fixed | Stock: set and clear items per departure in a group's dialog |
+| 171 | The menu opens and closes in the amorphous style | change | fixed | Menu button on desktop and phone, slowly and fast; dim area and link on the phone; reload with the menu open; dark, reduced motion |

@@ -299,7 +299,7 @@ body {
   /* Base unit for p-*, m-*, gap-*, h-*, w-*… scaled by the density knob */
   --spacing: calc(0.25rem * var(--density));
 
-  /* The menu's slide (AppShell): quick start, soft landing */
+  /* The lid of the menu button's box (AppShell): quick start, soft landing */
   --ease-menu: cubic-bezier(0.22, 1, 0.36, 1);
 
   --animate-fade-in: fade-in 150ms ease-out;
@@ -536,6 +536,12 @@ body {
 [data-room-morph]:not(dialog) {
   position: relative;
   z-index: 1;
+}
+/* The menu button while the menu grows out of it or returns (`lib/menuMorph.ts`, #171): above the shape,
+   also above the phone's menu (z-40). */
+[data-menu-door] {
+  position: relative;
+  z-index: 41;
 }
 [data-morph-layer='old'] * {
   animation: none !important;

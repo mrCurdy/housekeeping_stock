@@ -26,9 +26,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import type { Messages } from '@/i18n/en';
 import { cn } from '@/lib/cn';
+import { MENU_MORPH_MS } from '@/lib/morph';
 import { TopicSheetHost } from '@/pages/guides/TopicSheetHost';
 import { BoxIcon } from './BoxIcon';
 import { CatButton } from './CatButton';
+import { Menu } from './Menu';
 import { PageMorph } from './PageMorph';
 import { PageTitleContext } from './PageTitleContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -102,31 +104,6 @@ function useSidebar() {
 }
 
 /**
- * The menu stays mounted and slides with CSS transitions, so a toggle in the middle of a move just
- * turns it around, and nothing moves on page load. `inert` + `invisible` keep a closed menu out of
- * reach; `aria-hidden` says the same to tools that don't know `inert`.
- */
-const menuState = (open: boolean) => ({ inert: !open, 'aria-hidden': !open || undefined });
-
-/** Container and scrim: in 500 ms, out 200 ms. */
-const slide = (open: boolean) =>
-  open
-    ? 'motion-safe:duration-500 motion-safe:ease-menu'
-    : 'motion-safe:duration-200 motion-safe:ease-in';
-
-/**
- * A link: slides in one step after the one above it. On close it stays put in its container and
- * goes back to the start only when that is out of sight (after its 200 ms).
- */
-const ladder = (open: boolean) =>
-  cn(
-    'motion-safe:transition-[translate,opacity]',
-    open
-      ? 'motion-safe:delay-[calc(var(--menu-step)*40ms)] motion-safe:duration-320 motion-safe:ease-menu'
-      : '-translate-x-8 opacity-0 motion-safe:delay-200 motion-safe:duration-0',
-  );
-
-/**
  * Only the page's `main` scrolls: a wheel over the header or the desktop menu is passed on to it.
  * A menu with room left to scroll goes first; open dialogs and dropdowns keep the wheel.
  */
@@ -167,14 +144,15 @@ export function AppShell() {
   const pageIndex = NAV.findIndex((n) => pathname === n.to || pathname.startsWith(`${n.to}/`));
   const page = NAV[pageIndex];
   const mainRef = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const blocked = ready && !!page && !allowed(page);
   const home = homePath(allowed);
   if (blocked && home) return <Navigate to={home} replace />;
 
   const sidebar = (
     <nav className="flex flex-col gap-1 p-3">
-      {NAV.filter(allowed).map(({ to, label, icon: Icon }, i) => (
-        <div key={to} className={ladder(menuShown)} style={{ '--menu-step': i } as CSSProperties}>
+      {NAV.filter(allowed).map(({ to, label, icon: Icon }) => (
+        <div key={to}>
           <NavLink
             to={to}
             onClick={() => setMobileOpen(false)}
@@ -205,6 +183,7 @@ export function AppShell() {
     >
       <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-transparent bg-transparent px-4 max-md:gap-0 max-md:px-2">
         <Button
+          ref={menuButton}
           variant="ghost"
           size="icon"
           aria-label={menuShown ? t.nav.closeMenu : t.nav.openMenu}
@@ -237,49 +216,15 @@ export function AppShell() {
         </Button>
       </header>
       <div className="flex min-h-0 flex-1">
-        {/* Desktop sidebar: the negative margin slides it out and gives its width to the page */}
-        {desktop && (
-          <aside
-            {...menuState(sidebarOpen)}
-            className={cn(
-              'flex w-56 shrink-0 flex-col overflow-y-auto scrollbar-thin bg-surface motion-safe:transition-[margin-left,visibility] max-h-full self-start rounded-r-lg',
-              slide(sidebarOpen),
-              !sidebarOpen && 'invisible -ml-56',
-            )}
-          >
-            {sidebar}
-          </aside>
-        )}
-
-        {/* Phone menu: the desktop card over the page, below the header (h-14) whose button closes it */}
-        {!desktop && (
-          <div
-            {...menuState(mobileOpen)}
-            className={cn(
-              'fixed inset-x-0 top-14 bottom-0 z-40 motion-safe:transition-[visibility]',
-              slide(mobileOpen),
-              !mobileOpen && 'pointer-events-none invisible',
-            )}
-          >
-            <div
-              className={cn(
-                'absolute inset-0 bg-scrim motion-safe:transition-opacity',
-                slide(mobileOpen),
-                !mobileOpen && 'opacity-0',
-              )}
-              onClick={() => setMobileOpen(false)}
-            />
-            <aside
-              className={cn(
-                'absolute top-0 left-0 max-h-full w-56 overflow-y-auto overscroll-contain scrollbar-thin bg-surface motion-safe:transition-[translate] rounded-r-lg',
-                slide(mobileOpen),
-                !mobileOpen && '-translate-x-full',
-              )}
-            >
-              {sidebar}
-            </aside>
-          </div>
-        )}
+        <Menu
+          key={desktop ? 'desktop' : 'phone'}
+          open={menuShown}
+          desktop={desktop}
+          door={menuButton}
+          onClose={() => setMobileOpen(false)}
+        >
+          {sidebar}
+        </Menu>
 
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Once scrolled, content dissolves under the header (`fade-top`, set without a re-render) */}
@@ -312,11 +257,14 @@ export function AppShell() {
   );
 }
 
-/** The round badge with the box; its lid opens and shuts in time with the menu's slide. */
+/** The round badge with the box; its lid opens and shuts in time with the menu (`MENU_MORPH_MS`). */
 function LogoBadge({ open }: { open: boolean }) {
   return (
-    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-fg">
-      <BoxIcon open={open} className={slide(open)} />
+    <span
+      className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-fg"
+      style={{ '--menu-ms': `${MENU_MORPH_MS}ms` } as CSSProperties}
+    >
+      <BoxIcon open={open} className={cn('duration-(--menu-ms)', open ? 'ease-menu' : 'ease-in')} />
     </span>
   );
 }

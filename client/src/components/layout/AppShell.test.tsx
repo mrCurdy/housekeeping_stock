@@ -427,3 +427,99 @@ describe('AppShell page morph (#152)', () => {
     expect(main.scrollTop).toBe(200);
   });
 });
+
+describe('AppShell menu morph (#171)', () => {
+  const layers = () => document.querySelectorAll('[data-morph-layer="menu"]');
+  const leftovers = () =>
+    document.querySelectorAll('[data-morph-layer], [data-morph-shell], [data-menu-door]');
+  const toggle = () => fireEvent.click(screen.getByRole('button', { name: /(Open|Close) menu/ }));
+  const animate = vi.fn((..._args: unknown[]) => ({ cancel() {} }) as unknown as Animation);
+
+  beforeEach(() => {
+    animate.mockClear();
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      return this.isConnected ? new DOMRect(10, 10, 100, 100) : new DOMRect();
+    });
+    Element.prototype.animate = animate as unknown as Element['animate'];
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'animate');
+    window.innerWidth = 1024;
+  });
+  /** Delays of the menu links' own animations, top to bottom. */
+  const linkDelays = () =>
+    [...document.querySelectorAll('nav > *')].map((el) => {
+      const i = animate.mock.contexts.indexOf(el as never);
+      return (animate.mock.calls[i]?.[1] as KeyframeAnimationOptions | undefined)?.delay as number;
+    });
+
+  it('desktop: the card grows out of the button and returns, links one after another, nothing on load', async () => {
+    await start();
+    expect(layers()).toHaveLength(0);
+
+    toggle();
+    expect(teamLink()).toBeNull(); // out of reach at once
+    expect(layers()).toHaveLength(1);
+    expect(layers()[0]).toHaveAttribute('aria-hidden', 'true');
+    expect(layers()[0]!.querySelector('filter')).not.toBeNull();
+    expect(layers()[0]!.querySelectorAll('[data-morph-blob]').length).toBeGreaterThan(1);
+    // Only empty shapes go through the filter
+    expect(layers()[0]!.textContent!.trim()).toBe('');
+    await waitFor(() => expect(leftovers()).toHaveLength(0));
+
+    animate.mockClear();
+    toggle();
+    expect(teamLink()).not.toBeNull(); // and usable at once
+    expect(layers()).toHaveLength(1);
+    const delays = linkDelays();
+    expect(delays.length).toBeGreaterThan(2);
+    expect(delays[1]).toBeGreaterThan(delays[0]!);
+    expect(delays[2]).toBeGreaterThan(delays[1]!);
+    await waitFor(() => expect(leftovers()).toHaveLength(0));
+  });
+
+  it('fast clicks: one move, the state of the last click, nothing left behind', async () => {
+    await start();
+    for (let i = 0; i < 5; i++) {
+      toggle();
+      expect(layers()).toHaveLength(1);
+    }
+    expect(teamLink()).toBeNull();
+    await waitFor(() => expect(leftovers()).toHaveLength(0));
+    expect(teamLink()).toBeNull();
+  });
+
+  it('phone: one shape without the goo filter', async () => {
+    window.innerWidth = 390;
+    await start('Open menu');
+    expect(layers()).toHaveLength(0);
+    toggle();
+    expect(layers()).toHaveLength(1);
+    expect(layers()[0]!.querySelectorAll('[data-morph-blob]')).toHaveLength(1);
+    expect(layers()[0]!.querySelector('filter')).toBeNull();
+    fireEvent.click(teamLink()!);
+    expect(teamLink()).toBeNull();
+    await waitFor(() => expect(leftovers()).toHaveLength(0));
+  });
+
+  it('reduced motion: at once', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    await start();
+    toggle();
+    expect(layers()).toHaveLength(0);
+    expect(teamLink()).toBeNull();
+    toggle();
+    expect(teamLink()).not.toBeNull();
+  });
+
+  it('is shorter than the page switch', async () => {
+    const { MENU_MORPH_MS, MORPH_MS } = await import('@/lib/morph');
+    expect(MENU_MORPH_MS).toBeLessThan(MORPH_MS);
+  });
+});

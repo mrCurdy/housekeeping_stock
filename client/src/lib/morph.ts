@@ -3,11 +3,14 @@
  * there. No DOM here; `morphDom.ts` draws it.
  */
 
-/** How long a page switch takes, on desktop and phone. The one number to tune (the menu: ~600 ms). */
+/** How long a page switch takes, on desktop and phone. The one number to tune. */
 export const MORPH_MS = 900;
 
 /** How long a room card takes to grow out of its tile, or to return into it (#153). */
 export const CARD_MORPH_MS = 650;
+
+/** How long the menu takes to grow out of its button, or to return into it (#171). Below `MORPH_MS`. */
+export const MENU_MORPH_MS = 600;
 
 export interface Box {
   x: number;
