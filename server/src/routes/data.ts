@@ -22,7 +22,6 @@ export function dataRouter({ db }: AppContext) {
     const snap = await db.snapshot({ teamFrom, guides });
     const { team, ...rest } = snap;
     const data: SnapshotData = can(req.role, 'team', req.settings) ? { ...rest, team } : rest;
-    res.setHeader('Cache-Control', 'no-store');
     res.json(data);
   });
 

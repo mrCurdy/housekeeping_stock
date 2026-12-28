@@ -25,7 +25,7 @@ describe('HTTP cache of signed-in answers', () => {
     ['/api/auth/qr', () => '1234'],
   ];
 
-  it.fails('#216: no signed-in JSON may be stored by the browser', async () => {
+  it('#216: no signed-in JSON may be stored by the browser', async () => {
     const stored: string[] = [];
     for (const [url, pin] of cases) {
       const res = await (await env.login(pin())).get(url).expect(200);

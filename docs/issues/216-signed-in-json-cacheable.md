@@ -2,7 +2,7 @@
 
 | Type | Severity | Area   | Size | Status | Depends on | Reported        |
 | ---- | -------- | ------ | ---- | ------ | ---------- | --------------- |
-| bug  | P2       | server | S    | open   | –          | user 2026-12-28 |
+| bug  | P2       | server | S    | fixed  | –          | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 216 (docs/issues/216-signed-in-json-cacheable.md) using the fix-issue skill.`
 
@@ -42,4 +42,5 @@ DevTools, Network, any API call: `Cache-Control: no-store`.
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`app.ts` sets `Cache-Control: no-store` on the whole `api` router; `routes/data.ts` dropped its own,
+`routes/guides.ts` still overrides for images. Test: `harden.device.test.ts` #216 (`it.fails` → `it`).

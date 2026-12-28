@@ -71,6 +71,11 @@ export function createApp(ctx: AppContext) {
   // Guards: `allow(perm)` per router here, or per route inside routers mounted at '/'
   // (a guard on a '/' mount would also answer unknown routes with 403).
   const api = express.Router();
+  // Signed-in answers are not to stay in a shared phone's cache; guide images set their own (#216).
+  api.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   api.use(requireJsonPost);
   api.use(session(ctx));
   api.use((req, res, next) => {

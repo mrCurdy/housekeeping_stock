@@ -9,10 +9,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                                | Type | Sev | Area   | Status | Depends on |
-| --- | -------------------------------------------------------------------- | ---- | --- | ------ | ------ | ---------- |
-| 216 | Signed-in JSON answers may be stored in the browser cache            | bug  | P2  | server | open   | –          |
-| 217 | A confirm dialog stays open on the PIN screen after the session ends | bug  | P2  | ui     | open   | –          |
+| ID  | Title                                                                | Type | Sev | Area | Status | Depends on |
+| --- | -------------------------------------------------------------------- | ---- | --- | ---- | ------ | ---------- |
+| 217 | A confirm dialog stays open on the PIN screen after the session ends | bug  | P2  | ui   | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -147,3 +146,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 214 | Guides are never reloaded, so old content gets marked read                     | bug     | fixed  | Member phone and admin: change a topic, on the phone reopen the guide: the new text and "Updated" show.                                                                                                                                                                      |
 | 215 | The topic sheet spins for ever when guides cannot load                         | bug     | fixed  | Phone offline, open a topic not loaded yet: the error shows, Back closes.                                                                                                                                                                                                    |
 | 210 | The notes window says "Room cleaned" after a refused Done                      | bug     | fixed  | Member phone offline: Done on a General cleaning card: toast, no "cleaned" window.                                                                                                                                                                                           |
+| 216 | Signed-in JSON answers may be stored in the browser cache                      | bug     | fixed  | DevTools, Network, any API call: `Cache-Control: no-store`.                                                                                                                                                                                                                  |
