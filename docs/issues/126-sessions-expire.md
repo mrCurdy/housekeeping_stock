@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported |
 | ---- | -------- | ---- | ---- | ------ | ---------- | -------- |
-| change | P2 | auth · db | S | open | – | user 2026-12-28 |
+| change | P2 | auth · db | S | fixed | – | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 126 (docs/issues/126-sessions-expire.md) using the fix-issue skill.`
 
@@ -41,4 +41,6 @@ none
 
 ## Resolution
 
-_(filled by the fixer)_
+`db.auth.session` deletes a session whose `created_at` is older than `MAX_AGE_MS` (365 days, now shared with the
+cookie) before reading it, so it answers 401. Role, member and QR sessions; `qr_links` is untouched.
+Tests: `server/tests/sessions.expiry.test.ts` (uses `better-sqlite3`: mixing it with `node:sqlite` on one file breaks WAL).

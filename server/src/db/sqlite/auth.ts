@@ -1,4 +1,5 @@
 import type { PinRole, Role } from '@app/shared';
+import { MAX_AGE_MS } from '../../auth/sessions';
 import type { AuthRepo } from '../types';
 import type { Ctx } from './rows';
 
@@ -32,6 +33,12 @@ export function createAuth({ get, all, run, transaction }: Ctx): AuthRepo {
       );
     },
     async session(tokenHash) {
+      // Too old = gone. The QR link itself has no age limit.
+      run(
+        'DELETE FROM sessions WHERE token_hash = ? AND created_at < ?',
+        tokenHash,
+        new Date(Date.now() - MAX_AGE_MS).toISOString(),
+      );
       const row = get<{ role: Role; member_id: string | null; name: string | null }>(
         `SELECT s.role, s.member_id, m.name FROM sessions s
          LEFT JOIN team_members m ON m.id = s.member_id AND m.archived = 0

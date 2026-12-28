@@ -55,7 +55,8 @@ A new kind of action gets a new `Permission`.
   staff roles). `tests/roles.test.ts`: the upgrade from `worker`.
 - PINs: scrypt hashes in `pins` (`auth/pins.ts`); sessions: SHA-256 of the cookie token in
   `sessions` (`auth/sessions.ts`). Storage is `db.auth` (see the `sqlite-db` skill); it isn't part
-  of backups. Changing a PIN deletes that role's sessions (except the admin's own). A PIN another
+  of backups. A session older than a year (`MAX_AGE_MS`, from `created_at`) is deleted at lookup
+  (401); the QR link never expires. Changing a PIN deletes that role's sessions (except the admin's own). A PIN another
   role has → 400 (`pinTakenBy`). `seedPins` (env `ADMIN_PIN`/`HOUSEKEEPER_PIN` (alias
   `WORKER_PIN`)/`RECEPTION_PIN`, else 1234/1111/0000) seeds env PINs before defaults and gives a role
   whose PIN is taken the first free of 0000/1111/2222… (skipping defaults still to be seeded), logged.

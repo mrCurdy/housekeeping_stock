@@ -172,6 +172,7 @@ Admin only (`team`). Tabs Plan · Schedule · Profiles in the URL (`/team`, `/te
 Admin only (`pins`; others redirect home).
 
 - PINs of admin, housekeeper, reception (typed twice; another role's PIN → "Another role already has this PIN").
+- **Sessions** (PIN, member and QR alike) end on logout or a year after login: the server deletes an older one and answers 401. The QR code itself never expires; scanning it again logs the phone back in.
 - **Roles** (`RolesCard`): what housekeeper and reception may do (daily stock, checklist, inventory count, general cleaning, guides), a checkbox each, saved at once (`PATCH /settings { rolePermissions }`), Reset to defaults. NAV, redirects and server guards follow it.
 - **Housekeeper QR**: Make (shown once, Print, Download PNG), Make a new one (confirmed, revokes the old), Revoke. Encodes `${origin}/?key=<token>` (old `/counter?key=` codes still work). Scanning logs the phone in as the housekeeper (Roles apply, any day selectable). A code made long ago must keep working after an update: don't change the link format, `POST /auth/link`, token hashing or stored `qr_links` rows, add no expiry, and force no port, host or HTTPS (it may point at a LAN `http://host:3000`). Revoking/remaking logs those phones out; changing the housekeeper PIN does not.
 - **Data and backups** (`DataCard`; housekeeper and reception have no Excel/Backup):

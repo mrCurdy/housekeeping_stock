@@ -422,7 +422,8 @@ export interface AuthRepo {
    */
   createSession(tokenHash: string, role: Role, linkId?: string, memberId?: string): Promise<void>;
   /**
-   * The role (and member, name read live) of a session, or null when it doesn't exist (any more)
+   * The role (and member, name read live) of a session, or null when it doesn't exist (any more,
+   * including one older than a year, which is removed)
    * or its member is archived or deleted.
    */
   session(tokenHash: string): Promise<{ role: Role; member?: { id: string; name: string } } | null>;
