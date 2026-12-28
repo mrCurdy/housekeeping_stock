@@ -82,6 +82,7 @@ A new feature goes through the layers in this order: types/zod in `shared/src/` 
 
 ## Rules
 
+- The long-printed QR code must keep working: no change to the link format, token hashing or `qr_links` rows, no expiry, no forced HTTPS, host or port change (`server/tests/qr.compat.test.ts`).
 - Dates are local `YYYY-MM-DD` strings (`formatDate`), never ISO/UTC.
 - Stock totals are never stored: they always come from `createStockMath`.
 - Stored data contains only real values: no nulls, no empty records, no 0 departures (`normalizeStockData`).

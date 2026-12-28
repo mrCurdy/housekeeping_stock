@@ -240,7 +240,7 @@ TeamDayTask = template fields + { templateId?, memberId? (missing = day pool), d
 
 ## Guides
 
-Job guides the staff read on phones: a guide has topics, a topic is mostly a photo album with a description and an optional checklist. A library task can link one topic. Code so far: `shared/src/guides.ts` (+ test), types in `shared/src/types.ts`, zod bodies in `shared/src/schemas.ts`, storage in `db/sqlite/guides.ts`, API in `routes/guides.ts`. (Pages come in the next steps of `docs/plan-guides.md`.)
+Job guides the staff read on phones: a guide has topics, a topic is mostly a photo album with a description and an optional checklist. A library task can link one topic. Code: `shared/src/guides.ts` (+ test), types in `shared/src/types.ts`, zod bodies in `shared/src/schemas.ts`, storage in `db/sqlite/guides.ts`, API in `routes/guides.ts`. (Still to build from `docs/plan-guides.md`: the guide picker on a library task and the guide button on My day.)
 
 ```ts
 GuideData (GET /guides; never in StockData or the polled /data)
@@ -272,3 +272,10 @@ GuideMark:    'unread' | 'read' | 'updated'
 - A failed save reloads the dataset and loses unsaved typing.
 - The whole `/data` is polled every 15 s (no live updates, issue 015). The poll and the focus refresh are skipped while a change is pending or text is being typed (text inputs and textareas; a focused checkbox, radio or file input doesn't count, #200). Until a first load has succeeded, an answer discarded because of a change is asked for again as soon as nothing is pending, and `/` shows a spinner (#245).
 - Edit forms (task, task group, room card, library task, day template, fireworks) keep the values they opened with: Save sends only what the user changed from them (nothing changed = no request), so another device's change isn't written back; a changed field still wins (#199).
+- `GET /data` isn't filtered by permission: every login receives stock, counts, checklist, rooms, cleanings and notes; only `team` (admin) and guide text are held back. Hiding the rest is the UI's job.
+- Only the PIN login and the QR link are rate limited.
+- A daily snapshot that can't be written only logs a warning; changes and pruning go on. The prune at server start runs before that day's snapshot.
+- `GET /health` doesn't touch the database, so a database failing after start isn't noticed (nor rolled back by `deploy.sh`). In Docker it reports `commit: "unknown"`.
+- A change from another device animates on every open screen, also while someone is about to tap.
+- A guide edit that fails while another one is still being sent can stay on screen until the next reload.
+- `npm audit` reports 3 findings in the `exceljs` chain (`unzipper`, `uuid`); the offered fix is a breaking downgrade, and the app only writes Excel files.
