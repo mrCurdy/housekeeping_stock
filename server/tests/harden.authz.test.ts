@@ -171,7 +171,7 @@ describe('authorization matrix', () => {
 
   const agents = async () => {
     await env.api().post('/api/team/members').send({ name: 'Anna', pin: '2001' }).expect(201);
-    const { token } = (await env.api().post('/api/auth/qr').expect(201)).body;
+    const { token } = (await env.api().post('/api/auth/qr').type('json').expect(201)).body;
     const qr = env.agent();
     await qr.post('/api/auth/link').send({ token }).expect(200);
     return {
@@ -236,8 +236,8 @@ describe('authorization matrix', () => {
 
   it('logout answers 204 for anyone and ends only the own session', async () => {
     const all = await agents();
-    await all.none.post('/api/auth/logout').expect(204);
-    await all.member.post('/api/auth/logout').expect(204);
+    await all.none.post('/api/auth/logout').type('json').expect(204);
+    await all.member.post('/api/auth/logout').type('json').expect(204);
     await all.member.get('/api/auth/me').expect(401);
     await all.housekeeper.get('/api/auth/me').expect(200);
     await all.qr.get('/api/auth/me').expect(200);

@@ -73,7 +73,7 @@ describe('H01: login and PINs', () => {
 
   it('member, QR and staff sessions cannot change a PIN', async () => {
     await env.api().post('/api/team/members').send({ name: 'Mari', pin: '5555' }).expect(201);
-    const { token } = (await env.api().post('/api/auth/qr').expect(201)).body;
+    const { token } = (await env.api().post('/api/auth/qr').type('json').expect(201)).body;
     const qr = env.agent();
     await qr.post('/api/auth/link').send({ token }).expect(200);
     for (const agent of [await env.login('5555'), qr, await env.login(RECEPTION_PIN)])

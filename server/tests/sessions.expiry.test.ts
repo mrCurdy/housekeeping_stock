@@ -47,7 +47,7 @@ describe('session expiry', () => {
     return phone;
   };
   const qrToken = async () => {
-    const res = await env.api().post('/api/auth/qr').expect(201);
+    const res = await env.api().post('/api/auth/qr').type('json').expect(201);
     return (res.body as { token: string }).token;
   };
   const qrLogin = async () => {

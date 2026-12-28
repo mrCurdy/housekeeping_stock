@@ -2,7 +2,7 @@
 
 | Type | Severity | Area               | Size | Status | Depends on | Reported          |
 | ---- | -------- | ------------------ | ---- | ------ | ---------- | ----------------- |
-| bug  | P2       | server · auth · ui | S    | open   | –          | tester 2026-12-28 |
+| bug  | P2       | server · auth · ui | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 131 (docs/issues/131-same-site-form-post.md) using the fix-issue skill.`
 
@@ -44,4 +44,6 @@ Admin and housekeeper: log out, copy a day to the next, remove something; scan t
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`middleware/jsonPost.ts`: a POST that isn't `application/json` answers 415 (`UNSUPPORTED_MEDIA_TYPE`, "reload the page" message); `lib/api.ts` sends the header on every non-GET. No change to host, port, links, cookies or the QR code.
+Differs from the plan: only POST is checked. PUT/PATCH/DELETE can't be sent cross-origin without a preflight, and checking them would break removals in tabs left open across the deploy; such a tab only fails on logout, new QR code and copy-to-next until reloaded.
+Tests: `harden.http` #131 (two) and form-body test now 415; `lib/apiContentType.test.ts`; bodyless posts in server tests send the header.

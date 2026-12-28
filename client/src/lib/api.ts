@@ -26,7 +26,8 @@ async function request<T>(path: string, { body, headers, ...init }: Options = {}
   const res = await fetch(`/api${path}`, {
     ...init,
     headers: {
-      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      // The server takes a POST only as JSON, body or not (#131)
+      ...(init.method !== 'GET' && { 'Content-Type': 'application/json' }),
       ...headers,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,

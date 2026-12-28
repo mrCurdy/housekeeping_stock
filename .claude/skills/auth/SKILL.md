@@ -54,6 +54,7 @@ Never rename or remove a permission name without still accepting the old one in 
   `login(pin)` (`ADMIN_PIN` 1234 / `HOUSEKEEPER_PIN` 1111 / `RECEPTION_PIN` 0000). Add a 403 case
   to the `adminOnly` list in `tests/auth.test.ts` for every admin-only route (it runs for both
   staff roles). `tests/roles.test.ts`: the upgrade from `worker`.
+- CSRF: a `POST` must be `application/json` even without a body (`middleware/jsonPost.ts`, 415). In supertest a bodyless post needs `.type('json')`; `client/src/lib/api.ts` already sends it.
 - PINs: scrypt hashes in `pins` (`auth/pins.ts`); sessions: SHA-256 of the cookie token in
   `sessions` (`auth/sessions.ts`). Storage is `db.auth` (see the `sqlite-db` skill); it isn't part
   of backups. A session older than a year (`MAX_AGE_MS`, from `created_at`) is deleted at lookup

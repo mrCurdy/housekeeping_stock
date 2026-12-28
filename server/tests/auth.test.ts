@@ -49,7 +49,7 @@ describe('PIN auth', () => {
 
   it('logout ends the session', async () => {
     const worker = await env.login(HOUSEKEEPER_PIN);
-    await worker.post('/api/auth/logout').expect(204);
+    await worker.post('/api/auth/logout').type('json').expect(204);
     await worker.get('/api/auth/me').expect(401);
     await worker.get('/api/data').expect(401);
   });

@@ -9,6 +9,7 @@ import { allow, requireAuth, session } from './auth/middleware';
 import type { AppContext } from './context';
 import { logger } from './lib/logger';
 import { errorHandler, notFoundHandler } from './middleware/error';
+import { requireJsonPost } from './middleware/jsonPost';
 import { authRouter } from './routes/auth';
 import { checklistRouter, taskGroupsRouter, tasksRouter } from './routes/checklist';
 import { dailyRouter } from './routes/daily';
@@ -70,6 +71,7 @@ export function createApp(ctx: AppContext) {
   // Guards: `allow(perm)` per router here, or per route inside routers mounted at '/'
   // (a guard on a '/' mount would also answer unknown routes with 403).
   const api = express.Router();
+  api.use(requireJsonPost);
   api.use(session(ctx));
   api.use((req, res, next) => {
     if (req.role) return sessionJson(req, res, next);

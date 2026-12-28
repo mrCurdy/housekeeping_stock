@@ -14,7 +14,8 @@ describe('hardening: QR login', () => {
     await env.cleanup();
   });
 
-  const make = async () => (await env.api().post('/api/auth/qr').expect(201)).body.token as string;
+  const make = async () =>
+    (await env.api().post('/api/auth/qr').type('json').expect(201)).body.token as string;
   // The server's own SQLite library: a second copy in one process would break its file locks
   const rows = (sql: string) => {
     const raw = new Database(join(env.dir, 'stock.db'));
@@ -71,9 +72,9 @@ describe('hardening: QR login', () => {
 
   it('the token is taken only from a JSON body, never from the query', async () => {
     const token = await make();
-    await env.request().post('/api/auth/link').type('form').send({ token }).expect(400);
+    await env.request().post('/api/auth/link').type('form').send({ token }).expect(415);
     await env.request().get(`/api/auth/link?token=${token}`).expect(401);
-    await env.request().post(`/api/auth/link?token=${token}`).expect(400);
+    await env.request().post(`/api/auth/link?token=${token}`).type('json').expect(400);
     expect(linkSessions()).toHaveLength(0);
   });
 
@@ -95,7 +96,7 @@ describe('hardening: QR login', () => {
     const others = [await env.login(RECEPTION_PIN), await env.login('2001'), qr];
     for (const agent of others) {
       await agent.get('/api/auth/qr').expect(403);
-      await agent.post('/api/auth/qr').expect(403);
+      await agent.post('/api/auth/qr').type('json').expect(403);
       await agent.delete('/api/auth/qr').expect(403);
     }
     await env.request().get('/api/auth/qr').expect(401);
@@ -115,7 +116,7 @@ describe('hardening: QR login', () => {
     await a.post('/api/auth/link').send({ token }).expect(200);
     await b.post('/api/auth/link').send({ token }).expect(200);
     await a.get('/api/me/day').expect(403);
-    await a.post('/api/auth/logout').expect(204);
+    await a.post('/api/auth/logout').type('json').expect(204);
     await a.get('/api/data').expect(401);
     await b.get('/api/data').expect(200);
     await env.agent().post('/api/auth/link').send({ token }).expect(200);

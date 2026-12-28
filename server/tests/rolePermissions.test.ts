@@ -68,9 +68,10 @@ describe('editable role permissions', () => {
     const backup = (await env.api().get('/api/data').expect(200)).body;
     expect(backup.settings.rolePermissions).toEqual(perms);
 
-    await setPerms({ housekeeper: ['count', 'cleaning', 'guides'], reception: ['checklist'] }).expect(
-      200,
-    );
+    await setPerms({
+      housekeeper: ['count', 'cleaning', 'guides'],
+      reception: ['checklist'],
+    }).expect(200);
     const restored = (await env.api().post('/api/restore').send(backup).expect(200)).body;
     expect(restored.settings.rolePermissions).toEqual(perms);
     const h = await env.login(HOUSEKEEPER_PIN);

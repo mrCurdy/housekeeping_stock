@@ -50,7 +50,7 @@ describe('H02 sessions', () => {
     const app = createApp(createContext(config, env.db));
     const res = await request(app).post('/api/auth/login').send({ pin: ADMIN_PIN }).expect(200);
     expect(String(res.headers['set-cookie'])).toMatch(/; Secure/);
-    const out = await request(app).post('/api/auth/logout').expect(204);
+    const out = await request(app).post('/api/auth/logout').type('json').expect(204);
     expect(String(out.headers['set-cookie'])).toMatch(/sm_session=;.*Secure/);
   });
 
@@ -91,22 +91,27 @@ describe('H02 sessions', () => {
   it('logout deletes the row, clears the cookie, ends only that session and may repeat', async () => {
     const a = await loginCookie(HOUSEKEEPER_PIN);
     const b = await loginCookie(HOUSEKEEPER_PIN);
-    const res = await env.request().post('/api/auth/logout').set('Cookie', a).expect(204);
+    const res = await env
+      .request()
+      .post('/api/auth/logout')
+      .type('json')
+      .set('Cookie', a)
+      .expect(204);
     expect(String(res.headers['set-cookie'])).toMatch(/sm_session=;.*Expires=Thu, 01 Jan 1970/);
     await me(a).expect(401);
     await me(b).expect(200);
     expect(sessionRows().map((r) => r.hash)).not.toContain(hashToken(tokenOf(a)));
-    await env.request().post('/api/auth/logout').set('Cookie', a).expect(204);
-    await env.request().post('/api/auth/logout').expect(204);
+    await env.request().post('/api/auth/logout').type('json').set('Cookie', a).expect(204);
+    await env.request().post('/api/auth/logout').type('json').expect(204);
     const both = await Promise.all(
-      [1, 2].map(() => env.request().post('/api/auth/logout').set('Cookie', b)),
+      [1, 2].map(() => env.request().post('/api/auth/logout').type('json').set('Cookie', b)),
     );
     expect(both.map((r) => r.status)).toEqual([204, 204]);
     await me(b).expect(401);
   });
 
   it('opening a QR link ends the session the device already had', async () => {
-    const { token } = (await env.api().post('/api/auth/qr').expect(201)).body;
+    const { token } = (await env.api().post('/api/auth/qr').type('json').expect(201)).body;
     const old = await loginCookie(RECEPTION_PIN);
     await env.request().post('/api/auth/link').set('Cookie', old).send({ token }).expect(200);
     await me(old).expect(401);
@@ -137,7 +142,7 @@ describe('H02 sessions', () => {
   it('PINs, sessions and QR tokens are in no dataset, backup or daily snapshot', async () => {
     await addMember('Mari', '4321');
     await loginCookie('4321');
-    await env.api().post('/api/auth/qr').expect(201);
+    await env.api().post('/api/auth/qr').type('json').expect(201);
     await env.api().post('/api/items').send({ name: 'Towel' }).expect(201);
     const secrets = /scrypt|token_?hash|pinHash|member_pins|qr_?links|"sessions"/i;
     const data = (await env.api().get('/api/data?full=1').expect(200)).text;

@@ -39,16 +39,16 @@ describe('api', () => {
     expect(cookie).not.toMatch(/Secure/);
   });
 
-  it('a form or text body is not read: routes with a body answer 400', async () => {
+  it('a form or text body is not read: a POST that is not JSON answers 415 (#131)', async () => {
     for (const path of ['/api/restore', '/api/items', '/api/team/members'])
       for (const type of ['application/x-www-form-urlencoded', 'text/plain'])
-        await env.api().post(path).set('Content-Type', type).send('name=x&pin=5555').expect(400);
+        await env.api().post(path).set('Content-Type', type).send('name=x&pin=5555').expect(415);
     await env
       .request()
       .post('/api/auth/login')
       .set('Content-Type', 'text/plain')
       .send(`{"pin":"${ADMIN_PIN}"}`)
-      .expect(400);
+      .expect(415);
   });
 
   it('a gzip body is limited by its inflated size', async () => {
@@ -108,7 +108,7 @@ describe('api', () => {
   it('#175: an ended session sending more than 10 kB gets 401', async () => {
     const res = await env.request().post('/api/auth/login').send({ pin: ADMIN_PIN }).expect(200);
     const cookie = String(res.headers['set-cookie']).split(';')[0]!;
-    await env.request().post('/api/auth/logout').set('Cookie', cookie).expect(204);
+    await env.request().post('/api/auth/logout').type('json').set('Cookie', cookie).expect(204);
     for (const stale of [cookie, 'session=expired']) {
       const big = () => env.request().post('/api/restore').set('Cookie', stale);
       await big().set('Content-Type', json).send(bigBroken).expect(401);
@@ -127,21 +127,46 @@ describe('api', () => {
       .expect(200);
   });
 
-  it.fails(
-    '#131: a form post from another page on the same host cannot replace the QR code',
-    async () => {
-      const admin = await env.login(ADMIN_PIN);
-      const { token } = (await admin.post('/api/auth/qr').expect(201)).body;
-      // What `<form method=post action=http://host:3000/api/auth/qr>` on http://host:81 sends:
-      // SameSite=Lax includes the cookie, as both are the same site.
-      await admin
-        .post('/api/auth/qr')
-        .set('Origin', 'http://host:81')
-        .set('Content-Type', 'application/x-www-form-urlencoded')
-        .send('');
-      await env.request().post('/api/auth/link').send({ token }).expect(200);
-    },
-  );
+  it('#131: a form post from another page on the same host cannot replace the QR code', async () => {
+    const admin = await env.login(ADMIN_PIN);
+    const { token } = (await admin.post('/api/auth/qr').type('json').expect(201)).body;
+    // What `<form method=post action=http://host:3000/api/auth/qr>` on http://host:81 sends:
+    // SameSite=Lax includes the cookie, as both are the same site.
+    await admin
+      .post('/api/auth/qr')
+      .set('Origin', 'http://host:81')
+      .set('Content-Type', 'application/x-www-form-urlencoded')
+      .send('');
+    await env.request().post('/api/auth/link').send({ token }).expect(200);
+  });
+
+  it('#131: every POST needs a JSON content type, whatever a form or no-CORS fetch can send', async () => {
+    const admin = await env.login(ADMIN_PIN);
+    const types = [
+      null,
+      'application/x-www-form-urlencoded',
+      'multipart/form-data; boundary=x',
+      'text/plain;a=application/json',
+    ];
+    for (const type of types)
+      for (const path of [
+        '/api/auth/qr',
+        '/api/auth/logout',
+        '/api/team/days/2026-01-01/copy-to-next',
+      ]) {
+        const req = admin.post(path);
+        const res = await (type ? req.set('Content-Type', type).send('') : req);
+        expect([path, type, res.status]).toEqual([path, type, 415]);
+        expect(res.body.error.message).toMatch(/reload/i);
+      }
+    // still signed in; the app's bodyless request works, and DELETE (never a form) needs no header
+    await admin.post('/api/auth/qr').set('Content-Type', 'application/json').expect(201);
+    await admin.delete('/api/auth/qr').expect(204);
+    await admin
+      .post('/api/auth/logout')
+      .set('Content-Type', 'application/json; charset=utf-8')
+      .expect(204);
+  });
 });
 
 describe('production on a plain-http LAN', () => {

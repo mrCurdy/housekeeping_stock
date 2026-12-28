@@ -51,6 +51,7 @@ describe('Team days: no automatic daily plan (#048)', () => {
     await env
       .api()
       .post(`/api/team/days/${day(1)}/open`)
+      .type('json')
       .expect(404);
     // My day for a member on a new day reads nothing and fills nothing
     await env.db.replace({ ...(await env.db.snapshot()), team: { ...t, days: {} } });
