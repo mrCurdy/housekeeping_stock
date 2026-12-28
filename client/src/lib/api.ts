@@ -65,6 +65,7 @@ export const api = {
 export function apiErrorMessage(err: unknown, t: Messages): string {
   if (err instanceof ApiError) {
     if (err.code === 'BAD_REQUEST') return t.errors.badRequest;
+    if (err.code === 'PAYLOAD_TOO_LARGE') return t.errors.tooLarge;
     if (err.code === 'NOT_FOUND') return t.errors.notFound;
     if (err.code === 'UNAUTHORIZED') return t.errors.loggedOut;
     if (err.code === 'FORBIDDEN') return t.errors.forbidden;

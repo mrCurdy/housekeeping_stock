@@ -74,7 +74,7 @@ describe('api', () => {
     }
   });
 
-  it.fails('#129: a client mistake in the request is a 4xx, not a 500', async () => {
+  it('#129: a client mistake in the request is a 4xx, not a 500', async () => {
     const statuses = [
       (await env.api().post('/api/restore').set('Content-Type', json).send(tooBig)).status,
       (await env.api().post('/api/items').set('Content-Type', `${json}; charset=latin9`).send('{}'))
@@ -90,6 +90,13 @@ describe('api', () => {
       (await env.api().delete('/api/items/%E0%A4%A')).status,
     ];
     expect(statuses).toEqual([413, 415, 415, 400]);
+
+    const big = await env.api().post('/api/restore').set('Content-Type', json).send(tooBig);
+    expect(big.body).toEqual({
+      error: { message: 'Request is too large', code: 'PAYLOAD_TOO_LARGE' },
+    });
+    const url = await env.api().delete('/api/items/%E0%A4%A');
+    expect(url.body).toEqual({ error: { message: 'Bad request', code: 'BAD_REQUEST' } });
   });
 
   it.fails('#130: a request without a session does not get a large body parsed', async () => {

@@ -42,6 +42,7 @@ export const en = {
     reload: 'Reload',
     offline: "Can't reach the server. Check the Wi-Fi and try again.",
     badRequest: 'The server did not accept this value.',
+    tooLarge: 'The file is too large.',
     notFound: 'It was removed on another device.',
     server: 'Something went wrong on the server.',
     generic: 'Something went wrong',

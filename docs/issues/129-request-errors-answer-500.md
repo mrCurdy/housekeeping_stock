@@ -2,7 +2,7 @@
 
 | Type | Severity | Area   | Size | Status | Depends on | Reported          |
 | ---- | -------- | ------ | ---- | ------ | ---------- | ----------------- |
-| bug  | P2       | server | S    | open   | –          | tester 2026-12-28 |
+| bug  | P2       | server | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 129 (docs/issues/129-request-errors-answer-500.md) using the fix-issue skill.`
 
@@ -42,4 +42,8 @@ Admin: restore from a file larger than 20 MB.
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`errorHandler` answers any error carrying a 4xx `status` with that status and a generic body:
+413 `PAYLOAD_TOO_LARGE`, otherwise `BAD_REQUEST` (malformed JSON keeps its message); not logged.
+`apiErrorMessage` translates `PAYLOAD_TOO_LARGE` (`errors.tooLarge`, en/et/ru).
+Tests: the `it.fails` in `harden.http.test.ts` is now `it` (plus body checks); new
+`client/src/lib/api.test.ts`.

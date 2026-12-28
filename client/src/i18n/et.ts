@@ -37,6 +37,7 @@ export const et: Messages = {
     reload: 'Laadi uuesti',
     offline: 'Server ei vasta. Kontrolli WiFi-ühendust ja proovi uuesti.',
     badRequest: 'Server ei aktsepteerinud seda väärtust.',
+    tooLarge: 'Fail on liiga suur.',
     notFound: 'See eemaldati teises seadmes.',
     server: 'Serveris tekkis viga.',
     generic: 'Midagi läks valesti',
