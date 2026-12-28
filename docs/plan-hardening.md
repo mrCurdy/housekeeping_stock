@@ -11,7 +11,7 @@ The listed points are a starting list: the tester completes it from the code.
 - [x] **H01. Login and PINs** (`auth`): `POST /auth/login`, rate limit (per what? behind a proxy, parallel guesses), PIN rules and uniqueness, `PUT /pins`, first-start and env PINs, default PINs left in production, hashing, timing.
 - [x] **H02. Sessions** (`auth`): cookie flags over http/https, lifetime, `GET /me`, logout, what ends a session (PIN change, archive, delete, QR revoke, restore), stale and forged cookies, auth tables never in backups.
 - [x] **H03. QR login** (`auth`): create, replace, revoke, `POST /link`, token strength, storage and reuse, token in URL, history and logs, rate limit.
-- [ ] **H04. Authorization matrix** (`auth`): every route × no session, admin, housekeeper, reception, member; editable role permissions; a route list test so a new unguarded route fails; method and path variants.
+- [x] **H04. Authorization matrix** (`auth`): every route × no session, admin, housekeeper, reception, member; editable role permissions; a route list test so a new unguarded route fails; method and path variants.
 - [ ] **H05. Data leaks** (`auth`): what `GET /data` (+ `?full=1`) gives each role (team, members, salary-like hours, notes, guides, settings), `/me/*` and other ids (IDOR), guide images and their cache headers, `/health`, error bodies and stack traces, request logs, snapshot files reachable over HTTP, static files and path traversal.
 - [ ] **H06. HTTP surface**: helmet/CSP, CORS, CSRF (cross-site POST with the cookie), body parsing and size limits **before** login, content types, malformed JSON, unknown routes, SPA fallback, request flooding of expensive routes.
 
