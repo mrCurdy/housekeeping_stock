@@ -1,3 +1,4 @@
+import type { StockData } from '@app/shared';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockApp, stockFixture } from '@/test/fixtures';
@@ -18,9 +19,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function start(menu = 'Close menu') {
-  window.history.replaceState(null, '', '/stock');
-  mockApp('admin', stockFixture());
+async function start(menu = 'Close menu', path = '/stock', extra: Partial<StockData> = {}) {
+  window.history.replaceState(null, '', path);
+  mockApp('admin', stockFixture(extra));
   const { default: App } = await import('@/App');
   render(<App />);
   await screen.findByRole('button', { name: menu });
@@ -190,18 +191,56 @@ describe('AppShell page title', () => {
     const desc = screen.getByRole('main').querySelector('p.text-fg-muted');
     expect(desc).not.toBeNull();
   });
+});
 
-  it('on a phone the page title stays in the page', async () => {
-    const width = window.innerWidth;
+describe('AppShell on a phone (#113)', () => {
+  const width = window.innerWidth;
+  beforeEach(() => {
     window.innerWidth = 500;
-    try {
-      await start('Open menu');
-      const h1 = await screen.findByRole('heading', { level: 1 });
-      expect(screen.getByRole('main').contains(h1)).toBe(true);
-      expect(screen.getByRole('banner').contains(h1)).toBe(false);
-    } finally {
-      window.innerWidth = width;
-    }
+  });
+  afterEach(() => {
+    window.innerWidth = width;
+  });
+  const h1 = () => screen.getByRole('heading', { level: 1 });
+
+  it('the phone header shows the page title, on Inventory count the location', async () => {
+    await start('Open menu', '/counter', {
+      locations: [
+        { id: 'f1', name: 'Floor 1' },
+        { id: 'f2', name: '' },
+      ],
+    });
+    const room = await screen.findByLabelText('Choose a room');
+    expect(screen.getByRole('banner').contains(h1())).toBe(true);
+    expect(h1().textContent).toBe('Inventory count');
+    fireEvent.change(room, { target: { value: 'f1' } });
+    await waitFor(() => expect(h1().textContent).toBe('Floor 1'));
+    expect(screen.getByRole('banner').contains(h1())).toBe(true);
+    fireEvent.change(room, { target: { value: 'f2' } });
+    await waitFor(() => expect(h1().textContent).toBe('Unnamed room'));
+    // The title's place is still the cat button
+    const brand = screen.getByRole('button', { name: BRAND });
+    expect(brand.parentElement!.contains(h1())).toBe(true);
+    fireEvent.click(brand);
+    expect(screen.getByAltText('Random cat')).toBeInTheDocument();
+  });
+
+  it('the phone menu has no logo or close button and the header button closes it', async () => {
+    await start('Open menu');
+    const menu = screen.getByRole('button', { name: 'Open menu' });
+    fireEvent.click(menu);
+    const drawer = screen.getByRole('complementary');
+    expect(drawer.querySelector('button, [data-arrangement]')).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Close menu' })).toEqual([menu]);
+    // Opens below the header, as tall as its links
+    expect(drawer.parentElement!.className).toContain('top-14');
+    expect(drawer.className).not.toContain('inset-y-0');
+    fireEvent.click(menu);
+    expect(teamLink()).toBeNull();
+    fireEvent.click(menu);
+    expect(teamLink()).not.toBeNull();
+    fireEvent.click(drawer.previousElementSibling!); // the scrim
+    expect(teamLink()).toBeNull();
   });
 });
 

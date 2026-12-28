@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
@@ -10,8 +10,9 @@ const SHOW_MS = 5000;
 /**
  * The app name. A click brings a random cat down into the top-left corner for 5 s; nothing is asked
  * of cataas.com before that. It slides once loaded, and a load error shows nothing.
+ * `titleRef` (phone): the slot for the page's h1; a title there hides the name and the button covers it.
  */
-export function CatButton() {
+export function CatButton({ titleRef }: { titleRef?: Ref<HTMLDivElement> }) {
   const { t } = useI18n();
   const [cat, setCat] = useState<{ src: string; shown: boolean } | null>(null);
   const shown = cat?.shown ?? false;
@@ -25,14 +26,17 @@ export function CatButton() {
 
   return (
     <>
-      <button
-        type="button"
-        aria-label={t.nav.showCat}
-        className="focus-ring cursor-pointer rounded-md font-semibold"
-        onClick={() => setCat({ src: `${CAT_URL}?t=${Date.now()}`, shown: false })}
-      >
-        {t.appName}
-      </button>
+      <div className="group/title relative flex w-fit max-w-full items-center">
+        {titleRef && <div ref={titleRef} className="min-w-0" />}
+        <button
+          type="button"
+          aria-label={t.nav.showCat}
+          className="focus-ring cursor-pointer rounded-md font-semibold group-has-[h1]/title:absolute group-has-[h1]/title:inset-0"
+          onClick={() => setCat({ src: `${CAT_URL}?t=${Date.now()}`, shown: false })}
+        >
+          <span className="group-has-[h1]/title:hidden">{t.appName}</span>
+        </button>
+      </div>
       {cat &&
         createPortal(
           <img

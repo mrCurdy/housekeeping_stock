@@ -11,7 +11,6 @@ import {
   Settings,
   Sun,
   Users,
-  X,
 } from 'lucide-react';
 import {
   useEffect,
@@ -229,7 +228,7 @@ export function AppShell() {
         if (mainRef.current && (desktop || !mobileOpen)) forwardWheel(e, mainRef.current);
       }}
     >
-      <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4 aurora:border-transparent aurora:bg-transparent">
+      <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4 max-md:gap-0 max-md:px-2 aurora:border-transparent aurora:bg-transparent">
         <Button
           variant="ghost"
           size="icon"
@@ -239,8 +238,10 @@ export function AppShell() {
         >
           <LogoBadge open={menuShown} />
         </Button>
-        <CatButton />
-        <div className="flex-1" />
+        {/* On a phone the page's title takes the place of the app name */}
+        <div className="min-w-0 flex-1 max-md:mx-1">
+          <CatButton titleRef={desktop ? undefined : setTitleSlot} />
+        </div>
         {desktop && (
           <div
             ref={setTitleSlot}
@@ -275,12 +276,12 @@ export function AppShell() {
           </aside>
         )}
 
-        {/* Mobile drawer */}
+        {/* Phone menu: the desktop card over the page, below the header (h-14) whose button closes it */}
         {!desktop && (
           <div
             {...menuState(mobileOpen)}
             className={cn(
-              'fixed inset-0 z-40 [view-transition-name:drawer] motion-safe:transition-[visibility]',
+              'fixed inset-x-0 top-14 bottom-0 z-40 [view-transition-name:drawer] motion-safe:transition-[visibility]',
               slide(mobileOpen),
               !mobileOpen && 'pointer-events-none invisible',
             )}
@@ -295,25 +296,11 @@ export function AppShell() {
             />
             <aside
               className={cn(
-                'absolute inset-y-0 left-0 w-64 border-r border-border bg-surface motion-safe:transition-[translate]',
+                'absolute top-0 left-0 max-h-full w-56 overflow-y-auto overscroll-contain scrollbar-thin border-r border-b border-border bg-surface motion-safe:transition-[translate] aurora:rounded-r-lg aurora:border-0',
                 slide(mobileOpen),
                 !mobileOpen && '-translate-x-full',
               )}
             >
-              <div className="flex items-center justify-between p-2 pb-0">
-                {/* The drawer covers the header's logo button, so it shows the mark itself */}
-                <span className="px-1">
-                  <LogoBadge open={mobileOpen} />
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t.nav.closeMenu}
-                  onClick={() => setMobileOpen(false)}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
               {sidebar}
             </aside>
           </div>
@@ -335,7 +322,7 @@ export function AppShell() {
                 pathname !== '/team' && 'max-w-7xl',
               )}
             >
-              <PageTitleContext.Provider value={desktop ? titleSlot : null}>
+              <PageTitleContext.Provider value={titleSlot}>
                 {blocked ? <NoPages /> : <Outlet />}
                 <TopicSheetHost />
               </PageTitleContext.Provider>

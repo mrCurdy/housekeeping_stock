@@ -39,7 +39,7 @@ Data lives on the server. The client keeps one copy of it in `StockContext`, and
 - Add `{ path: '<name>', lazy: page(() => import('@/pages/<Name>')) }` in `App.tsx`.
 - Add a `NAV` entry in `components/layout/AppShell.tsx` (an icon from `lucide-react`, `label: (t) => t.nav.<name>`, and `perm` to hide it).
 - Use the page skeleton from `pages/Stock.tsx`:
-  - `PageHeader` (`title`, `description`, `actions={<DateSwitcher />}` if it's per day; on desktop its h1 shows centred in the top bar);
+  - `PageHeader` (`title`, `description`, `actions={<DateSwitcher />}` if it's per day; its h1 shows in the top bar: centred on desktop, in place of "Fomka" on a phone);
   - `loadError` → `<Alert tone="danger">` with a "try again" `Button variant="link"`;
   - `loading` → a centred `<Spinner />`;
   - then a `flex flex-col gap-6` stack of `Card`s.
@@ -119,7 +119,7 @@ Outside the kit:
 - Palettes: `PALETTES` (shared: violet · ocean · berry · forest · sunset) under `:root[data-palette]` in `styles/index.css`; each only sets `--brand-h/c` and `--neutral-h/tint`, light and dark both follow (keep primary text ≥ 4.5:1 in both). A palette's colour dot = an element with `data-swatch={palette}` (no raw colours). The member look: `AuthContext` binds the member's `look` into `ThemeContext` (`bindMember`), so `setPalette`/`setTheme` save to `PUT /me/look` instead of `localStorage` while a member is logged in; it binds `look.lang` into `I18nContext` the same way (`useBindMemberLang`, `setLang` → `PUT /me/look { lang }`); a new theme-ish setting goes the same way. Don't confuse with the fireworks colour sets `SALUTE_PALETTES`.
 - Aurora theme (`[data-theme='aurora']`, `aurora:` variant): literal tokens (a new token that uses `--brand-*`/`--neutral-*` needs an Aurora value), no palette button, a fixed gradient on `body`: a full-page or sticky `bg-bg` band needs `aurora:bg-transparent` or a translucent blur.
 - Aurora status colours: its own `--status-*` set (and matching success/warning/danger/info), text ≥ 4.5:1 on white and on soft. A status-coloured box adds `colors.tint` (thin border, no left stripe) and, where useful, `auroraSoft`/`auroraText`.
-- Aurora shapes and font: `--radius-scale: 2` and Plus Jakarta Sans (Cyrillic falls back to Manrope) come from its token block; the desktop menu is a card as tall as its links, rounded on the right; pills are `aurora:rounded-full` in the UI kit (`Button`, `fieldClass`, `Tabs`), `Textarea` stays `aurora:rounded-md`. A hand-made single-line control should use `fieldClass` or add the class.
+- Aurora shapes and font: `--radius-scale: 2` and Plus Jakarta Sans (Cyrillic falls back to Manrope) come from its token block; the menu is a card as tall as its links, rounded on the right (on a phone it is that tall in every theme); pills are `aurora:rounded-full` in the UI kit (`Button`, `fieldClass`, `Tabs`), `Textarea` stays `aurora:rounded-md`. A hand-made single-line control should use `fieldClass` or add the class.
 - **Stock figures:**
   - `val-calc`: calculated;
   - `val-manual`: typed by hand;

@@ -36,7 +36,7 @@ export default function Counter() {
   return (
     <>
       <PageHeader
-        title={room ? room.name : tx.title}
+        title={room ? room.name || t.common.unnamedRoom : tx.title}
         description={formatLongDate(date, locale)}
         actions={<DateSwitcher />}
       />

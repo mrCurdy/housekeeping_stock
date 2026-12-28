@@ -79,3 +79,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 110 | The boxes logo is the menu button and rearranges as the menu opens | feature | fixed | Desktop and phone drawer: open/close, boxes rearrange (instant with reduced motion); tab icon; PIN screen; all themes |
 | 111 | Clicking "Fomka" shows a random cat for 5 seconds | feature | fixed | Restart the server (CSP); click "Fomka" on desktop and phone: cat slides in top left, leaves after 5 s; second click: new cat; offline: nothing |
 | 112 | The sliding page covers the cat for a moment | bug | fixed | Click "Fomka", then a menu item: the cat stays on top and does not move |
+| 113 | Phone: page title in the header instead of "Fomka"; menu styled like desktop | change | fixed | Phone: each page's header, open a room, switch location, tap the title (cat); open/close the menu in every theme; desktop unchanged |

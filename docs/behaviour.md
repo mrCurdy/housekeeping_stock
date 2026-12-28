@@ -67,7 +67,7 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // newest first; 
 
 ## Pages
 
-**Header:** "Fomka" is a button (#111), not a home link: a click slides a random cat into the top-left corner for 5 s once it has loaded (a new click brings a new one; a load error shows nothing; it blocks no clicks). The picture is from `https://cataas.com/cat`, the app's only external source (CSP `img-src`), asked for only on a click, without cookies or referrer.
+**Header:** "Fomka" is a button (#111), not a home link: a click slides a random cat into the top-left corner for 5 s once it has loaded (a new click brings a new one; a load error shows nothing; it blocks no clicks). The picture is from `https://cataas.com/cat`, the app's only external source (CSP `img-src`), asked for only on a click, without cookies or referrer. On a phone the page's title takes the place of "Fomka" (the open room on Inspection, the location on Inventory count; long ones truncate) and a tap on it shows the cat (#113). The phone menu looks like the desktop card: it opens below the header, as tall as its links; the logo button, the dim area or a link closes it.
 
 ### `/stock`
 
@@ -87,7 +87,7 @@ The selected day (`DateContext`) rolls over when the local day changes (checked 
 
 ### `/counter`
 
-- `/counter` shows all rooms (items × rooms + Sum); `/counter/:locationId` is one room's list (bookmarkable per floor). Rooms are managed under "Manage rooms".
+- `/counter` shows all rooms (items × rooms + Sum); `/counter/:locationId` is one room's list (bookmarkable per floor); its name is the page title. Rooms are managed under "Manage rooms".
 - Typing makes a draft (`useCountDrafts`, kept in `Counter`, survives room switches). Save/Enter → `setCount`, then focus moves to the next item. Row states: empty / draft / saving / saved / error. Unsaved drafts trigger `beforeunload`.
 - Saving a room's last uncounted item plays the fireworks (`Salute`); re-saving doesn't.
 
@@ -146,7 +146,7 @@ Member sessions only (personal PIN; NAV `needsMember`, first in NAV = their home
 - Order (`myDayGroups`): open groups in plan order, then done by `doneAt`; the card slides after ~300 ms (`useFlip`).
 - Data: Done/Undo shows at once (`dayProgress`), `PUT /me/tasks/:id/done`; failure → toast + reload. Refreshed every 15 s and on focus (`useMyDay`).
 - Game layer: timings in `pages/myday/motionTiming.ts`, all `motion-safe:`: count-up points, gliding scale, "+35" float, star flight for ⭐ tasks, level-up badge flight (`aria-live`), `Salute` fireworks on the Done that finishes the day (member's text/colours, else `settings.saluteText`/"Tubli!" and theme; none if off). Undo is plain. `prefers-reduced-motion`: no animations.
-- **My colours and language:** palette (Violet · Ocean · Berry · Forest · Sunset), theme and language are picked only in the top bar and go to `PUT /me/look` (failure → toast, old look back). A member's look (from `/auth/me`) wins over the device's `localStorage` while logged in (`ThemeContext`, `I18nContext` `bindMember`). Themes cycle light → dark → Aurora → system (`system` never picks Aurora). Aurora (`[data-theme='aurora']`) has fixed colours and a gradient behind the pages; the palette button is hidden in it, the stored palette is kept. It also has rounder corners, pill buttons, single-line fields and tabs, and the Plus Jakarta Sans font (Manrope for Cyrillic), a slate (not orange) untranslated colour, and a desktop menu that ends with its links, rounded on the right. Other roles keep per-device choices. Stored as `team_members.look` (migration 14), defaults not stored.
+- **My colours and language:** palette (Violet · Ocean · Berry · Forest · Sunset), theme and language are picked only in the top bar and go to `PUT /me/look` (failure → toast, old look back). A member's look (from `/auth/me`) wins over the device's `localStorage` while logged in (`ThemeContext`, `I18nContext` `bindMember`). Themes cycle light → dark → Aurora → system (`system` never picks Aurora). Aurora (`[data-theme='aurora']`) has fixed colours and a gradient behind the pages; the palette button is hidden in it, the stored palette is kept. It also has rounder corners, pill buttons, single-line fields and tabs, and the Plus Jakarta Sans font (Manrope for Cyrillic), a slate (not orange) untranslated colour, and a menu that ends with its links, rounded on the right. Other roles keep per-device choices. Stored as `team_members.look` (migration 14), defaults not stored.
 - General cleaning task: see Team → General cleaning task.
 
 ### `/team` "Dispatcher"
