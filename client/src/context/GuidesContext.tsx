@@ -102,10 +102,14 @@ function withTitle<T extends { title: string; titles?: LocalizedNames }>(
 ): T {
   const { titles, ...rest } = entity;
   const versions = cleanNames(lang ? { ...titles, [lang]: title } : titles);
-  return { ...rest, title: lang ? entity.title : title, ...(versions && { titles: versions }) } as T;
+  return {
+    ...rest,
+    title: lang ? entity.title : title,
+    ...(versions && { titles: versions }),
+  } as T;
 }
 
-/** `entity` with `text` changed in `lang` (only that version) or, without `lang`, the base. */
+/** As `withTitle` for `text`; an empty base is filled too (as the server does). */
 function withText<T extends { text: string; texts?: LocalizedNames }>(
   entity: T,
   text: string,
@@ -113,7 +117,8 @@ function withText<T extends { text: string; texts?: LocalizedNames }>(
 ): T {
   const { texts, ...rest } = entity;
   const versions = cleanNames(lang ? { ...texts, [lang]: text } : texts);
-  return { ...rest, text: lang ? entity.text : text, ...(versions && { texts: versions }) } as T;
+  const base = lang && entity.text ? entity.text : text;
+  return { ...rest, text: base, ...(versions && { texts: versions }) } as T;
 }
 
 /** A topic with `patch` applied as the server would (`lang`, `minor` / `revisedAt`). */
@@ -338,13 +343,9 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
             topic.pos = i;
           });
           let k = 0;
-          d.topics = d.topics.map((topic) =>
-            topic.guideId === guideId ? next[k++]! : topic,
-          );
+          d.topics = d.topics.map((topic) => (topic.guideId === guideId ? next[k++]! : topic));
         });
-        void send(() =>
-          api.put(`/guides/${encodeURIComponent(guideId)}/topics/order`, { ids }),
-        );
+        void send(() => api.put(`/guides/${encodeURIComponent(guideId)}/topics/order`, { ids }));
       },
       uploadGuideImage(input) {
         return send(() => api.post<GuideImageInfo>('/guide-images', input));

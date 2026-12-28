@@ -22,28 +22,25 @@ describe('H18 guides', () => {
     (await env.api().post('/api/guides').send({ title }).expect(201)).body as { id: string };
   const list = async () => (await env.api().get('/api/guides').expect(200)).body as GuideData;
 
-  it.fails(
-    '#212: text first written in the editor is shown to readers of other languages',
-    async () => {
-      const g = await guide();
-      // as the client does: "New topic" (title only), then the text saved in the editor
-      const topic = (
-        await env
-          .api()
-          .post(`/api/guides/${g.id}/topics`)
-          .send({ title: 'Кровати', text: '', lang: 'ru' })
-          .expect(201)
-      ).body as GuideTopic;
+  it('#212: text first written in the editor is shown to readers of other languages', async () => {
+    const g = await guide();
+    // as the client does: "New topic" (title only), then the text saved in the editor
+    const topic = (
       await env
         .api()
-        .patch(`/api/guide-topics/${topic.id}`)
-        .send({ text: 'Заправить кровать', lang: 'ru' })
-        .expect(200);
+        .post(`/api/guides/${g.id}/topics`)
+        .send({ title: 'Кровати', text: '', lang: 'ru' })
+        .expect(201)
+    ).body as GuideTopic;
+    await env
+      .api()
+      .patch(`/api/guide-topics/${topic.id}`)
+      .send({ text: 'Заправить кровать', lang: 'ru' })
+      .expect(200);
 
-      const english = localizeGuides(await list(), 'en').topics[0]!;
-      expect(english.text).toBe('Заправить кровать');
-    },
-  );
+    const english = localizeGuides(await list(), 'en').topics[0]!;
+    expect(english.text).toBe('Заправить кровать');
+  });
 
   it('an image is served as an image that the browser must not sniff', async () => {
     const up = await env

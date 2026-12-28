@@ -251,7 +251,7 @@ GuidePoint:   { id, text, texts? }
 GuideMark:    'unread' | 'read' | 'updated'
 ```
 
-- **Languages:** titles, topic text, captions and checklist points have per-language versions (`titles`, `texts`, `captions`, like `LocalizedNames`); a missing version shows the base (`localizeGuides`).
+- **Languages:** titles, topic text, captions and checklist points have per-language versions (`titles`, `texts`, `captions`, like `LocalizedNames`); a missing version shows the base (`localizeGuides`). A text first written in one language fills the empty base too; an existing base is not replaced.
 - **Read marks** (`guideMark(revisedAt, readAt?)`): never read → `unread`; read at or after `revisedAt` (equal times too) → `read`; read before → `updated`. Saving a topic's content sets `revisedAt`, except with "Small fix – don't mark as updated" (`minor`); reordering or renaming a guide doesn't.
 - `normalizeGuides` keeps only real content: drops photos without an `imageId`, empty checklist points, topics of missing guides and an empty checklist (order kept; the server orders by `pos`). `topicImageIds` lists the images in use for orphan cleanup.
 - **Permissions:** `guides` is a staff permission (housekeeper on by default, reception off); `guidesEdit` is admin-only.

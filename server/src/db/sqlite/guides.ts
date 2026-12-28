@@ -79,7 +79,10 @@ export function createGuides(ctx: Ctx): GuideRepo {
     const clean = cleanNames(versions);
     return { ...next, ...(clean && { titles: clean }) };
   };
-  /** Changes `text`/`texts` in `lang` (only that version) or without `lang` (the base). */
+  /**
+   * Changes `text`/`texts` in `lang` (only that version) or without `lang` (the base). An empty
+   * base is filled too: it is what the languages without a version show.
+   */
   const retext = <T extends { text: string; texts?: Guide['titles'] }>(
     entity: T,
     text: string | undefined,
@@ -90,7 +93,7 @@ export function createGuides(ctx: Ctx): GuideRepo {
     const next = { ...rest } as T;
     let versions = texts;
     if (lang) versions = { ...versions, [lang]: text };
-    else next.text = text;
+    if (!lang || !next.text) next.text = text;
     const clean = cleanNames(versions);
     return { ...next, ...(clean && { texts: clean }) };
   };

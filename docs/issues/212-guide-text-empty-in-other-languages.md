@@ -2,7 +2,7 @@
 
 | Type | Severity | Area             | Size | Status | Depends on | Reported    |
 | ---- | -------- | ---------------- | ---- | ------ | ---------- | ----------- |
-| bug  | P1       | shared · db · ui | S    | open   | –          | H18 testing |
+| bug  | P1       | shared · db · ui | S    | fixed  | –          | H18 testing |
 
 **Kickoff:** `Fix issue 212 (docs/issues/212-guide-text-empty-in-other-languages.md) using the fix-issue skill.`
 
@@ -32,3 +32,7 @@ A first text in any language is what other languages fall back to: when the base
 ## Files likely touched
 
 - `server/src/db/sqlite/guides.ts`, `client/src/context/GuidesContext.tsx`
+
+## Resolution
+
+`retext` (db) and `withText` (optimistic state) fill an empty base text along with the language version; an existing base stays. Test: the H18 repro. Topics saved before the fix keep their empty base until their text is saved again (no data rewrite).
