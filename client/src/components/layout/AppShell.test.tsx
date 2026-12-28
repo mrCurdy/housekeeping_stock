@@ -1,6 +1,8 @@
 import type { StockData } from '@app/shared';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MORPH_MS } from '@/lib/morph';
+import { SETTLE_MS } from '@/lib/morphDom';
 import { mockApp, stockFixture } from '@/test/fixtures';
 
 beforeEach(() => {
@@ -335,8 +337,24 @@ describe('AppShell page morph (#152)', () => {
       removeEventListener() {},
     }));
 
+  /**
+   * A move drops its old picture and ends by timers, 0.4 and 1.1 s after it starts, which a loaded
+   * machine reaches while a query is still looking for its element (#243): both are held until the
+   * test ends the move.
+   */
+  let ends: (() => void)[] = [];
+  const end = () => act(() => ends.splice(0).forEach((finish) => finish()));
+
   /** jsdom has no layout and no animations: every element is a visible 100 px box. */
   beforeEach(() => {
+    ends = [];
+    const later = window.setTimeout.bind(window);
+    vi.spyOn(window, 'setTimeout').mockImplementation(((fn: () => void, ms?: number) => {
+      // morphDom.ts: the old picture goes after `OUT + 40`, the move after `ms + SETTLE_MS`
+      if (ms !== 0.42 * MORPH_MS + 40 && ms !== MORPH_MS + SETTLE_MS) return later(fn, ms);
+      ends.push(fn);
+      return 0;
+    }) as typeof window.setTimeout);
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: Element,
     ) {
@@ -345,6 +363,7 @@ describe('AppShell page morph (#152)', () => {
     Element.prototype.animate = vi.fn(() => ({ cancel() {} }) as unknown as Animation);
   });
   afterEach(() => {
+    vi.mocked(window.setTimeout).mockRestore();
     Reflect.deleteProperty(Element.prototype, 'animate');
     window.innerWidth = 1024;
   });
@@ -370,13 +389,15 @@ describe('AppShell page morph (#152)', () => {
     expect(layer('old')[0]!.querySelector('[id], [name]')).toBeNull();
     // The new page is there and reachable during the move
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Settings');
-    await waitFor(() => expect(leftovers()).toHaveLength(0));
+    end();
+    expect(leftovers()).toHaveLength(0);
 
     act(() => window.history.back());
     await waitFor(() => expect(layer('goo')).toHaveLength(1));
     // After a finished move the next one starts from the page's cards again: shapes replace them
     expect(layer('old')[0]!.querySelector('[data-morph-shell]')).not.toBeNull();
-    await waitFor(() => expect(leftovers()).toHaveLength(0));
+    end();
+    expect(leftovers()).toHaveLength(0);
   });
 
   it('fast clicks: only the last move runs', async () => {
@@ -387,7 +408,8 @@ describe('AppShell page morph (#152)', () => {
     await go('Settings', '/settings');
     expect(layer('goo')).toHaveLength(1);
     expect(layer('old')).toHaveLength(1);
-    await waitFor(() => expect(leftovers()).toHaveLength(0));
+    end();
+    expect(leftovers()).toHaveLength(0);
   });
 
   it('phone: one card without the goo filter', async () => {
@@ -411,7 +433,8 @@ describe('AppShell page morph (#152)', () => {
     expect(layer('goo')).toHaveLength(1);
     expect(layer('old')[0]!.querySelector('[role="tablist"]')).toBeNull();
     expect(layer('title')).toHaveLength(0);
-    await waitFor(() => expect(leftovers()).toHaveLength(0), { timeout: 3000 });
+    end();
+    expect(leftovers()).toHaveLength(0);
     reduced(true);
     fireEvent.click(screen.getByRole('tab', { name: 'Plan' }));
     await waitFor(() => expect(window.location.pathname).toBe('/team'));

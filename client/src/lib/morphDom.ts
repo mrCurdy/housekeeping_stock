@@ -78,7 +78,7 @@ const MAX_SHAPES = 40;
 /** How far past the visible area a tall card's shape reaches, so scrolling doesn't show its end. */
 const MARGIN = 400;
 /** The new page takes over from the shapes, which fade out under it. */
-const SETTLE_MS = 220;
+export const SETTLE_MS = 220;
 
 /** Every move that runs: two of them can't draw the same cards. */
 const live = new Set<{ root: HTMLElement; finish: () => void }>();

@@ -19,7 +19,7 @@ const blobs = () => document.querySelectorAll('[data-morph-layer="card"] [data-m
 const goo = () => document.querySelector('[data-morph-layer="card"] filter');
 const leftovers = () =>
   document.querySelectorAll('[data-morph-layer], [data-morph-shell], [data-room-morph]');
-const settled = () => waitFor(() => expect(leftovers()).toHaveLength(0), { timeout: 3000 });
+const settled = () => waitFor(() => expect(leftovers()).toHaveLength(0));
 
 const media = ({ desktop = true, reduced = false } = {}) =>
   vi.stubGlobal('matchMedia', (query: string) => ({
