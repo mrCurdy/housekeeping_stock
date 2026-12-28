@@ -1,5 +1,5 @@
 import { DoorOpen, LayoutList, SearchX } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Button, buttonVariants, Card, EmptyState } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
@@ -24,9 +24,12 @@ import { useRoomView } from './useRoomView';
 export function Inspection({
   search,
   onSearch,
+  onOpenRoom,
 }: {
   search: string;
   onSearch: (v: string) => void;
+  /** the number of the room whose card is open, for the page title */
+  onOpenRoom: (number: string | null) => void;
 }) {
   const { data } = useStock();
   const { t } = useI18n();
@@ -47,6 +50,13 @@ export function Inspection({
   // on desktop the first visible room takes its place, and stays open if the order changes
   const fallback = desktop ? (rooms[0]?.id ?? null) : null;
   if (!openRoom && openId !== fallback) setOpenId(fallback);
+
+  // the full cards list has no opened room
+  const openNumber = desktop || view.mode === 'compact' ? (openRoom?.number ?? null) : null;
+  useEffect(() => {
+    onOpenRoom(openNumber);
+    return () => onOpenRoom(null);
+  }, [openNumber, onOpenRoom]);
 
   return (
     <div className="flex flex-col gap-6">

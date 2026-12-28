@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area      | Size | Status | Depends on | Reported        |
 | ------ | -------- | --------- | ---- | ------ | ---------- | --------------- |
-| change | P2       | ui · i18n | S    | open   | 107        | user 2026-12-28 |
+| change | P2       | ui · i18n | S    | fixed  | 107        | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 109 (docs/issues/109-inspection-title-room-number.md) using the fix-issue skill.`
 
@@ -51,4 +51,6 @@ Phone: open and close a tile; desktop: pick rooms; switch to Status; et and ru.
 
 ## Resolution
 
-_(filled by the fixer)_
+`Inspection` reports the open room's number (`onOpenRoom`, none in the full cards list) to `Rooms.tsx`,
+which titles the page with `rooms.titleOfRoom` in en/et/ru while the Inspection tab is shown.
+Test: `Rooms.test.tsx` "Inspection's title names the opened room; Status keeps the plain one" (phone, desktop).

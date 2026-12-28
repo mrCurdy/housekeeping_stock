@@ -639,6 +639,62 @@ describe('inspection split view (desktop)', () => {
   });
 });
 
+describe('inspection title', () => {
+  it.each([
+    ['phone', false],
+    ['desktop', true],
+  ])(
+    "Inspection's title names the opened room; Status keeps the plain one: %s",
+    async (_, desktop) => {
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query.includes('min-width') && desktop,
+        addEventListener() {},
+        removeEventListener() {},
+      }));
+      localStorage.setItem('rooms.view', JSON.stringify({ mode: 'compact' }));
+      mockApp('admin', rooms());
+      const user = userEvent.setup();
+      await renderApp();
+      const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+      const tile = (number: string) => screen.getByRole('button', { name: `Open room ${number}` });
+      await screen.findByRole('button', { name: 'Hide all-green rooms' });
+
+      // the desktop split opens the first room (10) by itself
+      if (!desktop) {
+        expect(title()).toBe('Room statuses');
+        await user.click(tile('10'));
+      }
+      await waitFor(() => expect(title()).toBe('Inspection: 10'));
+
+      if (desktop) {
+        await user.click(tile('2'));
+        expect(title()).toBe('Inspection: 2');
+      } else {
+        await user.click(screen.getByRole('button', { name: 'Close room 10' }));
+        expect(title()).toBe('Room statuses');
+        await user.click(tile('2'));
+        expect(title()).toBe('Inspection: 2');
+        // the full cards list has no opened room
+        await user.click(screen.getByRole('button', { name: 'Full cards' }));
+        expect(title()).toBe('Room statuses');
+        await user.click(screen.getByRole('button', { name: 'Compact tiles' }));
+        expect(title()).toBe('Inspection: 2');
+      }
+
+      // filtered away
+      await user.type(screen.getByRole('textbox', { name: 'Search rooms' }), '99');
+      expect(title()).toBe('Room statuses');
+      await user.clear(screen.getByRole('textbox', { name: 'Search rooms' }));
+      if (!desktop) await user.click(tile('2'));
+
+      await user.click(screen.getByRole('tab', { name: 'Status' }));
+      expect(title()).toBe('Room statuses');
+      // leave the app's router on the tab the next tests expect
+      await user.click(screen.getByRole('tab', { name: 'Inspection' }));
+    },
+  );
+});
+
 // Last: the App's router is created once per file and keeps the /counter it was redirected to.
 describe('rooms tabs', () => {
   const tab = (name: string) => screen.getByRole('tab', { name });

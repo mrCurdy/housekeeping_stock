@@ -324,6 +324,7 @@ export const ru: Messages = {
       nothing: 'Нечего исправлять',
     },
     title: 'Статусы номеров',
+    titleOfRoom: (number) => `Проверка: ${number}`,
     description: 'Что нужно в каждом номере: статус каждой части',
     empty: 'Номеров пока нет',
     emptyHint: 'Добавьте номера в настройках.',
