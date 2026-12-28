@@ -6,7 +6,7 @@ import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/useIsDesktop';
-import { useSplit } from '@/lib/useSplit';
+import { SPLIT_COLS, useSplit } from '@/lib/useSplit';
 import { RoomCard } from './RoomCard';
 import { RoomFilters } from './RoomFilters';
 import { RoomMorph } from './RoomMorph';
@@ -120,7 +120,7 @@ export function Inspection({
           open={openId}
           className={cn(
             'grid items-start gap-4',
-            split && openRoom && 'grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]',
+            split && openRoom && SPLIT_COLS,
           )}
         >
           <RoomTiles rooms={rooms}>

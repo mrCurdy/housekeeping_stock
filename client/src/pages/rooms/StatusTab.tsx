@@ -6,7 +6,7 @@ import { Button, buttonVariants, Card, EmptyState } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
-import { useSplit } from '@/lib/useSplit';
+import { SPLIT_COLS, useSplit } from '@/lib/useSplit';
 import { toggleProps } from './LevelFilter';
 import { RoomCard } from './RoomCard';
 import { RoomMorph } from './RoomMorph';
@@ -182,7 +182,7 @@ export function StatusTab({
         open={openRoom ? `${openRoom.id}:${pressed!.unitId}` : null}
         className={cn(
           'grid items-start gap-4',
-          openRoom && split && 'grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]',
+          openRoom && split && SPLIT_COLS,
         )}
       >
         {split ? [column, card] : [card, column]}
