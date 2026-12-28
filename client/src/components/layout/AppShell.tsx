@@ -15,7 +15,14 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useEffect, useState, type ComponentType, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+  type WheelEvent,
+} from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { Button, EmptyState } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
@@ -119,6 +126,28 @@ const ladder = (open: boolean) =>
       : '-translate-x-8 opacity-0 motion-safe:delay-200 motion-safe:duration-0',
   );
 
+/**
+ * Only the page's `main` scrolls: a wheel over the header or the desktop menu is passed on to it.
+ * A menu with room left to scroll goes first; open dialogs and dropdowns keep the wheel.
+ */
+function forwardWheel(e: WheelEvent<HTMLElement>, main: HTMLElement) {
+  const { target, deltaY, deltaMode, ctrlKey, shiftKey } = e;
+  // Ctrl+wheel zooms, Shift+wheel goes sideways
+  if (ctrlKey || shiftKey || !deltaY || !(target instanceof Element)) return;
+  // A portal's events reach the shell through React, though its element is outside it
+  if (!e.currentTarget.contains(target) || main.contains(target)) return;
+  if (target.closest('dialog, [role="dialog"], [role="menu"]')) return;
+  const menu = target.closest('aside');
+  if (menu) {
+    const left =
+      deltaY > 0 ? menu.scrollHeight - menu.clientHeight - menu.scrollTop : menu.scrollTop;
+    if (left >= 1) return;
+  }
+  // deltaMode: 0 pixels, 1 lines, 2 pages
+  const unit = deltaMode === 1 ? 16 : deltaMode === 2 ? main.clientHeight : 1;
+  main.scrollBy({ top: deltaY * unit });
+}
+
 export function AppShell() {
   const { t } = useI18n();
   const { ready, logout } = useAuth();
@@ -127,6 +156,7 @@ export function AppShell() {
   const [sidebarOpen, toggleSidebar] = useSidebar();
   const [desktop, setDesktop] = useState(isDesktop);
   const [titleSlot, setTitleSlot] = useState<HTMLElement | null>(null);
+  const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const onResize = () => setDesktop(isDesktop());
     window.addEventListener('resize', onResize);
@@ -165,7 +195,13 @@ export function AppShell() {
   );
 
   return (
-    <div className="relative flex h-full flex-col overflow-clip">
+    <div
+      className="relative flex h-full flex-col overflow-clip"
+      onWheel={(e) => {
+        // The open phone drawer doesn't scroll the page behind it
+        if (mainRef.current && (desktop || !mobileOpen)) forwardWheel(e, mainRef.current);
+      }}
+    >
       <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4 aurora:border-transparent aurora:bg-transparent">
         <Button
           variant="ghost"
@@ -203,7 +239,7 @@ export function AppShell() {
           <aside
             {...menuState(sidebarOpen)}
             className={cn(
-              'flex w-56 shrink-0 flex-col border-r border-border bg-surface motion-safe:transition-[margin-left,visibility] aurora:max-h-full aurora:self-start aurora:overflow-y-auto aurora:rounded-r-lg aurora:border-r-0 aurora:scrollbar-thin',
+              'flex w-56 shrink-0 flex-col overflow-y-auto scrollbar-thin border-r border-border bg-surface motion-safe:transition-[margin-left,visibility] aurora:max-h-full aurora:self-start aurora:rounded-r-lg aurora:border-r-0',
               slide(sidebarOpen),
               !sidebarOpen && 'invisible -ml-56',
             )}
@@ -255,6 +291,7 @@ export function AppShell() {
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Once scrolled, content dissolves under the header (`fade-top`, set without a re-render) */}
           <main
+            ref={mainRef}
             className="flex-1 overflow-y-auto scrollbar-thin fade-top"
             onScroll={(e) =>
               e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 0)

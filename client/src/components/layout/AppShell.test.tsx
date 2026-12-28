@@ -164,3 +164,51 @@ describe('AppShell header fade (#102)', () => {
     expect(main.hasAttribute('data-scrolled')).toBe(false);
   });
 });
+
+describe('AppShell wheel outside the page (#103)', () => {
+  async function setup() {
+    await start();
+    const main = screen.getByRole('main');
+    const scrollBy = vi.fn();
+    main.scrollBy = scrollBy;
+    return { main, scrollBy };
+  }
+
+  it('a wheel over the header or menu scrolls the page', async () => {
+    const { scrollBy } = await setup();
+    fireEvent.wheel(screen.getByRole('banner'), { deltaY: 100 });
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 100 });
+    fireEvent.wheel(teamLink()!, { deltaY: -3, deltaMode: 1 });
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: -48 });
+    // Below a menu that ends with its content (aurora)
+    fireEvent.wheel(screen.getByRole('complementary').parentElement!, { deltaY: 20 });
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 20 });
+    expect(scrollBy).toHaveBeenCalledTimes(3);
+  });
+
+  it('leaves the page, zoom, Shift+wheel and open dropdowns alone', async () => {
+    const { main, scrollBy } = await setup();
+    const header = screen.getByRole('banner');
+    fireEvent.wheel(main, { deltaY: 100 });
+    fireEvent.wheel(header, { deltaY: 100, ctrlKey: true });
+    fireEvent.wheel(header, { deltaY: 100, shiftKey: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+    fireEvent.wheel(screen.getByRole('menu'), { deltaY: 100 });
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it('a menu that overflows scrolls first, then the page', async () => {
+    const { scrollBy } = await setup();
+    const aside = screen.getByRole('complementary');
+    Object.defineProperties(aside, {
+      scrollHeight: { value: 500 },
+      clientHeight: { value: 300 },
+      scrollTop: { value: 0, writable: true },
+    });
+    fireEvent.wheel(teamLink()!, { deltaY: 100 });
+    expect(scrollBy).not.toHaveBeenCalled();
+    aside.scrollTop = 200;
+    fireEvent.wheel(teamLink()!, { deltaY: 100 });
+    expect(scrollBy).toHaveBeenCalledWith({ top: 100 });
+  });
+});

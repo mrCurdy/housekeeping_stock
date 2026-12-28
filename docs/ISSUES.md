@@ -9,9 +9,8 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                         | Type    | Sev | Area | Status | Depends on |
-| --- | ------------------------------------------------------------- | ------- | --- | ---- | ------ | ---------- |
-| 103 | The wheel scrolls the page over the menu and the top bar too | bug | P2 | ui | open | 101, 102 |
+| ID  | Title | Type | Sev | Area | Status | Depends on |
+| --- | ----- | ---- | --- | ---- | ------ | ---------- |
 
 ## Roadmap (next stage)
 
@@ -70,3 +69,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 100 | Stock Overview: mouse wheel scrolls the table sideways | change | fixed | Desktop /stock: wheel over the Overview scrolls days; past either end the page scrolls |
 | 101 | Menu opens with a slide and a staggered entrance of its links | feature | fixed | ☰ on desktop and phone (all themes), fast repeated taps, reload with the menu open: no animation; reduced motion: instant |
 | 102 | Content dissolves under the header when scrolling | change | fixed | Scroll /stock, /rooms (side panel), /my-day (score band, no fade), Dispatcher, a guide sheet; desktop and phone, all themes |
+| 103 | The wheel scrolls the page over the menu and the top bar too | bug | fixed | Desktop: wheel over the top bar and menu on /stock, /rooms; low window: the menu scrolls first |

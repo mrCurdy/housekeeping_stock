@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported        |
 | ---- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| bug  | P2       | ui   | S    | open   | 101, 102   | user 2026-12-28 |
+| bug  | P2       | ui   | S    | fixed  | 101, 102   | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 103 (docs/issues/103-wheel-scrolls-page-everywhere.md) using the fix-issue skill.`
 
@@ -47,4 +47,7 @@ Desktop: wheel over ☰ bar and menu on /stock, /rooms; low window.
 
 ## Resolution
 
-_(filled by the fixer)_
+`AppShell` forwards a wheel outside `main` (header, menu, below the menu) to `main.scrollBy`, `deltaMode` handled.
+Skipped: Ctrl/Shift+wheel, portals, open dialogs and dropdowns, the open phone drawer.
+An overflowing desktop menu scrolls first; its `overflow-y-auto` now applies in every theme, not only aurora.
+Tests: three in `AppShell.test.tsx` (#103).
