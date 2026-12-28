@@ -103,3 +103,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 150 | Aurora is the base look, three palettes, the old themes go | change | fixed | Three palettes on phone and desktop; a member with an old palette logs in; reload doesn't flash |
 | 151 | Dark Aurora, Lagoon and Graphite | change | fixed | The six looks on phone and desktop; checkboxes and selected items readable in dark; reload doesn't flash |
 | 118 | Simultaneous PIN changes can create duplicate PINs | bug | fixed | none |
+| 152 | Switching menu pages: containers morph, divide and merge | feature | fixed | Desktop: Settings → Stock → General cleaning → Settings: cards divide and merge, soft outline, sharp text; tabs and title travel; cat still; fast clicks, Back, scrolled page; dark and palettes; phone: one card, no goo; reduced motion: instant |

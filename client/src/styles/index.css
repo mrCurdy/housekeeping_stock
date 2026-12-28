@@ -472,70 +472,32 @@ body {
   }
 }
 
-/* Switching menu items (AppShell `usePageSlide`): the old and the new page move side by side, clipped to
-   the page area. Only `main` is pictured, so the header and the menu stay live and clickable. The
-   phone drawer, the toasts and the cat are named just to stay above the moving page. */
-:root {
-  view-transition-name: none;
+/* Switching menu items (`lib/morphDom.ts`, #152). Only while a move runs: the stage keeps the goo layer
+   (z -1) between the page's background and its content; growing content never adds a scrollbar; a
+   card shows no box of its own while a shape stands in for it, then takes over in place. */
+[data-morph-stage] {
+  position: relative;
+  isolation: isolate;
 }
-::view-transition {
-  pointer-events: none;
-}
-::view-transition-group(page) {
+[data-morphing] {
   overflow: clip;
-  animation: none;
+  min-height: 100%;
 }
-::view-transition-old(page),
-::view-transition-new(page) {
-  animation: 300ms var(--ease-menu) both;
-  mix-blend-mode: normal;
+[data-morph-shell='off'] {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transition: none !important;
 }
-[data-page-slide='next']::view-transition-old(page),
-[data-page-slide='prev']::view-transition-new(page) {
-  --page-side: -100%;
+[data-morph-shell='back'] {
+  transition:
+    background-color 200ms,
+    border-color 200ms,
+    box-shadow 200ms !important;
 }
-[data-page-slide='prev']::view-transition-old(page),
-[data-page-slide='next']::view-transition-new(page) {
-  --page-side: 100%;
-}
-[data-page-slide]::view-transition-old(page) {
-  animation-name: page-out;
-}
-[data-page-slide]::view-transition-new(page) {
-  animation-name: page-in;
-}
-::view-transition-group(drawer),
-::view-transition-new(drawer),
-::view-transition-group(toasts),
-::view-transition-new(toasts),
-::view-transition-group(cat),
-::view-transition-new(cat) {
-  animation: none;
-}
-::view-transition-old(drawer),
-::view-transition-old(toasts),
-::view-transition-old(cat) {
-  display: none;
-}
-@keyframes page-out {
-  to {
-    transform: translateX(var(--page-side));
-  }
-}
-@keyframes page-in {
-  from {
-    transform: translateX(var(--page-side));
-  }
-}
-/* Back and Forward replay a slide even if reduced motion was turned on since */
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(page),
-  ::view-transition-new(page) {
-    animation: none !important;
-  }
-  ::view-transition-old(page) {
-    display: none;
-  }
+[data-morph-layer='old'] * {
+  animation: none !important;
+  transition: none !important;
 }
 
 /* My day: the month points while they count up, a soft pill with a glow that covers the word it overlaps */

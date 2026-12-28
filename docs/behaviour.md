@@ -69,6 +69,8 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // newest first; 
 
 **Header:** "Fomka" is a button (#111), not a home link: a click slides a random cat into the top-left corner for 5 s once it has loaded (a new click brings a new one; a load error shows nothing; it blocks no clicks). The picture is from `https://cataas.com/cat`, the app's only external source (CSP `img-src`), asked for only on a click, without cookies or referrer. On a phone the page's title takes the place of "Fomka" (the open room on Inspection, the location on Inventory count; long ones truncate) and a tap on it shows the cat (#113). The phone menu looks like the desktop card: it opens below the header, as tall as its links; the logo button, the dim area or a link closes it.
 
+**Switching menu items (#152, also Back and links to another menu item):** the page starts at the top and is usable at once while its containers grow out of the old ones for 900 ms (`MORPH_MS` in `lib/morph.ts`, the one number to tune). Desktop: cards flow into the new cards in reading order; more cards divide one, fewer merge, joined by a soft gooey outline; old content shrinks away, new content grows in; title, tabs and filters travel. Phone: the first card becomes the new first card, the rest fades, no goo; into small tiles everything only fades. Another click mid-move starts from the shapes as they are; a resize or the sidebar ends the move. None on first load, on tabs inside a menu item or with reduced motion.
+
 ### `/stock`
 
 Three cards in `stockCards` order, then the legend.

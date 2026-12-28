@@ -31,6 +31,7 @@ export function CleaningTile({
   return (
     <button
       type="button"
+      data-morph="card"
       aria-label={label}
       title={label}
       onClick={onOpen}

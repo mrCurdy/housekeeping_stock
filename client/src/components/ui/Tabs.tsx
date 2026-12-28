@@ -63,6 +63,7 @@ export function Tabs({
         <div
           ref={listRef}
           role="tablist"
+          data-morph="bar"
           aria-label={label}
           onKeyDown={onKeyDown}
           className={cn('inline-flex gap-1 rounded-full bg-surface-2 p-1', listClassName)}

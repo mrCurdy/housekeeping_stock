@@ -50,8 +50,6 @@ export function CatButton({ titleRef }: { titleRef?: Ref<HTMLDivElement> }) {
             onError={() => setCat(null)}
             className={cn(
               'pointer-events-none fixed top-2 left-2 z-50 size-32 rounded-lg border border-border bg-surface object-cover shadow-lg sm:size-40',
-              // Stays above the sliding page (see styles/index.css)
-              '[view-transition-name:cat]',
               'motion-safe:transition-[translate,visibility] motion-safe:duration-300',
               !cat.shown && 'invisible -translate-y-[calc(100%+1rem)]',
             )}

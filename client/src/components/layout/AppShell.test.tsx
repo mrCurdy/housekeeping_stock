@@ -322,55 +322,95 @@ describe('AppShell wheel outside the page (#103)', () => {
   });
 });
 
-describe('AppShell page slide (#107)', () => {
-  /** A browser with View Transitions: notes the direction the page slides in, once it has rendered. */
-  function fakeTransitions() {
-    const slides: (string | undefined)[] = [];
-    const startViewTransition = vi.fn((update: () => Promise<void> | void) => {
-      const done = Promise.resolve(update()).then(() => {
-        slides.push(document.documentElement.dataset.pageSlide);
-      });
-      return { ready: done, updateCallbackDone: done, finished: done, skipTransition() {} };
+describe('AppShell page morph (#152)', () => {
+  const layer = (name: string) => document.querySelectorAll(`[data-morph-layer="${name}"]`);
+  const leftovers = () =>
+    document.querySelectorAll(
+      '[data-morph-layer], [data-morph-stage], [data-morphing], [data-morph-shell]',
+    );
+  const reduced = (matches: boolean) =>
+    vi.stubGlobal('matchMedia', () => ({
+      matches,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+
+  /** jsdom has no layout and no animations: every element is a visible 100 px box. */
+  beforeEach(() => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      return this.isConnected ? new DOMRect(10, 10, 100, 100) : new DOMRect();
     });
-    Object.assign(document, { startViewTransition });
-    return slides;
-  }
+    Element.prototype.animate = vi.fn(() => ({ cancel() {} }) as unknown as Animation);
+  });
   afterEach(() => {
-    Reflect.deleteProperty(document, 'startViewTransition');
-    delete document.documentElement.dataset.pageSlide;
+    Reflect.deleteProperty(Element.prototype, 'animate');
+    window.innerWidth = 1024;
   });
   const go = async (name: string, path: string) => {
     fireEvent.click(screen.getByRole('link', { name }));
     await waitFor(() => expect(window.location.pathname).toBe(path));
+    // `hidden`: a click closes the phone's menu
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name, hidden: true })).toHaveClass('text-primary'),
+    );
   };
 
-  it('the page slides from the right going down the menu, from the left going up, and not on first load', async () => {
-    const slides = fakeTransitions();
+  it('cards flow on a menu click and on Back, not on first load, and leave nothing behind', async () => {
     await start();
-    await screen.findByRole('heading', { level: 1 });
-    expect(slides).toEqual([]);
-    await go('Dispatcher', '/team');
-    await waitFor(() => expect(slides).toEqual(['next']));
-    await go('Stock', '/stock');
-    await waitFor(() => expect(slides).toEqual(['next', 'prev']));
+    await screen.findByRole('heading', { level: 1, name: 'Stock' });
+    expect(leftovers()).toHaveLength(0);
+
+    await go('Settings', '/settings');
+    expect(layer('goo')).toHaveLength(1);
+    expect(layer('goo')[0]!.querySelectorAll('[data-morph-blob]').length).toBeGreaterThan(1);
+    expect(layer('old')[0]).toHaveAttribute('inert');
+    expect(layer('old')[0]).toHaveAttribute('aria-hidden', 'true');
+    expect(layer('old')[0]!.querySelector('[id], [name]')).toBeNull();
+    // The new page is there and reachable during the move
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Settings');
+    await waitFor(() => expect(leftovers()).toHaveLength(0));
+
+    act(() => window.history.back());
+    await waitFor(() => expect(layer('goo')).toHaveLength(1));
+    // After a finished move the next one starts from the page's cards again: shapes replace them
+    expect(layer('old')[0]!.querySelector('[data-morph-shell]')).not.toBeNull();
+    await waitFor(() => expect(leftovers()).toHaveLength(0));
   });
 
-  it('no slide for the open menu item or with reduced motion', async () => {
-    const slides = fakeTransitions();
+  it('fast clicks: only the last move runs', async () => {
     await start();
+    await screen.findByRole('heading', { level: 1, name: 'Stock' });
+    await go('Settings', '/settings');
     await go('Stock', '/stock');
-    vi.stubGlobal('matchMedia', () => ({
-      matches: true,
-      addEventListener() {},
-      removeEventListener() {},
-    }));
-    fireEvent.click(screen.getByRole('button', { name: 'Close menu' })); // renders the links again
+    await go('Settings', '/settings');
+    expect(layer('goo')).toHaveLength(1);
+    expect(layer('old')).toHaveLength(1);
+    await waitFor(() => expect(leftovers()).toHaveLength(0));
+  });
+
+  it('phone: one card without the goo filter', async () => {
+    window.innerWidth = 390;
+    await start('Open menu');
+    await screen.findByRole('heading', { level: 1, name: 'Stock' });
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    await go('Settings', '/settings');
+    expect(layer('goo')).toHaveLength(1);
+    expect(layer('goo')[0]!.querySelectorAll('[data-morph-blob]')).toHaveLength(1);
+    expect(layer('goo')[0]!.querySelector('filter')).toBeNull();
+  });
+
+  it('no morph for the open menu item, for a tab or with reduced motion', async () => {
+    await start('Close menu', '/team');
+    await screen.findByRole('tab', { name: 'Schedule' });
     await go('Dispatcher', '/team');
-    await waitFor(() =>
-      expect(screen.getByRole('main').firstElementChild!.className).not.toContain('max-w-7xl'),
-    );
-    expect(slides).toEqual([]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Schedule' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/team/schedule'));
+    expect(leftovers()).toHaveLength(0);
+    reduced(true);
+    await go('Settings', '/settings');
+    expect(leftovers()).toHaveLength(0);
   });
 
   it('another menu item starts at the top, a tab of the same one keeps the scroll', async () => {
