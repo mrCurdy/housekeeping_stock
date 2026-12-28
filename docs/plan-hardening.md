@@ -17,7 +17,7 @@ The listed points are a starting list: the tester completes it from the code.
 
 ## B. Data: input, storage, transfer
 
-- [ ] **H07. Input validation** (all routers, `shared/src/schemas.ts`): every body, param and query: dates (bad, far, leap), numbers (negative, NaN, huge, fractions), strings (empty, huge, Unicode, HTML), ids (unknown, `__proto__`, very long), extra fields, arrays with repeats.
+- [x] **H07. Input validation** (all routers, `shared/src/schemas.ts`): every body, param and query: dates (bad, far, leap), numbers (negative, NaN, huge, fractions), strings (empty, huge, Unicode, HTML), ids (unknown, `__proto__`, very long), extra fields, arrays with repeats.
 - [ ] **H08. Database** (`sqlite-db`): SQL built from input, one transaction per change, rollback on error, migrations from each old version and twice, old `db.json` import, orphans after deletes, duplicates, WAL and concurrent writes, damaged or locked file.
 - [ ] **H09. Backup, restore, snapshots** (`sqlite-db`): full round trip of every table, restore of old, partial, hostile and huge files, atomicity, what restore must not overwrite, daily snapshot and `BACKUP_DAYS`, guides and photos in backups, Excel export (formula-like text, role limits).
 - [ ] **H10. Client data transfer** (`ui`): every `StockContext` mutation: request matches the optimistic state, failure → toast and reload, fast repeats and ordering, poll overwriting a pending edit, two devices editing, 401 mid-edit, offline, unsaved typing.
