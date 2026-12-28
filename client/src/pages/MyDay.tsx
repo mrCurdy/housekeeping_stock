@@ -111,8 +111,9 @@ export default function MyDay() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       {day && day.tasks.length > 0 && (
-        // Stuck flush under the top bar (`-top-2` takes the padding back): no gap for the list to show in
-        <div data-no-fade className="sticky -top-2 z-10 -mt-6 pt-2">
+        // Stuck flush under the top bar (`-top-2` takes the padding back): no gap for the list to show in,
+        // and `stuck-corners` covers the ones the card's rounding leaves
+        <div data-no-fade className="stuck-corners sticky -top-2 z-10 -mt-6 pt-2">
           <Card className="px-4 py-3">
             <ProgressScale progress={day.progress} />
           </Card>

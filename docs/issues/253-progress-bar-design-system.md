@@ -25,3 +25,8 @@ copy segments in `myday/TaskCard`).
 New `components/ui/Progress.tsx` used by My day (scale and copy segments), Checklist and the team load bar.
 Fill is `success` at every percent; the warning/info/primary steps (#011) are gone, 100 % is still marked by
 the glowing "All done". The scale is a sticky `Card` stuck flush under the top bar.
+
+Follow-up: the list showed through at the stuck card's rounded top corners. `stuck-corners`
+(`styles/index.css`) paints a strip behind the card there with the page gradient, offset by the top
+bar's height, so no flat rectangle appears. `fade-top` can't do it: a mask on `<main>` would fade the
+card too. Test: `MyDay.test.tsx` checks the class (the look needs a browser).

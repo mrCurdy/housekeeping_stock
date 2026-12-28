@@ -95,7 +95,8 @@ describe('the six looks', () => {
     });
     expect(new Set(own).size).toBe(6);
     // both themes paint the gradient
-    expect(css).toMatch(/\nbody \{\n\s*background-image: linear-gradient/);
+    expect(css).toMatch(/\nbody \{\n\s*--page-glow: linear-gradient/);
+    expect(css).toMatch(/background-image: var\(--page-glow\);/);
     expect(block("[data-theme='dark']")['glow-top']).toBeDefined();
   });
 

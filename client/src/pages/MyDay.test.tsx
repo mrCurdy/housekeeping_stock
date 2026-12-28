@@ -495,6 +495,8 @@ describe('My day', () => {
     const bar = await scale();
     expect(bar.closest('[data-morph="card"]')).not.toBeNull();
     expect(bar.firstElementChild).toHaveClass('bg-success');
+    // The stuck card's rounded top corners are filled with the page's own gradient
+    expect(bar.closest('.sticky')).toHaveClass('stuck-corners');
   });
 
   it('desktop: greeting in the banner, progress bar sticky and before the date', async () => {

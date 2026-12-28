@@ -210,7 +210,8 @@
 
 /* The gradient behind the pages */
 body {
-  background-image: linear-gradient(to bottom, var(--glow-top), var(--glow-mid) 28%, var(--bg) 60%);
+  --page-glow: linear-gradient(to bottom, var(--glow-top), var(--glow-mid) 28%, var(--bg) 60%);
+  background-image: var(--page-glow);
   background-attachment: fixed;
 }
 
@@ -460,6 +461,23 @@ body {
 @utility fade-top {
   &[data-scrolled]:not(:has([data-no-fade])) {
     mask-image: linear-gradient(to bottom, transparent, black 1.5rem);
+  }
+}
+
+/* A card stuck flush under the top bar (My day's scale, #253): the list must not show through at its
+   rounded top corners. A strip behind the card, painted with the page's gradient as it is under the
+   h-14 top bar, so it is unseen itself. (Not `background-attachment: fixed`: iOS ignores it.) Put it
+   on the sticky wrapper, whose top padding is 2. */
+@utility stuck-corners {
+  &::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: --spacing(2);
+    z-index: -1;
+    height: var(--radius-lg);
+    background: var(--page-glow) 0 calc(-1 * --spacing(14)) / 100% 100dvh no-repeat;
+    pointer-events: none;
   }
 }
 
