@@ -2,7 +2,7 @@
 
 | Type | Severity | Area        | Size | Status | Depends on | Reported          |
 | ---- | -------- | ----------- | ---- | ------ | ---------- | ----------------- |
-| bug  | P2       | db · server | S    | open   | –          | tester 2026-12-28 |
+| bug  | P2       | db · server | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 177 (docs/issues/177-guide-photo-cleanup-race.md) using the fix-issue skill.`
 
@@ -49,4 +49,5 @@ Admin, a guide topic: add several photos and edit a caption while they upload; a
 
 ## Resolution
 
-_(filled by the fixer)_
+`cleanupGuideImages(before)` deletes at once only images the change dropped; other unused ones after an hour. No migration.
+Tests: `harden.db` #177 (now `it`); `guides.db` images test adjusted (a fresh never-used upload survives, a 2-hour-old one goes).

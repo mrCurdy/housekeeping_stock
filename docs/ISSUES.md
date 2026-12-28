@@ -18,7 +18,6 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 133 | Dev server serves JSON snapshots of a data folder inside server/  | bug     | P2  | ops · ui    | open   | –          |
 | 154 | The browser bar colour stays lilac in every palette and in dark   | bug     | P2  | ui          | open   | 150, 151   |
 | 176 | Flaky test: Stock overview mouse wheel fails under load           | bug     | P2  | ui          | open   | –          |
-| 177 | A just-uploaded guide photo is deleted by another photo save      | bug     | P2  | db · server | open   | –          |
 | 190 | A photo opened in "Preview as phone" stays behind the editor      | bug     | P2  | ui          | open   | –          |
 | 191 | With `npm run dev` the photo viewer closes at once                | bug     | P2  | ui          | open   | –          |
 
@@ -130,3 +129,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 183 | Decimal quantities show as 10.100000000000001                                  | bug     | fixed  | Count 10,3, consumption 0,2 next day: Stock shows 10.1                                                                                                                                                                                             |
 | 185 | Stock card does not mark a negative total as a shortage                        | bug     | fixed  | Total below zero: red in Stock and Overview                                                                                                                                                                                                        |
 | 186 | Enter on an empty last row plays the fireworks                                 | bug     | fixed  | All but one counted, Enter in the empty field: no fireworks                                                                                                                                                                                        |
+| 177 | A just-uploaded guide photo is deleted by another photo save                   | bug     | fixed  | Add several guide photos and edit a caption while they upload: all photos show                                                                                                                                                                     |

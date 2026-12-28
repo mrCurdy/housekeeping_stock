@@ -23,7 +23,7 @@ import {
 /** Guides, their topics and photo albums; read marks per member. */
 export function createGuides(ctx: Ctx): GuideRepo {
   const { all, get, run, prepare, write } = ctx;
-  const { readGuides, cleanupGuideImages } = createRows(ctx);
+  const { readGuides, usedGuideImages, cleanupGuideImages } = createRows(ctx);
 
   const nextGuidePos = () =>
     get<{ n: number }>('SELECT COALESCE(MAX(pos) + 1, 0) AS n FROM guides')!.n;
@@ -147,9 +147,10 @@ export function createGuides(ctx: Ctx): GuideRepo {
           'DELETE FROM guide_reads WHERE topic_id IN (SELECT id FROM guide_topics WHERE guide_id = ?)',
           id,
         );
+        const images = usedGuideImages();
         run('DELETE FROM guide_topics WHERE guide_id = ?', id);
         run('DELETE FROM guides WHERE id = ?', id);
-        cleanupGuideImages();
+        cleanupGuideImages(images);
         return true;
       });
     },
@@ -209,6 +210,7 @@ export function createGuides(ctx: Ctx): GuideRepo {
           input.checklist !== undefined;
         if (changed && !input.minor) next.revisedAt = new Date().toISOString();
         next = cleanTopic(old.guideId, next);
+        const images = usedGuideImages();
         run(
           `UPDATE guide_topics SET title = ?, titles = ?, text = ?, texts = ?, photos = ?,
            checklist = ?, revised_at = ?, pos = ? WHERE id = ?`,
@@ -222,16 +224,17 @@ export function createGuides(ctx: Ctx): GuideRepo {
           next.pos,
           id,
         );
-        if (input.photos !== undefined) cleanupGuideImages();
+        if (input.photos !== undefined) cleanupGuideImages(images);
         return next;
       });
     },
 
     async deleteTopic(id) {
       return write(() => {
+        const images = usedGuideImages();
         if (!run('DELETE FROM guide_topics WHERE id = ?', id).changes) return false;
         run('DELETE FROM guide_reads WHERE topic_id = ?', id);
-        cleanupGuideImages();
+        cleanupGuideImages(images);
         return true;
       });
     },

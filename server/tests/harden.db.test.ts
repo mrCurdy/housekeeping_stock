@@ -143,7 +143,7 @@ describe('database: transactions, SQL input, images', () => {
     expect((await env.db.snapshot()).items).toHaveLength(20);
   });
 
-  it.fails("#177: saving another topic's photos keeps a photo that was just uploaded", async () => {
+  it("#177: saving another topic's photos keeps a photo that was just uploaded", async () => {
     const [a, b] = await topics();
     const imageId = await upload();
     // another save lands between the upload and the save that puts the photo into topic A
