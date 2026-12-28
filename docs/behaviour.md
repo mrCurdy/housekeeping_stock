@@ -247,6 +247,7 @@ GuideMark:    'unread' | 'read' | 'updated'
 
 ## Known weak spots
 
+- The wrong-PIN limit (10 per 15 min) is per client address, with no global cap. `TRUST_PROXY_HOPS` must match the proxies in front (0 = none; the npm overlay sets 1): too low and everyone shares one limit, too high and `X-Forwarded-For` bypasses it.
 - A done General cleaning task's `lastCleaned` can vanish: once the task's cleaning exists, the room's older cleanings past `HISTORY_DAYS` are pruned (`pruneCleanings` keeps only the latest), and Undo doesn't bring them back. The admin's "Clear history" removes it too.
 - **`StockContext`:** any change re-renders every page that uses `useStock()`.
 - The admin's tick on a cleaning card without a room isn't disabled (409 toast "Room not chosen yet").

@@ -30,7 +30,7 @@ export function createApp(ctx: AppContext) {
   const app = express();
   const { config } = ctx;
 
-  app.set('trust proxy', 1);
+  app.set('trust proxy', config.TRUST_PROXY_HOPS);
   app.disable('x-powered-by');
   app.use(
     helmet({

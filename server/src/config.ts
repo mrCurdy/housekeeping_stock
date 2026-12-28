@@ -28,6 +28,15 @@ const envSchema = z
     HTTPS_ONLY: z.enum(['true', 'false']).default('false'),
 
     /**
+     * Reverse proxies in front of the app: that many X-Forwarded-For entries are believed for the
+     * client's address (the wrong-PIN limit). 0 = none, the header is ignored. Empty means unset.
+     */
+    TRUST_PROXY_HOPS: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.coerce.number().int().min(0).default(0),
+    ),
+
+    /**
      * PINs set on the first start (later changed in the app). Unset: admin 1234, housekeeper 1111,
      * reception 0000, with a warning. WORKER_PIN is the old name of HOUSEKEEPER_PIN.
      */

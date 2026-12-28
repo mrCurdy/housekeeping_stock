@@ -1,8 +1,8 @@
 # 117 — The PIN rate limit is bypassed with X-Forwarded-For when no proxy is in front
 
-| Type | Severity | Area        | Size | Status | Depends on | Reported          |
-| ---- | -------- | ----------- | ---- | ------ | ---------- | ----------------- |
-| bug  | P0       | auth · ops  | S    | open   | –          | tester 2026-12-28 |
+| Type | Severity | Area       | Size | Status | Depends on | Reported          |
+| ---- | -------- | ---------- | ---- | ------ | ---------- | ----------------- |
+| bug  | P0       | auth · ops | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 117 (docs/issues/117-login-rate-limit-xff-bypass.md) using the fix-issue skill.`
 
@@ -52,4 +52,6 @@ After deploy behind NPM: 10 wrong PINs on one phone lock only that phone's addre
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+- New env `TRUST_PROXY_HOPS` (default 0) drives `trust proxy`; the npm overlay sets 1, compose, `.env.example`, README, behaviour and the `auth` skill describe it.
+- Tests: the `#117` `it.fails` is now `it`; "behind one proxy" runs with the setting = 1.
+- No global cap on wrong PINs (plan step 4, "consider"): it would let anyone lock the whole hotel out; left as a decision, noted in Known weak spots.

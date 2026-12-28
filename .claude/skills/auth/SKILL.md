@@ -79,6 +79,8 @@ A new kind of action gets a new `Permission`.
   `housekeeper` session with `sessions.link_id` set, so it follows the housekeeper permissions;
   regenerating or revoking deletes every session with a `link_id`, while a housekeeper PIN change
   deletes only the PIN sessions (`link_id IS NULL`). Tests: `tests/qr.test.ts` (`env.agent()` = cookie-keeping, no session).
+- The login/link rate limit is keyed by `req.ip`; `trust proxy` = `TRUST_PROXY_HOPS` (default 0,
+  `docker-compose.npm.yml` sets 1). Never hard-code it. Tests: `tests/harden.login.test.ts`.
 
 ## Client
 

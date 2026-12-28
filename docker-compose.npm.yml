@@ -7,6 +7,9 @@
 # fomka-app:3000 and the host port is only reachable from the server itself.
 services:
   app:
+    environment:
+      # Nginx Proxy Manager is the one proxy in front: the wrong-PIN limit is per real client
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
     networks:
       default:
       npm:

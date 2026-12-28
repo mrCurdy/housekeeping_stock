@@ -53,24 +53,23 @@ describe('H01: login and PINs', () => {
   });
 
   it('behind one proxy the limit is per client address (the last X-Forwarded-For hop)', async () => {
+    await env.cleanup();
+    env = await setup(undefined, { TRUST_PROXY_HOPS: '1' });
     const from = (xff: string, pin: string) => login({ pin }).set('X-Forwarded-For', xff);
     for (let n = 0; n < 10; n++) await from(`1.1.1.${n}, 203.0.113.7`, '9999').expect(401);
     await from('203.0.113.7', '9999').expect(429);
     await from('203.0.113.8', ADMIN_PIN).expect(200);
   });
 
-  it.fails(
-    '#117: a client without a proxy cannot reset the limit with X-Forwarded-For',
-    async () => {
-      // supertest connects straight to the app, like a LAN client on the published port
-      const statuses: number[] = [];
-      for (let n = 0; n < 11; n++)
-        statuses.push(
-          (await login({ pin: '9999' }).set('X-Forwarded-For', `198.51.100.${n}`)).status,
-        );
-      expect(statuses[10]).toBe(429);
-    },
-  );
+  it('#117: a client without a proxy cannot reset the limit with X-Forwarded-For', async () => {
+    // supertest connects straight to the app, like a LAN client on the published port
+    const statuses: number[] = [];
+    for (let n = 0; n < 11; n++)
+      statuses.push(
+        (await login({ pin: '9999' }).set('X-Forwarded-For', `198.51.100.${n}`)).status,
+      );
+    expect(statuses[10]).toBe(429);
+  });
 
   it('member, QR and staff sessions cannot change a PIN', async () => {
     await env.api().post('/api/team/members').send({ name: 'Mari', pin: '5555' }).expect(201);

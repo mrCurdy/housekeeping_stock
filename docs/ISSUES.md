@@ -9,11 +9,10 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
-| 117 | PIN rate limit bypassed with X-Forwarded-For without a proxy | bug | P0 | auth · ops | open | – |
-| 118 | Simultaneous PIN changes can create duplicate PINs | bug | P2 | auth | open | – |
-| 119 | deploy.sh checks the wrong variables for default PINs | bug | P2 | ops | open | – |
+| ID  | Title                                                 | Type | Sev | Area | Status | Depends on |
+| --- | ----------------------------------------------------- | ---- | --- | ---- | ------ | ---------- |
+| 118 | Simultaneous PIN changes can create duplicate PINs    | bug  | P2  | auth | open   | –          |
+| 119 | deploy.sh checks the wrong variables for default PINs | bug  | P2  | ops  | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -86,3 +85,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 114 | Status tab: the header title names the opened room | change | fixed | Status: press a room chip: title "Status: 302"; switch chip, close the card; phone and desktop; Inspection unchanged |
 | 115 | Menu button: one bigger box that opens and closes with the menu | change | fixed | Open/close the menu on desktop and phone, all themes: cube box, two top flaps open and shut; login and tab icon keep three boxes |
 | 116 | Checklist: no date on the left; date switcher ends at the card’s right edge | change | fixed | /checklist desktop and phone, ru: one date, Today button ends at the card’s right edge |
+| 117 | PIN rate limit bypassed with X-Forwarded-For without a proxy | bug | fixed | After deploy behind NPM: 10 wrong PINs on one phone lock only that phone; a proxy without the npm overlay needs TRUST_PROXY_HOPS=1 |
