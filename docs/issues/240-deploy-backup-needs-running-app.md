@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported          |
 | ---- | -------- | ---- | ---- | ------ | ---------- | ----------------- |
-| bug  | P2       | ops  | S    | open   | –          | tester 2026-12-28 |
+| bug  | P2       | ops  | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 240 (docs/issues/240-deploy-backup-needs-running-app.md) using the fix-issue skill.`
 
@@ -54,4 +54,7 @@ On a test machine: `docker compose stop`, then `./deploy.sh --no-pull` leaves a 
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`deploy.sh` backs up with `compose exec` while the app runs, else (stopped, restarting, exec failed)
+with `compose run --rm --no-deps` of the current image; the copy is streamed to stdout, so no `compose cp`.
+Skipped only when there is no database file; a failed or empty copy stops the deploy. Without an image
+it builds first. No script test (no docker here): `bash -n`, and the backup JS run against a temp database.
