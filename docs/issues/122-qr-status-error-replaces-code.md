@@ -1,8 +1,8 @@
 # 122 — QR card: a failed status load lets the code be replaced without asking
 
-| Type | Severity | Area | Size | Status | Depends on | Reported   |
-| ---- | -------- | ---- | ---- | ------ | ---------- | ---------- |
-| bug  | P2       | ui   | S    | open   | –          | H03 2026-12-28 |
+| Type | Severity | Area | Size | Status | Depends on | Reported       |
+| ---- | -------- | ---- | ---- | ------ | ---------- | -------------- |
+| bug  | P2       | ui   | S    | fixed  | –          | H03 2026-12-28 |
 
 **Kickoff:** `Fix issue 122 (docs/issues/122-qr-status-error-replaces-code.md) using the fix-issue skill.`
 
@@ -44,4 +44,6 @@ Admin, Settings: stop the server, open the page, check the QR card offers no unc
 
 ## Resolution
 
-_(filled by the fixer)_
+`QrCard` keeps a failed status load apart from "no code": it shows the error with "Try again"
+and no make/revoke buttons (the error is inline, no toast).
+Tests: `harden.qr.test.tsx`, two `#122` tests.

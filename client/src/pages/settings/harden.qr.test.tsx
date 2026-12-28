@@ -47,12 +47,22 @@ describe('hardening: QR card', () => {
     expect(await screen.findByRole('button', { name: 'Make QR code' })).toBeInTheDocument();
   });
 
-  it.fails('#122: does not replace a code unasked when its status failed to load', async () => {
+  it('#122: does not replace a code unasked when its status failed to load', async () => {
     const fetch = qrApi({ status: 500, body: { error: { code: 'INTERNAL', message: 'boom' } } });
     renderPage(<QrCard />);
     await screen.findByText(/boom|went wrong|server/i);
     const make = screen.queryByRole('button', { name: /make/i });
     if (make) await userEvent.click(make);
     expect(sent(fetch, 'POST')).toHaveLength(0);
+  });
+
+  it('#122: shows the status after a retry', async () => {
+    const reply = { status: 500, body: { error: { code: 'INTERNAL', message: 'boom' } } };
+    qrApi(reply);
+    renderPage(<QrCard />);
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    Object.assign(reply, active);
+    await userEvent.click(retry);
+    expect(await screen.findByRole('button', { name: 'Make a new QR code' })).toBeInTheDocument();
   });
 });

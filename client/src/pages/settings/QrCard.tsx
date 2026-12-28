@@ -27,14 +27,19 @@ export function QrCard() {
   const toast = useToast();
   const confirm = useConfirm();
   const [status, setStatus] = useState<QrStatus>();
+  // The status is unknown (not "no code"): offer only a retry, making a code would revoke a printed one
+  const [loadError, setLoadError] = useState<string>();
   const [link, setLink] = useState<{ url: string; svg: string }>();
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
+  const load = () => {
     api.get<QrStatus>('/auth/qr').then(setStatus, (err: unknown) => {
-      toast.error(apiErrorMessage(err, t));
-      setStatus({ active: false });
+      setLoadError(apiErrorMessage(err, t));
     });
+  };
+
+  useEffect(() => {
+    load();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once
   }, []);
 
@@ -100,7 +105,22 @@ export function QrCard() {
         <CardDescription>{tx.description}</CardDescription>
       </CardHeader>
       <CardBody className="flex flex-col gap-4">
-        {!status ? (
+        {loadError ? (
+          <div className="flex flex-col items-start gap-2">
+            <p role="alert" className="text-sm text-danger">
+              {loadError}
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setLoadError(undefined);
+                load();
+              }}
+            >
+              {t.common.tryAgain}
+            </Button>
+          </div>
+        ) : !status ? (
           <Spinner />
         ) : (
           <>
