@@ -59,6 +59,18 @@ const staffList = z
 /** `AppSettings.rolePermissions`: only staff permissions, for both staff roles. */
 export const rolePermissionsSchema = z.object({ housekeeper: staffList, reception: staffList });
 
+/**
+ * The same in a backup file: admin-only permissions are dropped from a list and other roles (old
+ * names) ignored. Anything else fails: falling back to the defaults could give back access (#178).
+ */
+const backupStaffList = z
+  .array(z.enum(PERMISSIONS))
+  .transform((list) => STAFF_PERMISSIONS.filter((p) => list.includes(p)));
+export const backupRolePermissionsSchema = z.object({
+  housekeeper: backupStaffList,
+  reception: backupStaffList,
+});
+
 const sameList = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((p, i) => p === b[i]);
 

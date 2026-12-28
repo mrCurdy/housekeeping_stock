@@ -268,7 +268,7 @@ describe('authorization matrix', () => {
     expect((await env.db.snapshot({})).items).toEqual([]);
   });
 
-  it('a restore cannot give a staff role an admin-only permission (bad lists are dropped)', async () => {
+  it('a restore cannot give a staff role an admin-only permission (it is dropped from the list)', async () => {
     const h = await env.login(HOUSEKEEPER_PIN);
     const backup = (await env.api().get('/api/data').expect(200)).body;
     backup.settings.rolePermissions = {
@@ -276,7 +276,8 @@ describe('authorization matrix', () => {
       reception: [],
     };
     const restored = (await env.api().post('/api/restore').send(backup).expect(200)).body;
-    expect(restored.settings.rolePermissions).toBeUndefined();
+    // Not the defaults: those could give back access the admin had removed (#178)
+    expect(restored.settings.rolePermissions).toEqual({ housekeeper: [], reception: [] });
     await h.post('/api/restore').send(backup).expect(403);
     await h.post('/api/items').send({ name: 'x' }).expect(403);
     expect((await h.get('/api/data').expect(200)).body.team).toBeUndefined();

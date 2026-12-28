@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { isDefaultRolePermissions, pinSchema, rolePermissionsSchema, STAFF_ROLES } from './auth';
+import {
+  backupRolePermissionsSchema,
+  isDefaultRolePermissions,
+  pinSchema,
+  rolePermissionsSchema,
+  STAFF_ROLES,
+} from './auth';
 import { pruneTasks, taskGroupList } from './checklist';
 import {
   GUIDE_CAPTION_MAX,
@@ -491,7 +497,7 @@ export const teamSchema: z.ZodType<TeamData> = z.object({
   schedule: z.record(z.string(), z.record(storedDate, z.number().finite())).default({}),
   // #065 (added later: missing = none)
   dayTemplates: lenientList(dayTemplate).optional(),
-  dayTemplateOf: z.record(storedDate, z.string().min(1)).optional().catch(undefined),
+  dayTemplateOf: z.record(storedDate, z.string().min(1)).optional(),
 });
 
 // ---- Guides ----
@@ -675,8 +681,8 @@ export const backupSchema = z
         saluteText: z.string().max(SALUTE_TEXT_MAX).optional().catch(undefined),
         cleanGreenDays: days.optional().catch(undefined),
         cleanYellowDays: days.optional().catch(undefined),
-        rolePermissions: rolePermissionsSchema.optional().catch(undefined),
-        teamLevels: teamLevelsSchema.optional().catch(undefined),
+        rolePermissions: backupRolePermissionsSchema.optional(),
+        teamLevels: teamLevelsSchema.optional(),
       })
       .default({}),
     // Rooms (added later: older backups don't have them)

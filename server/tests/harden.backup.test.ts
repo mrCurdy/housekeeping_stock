@@ -195,6 +195,13 @@ describe('backup and restore', () => {
     ['a bad multiplier', (b) => (b.items[0].multipliers = { g: 'a', h: 2 })],
     ['an unknown room status shape', (b) => (b.unitStatus = { r: { u: 'x' } })],
     ['a schedule date', (b) => (b.team.schedule.x = { '2026-1-5': 8 })],
+    ['a day template date key', (b) => (b.team.dayTemplateOf = { [today]: 't', '2026-1-5': 't' })],
+    ['an empty day template id', (b) => (b.team.dayTemplateOf = { [today]: '' })],
+    ['role permissions not an object', (b) => (b.settings.rolePermissions = 'x')],
+    ['a role permission list missing', (b) => delete b.settings.rolePermissions.reception],
+    ['an unknown permission', (b) => (b.settings.rolePermissions.housekeeper = ['cuont'])],
+    ['team levels as text', (b) => (b.settings.teamLevels = { silver: '50', gold: 70 })],
+    ['team levels the wrong way round', (b) => (b.settings.teamLevels = { silver: 90, gold: 75 })],
   ];
   it.each(wrong)('#178: %s is refused and nothing changes', async (_name, damage) => {
     const env = await open();
@@ -204,6 +211,23 @@ describe('backup and restore', () => {
     damage(backup);
     await env.api().post('/api/restore').send(backup).expect(400);
     expect(dump(env)).toEqual(before);
+  });
+
+  it('#178: old role names and admin-only permissions are dropped, the rest is kept', async () => {
+    const env = await open();
+    await fill(env);
+    const backup = (await env.api().get('/api/data?full=1').expect(200)).body;
+    backup.settings.rolePermissions = {
+      worker: ['daily'],
+      counter: ['count'],
+      housekeeper: ['setup', 'count', 'team'],
+      reception: [],
+    };
+    await env.api().post('/api/restore').send(backup).expect(200);
+    expect((await env.db.snapshot()).settings.rolePermissions).toEqual({
+      housekeeper: ['count'],
+      reception: [],
+    });
   });
 
   it('an old backup (stock only) keeps the team and the guides and prunes old stock', async () => {

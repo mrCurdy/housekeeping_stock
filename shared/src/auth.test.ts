@@ -152,17 +152,20 @@ describe('rolePermissions in the stored data', () => {
       normalizeStockData({
         ...base,
         settings: {
-          rolePermissions: { housekeeper: ['cleaning', 'count', 'guides'], reception: ['checklist'] },
+          rolePermissions: {
+            housekeeper: ['cleaning', 'count', 'guides'],
+            reception: ['checklist'],
+          },
         },
       }).settings,
     ).toEqual({});
   });
 
-  it('a backup with a broken value loads with the defaults', () => {
-    const parsed = backupSchema.parse({
+  it('a backup with a broken value is refused, not reset to the defaults (#178)', () => {
+    const parsed = backupSchema.safeParse({
       ...base,
       settings: { rolePermissions: { housekeeper: ['setup'] } },
     });
-    expect(parsed.settings.rolePermissions).toBeUndefined();
+    expect(parsed.success).toBe(false);
   });
 });

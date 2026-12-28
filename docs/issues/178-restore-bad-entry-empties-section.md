@@ -61,3 +61,13 @@ Entries dropped alone as before: team and guide lists, now also unknown stock ca
 Same for one bad item multiplier, task `earlier` entry and a non-object `settings`.
 Tests: the four `#178` cases in `harden.backup.test.ts` plus eight refusal cases.
 `shared/src/team.test.ts` expected `days: 'junk'` to load as `{}` (the defect): now expects a failure.
+Review fixes: the three points below; `harden.authz` now expects `[]` lists (not the defaults),
+`auth.test.ts` and `team.levels.test.ts` expect a refusal where a damaged value was reset.
+
+## Review
+
+Blocking:
+
+1. `team.dayTemplateOf` still emptied the whole map on one bad key or empty id.
+2. A damaged `settings.rolePermissions` was reset to the defaults (can give back removed access).
+3. A damaged `settings.teamLevels` was silently reset to the defaults.
