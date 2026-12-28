@@ -33,6 +33,12 @@ export default defineConfig({
         '.yarnrc.yml',
         '**/.git/**',
         '*.{db,db-wal,db-shm,db-journal,sqlite,sqlite3}',
+        // JSON copies of the data: daily, before a restore or a seed, and the old db.json (#133)
+        'db-????-??-??*.json',
+        'pre-{restore,seed}-*.json',
+        'db.json',
+        // the workspace link into the server, where a relative data path lands; nothing imports it
+        '**/node_modules/@app/server/**',
       ],
     },
   },

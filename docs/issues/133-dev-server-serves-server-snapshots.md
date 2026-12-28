@@ -2,7 +2,7 @@
 
 | Type | Severity | Area     | Size | Status | Depends on | Reported          |
 | ---- | -------- | -------- | ---- | ------ | ---------- | ----------------- |
-| bug  | P2       | ops · ui | S    | open   | –          | tester 2026-12-28 |
+| bug  | P2       | ops · ui | S    | fixed  | –          | tester 2026-12-28 |
 
 **Kickoff:** `Fix issue 133 (docs/issues/133-dev-server-serves-server-snapshots.md) using the fix-issue skill.`
 
@@ -40,4 +40,5 @@ none.
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`client/vite.config.ts` denies `db.json`, `db-YYYY-MM-DD*.json`, `pre-restore-*`/`pre-seed-*.json` (also added: #181 writes them) and `**/node_modules/@app/server/**`.
+Test: `harden.devserver` #133 (now `it`, with those names).
