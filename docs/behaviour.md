@@ -51,7 +51,7 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // newest first; 
   - A checklist line is ticked per day under `checks[date]['<taskId>#<key>']`; the key hashes the line's text (plus occurrence), so rewording clears the tick.
   - Line ticks don't tick the task; the row shows "1/3".
 - **Removing things:**
-  - group: drops its departures and multipliers; item: drops its records and counts.
+  - group: drops its departures and multipliers (a restore also drops multipliers of unknown groups); item: drops its records and counts.
   - room (count location): its counts stay and still count (shown as "Removed rooms").
   - room unit: drops its statuses on every card; room status: its units reset to the first (the last can't be removed); room type: cleared on its cards; room card: drops its statuses, cleanings and notes (`rooms.ts`).
 

@@ -786,9 +786,10 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
     named('groups', data.groups);
     named('locations', data.locations);
     const mult = prepare('INSERT INTO multipliers (item_id, group_id, qty) VALUES (?, ?, ?)');
+    const groupIds = new Set(data.groups.map((g) => g.id));
     for (const item of data.items) {
       for (const [groupId, qty] of Object.entries(item.multipliers))
-        mult.run(item.id, groupId, qty);
+        if (groupIds.has(groupId)) mult.run(item.id, groupId, qty);
     }
     const rec = prepare(
       'INSERT INTO records (item_id, date, c, i, m, mc) VALUES (@item_id, @date, @c, @i, @m, @mc)',

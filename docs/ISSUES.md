@@ -114,3 +114,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 160 | Stock figures can be saved for any future year | bug | fixed | Admin: enter figures for today + 7, then export to Excel |
 | 161 | An item multiplier for a group that does not exist is stored | bug | fixed | Stock: set and clear items per departure in a group's dialog |
 | 171 | The menu opens and closes in the amorphous style | change | fixed | Menu button on desktop and phone, slowly and fast; dim area and link on the phone; reload with the menu open; dark, reduced motion |
+| 174 | Restore inserts item multipliers for unknown groups | bug | fixed | Admin: restore a real backup; items per departure unchanged |

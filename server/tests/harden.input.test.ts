@@ -277,4 +277,13 @@ describe('defects', () => {
     const stored = (await data()).items.find((i: { id: string }) => i.id === item);
     expect(stored.multipliers).toEqual({});
   });
+
+  it('#174: a restore drops multipliers for groups that do not exist', async () => {
+    const backup = await data();
+    const towel = backup.items.find((i: { id: string }) => i.id === item);
+    towel.multipliers = { [group]: 2, nope: 5 };
+    await env.api().post('/api/restore').send(backup).expect(200);
+    const stored = (await data()).items.find((i: { id: string }) => i.id === item);
+    expect(stored.multipliers).toEqual({ [group]: 2 });
+  });
 });
