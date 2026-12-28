@@ -21,7 +21,7 @@ import {
   type WheelEvent,
 } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
-import { Alert, Button, EmptyState } from '@/components/ui';
+import { Alert, Button, EmptyState, Spinner } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
@@ -99,15 +99,15 @@ export function HomeRedirect() {
   const { loadError, reload } = useStock();
   // The role permissions come with the data: until then the home page isn't known
   if (!ready) {
-    return (
-      loadError && (
-        <Alert tone="danger" title={t.common.loadFailed}>
-          {loadError}{' '}
-          <Button variant="link" onClick={() => void reload()}>
-            {t.common.tryAgain}
-          </Button>
-        </Alert>
-      )
+    return loadError ? (
+      <Alert tone="danger" title={t.common.loadFailed}>
+        {loadError}{' '}
+        <Button variant="link" onClick={() => void reload()}>
+          {t.common.tryAgain}
+        </Button>
+      </Alert>
+    ) : (
+      <Spinner />
     );
   }
   const home = homePath(allowed);

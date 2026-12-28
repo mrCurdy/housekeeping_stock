@@ -270,5 +270,5 @@ GuideMark:    'unread' | 'read' | 'updated'
 - **`StockContext`:** any change re-renders every page that uses `useStock()`.
 - The admin's tick on a cleaning card without a room isn't disabled (409 toast "Room not chosen yet").
 - A failed save reloads the dataset and loses unsaved typing.
-- The whole `/data` is polled every 15 s (no live updates, issue 015). The poll and the focus refresh are skipped while a change is pending or text is being typed (text inputs and textareas; a focused checkbox, radio or file input doesn't count, #200).
+- The whole `/data` is polled every 15 s (no live updates, issue 015). The poll and the focus refresh are skipped while a change is pending or text is being typed (text inputs and textareas; a focused checkbox, radio or file input doesn't count, #200). Until a first load has succeeded, an answer discarded because of a change is asked for again as soon as nothing is pending, and `/` shows a spinner (#245).
 - Edit forms (task, task group, room card, library task, day template, fireworks) keep the values they opened with: Save sends only what the user changed from them (nothing changed = no request), so another device's change isn't written back; a changed field still wins (#199).

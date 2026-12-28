@@ -85,29 +85,38 @@ export function StockProvider({ children }: { children: ReactNode }) {
   const pending = useRef(0);
   /** Bumped by every change, so a refresh that started before it doesn't overwrite it */
   const version = useRef(0);
+  /** A `/data` answer has been taken over: until then a discarded one is asked for again (#245) */
+  const hasData = useRef(false);
 
   const edit = useCallback<Edit>((keys, fn) => {
     setData((prev) => editData(prev, keys, fn));
   }, []);
 
-  const reload = useCallback(() => {
-    const startedAt = version.current;
-    return api.get<StockData>('/data').then(
-      (fresh) => {
-        // Something was changed while the request ran: keep it on screen, the next poll catches up
-        if (pending.current === 0 && version.current === startedAt) {
-          setData(fresh);
-          setLoaded(true);
-        }
-        setLoadError(null);
-        setLoading(false);
-      },
-      (err: unknown) => {
-        setLoadError(apiErrorMessage(err, t));
-        setLoading(false);
-      },
-    );
-  }, [t]);
+  const reload = useCallback(
+    function load(): Promise<void> {
+      const startedAt = version.current;
+      return api.get<StockData>('/data').then(
+        (fresh) => {
+          // Something was changed while the request ran: keep it on screen, the next poll catches up
+          if (pending.current === 0 && version.current === startedAt) {
+            hasData.current = true;
+            setData(fresh);
+            setLoaded(true);
+          } else if (!hasData.current && pending.current === 0) {
+            // Nothing to keep on screen yet, so don't wait for the poll (a pending change: `send` asks)
+            return load();
+          }
+          setLoadError(null);
+          setLoading(false);
+        },
+        (err: unknown) => {
+          setLoadError(apiErrorMessage(err, t));
+          setLoading(false);
+        },
+      );
+    },
+    [t],
+  );
 
   useEffect(() => {
     void reload();
@@ -143,7 +152,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
         return undefined;
       } finally {
         pending.current--;
-        if (failed) void reload();
+        if (failed || (!hasData.current && pending.current === 0)) void reload();
       }
     },
     [reload, toast, t],
