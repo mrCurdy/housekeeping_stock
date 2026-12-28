@@ -576,10 +576,11 @@ export const et: Messages = {
   },
 
   myDay: {
+    /** Above the member's name in the header */
     greeting: {
-      morning: (name) => `Tere hommikust, ${name}`,
-      afternoon: (name) => `Tere päevast, ${name}`,
-      evening: (name) => `Tere õhtust, ${name}`,
+      morning: 'Tere hommikust',
+      afternoon: 'Tere päevast',
+      evening: 'Tere õhtust',
     },
     month: 'Minu kuu',
     points: (n) => p(n, { one: 'punkt', other: 'punkti' }),

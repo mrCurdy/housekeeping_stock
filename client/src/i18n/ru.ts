@@ -594,10 +594,11 @@ export const ru: Messages = {
   },
 
   myDay: {
+    /** Above the member's name in the header */
     greeting: {
-      morning: (name) => `Доброе утро, ${name}`,
-      afternoon: (name) => `Добрый день, ${name}`,
-      evening: (name) => `Добрый вечер, ${name}`,
+      morning: 'Доброе утро',
+      afternoon: 'Добрый день',
+      evening: 'Добрый вечер',
     },
     month: 'Мой месяц',
     points: (n) => p(n, { one: 'очко', few: 'очка', many: 'очков', other: 'очка' }),

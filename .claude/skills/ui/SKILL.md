@@ -39,7 +39,7 @@ Data lives on the server. The client keeps one copy of it in `StockContext`, and
 - Add `{ path: '<name>', lazy: page(() => import('@/pages/<Name>')) }` in `App.tsx`.
 - Add a `NAV` entry in `components/layout/AppShell.tsx` (an icon from `lucide-react`, `label: (t) => t.nav.<name>`, and `perm` to hide it).
 - Use the page skeleton from `pages/Stock.tsx`:
-  - `PageHeader` (`title`, `description`, `actions={<DateSwitcher />}` if it's per day; its h1 shows in the top bar: centred on desktop, in place of "Fomka" on a phone);
+  - `PageHeader` (`title`, optional `kicker` = a small first line, both truncate; `description`, `actions={<DateSwitcher />}` if it's per day; its h1 shows in the top bar: centred on desktop, in place of "Fomka" on a phone);
   - `loadError` → `<Alert tone="danger">` with a "try again" `Button variant="link"`;
   - `loading` → a centred `<Spinner />`;
   - then a `flex flex-col gap-6` stack of `Card`s.

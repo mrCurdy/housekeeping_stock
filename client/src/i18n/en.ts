@@ -579,10 +579,11 @@ export const en = {
   },
 
   myDay: {
+    /** Above the member's name in the header */
     greeting: {
-      morning: (name: string) => `Good morning, ${name}`,
-      afternoon: (name: string) => `Good afternoon, ${name}`,
-      evening: (name: string) => `Good evening, ${name}`,
+      morning: 'Good morning',
+      afternoon: 'Good afternoon',
+      evening: 'Good evening',
     },
     /** The score strip at the top */
     month: 'My month',

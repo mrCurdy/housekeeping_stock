@@ -133,6 +133,33 @@ describe('My day', () => {
     expect(screen.getByText('Beds')).toBeInTheDocument();
   });
 
+  it('greeting and name on their own lines, each truncated (#255)', async () => {
+    await open([task('t1', 'Beds', 30)]);
+    const heading = await screen.findByRole('heading', { level: 1 });
+    expect(heading).toHaveAccessibleName(/^Good (morning|afternoon|evening), Anna$/);
+    const [greeting, name] = heading.children;
+    expect(greeting).toHaveTextContent(/^Good (morning|afternoon|evening),$/);
+    expect(greeting).toHaveClass('block', 'truncate');
+    expect(greeting!.querySelector('.sr-only')).toHaveTextContent(',');
+    expect(name).toHaveTextContent(/^Anna$/);
+    expect(name).toHaveClass('block', 'truncate');
+  });
+
+  it.each([
+    [0, 'Good evening'],
+    [4, 'Good evening'],
+    [5, 'Good morning'],
+    [11, 'Good morning'],
+    [12, 'Good afternoon'],
+    [17, 'Good afternoon'],
+    [18, 'Good evening'],
+    [23, 'Good evening'],
+  ])('greeting by the hour: %i h is "%s" (#255)', async (hour, greeting) => {
+    vi.spyOn(Date.prototype, 'getHours').mockReturnValue(hour);
+    await open([task('t1', 'Beds', 30)]);
+    expect(await screen.findByRole('heading', { name: `${greeting}, Anna` })).toBeInTheDocument();
+  });
+
   it('Done sends PUT and moves the percent', async () => {
     const fetch = await open([task('t1', 'Beds', 30), task('t2', 'Bins', 30)]);
     expect(await scale()).toHaveAttribute('aria-valuenow', '0');

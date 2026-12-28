@@ -36,7 +36,9 @@ const flightTarget = (el: Element | null, from: Point): Point => {
 };
 
 /** morning before 12, afternoon before 18, evening after. */
-const partOfDay = (hour: number) => (hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening');
+/** Morning 5–11, afternoon 12–17, evening 18–4 (no "good morning" in the middle of the night). */
+const partOfDay = (hour: number) =>
+  hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 18 ? 'afternoon' : 'evening';
 
 /**
  * A member's own day (phone first): greeting, the month score, today's scale and task cards with
@@ -120,7 +122,8 @@ export default function MyDay() {
         </div>
       )}
       <PageHeader
-        title={tx.greeting[partOfDay(new Date().getHours())](name)}
+        kicker={tx.greeting[partOfDay(new Date().getHours())]}
+        title={name}
         description={day && formatLongDate(day.date, locale)}
       />
       {loadError && !day ? (
