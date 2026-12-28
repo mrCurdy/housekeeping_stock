@@ -68,7 +68,9 @@ export function TaskList({
               ref={sort.rowRef(list, index)}
               className="border-b border-border last:border-b-0"
             >
+              {/* key: another day gets its own wording; an unsaved draft is dropped */}
               <TaskEditor
+                key={date}
                 task={task}
                 group={group}
                 index={index}

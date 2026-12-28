@@ -47,7 +47,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('H14 checklist page', () => {
-  it.fails(
+  it(
     '#192: an editor left open over a day change does not save the old wording',
     async () => {
       const fetch = start();

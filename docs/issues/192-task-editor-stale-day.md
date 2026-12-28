@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported       |
 | ---- | -------- | ---- | ---- | ------ | ---------- | -------------- |
-| bug  | P1       | ui   | S    | open   | –          | H14 2026-12-28 |
+| bug  | P1       | ui   | S    | fixed  | –          | H14 2026-12-28 |
 
 **Kickoff:** `Fix issue 192 (docs/issues/192-task-editor-stale-day.md) using the fix-issue skill.`
 
@@ -47,4 +47,5 @@ Admin: open ✎ on a past day, press Today: no old text can be saved to today.
 
 ## Resolution
 
-_(filled by the fixer)_
+`TaskList` keys `TaskEditor` on the selected day, so a day change (also at midnight) re-creates it
+from that day's wording; an unsaved draft is dropped. Test: the H14 `it.fails` is now `it`.

@@ -112,7 +112,7 @@ The selected day (`DateContext`) rolls over when the local day changes (checked 
 - With `tasks`:
   - "Add group" below the cards; ✎ in a header renames or deletes the group (confirmed; its tasks move to the group above; the only group can't be deleted); the header grip drags the card (or ↑/↓);
   - "New task" per card; each row has a grip: drag (mouse/touch, page scrolls near edges) also onto another group's card, or ↑/↓ (past a card edge = next group). Order and group are global (`PUT /tasks/order`).
-  - ✎ opens `TaskEditor` in place: name, instructions, ↑/↓, remove, all from that day on. Saves only on Save, never on blur.
+  - ✎ opens `TaskEditor` in place: name, instructions, ↑/↓, remove, all from that day on. Saves only on Save, never on blur; when the selected day changes it starts again from that day's wording.
 - `NoteEditor` (instructions): buttons for bullets, numbers, checklists, indent/outdent; Enter continues a list, Enter on an empty item ends it, Tab/Shift+Tab indent.
 - Ticking a group's last task (not on opening/polling a finished day) plays fireworks spelling `settings.saluteText` (default "Tubli!"). Checklist lines in instructions don't count.
 
