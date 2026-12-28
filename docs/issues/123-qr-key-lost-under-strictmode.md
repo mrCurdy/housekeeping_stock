@@ -1,8 +1,8 @@
 # 123 — QR key: with `npm run dev` the scanned phone lands on the PIN screen
 
-| Type | Severity | Area | Size | Status | Depends on | Reported   |
-| ---- | -------- | ---- | ---- | ------ | ---------- | ---------- |
-| bug  | P2       | auth · ui | S | open | –          | H03 2026-12-28 |
+| Type | Severity | Area      | Size | Status | Depends on | Reported       |
+| ---- | -------- | --------- | ---- | ------ | ---------- | -------------- |
+| bug  | P2       | auth · ui | S    | fixed  | –          | H03 2026-12-28 |
 
 **Kickoff:** `Fix issue 123 (docs/issues/123-qr-key-lost-under-strictmode.md) using the fix-issue skill.`
 
@@ -46,4 +46,6 @@ none.
 
 ## Resolution
 
-_(filled by the fixer)_
+`AuthProvider` keeps the `/auth/link` request in a ref, so the second StrictMode run waits for it
+before asking `/auth/me`. The key still leaves the address before anything is sent; link format
+and server unchanged. Test: `harden.qr.test.tsx` `#123` (`it.fails` -> `it`).

@@ -9,16 +9,15 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                                | Type    | Sev | Area        | Status | Depends on |
-| --- | -------------------------------------------------------------------- | ------- | --- | ----------- | ------ | ---------- |
-| 119 | deploy.sh checks the wrong variables for default PINs                | bug     | P2  | ops         | open   | –          |
-| 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop    | bug     | P2  | ops         | open   | 117        |
-| 123 | QR key: with `npm run dev` the scanned phone lands on the PIN screen | bug     | P2  | auth        | open   | –          |
-| 124 | Warn the admin in the app while default PINs are in use              | feature | P2  | auth · ui   | open   | –          |
-| 131 | A same-host form post is accepted with the session cookie            | bug     | P2  | server · ui | open   | –          |
-| 133 | Dev server serves JSON snapshots of a data folder inside server/     | bug     | P2  | ops · ui    | open   | –          |
-| 154 | The browser bar colour stays lilac in every palette and in dark      | bug     | P2  | ui          | open   | 150, 151   |
-| 176 | Flaky test: Stock overview mouse wheel fails under load              | bug     | P2  | ui          | open   | –          |
+| ID  | Title                                                             | Type    | Sev | Area        | Status | Depends on |
+| --- | ----------------------------------------------------------------- | ------- | --- | ----------- | ------ | ---------- |
+| 119 | deploy.sh checks the wrong variables for default PINs             | bug     | P2  | ops         | open   | –          |
+| 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop | bug     | P2  | ops         | open   | 117        |
+| 124 | Warn the admin in the app while default PINs are in use           | feature | P2  | auth · ui   | open   | –          |
+| 131 | A same-host form post is accepted with the session cookie         | bug     | P2  | server · ui | open   | –          |
+| 133 | Dev server serves JSON snapshots of a data folder inside server/  | bug     | P2  | ops · ui    | open   | –          |
+| 154 | The browser bar colour stays lilac in every palette and in dark   | bug     | P2  | ui          | open   | 150, 151   |
+| 176 | Flaky test: Stock overview mouse wheel fails under load           | bug     | P2  | ui          | open   | –          |
 
 ## Roadmap (next stage)
 
@@ -116,3 +115,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 155 | Flaky leak test: '9876' also matches the log line's "time" | bug | fixed | none |
 | 121 | A failed logout is shown as done | bug | fixed | Phone, wifi off, Log out: the app stays and shows an error; wifi on: logs out |
 | 122 | QR card: a failed status load lets the code be replaced without asking | bug | fixed | Admin, Settings with the server stopped: QR card shows an error and Try again only |
+| 123 | QR key: with `npm run dev` the scanned phone lands on the PIN screen | bug | fixed | `npm run dev`: open the QR address in a private window: the housekeeper's page opens |

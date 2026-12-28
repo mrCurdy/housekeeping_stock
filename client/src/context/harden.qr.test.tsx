@@ -51,7 +51,7 @@ describe('hardening: QR key in the address', () => {
     expect(window.location.hash).toBe('#top');
   });
 
-  it.fails('#123: logs in from the QR key under StrictMode (npm run dev)', async () => {
+  it('#123: logs in from the QR key under StrictMode (npm run dev)', async () => {
     window.history.replaceState(null, '', '/?key=abc');
     server();
     render(
