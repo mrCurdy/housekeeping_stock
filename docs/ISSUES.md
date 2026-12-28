@@ -19,6 +19,7 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 154 | The browser bar colour stays lilac in every palette and in dark   | bug     | P2  | ui          | open   | 150, 151   |
 | 176 | Flaky test: Stock overview mouse wheel fails under load           | bug     | P2  | ui          | open   | –          |
 | 177 | A just-uploaded guide photo is deleted by another photo save      | bug     | P2  | db · server | open   | –          |
+| 182 | Settings equal to the defaults are stored                         | bug     | P2  | server · db | open   | –          |
 | 190 | A photo opened in "Preview as phone" stays behind the editor      | bug     | P2  | ui          | open   | –          |
 | 191 | With `npm run dev` the photo viewer closes at once                | bug     | P2  | ui          | open   | –          |
 
