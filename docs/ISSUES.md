@@ -20,6 +20,10 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 176 | Flaky test: Stock overview mouse wheel fails under load           | bug     | P2  | ui          | open   | –          |
 | 177 | A just-uploaded guide photo is deleted by another photo save      | bug     | P2  | db · server | open   | –          |
 | 182 | Settings equal to the defaults are stored                         | bug     | P2  | server · db | open   | –          |
+| 183 | Decimal quantities show as 10.100000000000001                     | bug     | P2  | shared      | open   | –          |
+| 184 | A stock figure typed before midnight is saved to the next day     | bug     | P1  | ui          | open   | –          |
+| 185 | Stock card does not mark a negative total as a shortage           | bug     | P2  | ui          | open   | –          |
+| 186 | Enter on an empty last row plays the fireworks                    | bug     | P2  | ui          | open   | –          |
 | 190 | A photo opened in "Preview as phone" stays behind the editor      | bug     | P2  | ui          | open   | –          |
 | 191 | With `npm run dev` the photo viewer closes at once                | bug     | P2  | ui          | open   | –          |
 
