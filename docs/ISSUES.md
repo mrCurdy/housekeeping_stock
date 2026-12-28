@@ -11,6 +11,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 | ID  | Title | Type | Sev | Area | Status | Depends on |
 | --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| 117 | PIN rate limit bypassed with X-Forwarded-For without a proxy | bug | P0 | auth · ops | open | – |
+| 118 | Simultaneous PIN changes can create duplicate PINs | bug | P2 | auth | open | – |
+| 119 | deploy.sh checks the wrong variables for default PINs | bug | P2 | ops | open | – |
 
 ## Roadmap (next stage)
 

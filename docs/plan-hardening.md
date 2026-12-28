@@ -8,7 +8,7 @@ The listed points are a starting list: the tester completes it from the code.
 
 ## A. Access and security
 
-- [ ] **H01. Login and PINs** (`auth`): `POST /auth/login`, rate limit (per what? behind a proxy, parallel guesses), PIN rules and uniqueness, `PUT /pins`, first-start and env PINs, default PINs left in production, hashing, timing.
+- [x] **H01. Login and PINs** (`auth`): `POST /auth/login`, rate limit (per what? behind a proxy, parallel guesses), PIN rules and uniqueness, `PUT /pins`, first-start and env PINs, default PINs left in production, hashing, timing.
 - [ ] **H02. Sessions** (`auth`): cookie flags over http/https, lifetime, `GET /me`, logout, what ends a session (PIN change, archive, delete, QR revoke, restore), stale and forged cookies, auth tables never in backups.
 - [ ] **H03. QR login** (`auth`): create, replace, revoke, `POST /link`, token strength, storage and reuse, token in URL, history and logs, rate limit.
 - [ ] **H04. Authorization matrix** (`auth`): every route × no session, admin, housekeeper, reception, member; editable role permissions; a route list test so a new unguarded route fails; method and path variants.
