@@ -42,20 +42,22 @@ export default function Settings() {
         </Alert>
       )}
       <div className="flex flex-col gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-fg-muted" />
-              {tx.pins.title}
-            </CardTitle>
-            <CardDescription>{tx.pins.description}</CardDescription>
-          </CardHeader>
-          <CardBody className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {PIN_ROLES.map((role) => (
-              <PinForm key={role} role={role} />
-            ))}
-          </CardBody>
-        </Card>
+        {can('pins') && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 text-fg-muted" />
+                {tx.pins.title}
+              </CardTitle>
+              <CardDescription>{tx.pins.description}</CardDescription>
+            </CardHeader>
+            <CardBody className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+              {PIN_ROLES.map((role) => (
+                <PinForm key={role} role={role} />
+              ))}
+            </CardBody>
+          </Card>
+        )}
         {loaded && can('pins') && <RolesCard />}
         {can('qr') && <QrCard />}
         {loaded && (

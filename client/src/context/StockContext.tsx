@@ -179,8 +179,8 @@ export function StockProvider({ children }: { children: ReactNode }) {
 
   const rolePermissions = data.settings.rolePermissions;
   const permissions = useMemo(
-    () => ({ rolePermissions, ready: !loading }),
-    [rolePermissions, loading],
+    () => ({ rolePermissions, ready: loaded }),
+    [rolePermissions, loaded],
   );
 
   return (

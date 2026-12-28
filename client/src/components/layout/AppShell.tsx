@@ -21,9 +21,10 @@ import {
   type WheelEvent,
 } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
-import { Button, EmptyState } from '@/components/ui';
+import { Alert, Button, EmptyState } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
+import { useStock } from '@/context/StockContext';
 import type { Messages } from '@/i18n/en';
 import { cn } from '@/lib/cn';
 import { MENU_MORPH_MS } from '@/lib/morph';
@@ -85,8 +86,21 @@ function NoPages() {
 export function HomeRedirect() {
   const { ready } = useAuth();
   const allowed = useAllowed();
+  const { t } = useI18n();
+  const { loadError, reload } = useStock();
   // The role permissions come with the data: until then the home page isn't known
-  if (!ready) return null;
+  if (!ready) {
+    return (
+      loadError && (
+        <Alert tone="danger" title={t.common.loadFailed}>
+          {loadError}{' '}
+          <Button variant="link" onClick={() => void reload()}>
+            {t.common.tryAgain}
+          </Button>
+        </Alert>
+      )
+    );
+  }
   const home = homePath(allowed);
   return home ? <Navigate to={home} replace /> : <NoPages />;
 }

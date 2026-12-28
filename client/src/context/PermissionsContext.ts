@@ -4,7 +4,7 @@ import { createContext } from 'react';
 export interface PermissionsState {
   /** The admin's changes to the staff roles (`settings.rolePermissions`; unset = the defaults). */
   rolePermissions?: RolePermissions;
-  /** false until the first `/data` load: `can` then uses the defaults, so don't redirect yet. */
+  /** false until a `/data` load succeeds (a failed one leaves the roles unknown): `can` then uses the defaults, so don't redirect yet. */
   ready: boolean;
 }
 

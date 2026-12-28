@@ -171,11 +171,27 @@ describe('loading, error and empty states', () => {
     expect(await screen.findByDisplayValue('Super', {}, SLOW)).toBeTruthy();
   });
 
-  it.fails('#227: a failed first load does not move a deep link by the default roles', async () => {
+  it('#227: a failed first load does not move a deep link by the default roles', async () => {
     // The admin gave reception the Stock page; the permissions are unknown while /data fails
     await open('reception', '/stock', { route: down });
     await screen.findByText('Could not load the data', {}, SLOW);
     expect(window.location.pathname).toBe('/stock');
+  });
+
+  it('#227: / shows the load error, and goes to the home page after Try again', async () => {
+    let ok = false;
+    await open('reception', '/', { route: (m, p, b) => (ok ? undefined : down!(m, p, b)) });
+    expect(await screen.findByText('Could not load the data', {}, SLOW)).toBeTruthy();
+    expect(window.location.pathname).toBe('/');
+    ok = true;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await at('/checklist');
+  });
+
+  it('#227: a housekeeper on /settings with a failed load gets no PIN forms', async () => {
+    await open('housekeeper', '/settings', { route: down });
+    await screen.findByText('Could not load the data', {}, SLOW);
+    expect(screen.queryAllByLabelText('New PIN')).toEqual([]);
   });
 
   it('#226: /settings offers no dataset control while the data is loading', async () => {

@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported       |
 | ---- | -------- | ---- | ---- | ------ | ---------- | -------------- |
-| bug  | P2       | ui   | S    | open   | –          | H19 2026-12-28 |
+| bug  | P2       | ui   | S    | fixed  | –          | H19 2026-12-28 |
 
 **Kickoff:** `Fix issue 227 (docs/issues/227-failed-first-load-redirects-by-default-roles.md) using the fix-issue skill.`
 
@@ -44,4 +44,6 @@ Reception with Stock granted, offline reload of /stock, then back online: still 
 
 ## Resolution
 
-_(filled by the fixer: what changed, tests added, decisions that differ from the plan)_
+`PermissionsContext.ready` is now `loaded` (a successful `/data`), not `!loading`. `HomeRedirect` shows
+the load error with Try again at `/` instead of nothing. `Settings.tsx` shows the PIN card only with
+`can('pins')`, since a failed load no longer redirects a non-admin away. Tests in `harden.roles.test.tsx`.
