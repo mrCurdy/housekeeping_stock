@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported        |
 | ---- | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| bug  | P2       | ui   | S    | open   | –          | test 2026-12-28 |
+| bug  | P2       | ui   | S    | fixed  | –          | test 2026-12-28 |
 
 **Kickoff:** `Fix issue 185 (docs/issues/185-items-card-shortage-not-red.md) using the fix-issue skill.`
 
@@ -44,4 +44,5 @@ Make a total negative (consumption above stock): red in Stock and Overview.
 
 ## Resolution
 
-_(filled by the fixer)_
+A negative total in the items card uses `val-short`, checked first.
+Tests: `harden.stock` page #185 (now `it`).

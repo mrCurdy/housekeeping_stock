@@ -98,7 +98,7 @@ describe('stock page: a turned day (#158)', () => {
 });
 
 describe('stock items: shortage', () => {
-  it.fails('#185: a negative total is marked as a shortage', async () => {
+  it('#185: a negative total is marked as a shortage', async () => {
     await start(stockFixture({ records: { towels: { [yesterday]: { m: -3 } } } }));
     const total = await screen.findByRole('spinbutton', { name: 'Total stock Towels' });
     expect(total).toHaveValue(-3);

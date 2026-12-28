@@ -144,7 +144,13 @@ export function ItemsCard({ grip }: { grip?: ReactNode }) {
                       aria-label={tx.totalOf(item.name)}
                       className={cn(
                         'h-9 min-w-24 text-right font-semibold',
-                        rec?.m != null ? 'val-manual' : rooms ? 'val-rooms' : 'val-calc',
+                        math.calculateTotal(item.id, date) < 0
+                          ? 'val-short'
+                          : rec?.m != null
+                            ? 'val-manual'
+                            : rooms
+                              ? 'val-rooms'
+                              : 'val-calc',
                       )}
                       value={math.calculateTotal(item.id, date)}
                       disabled={!daily}
