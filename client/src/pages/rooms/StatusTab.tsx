@@ -6,7 +6,7 @@ import { Button, buttonVariants, Card, EmptyState } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
-import { useIsDesktop } from '@/lib/useIsDesktop';
+import { useSplit } from '@/lib/useSplit';
 import { toggleProps } from './LevelFilter';
 import { RoomCard } from './RoomCard';
 import { RoomMorph } from './RoomMorph';
@@ -20,8 +20,8 @@ const SORTS = ['status', 'count'] as const satisfies readonly StatusSort[];
  * The Status tab of `/rooms`: one card per unit with the rooms that are not green for it
  * (`statusView.ts`), sorted by status or number of rooms, optionally one unit group; "Show green"
  * (off by default) adds the green rooms and units. A room chip
- * opens that room's card (only that unit's group unfolded), where the status is changed: from `lg` up right of the units (as on
- * Inspection), below that above them.
+ * opens that room's card (only that unit's group unfolded), where the status is changed: right of the units when both
+ * fit (`useSplit`, as on Inspection), else above them.
  */
 export function StatusTab({
   onOpenRoom,
@@ -39,11 +39,11 @@ export function StatusTab({
   const [view, setView] = useStatusView(groups.map((g) => g.id));
   // The pressed chip. A new object on every press, so the same chip scrolls to the card again.
   const [pressed, setPressed] = useState<{ roomId: string; unitId: string } | null>(null);
-  const desktop = useIsDesktop();
+  const [ref, split] = useSplit();
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // on desktop the card is sticky; jsdom has no scrollIntoView
-    if (pressed && !desktop) cardRef.current?.scrollIntoView?.({ block: 'nearest' });
+    // beside the units the card is sticky; jsdom has no scrollIntoView
+    if (pressed && !split) cardRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [pressed]); // eslint-disable-line react-hooks/exhaustive-deps
   const openRoom = data.rooms.find((r) => r.id === pressed?.roomId);
   // without units there are no chips and no card
@@ -90,9 +90,7 @@ export function StatusTab({
       <div
         className={cn(
           'grid grid-cols-1 items-start gap-4',
-          !openRoom
-            ? 'sm:grid-cols-2 xl:grid-cols-3'
-            : 'sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2',
+          !openRoom ? 'sm:grid-cols-2 xl:grid-cols-3' : split ? 'xl:grid-cols-2' : 'sm:grid-cols-2',
         )}
       >
         {units.map((item) => (
@@ -107,13 +105,13 @@ export function StatusTab({
     );
   // keyed, so switching between the two orders never remounts the card
   const card = openRoom && (
-    // `main` scrolls under the header: on desktop the card stays in view and scrolls on its own
+    // `main` scrolls under the header: beside the units the card stays in view and scrolls on its own
     <div
       key="card"
       ref={cardRef}
       className={cn(
         'min-w-0',
-        desktop && 'sticky top-6 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin',
+        split && 'sticky top-6 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin',
       )}
     >
       {/* keyed by unit too: another chip re-folds the groups to its unit's one */}
@@ -133,7 +131,7 @@ export function StatusTab({
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={ref} className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div
           role="group"
@@ -191,10 +189,10 @@ export function StatusTab({
         open={openRoom ? `${openRoom.id}:${pressed!.unitId}` : null}
         className={cn(
           'grid items-start gap-4',
-          openRoom && desktop && 'grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]',
+          openRoom && split && 'grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]',
         )}
       >
-        {desktop ? [column, card] : [card, column]}
+        {split ? [column, card] : [card, column]}
       </RoomMorph>
     </div>
   );

@@ -11,6 +11,7 @@ import {
   viewRooms,
   worstStatus,
   type RoomView,
+  groupByLevel,
 } from './roomView';
 
 const by = { by: 'Ann', at: '2026-11-01T10:00:00.000Z' };
@@ -251,5 +252,16 @@ describe('cleaningDays', () => {
     d.cleanings = { r101: [{ date: '2026-11-10', by: 'Ann' }] };
     expect(cleaningDays(d, 'r101', today)).toEqual({ days: 3, color: 'yellow' });
     expect(cleaningDays(d, 'r102', today)).toEqual({ days: null, color: 'red' });
+  });
+});
+
+describe('groupByLevel', () => {
+  const room = (number: string) => ({ id: number, number });
+  it('one block per first character in level order; the order inside a block is kept', () => {
+    expect(groupByLevel(['205', '102', '2', '001', '101'].map(room))).toEqual([
+      { level: '0', rooms: [room('001')] },
+      { level: '1', rooms: [room('102'), room('101')] },
+      { level: '2', rooms: [room('205'), room('2')] },
+    ]);
   });
 });

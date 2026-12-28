@@ -4,21 +4,23 @@ import { Link } from 'react-router';
 import { Button, buttonVariants, Card, EmptyState } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
+import { cn } from '@/lib/cn';
 import { useIsDesktop } from '@/lib/useIsDesktop';
+import { useSplit } from '@/lib/useSplit';
 import { RoomCard } from './RoomCard';
 import { RoomFilters } from './RoomFilters';
 import { RoomMorph } from './RoomMorph';
 import { RoomTile } from './RoomTile';
+import { RoomTiles } from './RoomTiles';
 import { roomLevels, viewRooms } from './roomView';
-import { ROOM_TILE_GRID } from './tiles';
 import { useRoomView } from './useRoomView';
 
 /**
  * The Inspection tab of `/rooms`: one card per hotel room (level by level) with its note and unit
  * statuses, under the search (on the tab row, owned by `Rooms.tsx`) and a filter bar (level, the attention sort, hide-green, full cards or
- * compact tiles; `roomView.ts`). In compact mode one tile at a time opens as its full card. From
- * `lg` up it is always a split view: every room as a tile on the left, one room's card (the first
- * by default) on the right. An opened card lists every unit; "Show green" off only filters the
+ * compact tiles; `roomView.ts`). Tiles come in a block per level (`RoomTiles`); from `lg` up there are
+ * always tiles. A tile opens its room's card: right of the tiles when both fit (`useSplit`), else in
+ * the tile's place. An opened card lists every unit; "Show green" off only filters the
  * full-view list. Rooms are added, and units, statuses, types and thresholds set up, in Settings. General cleanings are
  * on `/cleaning`.
  */
@@ -46,21 +48,22 @@ export function Inspection({
 
   const rooms = viewRooms(data, { ...view, search });
   const desktop = useIsDesktop();
+  const [ref, split] = useSplit();
   const openRoom = rooms.find((r) => r.id === openId);
-  // the open tile closes when the filters or search hide it (it stays closed if it comes back);
-  // on desktop the first visible room takes its place, and stays open if the order changes
-  const fallback = desktop ? (rooms[0]?.id ?? null) : null;
-  if (!openRoom && openId !== fallback) setOpenId(fallback);
+  // the open card closes when the filters or search hide it (it stays closed if it comes back)
+  if (!openRoom && openId !== null) setOpenId(null);
+  const close = () => setOpenId(null);
+  const tiles = desktop || view.mode === 'compact';
 
   // the full cards list has no opened room
-  const openNumber = desktop || view.mode === 'compact' ? (openRoom?.number ?? null) : null;
+  const openNumber = tiles ? (openRoom?.number ?? null) : null;
   useEffect(() => {
     onOpenRoom(openNumber);
     return () => onOpenRoom(null);
   }, [openNumber, onOpenRoom]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={ref} className="flex flex-col gap-6">
       {data.roomUnits.length === 0 && (
         <Card>
           <EmptyState
@@ -111,42 +114,38 @@ export function Inspection({
             }
           />
         </Card>
-      ) : desktop ? (
+      ) : tiles ? (
         <RoomMorph
-          key="split"
           open={openId}
-          className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-start gap-4"
+          className={cn(
+            'grid items-start gap-4',
+            split && openRoom && 'grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]',
+          )}
         >
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2 p-0.5">
-            {rooms.map((room) => (
-              <RoomTile
-                key={room.id}
-                room={room}
-                selected={room.id === openId}
-                onOpen={() => setOpenId(room.id)}
-              />
-            ))}
-          </div>
-          {openRoom && (
+          <RoomTiles rooms={rooms}>
+            {(room) =>
+              !split && room.id === openId ? (
+                <RoomCard
+                  key={room.id}
+                  room={room}
+                  className="col-span-full w-[100cqw] sm:max-w-xl"
+                  onClose={close}
+                />
+              ) : (
+                <RoomTile
+                  key={room.id}
+                  room={room}
+                  selected={room.id === openId}
+                  onOpen={() => setOpenId(room.id)}
+                />
+              )
+            }
+          </RoomTiles>
+          {split && openRoom && (
             // `main` scrolls under the header: the card stays in view and scrolls on its own
             <div className="sticky top-6 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin">
-              <RoomCard key={openRoom.id} room={openRoom} />
+              <RoomCard key={openRoom.id} room={openRoom} onClose={close} />
             </div>
-          )}
-        </RoomMorph>
-      ) : view.mode === 'compact' ? (
-        <RoomMorph key="compact" open={openId} className={ROOM_TILE_GRID}>
-          {rooms.map((room) =>
-            room.id === openId ? (
-              <RoomCard
-                key={room.id}
-                room={room}
-                className="col-span-full w-full sm:max-w-xl sm:justify-self-center"
-                onClose={() => setOpenId(null)}
-              />
-            ) : (
-              <RoomTile key={room.id} room={room} onOpen={() => setOpenId(room.id)} />
-            ),
           )}
         </RoomMorph>
       ) : (

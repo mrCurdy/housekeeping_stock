@@ -46,6 +46,16 @@ export const sortByLevel = <T extends Pick<Room, 'number'>>(rooms: readonly T[])
       natural.compare(a.number, b.number),
   );
 
+/** The rooms in a block per level, blocks in level order; inside a block the given order stays. */
+export function groupByLevel<T extends Pick<Room, 'number'>>(
+  rooms: readonly T[],
+): { level: string; rooms: T[] }[] {
+  return roomLevels(rooms).map((level) => ({
+    level,
+    rooms: rooms.filter((r) => roomLevel(r.number) === level),
+  }));
+}
+
 const colorUrgency = (color: RoomColor): number =>
   color === 'red' ? 3 : color === 'yellow' ? 2 : color === 'green' ? 0 : 1;
 

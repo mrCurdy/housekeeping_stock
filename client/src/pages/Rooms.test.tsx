@@ -355,8 +355,7 @@ describe('rooms filter bar', () => {
     const user = userEvent.setup();
     await renderApp();
     await screen.findByRole('button', { name: 'Hide all-green rooms' });
-    // the desktop split opens the first room (10) by itself
-    if (!desktop) await user.click(screen.getByRole('button', { name: /\b10\b/ }));
+    await user.click(await screen.findByRole('button', { name: 'Open room 10' }));
     for (const unit of ['Bed', 'Shower']) {
       expect(
         within(card('10')).getByRole('combobox', { name: `Status of ${unit} in room 10` }),
@@ -601,22 +600,42 @@ describe('inspection split view (desktop)', () => {
     expect(card(number)).toBeInTheDocument();
   };
 
-  it("inspection shows every room as a tile and the first room's card", async () => {
+  it('every room is a tile and nothing is open; a tile opens its card on the right', async () => {
     mockApp('admin', rooms());
+    const user = userEvent.setup();
     await renderApp();
-    await screen.findByRole('article', { name: 'Room 10' });
+    await screen.findByRole('button', { name: 'Open room 10' });
+    expect(screen.queryByRole('article')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'View' })).toBeNull();
+
+    await user.click(tile('10'));
     onlyCard('10');
     expect(tile('10')).toHaveAttribute('aria-current', 'true');
     expect(tile('2')).not.toHaveAttribute('aria-current');
-    expect(within(card('10')).queryByRole('button', { name: 'Close room 10' })).toBeNull();
-    expect(screen.queryByRole('group', { name: 'View' })).toBeNull();
+    expect(tile('2').compareDocumentPosition(card('10'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('× and the title close the card', async () => {
+    mockApp('admin', rooms());
+    const user = userEvent.setup();
+    await renderApp();
+    await user.click(await screen.findByRole('button', { name: 'Open room 10' }));
+    await user.click(within(card('10')).getByRole('button', { name: 'Close room 10' }));
+    expect(screen.queryByRole('article')).toBeNull();
+
+    await user.click(tile('10'));
+    const title = within(card('10')).getByRole('heading', { level: 3, name: '10' });
+    within(title).getByRole('button', { name: '10' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('article')).toBeNull();
+    expect(tile('10')).not.toHaveAttribute('aria-current');
   });
 
   it('clicking a tile switches the card and highlights that tile', async () => {
     mockApp('admin', rooms());
     const user = userEvent.setup();
     await renderApp();
-    await screen.findByRole('article', { name: 'Room 10' });
+    await user.click(await screen.findByRole('button', { name: 'Open room 10' }));
     await user.click(within(card('10')).getByRole('button', { name: 'Edit room 10' }));
 
     await user.click(tile('2'));
@@ -628,14 +647,17 @@ describe('inspection split view (desktop)', () => {
     expect(within(card('2')).queryByRole('textbox', { name: 'Room number' })).toBeNull();
   });
 
-  it('when the open room is filtered out, the first visible room opens', async () => {
+  it('when the open room is filtered out, its card closes', async () => {
     mockApp('admin', rooms());
     const user = userEvent.setup();
     await renderApp();
-    await screen.findByRole('article', { name: 'Room 10' });
-    await user.type(screen.getByRole('textbox', { name: 'Search rooms' }), '2');
-    onlyCard('2');
-    expect(tile('2')).toHaveAttribute('aria-current', 'true');
+    await user.click(await screen.findByRole('button', { name: 'Open room 10' }));
+    const search = screen.getByRole('textbox', { name: 'Search rooms' });
+    await user.type(search, '2');
+    expect(screen.queryByRole('article')).toBeNull();
+    await user.clear(search);
+    expect(tile('10')).toBeInTheDocument();
+    expect(screen.queryByRole('article')).toBeNull();
   });
 });
 
@@ -657,11 +679,8 @@ describe('inspection title', () => {
     const tile = (number: string) => screen.getByRole('button', { name: `Open room ${number}` });
     await screen.findByRole('button', { name: 'Hide all-green rooms' });
 
-    // the desktop split opens the first room (10) by itself
-    if (!desktop) {
-      expect(title()).toBe('Room statuses');
-      await user.click(tile('10'));
-    }
+    expect(title()).toBe('Room statuses');
+    await user.click(tile('10'));
     await waitFor(() => expect(title()).toBe('Inspection: 10'));
 
     if (desktop) {
@@ -683,7 +702,7 @@ describe('inspection title', () => {
     await user.type(screen.getByRole('textbox', { name: 'Search rooms' }), '99');
     expect(title()).toBe('Room statuses');
     await user.clear(screen.getByRole('textbox', { name: 'Search rooms' }));
-    if (!desktop) await user.click(tile('2'));
+    await user.click(tile('2'));
 
     await user.click(screen.getByRole('tab', { name: 'Status' }));
     expect(title()).toBe('Room statuses');

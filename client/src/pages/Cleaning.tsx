@@ -15,7 +15,7 @@ import { useCleaningView } from './cleaning/useCleaningView';
 import { RoomMorph } from './rooms/RoomMorph';
 import { RoomSearch } from './rooms/RoomSearch';
 import { roomLevels, viewCleaning } from './rooms/roomView';
-import { ROOM_TILE_GRID } from './rooms/tiles';
+import { RoomTiles } from './rooms/RoomTiles';
 
 /**
  * /cleaning (admin and housekeeper): every room as a small square tile with the days since its latest
@@ -100,16 +100,16 @@ export default function Cleaning() {
               />
             </Card>
           ) : (
-            <div className={ROOM_TILE_GRID}>
-              {rooms.map((room) => (
+            <RoomTiles rooms={rooms}>
+              {(room) => (
                 <CleaningTile
                   key={room.id}
                   room={room}
                   today={today}
                   onOpen={() => setOpenId(room.id)}
                 />
-              ))}
-            </div>
+              )}
+            </RoomTiles>
           )}
         </div>
       )}

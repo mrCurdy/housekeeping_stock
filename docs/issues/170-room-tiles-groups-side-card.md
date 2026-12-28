@@ -2,7 +2,7 @@
 
 | Type   | Severity | Area | Size | Status | Depends on | Reported        |
 | ------ | -------- | ---- | ---- | ------ | ---------- | --------------- |
-| change | P2       | ui   | M    | open   | 153        | user 2026-12-28 |
+| change | P2       | ui   | M    | fixed  | 153        | user 2026-12-28 |
 
 **Kickoff:** `Fix issue 170 (docs/issues/170-room-tiles-groups-side-card.md) using the fix-issue skill.`
 
@@ -64,3 +64,11 @@ The screenshot: a ~980 px window with the menu open, where the card opens below 
 - General cleaning: the same blocks. A real phone: card in place.
 
 ## Resolution
+
+- As planned. `RoomTiles` (blocks, 72 px tiles), `useSplit` (560 px of content), `Reflow` in `RoomMorph`.
+- Decisions: nothing opens by itself on desktop any more, so tiles use the full width until one is pressed;
+  the pressed tile stays in its block with a ring while its card is on the right; the sorts work inside
+  each level, the full cards list still sorts across levels; the General cleaning card stays a dialog.
+- Changed on purpose in old tests: the desktop auto-open and "no ×", and the "Dirty first" order.
+- Tests: `reflow.test.ts` (3), `useSplit.test.tsx`, `groupByLevel`, 3 new cases in `Rooms.test.tsx`.
+  Checked frame by frame at 980, 1280 and 390 px in headless Chromium.

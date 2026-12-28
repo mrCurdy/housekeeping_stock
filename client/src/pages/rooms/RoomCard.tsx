@@ -17,7 +17,7 @@ type Pending = { unitId: string; statusId: string } | null;
  * One room card: number and type (✎ edits them or deletes the card), its note, every master unit
  * with its status (admin only: the `/rooms` page). A status change first asks who did it
  * (`WhoDialog`). General cleanings live on the `/cleaning` page, not here. Opened from a compact tile it
- * gets `onClose` (an × that turns it back into the tile) and a `className` for the grid. With
+ * gets `onClose` (an ×, and the number as a button, that turn it back into the tile) and a `className` for the grid. With
  * `focusUnitId` it starts with only that unit's group open. Without `showGreen` the green units are
  * left out (and a group with nothing else).
  */
@@ -103,7 +103,20 @@ export function RoomCard({
         ) : (
           <div className="flex items-start gap-2 px-5 pt-4">
             <div className="flex min-w-0 flex-1 flex-col">
-              <CardTitle className="text-xl break-words">{room.number}</CardTitle>
+              <CardTitle className="text-xl break-words">
+                {onClose ? (
+                  <button
+                    type="button"
+                    title={tx.filter.closeRoom(room.number)}
+                    className="focus-ring w-full cursor-pointer rounded text-left"
+                    onClick={onClose}
+                  >
+                    {room.number}
+                  </button>
+                ) : (
+                  room.number
+                )}
+              </CardTitle>
               {type && (
                 <p
                   title={untranslated(type).title}
