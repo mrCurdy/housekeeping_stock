@@ -13,6 +13,7 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | --- | -------------------------------------------------------------------- | ---- | --- | ------ | ------ | ---------- |
 | 216 | Signed-in JSON answers may be stored in the browser cache            | bug  | P2  | server | open   | –          |
 | 217 | A confirm dialog stays open on the PIN screen after the session ends | bug  | P2  | ui     | open   | –          |
+| 210 | The notes window says "Room cleaned" after a refused Done            | bug  | P2  | ui     | open   | –          |
 
 ## Roadmap (next stage)
 
