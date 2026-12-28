@@ -139,7 +139,7 @@ React 19, Vite, Tailwind 4, React Router 7.
   - `useIsDesktop.ts`: true from `lg` (1024 px), for layouts CSS can't switch (the Inspection split view).
   - `useDragSort.ts`: grip (or ↑/↓) reordering, vertical or `free` rows. `useListsDragSort.ts`: the same across several lists (tasks in groups, units in groups). Both use `dragScroll.ts` for page rects, placement and the edge scroll.
   - `dragScroll.ts`: pure drag geometry (tests): `pageBox`, `rowMid`, `boxAt`, `placement`, `edgeStep`, `edgeScroll`; also `pages/team/useDragAutoScroll.ts`'s edge step.
-  - `roomColors.ts`: status colour id → `dot`/`text`/`soft`/`border`/`stripe` classes (test checks every colour has tokens).
+  - `roomColors.ts`: status colour id → `dot`/`text`/`soft`/`border`/`stripe` classes, plus Aurora's `tint`/`auroraText`/`auroraSoft` (test checks every colour has tokens).
   - `backup.ts`: `hasData(data)`, `backupCounts(data)` (Restore confirmation).
   - `untranslated.ts`: `useUntranslated()` → `(entity) => { className, title }` marking `nameMissing` names, admin only.
   - `excelRows.ts`: `hasExcelData`, `cleaningSheet` (testable without ExcelJS). `excel.ts`, `qr.ts`: only via dynamic `import()` (ExcelJS ~1 MB).

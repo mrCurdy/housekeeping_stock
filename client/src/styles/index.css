@@ -177,6 +177,37 @@
   --primary-fg: oklch(0.99 0 0);
   --primary-soft: oklch(0.86 0.11 115);
 
+  /* One status family: text ≥ 4.5:1 on white and on its soft fill; stock colours match it */
+  --status-green: oklch(0.51 0.125 148);
+  --status-green-soft: oklch(0.94 0.065 140);
+  --status-yellow: oklch(0.535 0.11 85);
+  --status-yellow-soft: oklch(0.95 0.09 98);
+  --status-red: oklch(0.53 0.185 24);
+  --status-red-soft: oklch(0.93 0.034 18);
+  --status-blue: oklch(0.52 0.13 255);
+  --status-blue-soft: oklch(0.945 0.027 250);
+  --status-purple: oklch(0.52 0.15 300);
+  --status-purple-soft: oklch(0.94 0.034 305);
+  --status-orange: oklch(0.515 0.13 48);
+  --status-orange-soft: oklch(0.93 0.042 58);
+  --status-teal: oklch(0.515 0.085 205);
+  --status-teal-soft: oklch(0.94 0.05 200);
+  --status-pink: oklch(0.535 0.17 355);
+  --status-pink-soft: oklch(0.93 0.042 350);
+  --status-brown: oklch(0.45 0.055 50);
+  --status-brown-soft: oklch(0.915 0.022 55);
+  --status-grey: oklch(0.5 0.012 285);
+  --status-grey-soft: oklch(0.94 0.006 285);
+  --success: oklch(0.51 0.125 148);
+  --success-soft: oklch(0.94 0.065 140);
+  --warning: oklch(0.53 0.115 72);
+  --warning-soft: oklch(0.94 0.055 82);
+  --danger: oklch(0.53 0.185 24);
+  --danger-soft: oklch(0.93 0.034 18);
+  --info: oklch(0.52 0.13 255);
+  --info-soft: oklch(0.945 0.027 250);
+  --danger-hover: oklch(0.47 0.18 24);
+
   --ring: oklch(0.22 0.005 285 / 0.5);
   color-scheme: light;
 }

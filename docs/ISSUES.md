@@ -9,8 +9,9 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| ID  | Title                                       | Type   | Sev | Area | Status | Depends on |
+| --- | ------------------------------------------- | ------ | --- | ---- | ------ | ---------- |
+| 096 | Aurora: round checkboxes with a themed tick | change | P2  | ui   | open   | 095        |
 
 ## Roadmap (next stage)
 
@@ -61,3 +62,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 092 | Button: show or hide units with green status (Inspection on, Status off) | feature | fixed | Inspection: "Show green" off hides green units in cards (kept after reload). Status: on shows green chips and units in the opened card; et/ru labels, phone row |
 | 093 | Third theme "Aurora": colours, gradient, no palette button | feature | fixed | Toggle to Aurora (desktop, phone): gradient, white cards, black buttons, no palette button; reload keeps it; light brings the old palette back |
 | 094 | Aurora: pill shapes, larger radii, Manrope font | feature | fixed | Aurora on a phone in Russian: Stock table, Rooms, Team board: pills, round cards, Manrope, nothing cut off; light/dark unchanged |
+| 095 | Aurora: harmonious status colours, room chips and tiles | change | fixed | Aurora: /rooms Status and a room card, /cleaning, status menu; phone; light and dark unchanged |

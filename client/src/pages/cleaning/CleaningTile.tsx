@@ -37,6 +37,9 @@ export function CleaningTile({
       className={cn(
         'flex aspect-square min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 bg-surface p-1.5 text-center shadow-card transition-colors hover:bg-surface-2 focus-ring',
         ROOM_COLOR_CLASSES[color].border,
+        ROOM_COLOR_CLASSES[color].tint,
+        ROOM_COLOR_CLASSES[color].auroraSoft,
+        'aurora:hover:brightness-95',
       )}
     >
       <span className="max-w-full text-base leading-tight font-semibold break-words text-fg">

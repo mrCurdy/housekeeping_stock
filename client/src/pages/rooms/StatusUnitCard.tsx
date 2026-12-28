@@ -35,6 +35,9 @@ function RoomChip({
         'w-full border-l-4',
         colors?.stripe,
         colors?.soft,
+        colors?.tint,
+        colors?.auroraSoft,
+        colors && ['aurora:hover:brightness-95', colors.auroraText],
         selected && 'ring-2 ring-primary',
       )}
       onClick={onOpen}

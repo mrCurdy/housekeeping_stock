@@ -204,6 +204,7 @@ export function RoomCard({
                           'rounded-md border-l-4 px-3 py-2',
                           colors.border,
                           colors.soft,
+                          colors.tint,
                         )}
                       >
                         <div className="flex items-center gap-2">
