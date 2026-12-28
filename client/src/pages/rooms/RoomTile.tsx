@@ -7,10 +7,11 @@ import { ROOM_COLOR_CLASSES } from '@/lib/roomColors';
 import { useUntranslated } from '@/lib/untranslated';
 import { statusName } from './roomText';
 import { worstStatus } from './roomView';
+import { roomTileClass } from './tiles';
 
 /**
- * A room as a small square tile (the compact view): number, type and a wrench coloured by the worst
- * unit status (none without units). Tapping it opens the card; `selected` highlights the tile whose
+ * A room as a small square tile (the compact view): number, type and a wrench. The border, fill and
+ * wrench are coloured by the worst unit status (neutral and no wrench without units). Tapping it opens the card; `selected` highlights the tile whose
  * card is open beside the list (desktop).
  */
 export function RoomTile({
@@ -35,12 +36,9 @@ export function RoomTile({
       aria-label={tx.filter.openRoom(room.number)}
       aria-current={selected || undefined}
       onClick={onOpen}
-      className={cn(
-        'flex aspect-square min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface p-2 text-center shadow-card transition-colors hover:bg-surface-2 focus-ring cursor-pointer',
-        selected && 'border-primary bg-surface-2 ring-2 ring-primary',
-      )}
+      className={cn(roomTileClass(worst?.color), selected && 'ring-2 ring-primary')}
     >
-      <span className="max-w-full text-lg leading-tight font-semibold break-words text-fg">
+      <span className="max-w-full text-base leading-tight font-semibold break-words text-fg">
         {room.number}
       </span>
       {type && (

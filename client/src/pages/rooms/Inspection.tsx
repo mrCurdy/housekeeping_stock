@@ -9,6 +9,7 @@ import { RoomCard } from './RoomCard';
 import { RoomFilters } from './RoomFilters';
 import { RoomTile } from './RoomTile';
 import { roomLevels, viewRooms } from './roomView';
+import { ROOM_TILE_GRID } from './tiles';
 import { useRoomView } from './useRoomView';
 
 /**
@@ -117,7 +118,7 @@ export function Inspection({
           )}
         </div>
       ) : view.mode === 'compact' ? (
-        <div className="grid grid-cols-3 gap-2 xs:grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10">
+        <div className={ROOM_TILE_GRID}>
           {rooms.map((room) =>
             room.id === openId ? (
               <RoomCard
