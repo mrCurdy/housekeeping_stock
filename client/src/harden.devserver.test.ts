@@ -40,4 +40,12 @@ describe('dev server file access', () => {
     ])
       expect(isFileLoadingAllowed(config, path(rel)), rel).toBe(false);
   });
+
+  it.fails('#133: does not serve JSON snapshots of a data folder inside server/', () => {
+    for (const rel of [
+      '../../node_modules/@app/server/data/backups/db-2026-01-01.json',
+      '../../node_modules/@app/server/data/db.json',
+    ])
+      expect(isFileLoadingAllowed(config, path(rel)), rel).toBe(false);
+  });
 });

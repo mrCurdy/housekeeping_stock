@@ -9,18 +9,23 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                                  | Type    | Sev | Area      | Status | Depends on |
-| --- | ---------------------------------------------------------------------- | ------- | --- | --------- | ------ | ---------- |
-| 118 | Simultaneous PIN changes can create duplicate PINs                     | bug     | P2  | auth      | open   | –          |
-| 119 | deploy.sh checks the wrong variables for default PINs                  | bug     | P2  | ops       | open   | –          |
-| 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop      | bug     | P2  | ops       | open   | 117        |
-| 121 | A failed logout is shown as done                                       | bug     | P2  | auth      | open   | –          |
-| 122 | QR card: a failed status load lets the code be replaced without asking | bug     | P2  | ui        | open   | –          |
-| 123 | QR key: with `npm run dev` the scanned phone lands on the PIN screen   | bug     | P2  | auth      | open   | –          |
-| 124 | Warn the admin in the app while default PINs are in use                | feature | P2  | auth · ui | open   | –          |
-| 125 | An explicit env PIN wins over another role\u2019s default              | change  | P2  | auth      | open   | –          |
-| 126 | Sessions expire on the server after one year                           | change  | P2  | auth · db | open   | –          |
-| 127 | Restoring a member as archived ends their sessions                     | change  | P2  | db · auth | open   | –          |
+| ID  | Title                                                                  | Type    | Sev | Area        | Status | Depends on |
+| --- | ---------------------------------------------------------------------- | ------- | --- | ----------- | ------ | ---------- |
+| 118 | Simultaneous PIN changes can create duplicate PINs                     | bug     | P2  | auth        | open   | –          |
+| 119 | deploy.sh checks the wrong variables for default PINs                  | bug     | P2  | ops         | open   | –          |
+| 120 | NPM overlay leaves :3000 open to the LAN with a trusted proxy hop      | bug     | P2  | ops         | open   | 117        |
+| 121 | A failed logout is shown as done                                       | bug     | P2  | auth        | open   | –          |
+| 122 | QR card: a failed status load lets the code be replaced without asking | bug     | P2  | ui          | open   | –          |
+| 123 | QR key: with `npm run dev` the scanned phone lands on the PIN screen   | bug     | P2  | auth        | open   | –          |
+| 124 | Warn the admin in the app while default PINs are in use                | feature | P2  | auth · ui   | open   | –          |
+| 125 | An explicit env PIN wins over another role\u2019s default              | change  | P2  | auth        | open   | –          |
+| 126 | Sessions expire on the server after one year                           | change  | P2  | auth · db   | open   | –          |
+| 127 | Restoring a member as archived ends their sessions                     | change  | P2  | db · auth   | open   | –          |
+| 129 | A bad or too large request answers 500 instead of 4xx                  | bug     | P2  | server      | open   | –          |
+| 130 | Requests without a session get up to 20 MB of JSON parsed              | bug     | P2  | server      | open   | –          |
+| 131 | A same-host form post is accepted with the session cookie              | bug     | P2  | server · ui | open   | –          |
+| 132 | "Download PNG" of the QR code is blocked by the CSP in production      | bug     | P1  | ui          | open   | –          |
+| 133 | Dev server serves JSON snapshots of a data folder inside server/       | bug     | P2  | ops · ui    | open   | –          |
 
 ## Roadmap (next stage)
 

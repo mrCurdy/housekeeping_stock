@@ -13,7 +13,7 @@ The listed points are a starting list: the tester completes it from the code.
 - [x] **H03. QR login** (`auth`): create, replace, revoke, `POST /link`, token strength, storage and reuse, token in URL, history and logs, rate limit.
 - [x] **H04. Authorization matrix** (`auth`): every route × no session, admin, housekeeper, reception, member; editable role permissions; a route list test so a new unguarded route fails; method and path variants.
 - [x] **H05. Data leaks** (`auth`): what `GET /data` (+ `?full=1`) gives each role (team, members, salary-like hours, notes, guides, settings), `/me/*` and other ids (IDOR), guide images and their cache headers, `/health`, error bodies and stack traces, request logs, snapshot files reachable over HTTP, static files and path traversal.
-- [ ] **H06. HTTP surface**: helmet/CSP, CORS, CSRF (cross-site POST with the cookie), body parsing and size limits **before** login, content types, malformed JSON, unknown routes, SPA fallback, request flooding of expensive routes.
+- [x] **H06. HTTP surface**: helmet/CSP, CORS, CSRF (cross-site POST with the cookie), body parsing and size limits **before** login, content types, malformed JSON, unknown routes, SPA fallback, request flooding of expensive routes.
 
 ## B. Data: input, storage, transfer
 
