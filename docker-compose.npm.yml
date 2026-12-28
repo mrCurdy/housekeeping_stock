@@ -4,7 +4,12 @@
 #   APP_BIND=127.0.0.1
 #   HTTPS_ONLY=true
 # The app joins NPM's Docker network (NPM_NETWORK, default npm_default), so NPM forwards to
-# fomka-app:3000 and the host port is only reachable from the server itself.
+# fomka-app:3000. With APP_BIND=127.0.0.1 the host port is only reachable from the server itself.
+#
+# WARNING: without it (APP_BIND unset = 0.0.0.0) :3000 stays open to the LAN, and there this overlay
+# still trusts X-Forwarded-For: a client that goes around the proxy can send made-up addresses and
+# dodge the wrong-PIN limit. Before closing the port, check that no printed QR code or bookmark uses
+# http://<server>:3000; if one does, replace those first.
 services:
   app:
     environment:

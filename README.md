@@ -57,6 +57,8 @@ cp .env.example .env   # set ADMIN_PIN, HOUSEKEEPER_PIN, RECEPTION_PIN (first st
 
 `deploy.sh` fast-forwards to `origin/production`, copies the live database to `backups/stock-<time>.db` (newest 10 kept), rebuilds the image, restarts and waits for the health check; if the new version isn't healthy it starts the previous image again. `--no-pull` deploys the checkout as it is. Behind a reverse proxy on the same host, set `APP_BIND=127.0.0.1` and `HTTPS_ONLY=true`. With Nginx Proxy Manager in Docker, also set `COMPOSE_FILE=docker-compose.yml:docker-compose.npm.yml` (joins NPM's network `NPM_NETWORK`, default `npm_default`) and point the NPM proxy host at `fomka-app`, port `3000`: NPM can't reach a port bound to `127.0.0.1` or `172.17.0.1` from its own network.
 
+**Warning:** the overlay does not close `:3000`. Without `APP_BIND=127.0.0.1` other machines on the LAN reach the app directly, and there it still trusts `X-Forwarded-For`, so the wrong-PIN limit can be dodged with made-up addresses. Set it once no printed QR code or bookmark uses `http://<server>:3000` (NPM is not affected: it connects over the Docker network).
+
 **Behind a proxy**, the server must know how many there are (`TRUST_PROXY_HOPS`, default `0`), because the limit of 10 wrong PINs is per client address. `docker-compose.npm.yml` sets `1`. With any other reverse proxy, set `TRUST_PROXY_HOPS=1` in `.env`, or the whole hotel shares one limit. Without a proxy leave it unset: a client could otherwise dodge the limit with a made-up `X-Forwarded-For` header.
 
 **Compression** is done by the proxy, not the app. In Nginx Proxy Manager: proxy host → Advanced, add

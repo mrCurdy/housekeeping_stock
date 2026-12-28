@@ -1,8 +1,8 @@
 # 120 — NPM overlay: port :3000 stays open to the LAN, where X-Forwarded-For is trusted
 
-| Type | Severity | Area | Size | Status | Depends on | Reported                        |
-| ---- | -------- | ---- | ---- | ------ | ---------- | ------------------------------- |
-| bug  | P2       | ops  | S    | open   | 117        | reviewer (117) 2026-12-28       |
+| Type | Severity | Area | Size | Status | Depends on | Reported                  |
+| ---- | -------- | ---- | ---- | ------ | ---------- | ------------------------- |
+| bug  | P2       | ops  | S    | fixed  | 117        | reviewer (117) 2026-12-28 |
 
 **Kickoff:** `Fix issue 120 (docs/issues/120-npm-overlay-lan-bind.md) using the fix-issue skill.`
 
@@ -45,4 +45,4 @@ On the server: the app opens through the proxy, not directly on :3000 from anoth
 
 ## Resolution
 
-_(filled by the fixer)_
+Documentation only, per the Decision: a warning in `docker-compose.npm.yml` (its header no longer claims the port is closed by itself), `README.md` and `.env.example`. No port, bind, protocol or host change. NPM connects over its Docker network to `fomka-app:3000`.
