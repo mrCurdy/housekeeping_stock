@@ -287,8 +287,10 @@ function RoomEditor({
   const { data } = useStock();
   const { t } = useI18n();
   const tx = t.rooms;
-  const [number, setNumber] = useState(room.number);
-  const [type, setType] = useState(room.type ?? '');
+  // #199: the room as the editor opened it; only differences from it are saved
+  const [opened] = useState(room);
+  const [number, setNumber] = useState(opened.number);
+  const [type, setType] = useState(opened.type ?? '');
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -298,10 +300,13 @@ function RoomEditor({
         e.preventDefault();
         const trimmed = number.trim();
         if (!trimmed) return;
-        if (roomExists(data.rooms, trimmed, room.id)) return setError(tx.exists(trimmed));
+        const renamed = trimmed !== opened.number;
+        if (renamed && roomExists(data.rooms, trimmed, room.id)) {
+          return setError(tx.exists(trimmed));
+        }
         onSave({
-          ...(trimmed !== room.number && { number: trimmed }),
-          ...(type !== (room.type ?? '') && { type }),
+          ...(renamed && { number: trimmed }),
+          ...(type !== (opened.type ?? '') && { type }),
         });
       }}
       onKeyDown={(e) => {

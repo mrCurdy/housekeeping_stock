@@ -25,7 +25,7 @@ Data lives on the server. The client keeps one copy of it in `StockContext`, and
      void send(() => api.put(`/things/${id}`, { value })); // toast + reload on failure
    },
    ```
-   - `edit(key, fn)` deep-copies only the named top-level key(s): `fn` must not change any other part of `d`. `StockContext.tsx` keeps only the state, polling, `send` and `edit`.
+   - `edit(key, fn)` deep-copies only the named top-level key(s): `fn` must not change any other part of `d`. `StockContext.tsx` keeps only the state, polling, `send` and `edit`. An edit form keeps its opening values (`useState`) and patches only what differs from them, never from the live prop (#199).
    - A rule shared with the server (like `editTask`) goes in `shared/` and is called inside `edit()`.
    - Use `send(..., { rethrow: true })` and `await` it only when the page shows its own error (the counter rows).
    - When the server answers with the merged day (counts, checks), write that answer into the state.

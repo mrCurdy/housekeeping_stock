@@ -51,6 +51,8 @@ export function TaskGroupCard({
   const canEdit = useAuth().can('tasks');
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(group.name);
+  /** #199: the name when the rename form opened */
+  const [openedName, setOpenedName] = useState(group.name);
   const title = (g: TaskGroup) => g.name || tg.defaultName;
 
   const ticks = data.checks[date] ?? {};
@@ -87,7 +89,7 @@ export function TaskGroupCard({
             className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              if (name.trim() !== group.name) renameTaskGroup(group.id, name.trim());
+              if (name.trim() !== openedName) renameTaskGroup(group.id, name.trim());
               setEditing(false);
             }}
             onKeyDown={(e) => {
@@ -147,6 +149,7 @@ export function TaskGroupCard({
                   className="-my-1 shrink-0 text-fg-muted"
                   onClick={() => {
                     setName(group.name);
+                    setOpenedName(group.name);
                     setEditing(true);
                   }}
                 >

@@ -2,7 +2,7 @@
 
 | Type | Severity | Area | Size | Status | Depends on | Reported       |
 | ---- | -------- | ---- | ---- | ------ | ---------- | -------------- |
-| bug  | P1       | ui   | M    | open   | –          | H10 2026-12-28 |
+| bug  | P1       | ui   | M    | fixed  | –          | H10 2026-12-28 |
 
 **Kickoff:** `Fix issue 199 (docs/issues/199-edit-forms-write-old-values.md) using the fix-issue skill.`
 
@@ -45,3 +45,10 @@ still wins (last writer).
 ## Files likely touched
 
 - the files listed in Evidence
+
+## Resolution
+
+Each form keeps the values it opened with and sends only the differences (nothing changed: no
+request): TaskEditor, task group rename, RoomCard editor, TemplateDialog, DayTemplateDialog,
+FireworksDialog. The salute is stored as a whole, so untouched fields are taken from the stored
+one. Typed input is never reset by a refresh. Tests: `harden.transfer.test.tsx` (9 `#199` cases).

@@ -271,3 +271,4 @@ GuideMark:    'unread' | 'read' | 'updated'
 - The admin's tick on a cleaning card without a room isn't disabled (409 toast "Room not chosen yet").
 - A failed save reloads the dataset and loses unsaved typing.
 - The whole `/data` is polled every 15 s (no live updates, issue 015).
+- Edit forms (task, task group, room card, library task, day template, fireworks) keep the values they opened with: Save sends only what the user changed from them (nothing changed = no request), so another device's change isn't written back; a changed field still wins (#199).
