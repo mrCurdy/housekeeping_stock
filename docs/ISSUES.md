@@ -9,8 +9,11 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title | Type | Sev | Area | Status | Depends on |
-| --- | ----- | ---- | --- | ---- | ------ | ---------- |
+| ID  | Title                                                                             | Type | Sev | Area | Status | Depends on |
+| --- | --------------------------------------------------------------------------------- | ---- | --- | ---- | ------ | ---------- |
+| 225 | A path in another letter case skips the role redirect                             | bug  | P2  | ui   | open   | –          |
+| 226 | Settings shows default values while the data is not loaded, and saving keeps them | bug  | P1  | ui   | open   | –          |
+| 227 | A failed first load redirects by the default role permissions                     | bug  | P2  | ui   | open   | –          |
 
 ## Roadmap (next stage)
 
