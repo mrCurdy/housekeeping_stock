@@ -27,7 +27,7 @@ interface Running {
 
 let current: Running | undefined;
 
-/** The last part: the finished card takes over from the shape. */
+/** The last part: the shape's outline and shadow fade out under the finished card. */
 const SETTLE_MS = 160;
 /** Room around the shapes for the outline and the swing. */
 const PAD = 60;
@@ -207,7 +207,8 @@ export function playMenu(
 
   timers.push(
     setTimeout(() => {
-      if (open) card.dataset.morphShell = 'back';
+      // At once, no cross-fade: two half-clear surfaces let the dim area through, a dark blink (#251)
+      if (open) delete card.dataset.morphShell;
       animate(layer, { opacity: [1, 0] }, { duration: SETTLE_MS, easing: 'ease-in' });
     }, MENU_MORPH_MS),
     setTimeout(finish, MENU_MORPH_MS + SETTLE_MS),

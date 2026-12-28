@@ -545,6 +545,31 @@ describe('AppShell menu morph (#171)', () => {
     await waitFor(() => expect(leftovers()).toHaveLength(0));
   });
 
+  // Two half-clear surfaces over the dim area add up to less than one: a dark blink (#251)
+  it.each([
+    ['phone', 390, 'Open menu'],
+    ['desktop', 1024, 'Close menu'],
+  ])('%s: the card is opaque before the shape under it fades', async (_name, width, label) => {
+    window.innerWidth = width;
+    await start(label);
+    if (label === 'Close menu') {
+      toggle();
+      await waitFor(() => expect(leftovers()).toHaveLength(0));
+    }
+    const card = document.querySelector('aside')!;
+    const shells: (string | undefined)[] = [];
+    animate.mockImplementation(function (this: unknown, ...args: unknown[]) {
+      const el = this as HTMLElement;
+      if (el.dataset.morphLayer === 'menu' && 'opacity' in (args[0] as object)) {
+        shells.push(card.dataset.morphShell);
+      }
+      return { cancel() {} } as unknown as Animation;
+    });
+    toggle();
+    await waitFor(() => expect(leftovers()).toHaveLength(0));
+    expect(shells).toEqual([undefined]);
+  });
+
   it('reduced motion: at once', async () => {
     vi.stubGlobal('matchMedia', () => ({
       matches: true,
