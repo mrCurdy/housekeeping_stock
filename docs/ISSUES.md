@@ -24,6 +24,7 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 | 131 | A same-host form post is accepted with the session cookie              | bug     | P2  | server · ui | open   | –          |
 | 133 | Dev server serves JSON snapshots of a data folder inside server/       | bug     | P2  | ops · ui    | open   | –          |
 | 154 | The browser bar colour stays lilac in every palette and in dark        | bug     | P2  | ui          | open   | 150, 151   |
+| 155 | Flaky leak test: '9876' also matches the log line's "time"             | bug     | P2  | server      | open   | –          |
 
 ## Roadmap (next stage)
 
