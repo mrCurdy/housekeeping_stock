@@ -5,6 +5,7 @@
  */
 import type { Matrix, Sprite } from './matrix';
 import { createRng, type Rng } from './rng';
+import type { Sound } from './sound';
 import { MAX_STEP, type Saved } from './storage';
 
 export type Button =
@@ -45,6 +46,11 @@ export interface Game<S = unknown> {
    * shown. It must not flash more than 3 times a second.
    */
   demo(frame: number): Matrix;
+  /**
+   * What an `input` or `step` from `before` to `after` sounds like, if it is more than a move or a
+   * turn: a cleared line, a shot.
+   */
+  sound?(before: S, after: S): Extract<Sound, 'line' | 'fire'> | undefined;
 }
 
 export interface Run {
@@ -73,6 +79,8 @@ export interface Engine {
   saved: Saved;
   /** The game being played; kept during `over` so the curtain has something to cover. */
   run: Run | null;
+  /** The last sound asked for; a new object each time, played if `saved.sound`. */
+  cue?: { name: Sound };
 }
 
 export const LIVES = 4;
@@ -138,8 +146,23 @@ function record(e: Engine): Engine {
   return { ...e, saved: { ...e.saved, records: { ...e.saved.records, [id]: score } } };
 }
 
-/** Applies the game's new state: records, stages, lives and the end. */
-function settle(before: Engine, state: unknown): Engine {
+const cued = (e: Engine, name: Sound | undefined): Engine => (name ? { ...e, cue: { name } } : e);
+
+/** The key's own beep: moving or turning. */
+const keyBeep = (button: Button): Sound => (button === 'rotate' ? 'rotate' : 'move');
+
+/** Applies the game's new state and names its sound; `key` = the beep of the pressed key. */
+function settle(before: Engine, state: unknown, key?: Sound): Engine {
+  const game = before.games[before.game];
+  if (!before.run || !game) return before;
+  const e = apply(before, state);
+  if (e.mode === 'over') return cued(e, 'over');
+  const changed = state !== before.run.state;
+  return cued(e, game.sound?.(before.run.state, state) ?? (changed ? key : undefined));
+}
+
+/** Records, stages, lives and the end. */
+function apply(before: Engine, state: unknown): Engine {
   const game = before.games[before.game];
   if (!before.run || !game) return before;
   const e = record({ ...before, run: { ...before.run, state } });
@@ -206,14 +229,17 @@ export function press(e: Engine, button: Button): Engine {
   if (e.mode === 'off') return e;
   if (button === 'sound') return { ...e, saved: { ...e.saved, sound: !e.saved.sound } };
   if (button === 'reset') return toMenu(e);
-  if (e.mode === 'menu') return pressInMenu(e, button);
+  if (e.mode === 'menu') {
+    const next = pressInMenu(e, button);
+    return next !== e && button !== 'start' ? cued(next, keyBeep(button)) : next;
+  }
   if (button === 'start') {
     if (e.mode === 'play') return pause(e);
     return e.mode === 'pause' ? { ...e, mode: 'play' } : e;
   }
   const game = e.games[e.game];
   if (e.mode !== 'play' || !e.run || !game) return e;
-  return settle(e, game.input(e.run.state, button));
+  return settle(e, game.input(e.run.state, button), keyBeep(button));
 }
 
 /** For a hidden tab, an open menu, a resize…: only Start resumes. */

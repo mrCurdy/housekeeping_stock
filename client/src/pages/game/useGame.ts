@@ -8,6 +8,7 @@ import {
   type Engine,
   type Game,
 } from '@/game/engine';
+import { createPlayer } from '@/game/sound';
 import { loadSaved, storeSaved } from '@/game/storage';
 
 /** What covers the game: an open dialog or sheet, a dropdown menu, the phone's app menu. */
@@ -47,8 +48,8 @@ const changed = (a: Engine, b: Engine) =>
   a.variant !== b.variant;
 
 /**
- * The device of this visit: its buttons, the loop, the keyboard and the pauses. Only `saved` (the
- * records and settings) outlives the page.
+ * The device of this visit: its buttons, the loop, the keyboard, the sound and the pauses. Only
+ * `saved` (the records and settings) outlives the page.
  */
 export function useGame(games: readonly Game[]) {
   const [engine, setEngine] = useState(() => ({
@@ -58,14 +59,33 @@ export function useGame(games: readonly Game[]) {
   // The engine moves in the ref (its random generator must not run twice), the state shows it
   const current = useRef(engine);
 
-  const update = useCallback((change: (e: Engine) => Engine) => {
-    const before = current.current;
-    const next = change(before);
-    current.current = next;
-    if (next.saved !== before.saved) storeSaved(next.saved);
-    if (changed(before, next)) setEngine(next);
-  }, []);
-  const onKey = useCallback((button: Button) => update((e) => press(e, button)), [update]);
+  const [player] = useState(createPlayer);
+
+  /** `pressed` = a button did it: only then may the audio context be made. */
+  const update = useCallback(
+    (change: (e: Engine) => Engine, pressed = false) => {
+      const before = current.current;
+      const next = change(before);
+      current.current = next;
+      if (next.saved !== before.saved) storeSaved(next.saved);
+      if (next.saved.sound) {
+        if (pressed) player.unlock();
+        if (next.cue && next.cue !== before.cue) player.play(next.cue.name);
+      }
+      if (changed(before, next)) setEngine(next);
+    },
+    [player],
+  );
+  const onKey = useCallback((button: Button) => update((e) => press(e, button), true), [update]);
+
+  useEffect(() => {
+    // iOS unlocks audio when a finger lifts, not when it goes down
+    window.addEventListener('pointerup', player.resume);
+    return () => {
+      window.removeEventListener('pointerup', player.resume);
+      player.close();
+    };
+  }, [player]);
 
   useEffect(() => {
     const query = reducedMotion();
