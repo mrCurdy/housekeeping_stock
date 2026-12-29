@@ -28,8 +28,7 @@ user; the next attempt is a new agent with the answer folded into the prompt.
    `docs/plan-<stage>.md` first: issue-sized steps (`- [ ] **N. Title** (skills …)`), tests and files
    named, then commit the plan. The master does not code.
 2. **Preflight:** `git status --porcelain` empty, branch not `main`/`production`; note the start
-   commit. Launch **one fresh stage agent** for the plan (`Stage: docs/plan-<stage>.md`), using
-   `.opencode/agents/stage-runner.md`.
+   commit. Run the plan with the `run-stage` skill (the main session is the stage level).
 3. **Wait for the stage report** (don't poll). Verify the stage gate yourself:
    - every step is `- [x]` and has its own commit;
    - `git status --porcelain` is empty;
@@ -66,9 +65,9 @@ and the named skill — not this roadmap, the audit, the whole codebase, or `i18
 
 | Stage | Goal                                                                                                                                                | Task list                                                                          | Status                                                           | Gate / infra update                                                                                            |
 | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| 1     | **Foundation**: faster server tests, stable client harness, smaller mutation/drag modules                                                           | [`docs/plan-infra.md`](plan-infra.md)                                              | done                                                             | full check green; client test helpers documented in `docs/structure.md`; no behaviour change                   |
+| 1     | **Foundation**: faster server tests, stable client harness, smaller mutation/drag modules                                                           | finished; plan deleted (git keeps it)                                              | done                                                             | full check green; client test helpers documented in `docs/structure.md`; no behaviour change                   |
 | 2     | **Guides**: photo albums/topics linked from tasks, read marks, print                                                                                | [`docs/plan-guides.md`](plan-guides.md) (10 steps)                                 | in progress (prereqs #064–#066 closed)                           | full check green after each step; migration ≥ next free number; manual phone check + print/PDF                 |
-| 3     | **Runtime hardening**: one client "today" source, conditional `/data` polling/backoff, instruction alignment, optional `api.test.ts` split          | create `docs/plan-runtime.md` at stage start (issues via `report-issue` if needed) | planned                                                          | full check green; tests for date rollover and 304 polling; `AGENTS.md`/skills aligned; poll bandwidth measured |
+| 3     | **Runtime hardening**: one client "today" source, conditional `/data` polling/backoff, instruction alignment, optional `api.test.ts` split          | create `docs/plan-runtime.md` at stage start (issues via `report-issue` if needed) | planned                                                          | full check green; tests for date rollover and 304 polling; `CLAUDE.md`/skills aligned; poll bandwidth measured |
 | 4     | **Features**: #015 live progress on Team board, then user-reported/backlog issues                                                                   | log/plan issues via `report-issue`; add `docs/plan-*.md` for multi-step features   | backlog                                                          | per-issue full check + manual test; #015 depends on closed 008/010/011                                         |
 | 5     | **Polish / scale (as needed)**: `ETag`-driven poll backoff, split `api.test.ts` for parallel runs, typed route body helper, schema/rows file splits | create plan when started                                                           | idea                                                             | only if profiling/feedback justifies; keep no-new-framework rule                                               |
 | 6     | **Brick Game**: a handheld brick game in the menu for every login (client only, no new library)                                                     | [`docs/plan-brickgame.md`](plan-brickgame.md) (16 steps)                           | planned: starts after the current stage is finished and released | full check green after each step; manual phone check (portrait, landscape); no "Tetris" name in the UI         |
@@ -78,8 +77,8 @@ and the named skill — not this roadmap, the audit, the whole codebase, or `i18
 - **Stage 1** touches no product behaviour: server tests get cheap scrypt parameters (with
   backward-compatible stored hashes), `Settings.test.tsx`'s flaky Excel test moves onto a shared
   render/stub/API helper, `mutations.ts` splits into area modules behind its existing barrel, and
-  the two pointer-drag hooks share pure geometry/edge-scroll helpers. Run `run-stage` on
-  `docs/plan-infra.md` once `git status` is clean and on a working branch (not `main`/`production`).
+  the two pointer-drag hooks share pure geometry/edge-scroll helpers. Finished; its plan is deleted
+  (git keeps it).
 - **Stage 2** is the existing Guides plan. Start when Stage 1 is done (or independently if the user
   prefers); take the next free migration number at the time of the step and never edit applied
   migrations. Its "Later" section lists follow-ups not in the plan.

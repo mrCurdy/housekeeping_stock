@@ -10,3 +10,5 @@ coverage/
 backups/
 # manual-test session (DB, logs)
 .manual-test/
+# agent git worktrees
+.claude/worktrees/

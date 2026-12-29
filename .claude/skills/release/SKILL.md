@@ -26,7 +26,7 @@ commits and pushes; `.claude/settings.json` blocks that for Claude, so don't loo
 git switch production
 git pull --ff-only origin production
 git restore --source=develop --staged --worktree -- . ':(exclude).claude' ':(exclude).agents' ':(exclude).codex' ':(exclude).opencode' ':(exclude)docs' ':(exclude)CLAUDE.md' ':(exclude)AGENTS.md' ':(exclude)AGENTS.codex-local.md'
-git rm -r -q --ignore-unmatch .agents .codex AGENTS.codex-local.md
+git rm -r -q --ignore-unmatch .agents .codex .opencode AGENTS.md AGENTS.codex-local.md
 git status
 git diff --stat develop -- . ':(exclude).claude' ':(exclude).agents' ':(exclude).codex' ':(exclude).opencode' ':(exclude)docs' ':(exclude)CLAUDE.md' ':(exclude)AGENTS.md' ':(exclude)AGENTS.codex-local.md'
 git commit -m "Release: <summary>"
@@ -36,6 +36,8 @@ git switch develop
 
 - Use `git restore`, never `git checkout develop -- <paths>`: checkout keeps files that develop
   deleted, which broke the Docker build on 2026-12-29.
+- `develop` no longer has `.agents`, `.codex`, `.opencode` or `AGENTS*`; the `git rm` line removes
+  the copies `production` still tracks, and does nothing once they are gone.
 - The `git diff` line must print nothing. Never `git add -A` on `production`.
 - `production` keeps its own `docs/structure.md`.
 
