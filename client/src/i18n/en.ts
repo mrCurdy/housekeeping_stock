@@ -913,7 +913,7 @@ export const en = {
     soundOn: 'Sound on',
     paused: 'Paused',
     /** By the letter in the menu */
-    names: { A: 'Blocks', E: 'Snake' },
+    names: { A: 'Blocks', C: 'Race', E: 'Snake' },
   },
 
   notFound: {

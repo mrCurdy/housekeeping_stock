@@ -913,7 +913,7 @@ export const ru: Messages = {
     level: 'Уровень',
     soundOn: 'Звук включён',
     paused: 'Пауза',
-    names: { A: 'Блоки', E: 'Змейка' },
+    names: { A: 'Блоки', C: 'Гонки', E: 'Змейка' },
   },
 
   notFound: {

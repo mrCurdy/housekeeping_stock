@@ -38,8 +38,8 @@ const withState = (engine: Engine, state: SnakeState): Engine => ({
 });
 
 describe('snake', () => {
-  it('is in the menu as E, after Blocks', () => {
-    expect(GAMES[1]).toBe(snake);
+  it('is in the menu as E, after Race', () => {
+    expect(GAMES[2]).toBe(snake);
     expect(snake.id).toBe('E');
     expect(snake.variants).toBe(1);
   });
