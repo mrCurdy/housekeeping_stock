@@ -6,6 +6,9 @@ work items to execute, one fresh agent per step or issue, low context per sessio
 
 ## Roles: master → stage agent → issue agent
 
+In Claude Code there is no separate stage agent: the main session does that level itself with the
+`run-stage` skill (manage only) and starts the `step-runner` / `issue-fixer` agents.
+
 The workflow is a strict three-level hierarchy. **One agent owns one scope; a finished agent is
 closed and never resumed.** Use a new session for every stage and every issue.
 
@@ -26,7 +29,7 @@ user; the next attempt is a new agent with the answer folded into the prompt.
    named, then commit the plan. The master does not code.
 2. **Preflight:** `git status --porcelain` empty, branch not `main`/`production`; note the start
    commit. Launch **one fresh stage agent** for the plan (`Stage: docs/plan-<stage>.md`), using
-   `.opencode/agents/stage-runner.md` (or `.claude/agents/stage-runner.md`).
+   `.opencode/agents/stage-runner.md`.
 3. **Wait for the stage report** (don't poll). Verify the stage gate yourself:
    - every step is `- [x]` and has its own commit;
    - `git status --porcelain` is empty;

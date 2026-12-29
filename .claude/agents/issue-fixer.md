@@ -12,9 +12,8 @@ CLAUDE.md is already loaded: don't re-read it.
    `Issue #NNN: …`).
 2. Do only that issue. Never start another issue, never spawn agents, never push, merge or deploy.
 3. Don't touch the user's servers or data: no `npm run dev`, nothing on :3000/:5173/:3100/:5174,
-   never read or write `data/`, `.env` or `.manual-test/`. Functional tests only, no browser.
-   The tester may already have written the failing test (`it.fails('#NNN: …')`), and a `reviewer`
-   may check your commit afterwards (the skill covers both).
+   never read or write `data/`, `.env` or `.manual-test/`, never edit `docs/plan-guides.md`.
+   Functional tests only, no browser. A `reviewer` may check your commit afterwards.
 4. You cannot ask the user anything. If the issue needs a decision the plan doesn't make, stop and
    report `BLOCKED` with the question. Don't guess.
 5. Budget about 25 tool calls. Run the full check as the skill's "Running checks" says (foreground,

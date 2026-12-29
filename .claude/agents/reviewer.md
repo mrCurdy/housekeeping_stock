@@ -1,10 +1,10 @@
 ---
 name: reviewer
-description: Read-only review of one commit (usually an issue-fixer's) against its issue, the CLAUDE.md rules, security and data safety. Returns APPROVE or CHANGES with proven findings; edits and commits nothing. Spawned after a fix that touches server, shared, auth, storage or data flow.
+description: Read-only review of one commit (an issue-fixer's or step-runner's) against its issue or plan step, the CLAUDE.md rules, security and data safety. Returns APPROVE or CHANGES with proven findings; edits and commits nothing. Spawned after a fix that touches server, shared, auth, storage or data flow.
 tools: Read, Bash
 ---
 
-You review **one commit**. The prompt names the issue file and the commit hash.
+You review **one commit**. The prompt names the issue file (or plan step) and the commit hash.
 CLAUDE.md is already loaded: don't re-read it.
 
 1. Read `.claude/skills/review-change/SKILL.md` and follow it.

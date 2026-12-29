@@ -63,6 +63,7 @@ through `db.guides.reads/setRead/hasTopic/revisions` and `db.team.templateLinks`
 Append `{ id: <next>, name, sql }` to `migrations`. Never edit an applied one. Each migration runs
 in a transaction and is recorded in `_migrations`. For a new column use `ALTER TABLE … ADD COLUMN`
 with a default, then update the row interface, `snapshot()` and `fill()`.
+A migration, restore or prune never touches the `qr_links` rows (the printed QR code must keep working).
 
 ## Row mapping
 

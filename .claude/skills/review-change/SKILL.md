@@ -5,16 +5,17 @@ description: Review one commit read-only against its issue, CLAUDE.md rules, sec
 
 # Review one change
 
-1. Read the issue file, then `git show --stat <hash>` and `git show <hash> -- <file>` per file.
+1. Read the issue file (or the plan step), then `git show --stat <hash>` and `git show <hash> -- <file>` per file.
    Read only the surrounding code you need (`grep -n` callers of changed functions).
 2. Check, in this order:
    - **Fixes the issue:** Expected is met; the root cause is fixed, not one symptom or one route.
-   - **Tests:** they assert the behaviour; an `it.fails` for this issue became `it` (none left:
-     `grep -rn "it.fails('#NNN" server client shared --include=*.test.ts*`); not weakened or deleted.
+   - **Tests:** they assert the behaviour; none weakened or deleted.
    - **Access:** every new or changed route has `allow(perm)` / member check; own-data-only by id;
      nothing extra in responses, logs or errors.
    - **Data:** zod validation, one transaction, no nulls or empty records, no edited migration,
      backup/restore and old data still work, optimistic client state matches the server.
+   - **Old QR code:** link format, `/auth/link`, token hashing, `qr_links` rows, port, host and
+     HTTPS unchanged; no QR expiry.
    - **Rules:** CLAUDE.md "Rules" (i18n in three languages, semantic colours, `HttpError`,
      SQL only in `db/`), docs updated, no unrelated changes.
 3. Run only the touched test files.

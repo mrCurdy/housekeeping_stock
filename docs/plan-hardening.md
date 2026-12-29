@@ -1,8 +1,8 @@
 # Plan: Hardening (Phase: app functionality)
 
 Goal: check every function point for correct logic, access, data leaks, data transfer and storage,
-and fix what is broken. Run with the `run-hardening` skill; one ticket = one `tester` session
-(`test-ticket` skill). Results go to `docs/hardening/Hnn.md`, defects to `docs/ISSUES.md`.
+and fix what is broken. **Finished 2026-12-28** (the `run-hardening` and `test-ticket` skills and the
+`tester` agent were removed afterwards; git keeps them). One ticket = one tester session. Results go to `docs/hardening/Hnn.md`, defects to `docs/ISSUES.md`.
 Tickets run in order: access first, then data, then features, then the client and operations.
 The listed points are a starting list: the tester completes it from the code.
 

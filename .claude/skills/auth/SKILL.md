@@ -5,6 +5,11 @@ description: Fomka's PIN login and roles (admin, housekeeper, reception; the QR 
 
 # Auth: roles, guards, hiding UI
 
+**The long-printed QR code must keep working** (`server/tests/qr.compat.test.ts`): never change the
+link format (`/?key=`, older `/counter?key=`), `POST /auth/link`, the token hashing or the
+`qr_links` rows, add an expiry, or force HTTPS, a host or a port. A change that needs one of these
+stops and asks the user.
+
 ## The matrix (`shared/src/auth.ts`, the only source; the ticks below are the defaults)
 
 | permission   | what                                                                                                                                                                                                          | admin | housekeeper | reception |

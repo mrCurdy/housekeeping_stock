@@ -25,9 +25,6 @@ One session = one issue. The issue file is the brief. CLAUDE.md is already loade
    rules: `shared/src/*.test.ts`). Run only that file and confirm it fails **for the right reason**
    (missing route/field/text, wrong status), not a typo:
    `cd server && npx vitest run tests/<file>.test.ts` (same for `shared/`, `client/`).
-   **A tester's issue** already has the test as `it.fails('#NNN: …')`: change it to `it`, see it
-   fail for the reason in the issue, then fix. Never delete or weaken it; if the test itself is
-   wrong, say why in Resolution. If `it.fails` already passes as `it`, the defect is gone (step 3).
    **Review round** (the issue has a `## Review` section): fix only its blocking points, each with a
    test, as a new commit `Issue #NNN: review fixes`; add one line to Resolution.
 6. **Implement** the Plan with the area skills, in the CLAUDE.md layer order, until the tests pass.
@@ -50,7 +47,7 @@ One session = one issue. The issue file is the brief. CLAUDE.md is already loade
      edit only the affected sentence or add one short line (`grep -n` to find it); never rewrite or
      re-read a whole section.
 10. **Commit once** on the current branch. Stage only your diff, `docs/ISSUES.md` and your issue
-    file by path (`git add <paths>`, never `git add -A`/`.`: the dispatcher may have queued other
+    file by path, never `docs/plan-guides.md` (the user's own plan) (`git add <paths>`, never `git add -A`/`.`: the dispatcher may have queued other
     untracked issue files). Include the dispatcher's uncommitted `ISSUES.md` rows: `Issue #NNN: <title>`, with the attribution trailer. If git has no
     identity, use `git -c user.name=… -c user.email=…` from `git log -1 --format='%an %ae'`; never
     change git config. Never push.

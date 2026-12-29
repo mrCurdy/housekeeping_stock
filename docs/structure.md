@@ -153,4 +153,4 @@ React 19, Vite, Tailwind 4, React Router 7. The dev server reads files only from
 
 - `deploy.sh` (backup, rebuild, health wait, rollback; deploys `production`), `Dockerfile`, `docker-compose.yml`, `.env.example`, `docker-compose.npm.yml` (joins Nginx Proxy Manager's network, alias `fomka-app`, via `COMPOSE_FILE`).
 - `docs/behaviour.md`; `docs/plan-*.md` (step plans, deleted when done); `docs/hardening/` (coverage per hardening ticket, `report.md`); `docs/ISSUES.md` + `docs/issues/NNN-*.md` (tracker); `docs/manual-test.md`.
-- `.claude/skills/manual-test/session.sh`: isolated app copy (server :3100, Vite :5174, DB in gitignored `.manual-test/`). `.claude/agents/`: `step-runner`, `issue-fixer`.
+- `.claude/skills/manual-test/session.sh`: isolated app copy (server :3100, Vite :5174, DB in gitignored `.manual-test/`). `.claude/agents/`: `step-runner`, `issue-fixer`, `reviewer`; `.claude/skills/`: listed in CLAUDE.md.

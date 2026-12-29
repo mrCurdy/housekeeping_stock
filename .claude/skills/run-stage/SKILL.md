@@ -1,46 +1,39 @@
 ---
 name: run-stage
-description: Stage-agent routine: runs one docs/plan-<stage>.md task list by launching one fresh issue/step agent per unchecked step (clean context per issue), verifying each commit, closing finished agents, then reports the stage gate. Used by a stage agent, not the master session.
+description: Finish the unchecked steps of one docs/plan-<stage>.md from the main session, one fresh step-runner agent per step, verifying each commit. Use only when the user asks to run a stage or a plan ("run the Guides plan", "continue the stage"); for a single step use plan-step.
 ---
 
-# Running one stage (stage agent)
+# Run one stage
 
-You are a **stage agent** responsible for exactly one stage plan `docs/plan-<stage>.md`. You do not
-code or edit files: each issue/step is done by a **new** issue agent (clean context), which is
-closed when it reports and never reused. The master session owns the roadmap and will close you.
+The main session is the dispatcher: it reads the plan's checkbox lines and the agents' reports, and
+never codes, edits or commits. Run a plan only when the user asks for it (the Guides and Brick Game
+plans wait for that; Brick Game also waits for the current stage to be released).
 
-## Routine
+## Preflight
 
-1. **Read only the plan and its checkboxes.** `grep -n '^- \[[ x]\]' docs/plan-<stage>.md` and the
-   first ~10 lines (dependencies/order). Also note the stage's row in `docs/roadmap.md`. Don't read
-   code, diffs, or tests.
-2. **Preflight:** `git status --porcelain` empty and `git branch --show-current` not `main` or
-   `production`. Record the start commit: `git rev-parse --short HEAD`.
-3. **Loop, strictly one issue at a time:**
-   - Take the first `- [ ]` step N. For a plan stage spawn one fresh issue/step agent
-     (`step-runner`/our `issue-runner`) with: `Do step N of docs/plan-<stage>.md.` For an issue
-     stage spawn one fresh `issue-fixer`/`issue-runner` with `Fix docs/issues/NNN-*.md.` Pass only
-     notes it needs.
-   - Wait for its report. Don't poll and don't predict the result.
-   - **Verify, don't just trust:**
-     - `grep -n '^- \[x\] \*\*N\.' docs/plan-<stage>.md` finds the step ticked (or the issue file
-       and `docs/ISSUES.md` are updated);
-     - `git log -1 --oneline` is a new commit naming step N / `Issue #NNN`;
-     - `git status --porcelain` is empty.
-   - Report 2–3 lines to the master: step, commit hash, summary, notes. **Close** the issue agent
-     (discard its session; never send a follow-up or reuse it).
-   - If `STATUS` isn't `DONE` or a check fails: stop the stage, close the issue agent, and report
-     `BLOCKED`/`FAILED` with the runner's QUESTION or failing output pasted. Never guess.
-4. **Stage done** when no `- [ ]` is left:
-   - run the stage gate once: `npm run lint && npm run typecheck && npm test` (foreground, timeout
-     600000), confirm docs/skills updates and manual-test status for user-visible changes;
-   - list commits: `git log --oneline <start>..HEAD`;
-   - report `DONE` with notes (leftovers, decisions that differ from the plan, manual-test needs).
-   - The master verifies and closes you. Don't push, merge or deploy.
+`git status --porcelain` empty and the branch is not `main`/`production`. Note the start commit.
+Read only `grep -n '^- \[[ x]\]' docs/plan-<stage>.md` and the plan's first ~10 lines.
 
-## Keep the stage agent light
+## Loop, per unchecked step in order
 
-- Never read code, diffs or test files: only the plan's checkbox lines, git one-liners and the
-  issue agents' reports.
-- Never run two issue agents at once: steps commit to the same branch and often depend on each
-  other. A finished issue agent is closed; a failed/blocked one is reported, not continued.
+1. Fresh agent: `Agent(subagent_type: "step-runner", prompt: "Do step N of docs/plan-<stage>.md.")`,
+   plus at most 3 lines of notes. A step that is a logged issue goes to `issue-fixer` instead.
+2. Verify: the box is ticked (`grep`), `git log -1 --oneline` names the step, the tree is clean.
+3. A commit touching `server/`, `shared/`, auth, storage or the data flow: fresh `reviewer`
+   (`Review commit <hash> for step N of docs/plan-<stage>.md.`); on `CHANGES`, one fresh
+   `step-runner` fixes the blocking points as a new commit, then one fresh reviewer. Still
+   `CHANGES` → stop.
+4. Stop the agent (`TaskStop`), never reuse it. Tell the user 2-3 lines.
+
+Stop on `BLOCKED`/`FAILED` or a failed check and show the question or the pasted failure; the next
+attempt is a new agent with the answer in its prompt.
+
+At most two agents run at once; only one writes in the main tree. A second writer runs with
+`isolation: "worktree"`, and an agent cherry-picks its commit onto `develop` while the tree is idle.
+
+## Stage done
+
+Run the full check once (an agent: `npm run lint && npm run typecheck && npm test`), list
+`git log --oneline <start>..HEAD`, have an agent update the stage's row in `docs/roadmap.md`, and
+report leftovers. No manual-test session unless the user asks; say it can be started. No push,
+merge or deploy.

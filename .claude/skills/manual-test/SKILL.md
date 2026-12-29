@@ -1,6 +1,6 @@
 ---
 name: manual-test
-description: Start a manual testing session for the user after fixes or features: write the test script in docs/manual-test.md from the fixed issues, run an isolated seeded copy of Fomka (server :3100, UI :5174, own DB in .manual-test/) and hand over URL, PINs and steps; then turn the user's findings into issues. Use at the end of a report-issue batch or a run-stage, or when the user says "start a manual test", "let me check it", "start/stop the test session".
+description: Start a manual testing session for the user after fixes or features - write the test script in docs/manual-test.md from the fixed issues, run an isolated seeded copy of Fomka (server :3100, UI :5174, own DB in .manual-test/) and hand over URL, PINs and steps; then turn the user's findings into issues. Use only when the user asks for it ("start a manual test", "let me check it", "start/stop the test session"), never on your own after fixes or a stage.
 ---
 
 # Manual test session
@@ -21,9 +21,9 @@ once both answer. Test-copy PINs: admin `1234`, housekeeper `1111`, reception `0
 
 ## Routine
 
-1. **Write the script** (the dispatcher, no agent): in `docs/manual-test.md` add a section
-   `## Round YYYY-MM-DD` with one row per fixed issue, from its "Manual check" and the fixer's
-   MANUAL CHECK note. Write Do / Expect in the user's words: role, page, phone width (~390 px) or
+1. **Write the script** (one agent; it commits): in `docs/manual-test.md` add a section
+   `## Round YYYY-MM-DD` with one row per fixed issue, from its "Manual check" (the issue file and
+   the Closed table), for the issues fixed since the last round. Write Do / Expect in the user's words: role, page, phone width (~390 px) or
    desktop, language (en/et/ru), dark mode where it matters. These are the checks the fixers skipped
    (looks, layout, feel). Commit it: `Manual test: round YYYY-MM-DD`.
 2. **Start** the session (`--fresh` if a migration came in since the last start; `--lan` if a row
