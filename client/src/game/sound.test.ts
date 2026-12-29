@@ -8,7 +8,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const SOUNDS: Sound[] = ['move', 'rotate', 'line', 'fire', 'over'];
+const SOUNDS: Sound[] = ['move', 'rotate', 'line', 'fire', 'eat', 'crash', 'over'];
 
 describe('sound player', () => {
   it('makes no context and plays nothing until it is unlocked', () => {

@@ -50,9 +50,9 @@ export interface Game<S = unknown> {
   demo(frame: number): Matrix;
   /**
    * What an `input` or `step` from `before` to `after` sounds like, if it is more than a move or a
-   * turn: a cleared line, a shot.
+   * turn: a cleared line, a shot, food eaten, a crash.
    */
-  sound?(before: S, after: S): Extract<Sound, 'line' | 'fire'> | undefined;
+  sound?(before: S, after: S): Extract<Sound, 'line' | 'fire' | 'eat' | 'crash'> | undefined;
 }
 
 export interface Run {

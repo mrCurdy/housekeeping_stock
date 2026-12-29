@@ -1,5 +1,5 @@
 /** The device's beeps, synthesized with Web Audio (no audio files). */
-export type Sound = 'move' | 'rotate' | 'line' | 'fire' | 'over';
+export type Sound = 'move' | 'rotate' | 'line' | 'fire' | 'eat' | 'crash' | 'over';
 
 /** Notes played one after another: pitch (Hz) and length (s). */
 const TUNES: Record<Sound, readonly (readonly [hz: number, seconds: number])[]> = {
@@ -13,6 +13,14 @@ const TUNES: Record<Sound, readonly (readonly [hz: number, seconds: number])[]> 
   fire: [
     [880, 0.03],
     [220, 0.05],
+  ],
+  eat: [
+    [784, 0.03],
+    [1175, 0.04],
+  ],
+  crash: [
+    [196, 0.06],
+    [131, 0.12],
   ],
   over: [
     [392, 0.14],
