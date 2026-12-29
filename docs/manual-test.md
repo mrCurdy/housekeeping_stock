@@ -6,6 +6,29 @@ with a screenshot plus one sentence; it becomes an issue in `docs/ISSUES.md`.
 
 Note each pass in **Passed** (date). Rows passed in an older round are removed.
 
+## Round 2026-12-29 — Brick Game
+
+Reload the page first. The device starts off: press On/Off.
+
+| ID  | Issue      | Do                                                                                                                   | Expect                                                                                                 | Passed |
+| --- | ---------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------ |
+| G1  | Brick Game | Log in as admin, reception, housekeeper `1111` and Anna `2001`; open the menu. Type `/` in the address bar.          | "Game" is the last menu item for everyone; `/` never opens the game.                                   |        |
+| G2  | Brick Game | Phone, portrait (also the smallest you have): open Game. Tap and swipe on the device, double-tap, long-press.        | The whole device is visible, keys round, screen cells square; nothing scrolls, zooms or selects.       |        |
+| G3  | Brick Game | Same phone held sideways (iPhone and Android, notch side both ways); then open Counter and Stock.                    | Arrows left, screen in the middle, Rotate right, nothing under the notch; other pages not shifted.     |        |
+| G4  | Brick Game | Desktop window about 1366 × 600, menu shown and hidden.                                                              | The device fits the height, centred, no page scroll.                                                   |        |
+| G5  | Brick Game | On, then in the menu: ← / → through all letters, ↑ speed, ↓ level, Rotate variant; reload the page.                  | Splash, letters A–I over moving demos; the choices are remembered.                                     |        |
+| G6  | Brick Game | A Blocks: clear a row, hold ↓, press ↑, fill to the top. Try variants 2, 3, 4.                                       | Score grows, ↑ drops one piece only, curtain at the end, record kept; new pieces and rising rows work. |        |
+| G7  | Brick Game | B Tanks, C Race, D Frogger, E Snake: a minute of each.                                                               | Controls answer at once, speed feels right, a lost life restarts the stage, nothing flickers.          |        |
+| G8  | Brick Game | F Shooter, G Build, H Breakout, I Ping-pong: a minute of each.                                                       | Shots add or remove cells, rows clear, the ball never gets stuck.                                      |        |
+| G9  | Brick Game | On the phone: hold ← and press Rotate with a second finger; slide a finger off a held key.                           | Both work; a released or left key stops repeating.                                                     |        |
+| G10 | Brick Game | While playing: switch apps, rotate the phone, open the menu, change the theme. Then open another page and come back. | It pauses each time and only Start resumes; after leaving, the game is over, the record stays.         |        |
+| G11 | Brick Game | Desktop keyboard: arrows, Space/Z, Enter/P, M, R, O.                                                                 | All act as the keys; the page does not scroll.                                                         |        |
+| G12 | Brick Game | Press Sound, play (iPhone with the silent switch off, Android); reload.                                              | Off by default; short beeps for moves, lines, shots, crash, game over; the choice is remembered.       |        |
+| G13 | Brick Game | Light and dark with Aurora, Lagoon and Graphite.                                                                     | Case and keys follow the palette, the LCD stays readable.                                              |        |
+| G14 | Brick Game | et and ru on the phone, menu of each game, portrait and sideways.                                                    | Panel and key labels translated, nothing cut off; note wording to change.                              |        |
+| G15 | Brick Game | Go to Game from another page and back, fast and slow.                                                                | The device moves as one card like other pages, no flash or stutter.                                    |        |
+| G16 | Brick Game | Turn on Reduce motion; switch the game On, look at the menu, lose a game.                                            | No splash, still demo, no curtain; the game itself moves as usual.                                     |        |
+
 ## Round 2026-12-03 — menu, Plan board, Apply for tomorrow, colours, task translations
 
 Reload the page first. Desktop as admin (1234) unless a row says otherwise.
