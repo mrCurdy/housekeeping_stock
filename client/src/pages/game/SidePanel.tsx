@@ -12,6 +12,8 @@ export interface PanelValues {
   level: number;
   /** The next piece. */
   next?: Sprite;
+  /** In the menu, for a game with variants: its number, shown in that box too. */
+  variant?: number;
   /** Lives left; shown in the same box when there is no next piece. */
   lives?: number;
   /** The device is off: the figures fade like unlit segments. */
@@ -70,14 +72,18 @@ export function SidePanel(values: PanelValues) {
       <dl className="flex flex-col gap-[2cqmin] landscape-phone:gap-[1cqmin]">
         <Figure term={tx.score} value={values.score} />
         <Figure term={tx.record} value={values.record} />
-        <div>
-          <dt className="text-device leading-tight">
-            {!values.next && values.lives !== undefined ? tx.lives : tx.next}
-          </dt>
-          <dd>
-            <Lcd matrix={preview(values)} className="h-[14cqmin] w-[14cqmin]" />
-          </dd>
-        </div>
+        {values.variant !== undefined ? (
+          <Figure term={tx.variant} value={values.variant} />
+        ) : (
+          <div>
+            <dt className="text-device leading-tight">
+              {!values.next && values.lives !== undefined ? tx.lives : tx.next}
+            </dt>
+            <dd>
+              <Lcd matrix={preview(values)} className="h-[14cqmin] w-[14cqmin]" />
+            </dd>
+          </div>
+        )}
         <Figure term={tx.speed} value={values.speed} />
         <Figure term={tx.level} value={values.level} />
       </dl>

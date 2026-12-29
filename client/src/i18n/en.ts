@@ -906,6 +906,7 @@ export const en = {
     score: 'Score',
     record: 'Record',
     next: 'Next',
+    variant: 'Variant',
     lives: 'Lives',
     speed: 'Speed',
     level: 'Level',

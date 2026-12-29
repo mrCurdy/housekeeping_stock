@@ -96,7 +96,7 @@ describe('Game controls', () => {
     expect(paused()).toBe(false);
 
     type('KeyR');
-    expect(dot()).toBe(-1);
+    expect(dot()).toBe(13); // back in the menu: the top of its letter A
   });
 
   it('plays from the keys on the screen and keeps the sound choice', () => {

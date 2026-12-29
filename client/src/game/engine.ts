@@ -40,6 +40,10 @@ export interface Game<S = unknown> {
   view(state: S): GameView;
   /** `score` = points earned since `init`. */
   result(state: S): { score: number; status: GameStatus };
+  /**
+   * The menu's loop, one frame per `DEMO_MS`; only the rows from `DEMO_TOP` (screen.ts) down are
+   * shown. It must not flash more than 3 times a second.
+   */
   demo(frame: number): Matrix;
 }
 
@@ -62,7 +66,10 @@ export interface Engine {
   elapsed: number;
   /** Index into `games`. */
   game: number;
+  /** The chosen variant of `game`. */
   variant: number;
+  /** Reduced motion: no splash, a still demo, no curtain. The game itself moves as usual. */
+  reduced: boolean;
   saved: Saved;
   /** The game being played; kept during `over` so the curtain has something to cover. */
   run: Run | null;
@@ -84,8 +91,17 @@ export function nextStage(speed: number, level: number): { speed: number; level:
   return { speed: 1, level: (level % MAX_STEP) + 1 };
 }
 
+function variantOf(game: Game | undefined, saved: Saved): number {
+  const variant = (game && saved.variants?.[game.id]) || 0;
+  return game && variant < game.variants ? variant : 0;
+}
+
 export function createEngine(games: readonly Game[], saved: Saved, seed: number): Engine {
   const rng = createRng(seed);
+  const game = Math.max(
+    0,
+    games.findIndex((g) => g.id === saved.game),
+  );
   return {
     games,
     rng,
@@ -93,8 +109,9 @@ export function createEngine(games: readonly Game[], saved: Saved, seed: number)
     mode: 'off',
     frame: 0,
     elapsed: 0,
-    game: 0,
-    variant: 0,
+    game,
+    variant: variantOf(games[game], saved),
+    reduced: false,
     run: null,
   };
 }
@@ -148,15 +165,27 @@ function pressInMenu(e: Engine, button: Button): Engine {
     case 'left':
     case 'right': {
       const game = wrap(e.game + (button === 'left' ? -1 : 1), games.length);
-      return { ...e, game, variant: 0, frame: 0, elapsed: 0 };
+      const chosen = games[game];
+      if (!chosen) return e;
+      const variant = variantOf(chosen, saved);
+      return { ...e, game, variant, saved: { ...saved, game: chosen.id }, frame: 0, elapsed: 0 };
     }
     case 'up':
       return { ...e, saved: { ...saved, speed: (saved.speed % MAX_STEP) + 1 } };
     case 'down':
       return { ...e, saved: { ...saved, level: (saved.level % MAX_STEP) + 1 } };
     case 'rotate': {
-      const variant = wrap(e.variant + 1, games[e.game]?.variants ?? 0);
-      return { ...e, variant, frame: 0, elapsed: 0 };
+      const current = games[e.game];
+      if (!current || current.variants < 2) return e;
+      const variant = wrap(e.variant + 1, current.variants);
+      const variants = { ...saved.variants, [current.id]: variant };
+      return {
+        ...e,
+        variant,
+        saved: { ...saved, game: current.id, variants },
+        frame: 0,
+        elapsed: 0,
+      };
     }
     case 'start': {
       const game = games[e.game];
@@ -170,7 +199,10 @@ function pressInMenu(e: Engine, button: Button): Engine {
 }
 
 export function press(e: Engine, button: Button): Engine {
-  if (button === 'power') return goTo({ ...e, run: null }, e.mode === 'off' ? 'boot' : 'off');
+  if (button === 'power') {
+    const on = e.reduced ? 'menu' : 'boot';
+    return goTo({ ...e, run: null }, e.mode === 'off' ? on : 'off');
+  }
   if (e.mode === 'off') return e;
   if (button === 'sound') return { ...e, saved: { ...e.saved, sound: !e.saved.sound } };
   if (button === 'reset') return toMenu(e);
@@ -187,9 +219,9 @@ export function press(e: Engine, button: Button): Engine {
 /** For a hidden tab, an open menu, a resize…: only Start resumes. */
 export const pause = (e: Engine): Engine => (e.mode === 'play' ? { ...e, mode: 'pause' } : e);
 
-function tickLength({ mode, run }: Engine): number | null {
+function tickLength({ mode, run, reduced }: Engine): number | null {
   if (mode === 'boot' || mode === 'over') return ANIMATION_MS;
-  if (mode === 'menu') return DEMO_MS;
+  if (mode === 'menu') return reduced ? null : DEMO_MS;
   return mode === 'play' && run ? tickMs(run.speed) : null;
 }
 

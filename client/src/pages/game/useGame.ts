@@ -14,6 +14,8 @@ import { loadSaved, storeSaved } from '@/game/storage';
 const OVERLAY = 'dialog[open], [role="dialog"], [role="menu"], [data-overlay]';
 const overlayOpen = () => document.querySelector(OVERLAY) !== null;
 
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)');
+
 /** `KeyboardEvent.code`, so the letters work in any keyboard layout. */
 const KEYS: Record<string, Button> = {
   ArrowLeft: 'left',
@@ -40,6 +42,7 @@ const changed = (a: Engine, b: Engine) =>
   a.frame !== b.frame ||
   a.run !== b.run ||
   a.saved !== b.saved ||
+  a.reduced !== b.reduced ||
   a.game !== b.game ||
   a.variant !== b.variant;
 
@@ -48,7 +51,10 @@ const changed = (a: Engine, b: Engine) =>
  * records and settings) outlives the page.
  */
 export function useGame(games: readonly Game[]) {
-  const [engine, setEngine] = useState(() => createEngine(games, loadSaved(), Date.now()));
+  const [engine, setEngine] = useState(() => ({
+    ...createEngine(games, loadSaved(), Date.now()),
+    reduced: reducedMotion()?.matches === true,
+  }));
   // The engine moves in the ref (its random generator must not run twice), the state shows it
   const current = useRef(engine);
 
@@ -60,6 +66,14 @@ export function useGame(games: readonly Game[]) {
     if (changed(before, next)) setEngine(next);
   }, []);
   const onKey = useCallback((button: Button) => update((e) => press(e, button)), [update]);
+
+  useEffect(() => {
+    const query = reducedMotion();
+    if (!query) return;
+    const follow = () => update((e) => ({ ...e, reduced: query.matches }));
+    query.addEventListener('change', follow);
+    return () => query.removeEventListener('change', follow);
+  }, [update]);
 
   const ticking = engine.mode !== 'off' && engine.mode !== 'pause';
   useEffect(() => {

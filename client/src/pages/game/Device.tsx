@@ -1,6 +1,6 @@
 import { useI18n } from '@/context/I18nContext';
 import { totalScore, type Button, type Engine } from '@/game/engine';
-import { createMatrix } from '@/game/matrix';
+import { screenOf } from '@/game/screen';
 import { DPad, RotateKey, ServiceKeys } from './Keys';
 import { Lcd } from './Lcd';
 import { SidePanel } from './SidePanel';
@@ -21,7 +21,7 @@ export function Device({
   const { t } = useI18n();
   const { run, saved, mode, games } = engine;
   const game = games[engine.game];
-  const view = run && game ? game.view(run.state) : undefined;
+  const view = screenOf(engine);
 
   return (
     <div className="flex h-full w-full items-center justify-center [container-type:size]">
@@ -33,7 +33,7 @@ export function Device({
         <div className="grid h-full grid-cols-[auto_1fr] content-between p-[4cqmin] [grid-template-areas:'screen_screen'_'service_service'_'dpad_rotate'] landscape-phone:grid-cols-[51cqmin_1fr_51cqmin] landscape-phone:p-[3cqmin] landscape-phone:[grid-template-areas:'dpad_screen_rotate'_'dpad_service_rotate']">
           <div className="flex gap-[3cqmin] justify-self-center rounded-[4cqmin] border-4 border-border bg-lcd-bg p-[2cqmin] [grid-area:screen]">
             <Lcd
-              matrix={view?.matrix ?? createMatrix()}
+              matrix={view.matrix}
               label={t.game.screen}
               className="h-[86cqmin] w-[43cqmin] border border-lcd-on landscape-phone:h-[66cqmin] landscape-phone:w-[33cqmin]"
             />
@@ -42,7 +42,10 @@ export function Device({
               record={(game && saved.records[game.id]) || 0}
               speed={run?.speed ?? saved.speed}
               level={run?.level ?? saved.level}
-              next={view?.next}
+              next={view.next}
+              variant={
+                mode === 'menu' && game && game.variants > 1 ? engine.variant + 1 : undefined
+              }
               lives={run?.lives}
               off={mode === 'off'}
               sound={mode !== 'off' && saved.sound}

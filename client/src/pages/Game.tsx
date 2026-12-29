@@ -4,7 +4,7 @@ import { GAMES } from '@/game/games';
 import { Device } from './game/Device';
 import { useGame } from './game/useGame';
 
-/** The pocket game, open to every session (no `perm`) and never a home page. No games yet. */
+/** The pocket game, open to every session (no `perm`) and never a home page. */
 export default function Game() {
   const { t } = useI18n();
   const { engine, onKey } = useGame(GAMES);

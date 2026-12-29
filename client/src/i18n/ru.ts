@@ -907,6 +907,7 @@ export const ru: Messages = {
     score: 'Счёт',
     record: 'Рекорд',
     next: 'Далее',
+    variant: 'Вариант',
     lives: 'Жизни',
     speed: 'Скорость',
     level: 'Уровень',
