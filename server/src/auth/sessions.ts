@@ -5,7 +5,8 @@ import type { Config } from '../config';
 import type { Db } from '../db';
 
 export const SESSION_COOKIE = 'sm_session';
-const MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
+/** How long a session lasts, for the cookie and on the server. */
+export const MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
 
 /** Only the SHA-256 of a session token is stored, so a copy of the database can't log in. */
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -20,7 +21,7 @@ const cookieOptions = (config: Config): CookieOptions => ({
 /** A random URL-safe token (session cookies, QR links). */
 export const newToken = () => randomBytes(32).toString('base64url');
 
-/** Starts a session for `role` and sets its cookie (kept for a year, until logout). */
+/** Starts a session for `role` and sets its cookie (it ends on logout or after a year). */
 export async function startSession(
   res: Response,
   config: Config,

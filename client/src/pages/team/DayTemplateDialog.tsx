@@ -29,7 +29,9 @@ export function DayTemplateDialog({
   const toast = useToast();
   const { saveDayTemplate, editDayTemplate } = useStock();
   const formId = useId();
-  const [name, setName] = useState(template?.name ?? '');
+  // #199: the template as the dialog opened it (the prop follows the refreshed data)
+  const [opened] = useState(template);
+  const [name, setName] = useState(opened?.name ?? '');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -51,9 +53,9 @@ export function DayTemplateDialog({
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return setError(tx.nameNeeded);
-    if (!template) return void run(() => saveDayTemplate(trimmed, date));
-    if (trimmed === template.name) return onClose();
-    void run(() => editDayTemplate(template.id, { name: trimmed }));
+    if (!opened) return void run(() => saveDayTemplate(trimmed, date));
+    if (trimmed === opened.name) return onClose();
+    void run(() => editDayTemplate(opened.id, { name: trimmed }));
   };
 
   const overwrite = (target: DayTemplate) =>

@@ -133,6 +133,33 @@ describe('My day', () => {
     expect(screen.getByText('Beds')).toBeInTheDocument();
   });
 
+  it('greeting and name on their own lines, each truncated (#255)', async () => {
+    await open([task('t1', 'Beds', 30)]);
+    const heading = await screen.findByRole('heading', { level: 1 });
+    expect(heading).toHaveAccessibleName(/^Good (morning|afternoon|evening), Anna$/);
+    const [greeting, name] = heading.children;
+    expect(greeting).toHaveTextContent(/^Good (morning|afternoon|evening),$/);
+    expect(greeting).toHaveClass('block', 'truncate');
+    expect(greeting!.querySelector('.sr-only')).toHaveTextContent(',');
+    expect(name).toHaveTextContent(/^Anna$/);
+    expect(name).toHaveClass('block', 'truncate');
+  });
+
+  it.each([
+    [0, 'Good evening'],
+    [4, 'Good evening'],
+    [5, 'Good morning'],
+    [11, 'Good morning'],
+    [12, 'Good afternoon'],
+    [17, 'Good afternoon'],
+    [18, 'Good evening'],
+    [23, 'Good evening'],
+  ])('greeting by the hour: %i h is "%s" (#255)', async (hour, greeting) => {
+    vi.spyOn(Date.prototype, 'getHours').mockReturnValue(hour);
+    await open([task('t1', 'Beds', 30)]);
+    expect(await screen.findByRole('heading', { name: `${greeting}, Anna` })).toBeInTheDocument();
+  });
+
   it('Done sends PUT and moves the percent', async () => {
     const fetch = await open([task('t1', 'Beds', 30), task('t2', 'Bins', 30)]);
     expect(await scale()).toHaveAttribute('aria-valuenow', '0');
@@ -490,6 +517,15 @@ describe('My day', () => {
     expect(document.querySelector('[data-star-flight]')).toBeNull();
   });
 
+  it('the scale is a card with a success fill from the start (#253)', async () => {
+    await open([task('t1', 'Beds', 30, {}), task('t2', 'Bins', 120)]);
+    const bar = await scale();
+    expect(bar.closest('[data-morph="card"]')).not.toBeNull();
+    expect(bar.firstElementChild).toHaveClass('bg-success');
+    // The stuck card's rounded top corners are filled with the page's own gradient
+    expect(bar.closest('.sticky')).toHaveClass('stuck-corners');
+  });
+
   it('desktop: greeting in the banner, progress bar sticky and before the date', async () => {
     await open([task('t1', 'Beds', 30)]);
     const bar = await screen.findByRole('progressbar');
@@ -500,15 +536,16 @@ describe('My day', () => {
     expect(bar.closest('.sticky')).not.toBeNull();
   });
 
-  it('phone: progress bar comes before the greeting and is sticky', async () => {
+  it('phone: greeting in the banner (#113), progress bar sticky and before the date', async () => {
     const width = window.innerWidth;
     window.innerWidth = 500;
     try {
       await open([task('t1', 'Beds', 30)]);
       const bar = await screen.findByRole('progressbar');
       const heading = screen.getByRole('heading', { level: 1 });
-      expect(screen.getByRole('main').contains(heading)).toBe(true);
-      expect(bar.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.getByRole('banner').contains(heading)).toBe(true);
+      const date = screen.getByRole('main').querySelector('p.text-fg-muted')!;
+      expect(bar.compareDocumentPosition(date) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(bar.closest('.sticky')).not.toBeNull();
     } finally {
       window.innerWidth = width;

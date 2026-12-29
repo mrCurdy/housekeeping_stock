@@ -10,11 +10,13 @@ export function AddForm({
   label,
   onAdd,
   className,
+  maxLength,
 }: {
   placeholder: string;
   label: string;
   onAdd: (name: string) => unknown;
   className?: string;
+  maxLength?: number;
 }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,6 +40,7 @@ export function AddForm({
         onChange={(e) => setName(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
+        maxLength={maxLength}
       />
       <Button
         type="submit"

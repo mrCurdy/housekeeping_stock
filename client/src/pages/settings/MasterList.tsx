@@ -1,4 +1,5 @@
 import { Trash2 } from 'lucide-react';
+import { NAME_MAX } from '@app/shared';
 import type { ReactNode } from 'react';
 import { AddForm, Button, CommitInput, DragGrip } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
@@ -108,7 +109,7 @@ export function MasterList({
           ))}
         </ul>
       )}
-      <AddForm placeholder={addPlaceholder} label={addLabel} onAdd={onAdd} />
+      <AddForm placeholder={addPlaceholder} label={addLabel} maxLength={NAME_MAX} onAdd={onAdd} />
     </section>
   );
 }

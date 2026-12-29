@@ -3,7 +3,7 @@ import { ClipboardCheck } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { Salute } from '@/components/Salute';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { Alert, Button, EmptyState, Spinner } from '@/components/ui';
+import { Alert, Button, Card, EmptyState, Spinner } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
@@ -36,7 +36,9 @@ const flightTarget = (el: Element | null, from: Point): Point => {
 };
 
 /** morning before 12, afternoon before 18, evening after. */
-const partOfDay = (hour: number) => (hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening');
+/** Morning 5–11, afternoon 12–17, evening 18–4 (no "good morning" in the middle of the night). */
+const partOfDay = (hour: number) =>
+  hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 18 ? 'afternoon' : 'evening';
 
 /**
  * A member's own day (phone first): greeting, the month score, today's scale and task cards with
@@ -96,7 +98,7 @@ export default function MyDay() {
       };
       setFlights((all) => [...all, flight]);
     }
-    void setDone(taskId, done);
+    return setDone(taskId, done);
   };
   const land = useCallback((key: number) => {
     setFlights((all) => all.filter((f) => f.key !== key));
@@ -111,12 +113,17 @@ export default function MyDay() {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       {day && day.tasks.length > 0 && (
-        <div className="sticky top-0 z-10 -mt-6 border-b border-border bg-bg pb-2 pt-3">
-          <ProgressScale progress={day.progress} />
+        // Stuck flush under the top bar (`-top-2` takes the padding back): no gap for the list to show in,
+        // and `stuck-corners` covers the ones the card's rounding leaves
+        <div data-no-fade className="stuck-corners sticky -top-2 z-10 -mt-6 pt-2">
+          <Card className="px-4 py-3">
+            <ProgressScale progress={day.progress} />
+          </Card>
         </div>
       )}
       <PageHeader
-        title={tx.greeting[partOfDay(new Date().getHours())](name)}
+        kicker={tx.greeting[partOfDay(new Date().getHours())]}
+        title={name}
         description={day && formatLongDate(day.date, locale)}
       />
       {loadError && !day ? (
@@ -159,9 +166,15 @@ export default function MyDay() {
                       onDone={(done, star, tap) => {
                         const target = done ? status.nextOpen : status.lastDone;
                         if (!target) return;
-                        tick(target.id, done, star, tap);
+                        const saved = tick(target.id, done, star, tap);
                         const mine = target as MyDayTask;
-                        if (done && mine.kind === 'cleaning' && mine.room) setNotesFor(mine);
+                        if (done && mine.kind === 'cleaning' && mine.room) {
+                          setNotesFor(mine);
+                          // A refused Done: no window may go on saying the room is cleaned
+                          void saved.then((ok) => {
+                            if (!ok) setNotesFor((cur) => (cur?.id === mine.id ? undefined : cur));
+                          });
+                        }
                       }}
                     />
                   </div>

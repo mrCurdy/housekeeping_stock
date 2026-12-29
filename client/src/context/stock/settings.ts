@@ -1,4 +1,6 @@
 import {
+  DEFAULT_CLEAN_DAYS,
+  DEFAULT_SALUTE_TEXT,
   isDefaultRolePermissions,
   isDefaultTeamLevels,
   type SettingsPatchInput,
@@ -17,10 +19,14 @@ export function settingsMutations({ edit, send }: Deps) {
     updateSettings: (patch: SettingsPatchInput) => {
       edit('settings', (d) => {
         const saluteText = patch.saluteText?.trim();
-        if (saluteText) d.settings.saluteText = saluteText;
+        if (saluteText && saluteText !== DEFAULT_SALUTE_TEXT) d.settings.saluteText = saluteText;
         else if (patch.saluteText !== undefined) delete d.settings.saluteText;
-        if (patch.cleanGreenDays !== undefined) d.settings.cleanGreenDays = patch.cleanGreenDays;
-        if (patch.cleanYellowDays !== undefined) d.settings.cleanYellowDays = patch.cleanYellowDays;
+        const green = patch.cleanGreenDays;
+        if (green === DEFAULT_CLEAN_DAYS.green) delete d.settings.cleanGreenDays;
+        else if (green !== undefined) d.settings.cleanGreenDays = green;
+        const yellow = patch.cleanYellowDays;
+        if (yellow === DEFAULT_CLEAN_DAYS.yellow) delete d.settings.cleanYellowDays;
+        else if (yellow !== undefined) d.settings.cleanYellowDays = yellow;
         const perms = patch.rolePermissions;
         if (perms && !isDefaultRolePermissions(perms)) d.settings.rolePermissions = perms;
         else if (perms) delete d.settings.rolePermissions;

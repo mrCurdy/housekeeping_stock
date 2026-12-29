@@ -187,41 +187,42 @@ describe('Member API: my day', () => {
       name: 'Mari',
     });
     expect(
-      (await agent.put('/api/me/look').send({ palette: 'sunset', theme: 'dark' }).expect(200)).body,
-    ).toEqual({ palette: 'sunset', theme: 'dark' });
-    // A missing field keeps its value; the defaults (violet, system) aren't stored
-    expect((await agent.put('/api/me/look').send({ palette: 'forest' }).expect(200)).body).toEqual({
-      palette: 'forest',
+      (await agent.put('/api/me/look').send({ palette: 'graphite', theme: 'dark' }).expect(200))
+        .body,
+    ).toEqual({ palette: 'graphite', theme: 'dark' });
+    // A missing field keeps its value; the defaults (aurora, light) aren't stored
+    expect((await agent.put('/api/me/look').send({ palette: 'lagoon' }).expect(200)).body).toEqual({
+      palette: 'lagoon',
       theme: 'dark',
     });
     expect((await agent.get('/api/auth/me').expect(200)).body.member).toEqual({
       id: mari.id,
       name: 'Mari',
-      look: { palette: 'forest', theme: 'dark' },
+      look: { palette: 'lagoon', theme: 'dark' },
     });
     expect(
-      (await agent.put('/api/me/look').send({ palette: 'violet', theme: 'system' }).expect(200))
+      (await agent.put('/api/me/look').send({ palette: 'aurora', theme: 'light' }).expect(200))
         .body,
     ).toEqual({});
     expect((await agent.get('/api/auth/me').expect(200)).body.member).not.toHaveProperty('look');
     await agent.put('/api/me/look').send({ palette: 'neon' }).expect(400);
     await agent.put('/api/me/look').send({ theme: 'dim' }).expect(400);
     for (const pin of [HOUSEKEEPER_PIN, RECEPTION_PIN]) {
-      await (await env.login(pin)).put('/api/me/look').send({ palette: 'forest' }).expect(403);
+      await (await env.login(pin)).put('/api/me/look').send({ palette: 'lagoon' }).expect(403);
     }
-    await env.api().put('/api/me/look').send({ palette: 'forest' }).expect(403);
+    await env.api().put('/api/me/look').send({ palette: 'lagoon' }).expect(403);
   });
 
   it("PUT /me/look { lang: 'ru' } is stored and returned by /auth/me; lang 'de' → 400", async () => {
     await addMember('Mari', '4321');
     const agent = await env.login('4321');
-    await agent.put('/api/me/look').send({ palette: 'forest' }).expect(200);
+    await agent.put('/api/me/look').send({ palette: 'lagoon' }).expect(200);
     expect((await agent.put('/api/me/look').send({ lang: 'ru' }).expect(200)).body).toEqual({
-      palette: 'forest',
+      palette: 'lagoon',
       lang: 'ru',
     });
     expect((await agent.get('/api/auth/me').expect(200)).body.member.look).toEqual({
-      palette: 'forest',
+      palette: 'lagoon',
       lang: 'ru',
     });
     await agent.put('/api/me/look').send({ lang: 'de' }).expect(400);

@@ -115,7 +115,7 @@ export async function pinTakenBy(
 }
 
 /** 400 naming who has the PIN (`details.pinTakenBy`). */
-export async function assertPinFree(db: Db, pin: string, except?: PinRole | { member: string }) {
+async function assertPinFree(db: Db, pin: string, except?: PinRole | { member: string }) {
   const other = await pinTakenBy(db, pin, except);
   if (other)
     throw HttpError.badRequest(
@@ -126,18 +126,57 @@ export async function assertPinFree(db: Db, pin: string, except?: PinRole | { me
     );
 }
 
+let pinQueue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Every PIN change goes through here: the free check, the hash and `write` run one at a time (one
+ * server process owns the database), so two requests can't both take the same PIN.
+ */
+export function claimPin<T>(
+  db: Db,
+  pin: string,
+  except: PinRole | { member: string } | undefined,
+  write: (hash: string) => Promise<T>,
+): Promise<T> {
+  const run = pinQueue.then(async () => {
+    await assertPinFree(db, pin, except);
+    return write(await hashPin(pin));
+  });
+  pinQueue = run.catch(() => {});
+  return run;
+}
+
 const DEFAULT_PINS: Record<PinRole, string> = {
   admin: '1234',
   housekeeper: '1111',
   reception: '0000',
 };
+/** `role:hash` → whether that hash is the role's default, so scrypt runs once per stored PIN. */
+const isDefault = new Map<string, boolean>();
+
+/** The roles whose PIN is still the built-in one, checked against the stored hashes. */
+export async function defaultPinRoles(db: Db): Promise<PinRole[]> {
+  const hashes = await db.auth.pinHashes();
+  const roles: PinRole[] = [];
+  for (const role of PIN_ROLES) {
+    const hash = hashes[role];
+    if (!hash) continue;
+    const key = `${role}:${hash}`;
+    const known = isDefault.get(key) ?? (await verifyPin(DEFAULT_PINS[role], hash));
+    isDefault.set(key, known);
+    if (known) roles.push(role);
+  }
+  return roles;
+}
+
 /** Tried in order when a role's PIN is already another role's (e.g. reception on an upgraded hotel). */
 const SPARE_PINS = ['0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999'];
 
 /**
- * Gives each role without a PIN one from ADMIN_PIN/HOUSEKEEPER_PIN/RECEPTION_PIN (or the default).
- * If that PIN is already another role's, the first free spare PIN is used (and logged), so the PINs
- * always differ. Run after db.init().
+ * Gives each role without a PIN one from ADMIN_PIN/HOUSEKEEPER_PIN/RECEPTION_PIN (or the default);
+ * env PINs go first, so they win over another role's default. If a PIN is already another role's,
+ * the first free spare PIN is used (and logged), so the PINs always differ; a spare is never the
+ * default of a role still waiting for its PIN. Run after db.init().
  */
 export async function seedPins(
   config: Pick<Config, 'ADMIN_PIN' | 'HOUSEKEEPER_PIN' | 'RECEPTION_PIN'>,
@@ -149,12 +188,15 @@ export async function seedPins(
     housekeeper: config.HOUSEKEEPER_PIN,
     reception: config.RECEPTION_PIN,
   };
-  for (const role of PIN_ROLES) {
-    if (hashes[role]) continue;
+  const missing = PIN_ROLES.filter((role) => !hashes[role]).sort(
+    (a, b) => Number(!fromEnv[a]) - Number(!fromEnv[b]),
+  );
+  for (const [i, role] of missing.entries()) {
     let pin = fromEnv[role] ?? DEFAULT_PINS[role];
     const taken = await pinTakenBy(db, pin);
     if (taken) {
-      for (const spare of SPARE_PINS) {
+      const waiting = missing.slice(i + 1).map((r) => DEFAULT_PINS[r]);
+      for (const spare of SPARE_PINS.filter((p) => !waiting.includes(p))) {
         if (!(await pinTakenBy(db, spare))) {
           pin = spare;
           break;

@@ -119,6 +119,7 @@ export function TaskCard({ date, task, members, onDrop, copies = [task], childre
   return (
     <li
       draggable
+      data-flow-id={task.id}
       title={tx.drag}
       onDragStart={(e) => {
         const open = copies.filter((x) => !x.doneAt);

@@ -6,9 +6,11 @@ import { Button, buttonVariants, Card, EmptyState } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
-import { useIsDesktop } from '@/lib/useIsDesktop';
+import { SPLIT_COLS, useSplit } from '@/lib/useSplit';
 import { toggleProps } from './LevelFilter';
 import { RoomCard } from './RoomCard';
+import { RoomMorph } from './RoomMorph';
+import { SidePanel } from './SidePanel';
 import { StatusUnitCard } from './StatusUnitCard';
 import { statusUnits, type StatusSort } from './statusView';
 import { useStatusView } from './useStatusView';
@@ -19,10 +21,15 @@ const SORTS = ['status', 'count'] as const satisfies readonly StatusSort[];
  * The Status tab of `/rooms`: one card per unit with the rooms that are not green for it
  * (`statusView.ts`), sorted by status or number of rooms, optionally one unit group; "Show green"
  * (off by default) adds the green rooms and units. A room chip
- * opens that room's card (only that unit's group unfolded), where the status is changed: from `lg` up right of the units (as on
- * Inspection), below that above them.
+ * opens that room's card (only that unit's group unfolded), where the status is changed: right of the units when both
+ * fit (`useSplit`, as on Inspection), else above them.
  */
-export function StatusTab() {
+export function StatusTab({
+  onOpenRoom,
+}: {
+  /** the number of the room whose card is open, for the page title */
+  onOpenRoom: (number: string | null) => void;
+}) {
   const { data } = useStock();
   const { t } = useI18n();
   const tx = t.rooms;
@@ -33,12 +40,19 @@ export function StatusTab() {
   const [view, setView] = useStatusView(groups.map((g) => g.id));
   // The pressed chip. A new object on every press, so the same chip scrolls to the card again.
   const [pressed, setPressed] = useState<{ roomId: string; unitId: string } | null>(null);
-  const desktop = useIsDesktop();
+  const [ref, split] = useSplit();
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // on desktop the card is sticky; jsdom has no scrollIntoView
-    if (pressed && !desktop) cardRef.current?.scrollIntoView?.({ block: 'nearest' });
+    // beside the units the card is sticky; jsdom has no scrollIntoView
+    if (pressed && !split) cardRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [pressed]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openRoom = data.rooms.find((r) => r.id === pressed?.roomId);
+  // without units there are no chips and no card
+  const openNumber = data.roomUnits.length > 0 ? (openRoom?.number ?? null) : null;
+  useEffect(() => {
+    onOpenRoom(openNumber);
+    return () => onOpenRoom(null);
+  }, [openNumber, onOpenRoom]);
 
   if (data.roomUnits.length === 0) {
     return (
@@ -58,7 +72,6 @@ export function StatusTab() {
   }
 
   const units = statusUnits(data, view);
-  const openRoom = data.rooms.find((r) => r.id === pressed?.roomId);
   const list =
     units.length === 0 ? (
       <Card>
@@ -78,9 +91,7 @@ export function StatusTab() {
       <div
         className={cn(
           'grid grid-cols-1 items-start gap-4',
-          !openRoom
-            ? 'sm:grid-cols-2 xl:grid-cols-3'
-            : 'sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2',
+          !openRoom ? 'sm:grid-cols-2 xl:grid-cols-3' : split ? 'xl:grid-cols-2' : 'sm:grid-cols-2',
         )}
       >
         {units.map((item) => (
@@ -95,15 +106,7 @@ export function StatusTab() {
     );
   // keyed, so switching between the two orders never remounts the card
   const card = openRoom && (
-    // `main` scrolls under the header: on desktop the card stays in view and scrolls on its own
-    <div
-      key="card"
-      ref={cardRef}
-      className={cn(
-        'min-w-0',
-        desktop && 'sticky top-0 max-h-[calc(100dvh-5.5rem)] overflow-y-auto scrollbar-thin',
-      )}
-    >
+    <SidePanel key="card" side={split} panelRef={cardRef}>
       {/* keyed by unit too: another chip re-folds the groups to its unit's one */}
       <RoomCard
         key={`${openRoom.id}:${pressed!.unitId}`}
@@ -112,7 +115,7 @@ export function StatusTab() {
         showGreen={view.showGreen}
         onClose={() => setPressed(null)}
       />
-    </div>
+    </SidePanel>
   );
   const column = (
     <div key="units" className="min-w-0">
@@ -121,7 +124,7 @@ export function StatusTab() {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={ref} className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div
           role="group"
@@ -175,14 +178,15 @@ export function StatusTab() {
         </Button>
       </div>
 
-      <div
+      <RoomMorph
+        open={openRoom ? `${openRoom.id}:${pressed!.unitId}` : null}
         className={cn(
           'grid items-start gap-4',
-          openRoom && desktop && 'grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]',
+          openRoom && split && SPLIT_COLS,
         )}
       >
-        {desktop ? [column, card] : [card, column]}
-      </div>
+        {split ? [column, card] : [card, column]}
+      </RoomMorph>
     </div>
   );
 }

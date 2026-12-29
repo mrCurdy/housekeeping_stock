@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn';
 import { Spinner } from './Spinner';
 
 export const buttonVariants = cva(
-  'focus-ring inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors select-none disabled:pointer-events-none disabled:opacity-50 cursor-pointer',
+  'focus-ring inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition-colors select-none disabled:pointer-events-none disabled:opacity-50 cursor-pointer rounded-full',
   {
     variants: {
       variant: {
@@ -16,11 +16,11 @@ export const buttonVariants = cva(
         link: 'text-primary underline-offset-4 hover:underline px-0! h-auto!',
       },
       size: {
-        sm: 'h-8 px-3 text-sm rounded-md',
-        md: 'h-10 px-4 text-sm rounded-md',
-        lg: 'h-12 px-6 text-base rounded-lg',
-        icon: 'h-10 w-10 rounded-md',
-        'icon-sm': 'h-8 w-8 rounded-md',
+        sm: 'h-8 px-3 text-sm',
+        md: 'h-10 px-4 text-sm',
+        lg: 'h-12 px-6 text-base',
+        icon: 'h-10 w-10',
+        'icon-sm': 'h-8 w-8',
       },
       block: { true: 'w-full' },
     },

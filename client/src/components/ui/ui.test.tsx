@@ -12,6 +12,8 @@ import {
   Input,
   LevelBadge,
   PhotoViewer,
+  ProgressBar,
+  ProgressSegments,
   Switch,
 } from '.';
 
@@ -178,6 +180,19 @@ describe('PhotoViewer', () => {
     expect(window.history.back).toHaveBeenCalled();
   });
 
+  it('#158: the current photo is the one in view, also when opened in the middle', () => {
+    render(<PhotoViewer photos={photos} index={1} onClose={() => {}} />);
+    /** Where the slide of the current photo is, in screen widths. */
+    const place = (caption: string) => {
+      const slide = screen.getByAltText(caption).closest<HTMLElement>('[style*="left"]')!;
+      const track = slide.parentElement!.style.transform.match(/calc\((-?\d+)%/)!;
+      return parseFloat(slide.style.left) + Number(track[1]);
+    };
+    expect(place('Two')).toBe(0);
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })));
+    expect(place('Three')).toBe(0);
+  });
+
   it('pushes a history entry and closes on the back gesture', () => {
     const onClose = vi.fn();
     render(<PhotoViewer photos={photos} index={1} onClose={onClose} />);
@@ -213,5 +228,22 @@ describe('PhotoViewer', () => {
     fireEvent.pointerDown(one, { pointerId: 2, button: 0, clientX: 220, clientY: 220 });
     fireEvent.pointerUp(one, { pointerId: 2, button: 0, clientX: 220, clientY: 220 });
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  });
+});
+
+describe('Progress (#253)', () => {
+  it('ProgressBar: a success fill of the given width on a visible track', () => {
+    render(<ProgressBar percent={20} role="progressbar" aria-label="Done" />);
+    const bar = screen.getByRole('progressbar', { name: 'Done' });
+    expect(bar).toHaveClass('bg-border', 'rounded-full');
+    expect(bar.firstElementChild).toHaveClass('bg-success');
+    expect(bar.firstElementChild).toHaveStyle({ width: '20%' });
+  });
+
+  it('ProgressSegments: one segment per part, done ones success', () => {
+    const { container } = render(<ProgressSegments parts={[true, false]} />);
+    const [a, b] = container.querySelector('[data-segments]')!.children;
+    expect(a).toHaveClass('bg-success');
+    expect(b).toHaveClass('bg-border');
   });
 });

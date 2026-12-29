@@ -53,7 +53,8 @@ export function TaskGroupCard({ date, copies, members, member, onDrop, target }:
   const bottom = Math.max(1, member ? groupStatus(copies).done : 1);
   /** One copy: only "+" (the − and the number appear from two copies on). */
   const compact = count <= 1;
-  const top = canAdd ? MAX : Math.min(MAX, count + pool.length);
+  // #197: an archived member only gives tasks back.
+  const top = member?.archived ? count : canAdd ? MAX : Math.min(MAX, count + pool.length);
   const label = member
     ? {
         more: tx.oneMoreFor(first.title, member.name),
@@ -87,6 +88,8 @@ export function TaskGroupCard({ date, copies, members, member, onDrop, target }:
   };
 
   const apply = () => {
+    // #198: nothing typed, nothing to apply (a card may hold more copies than the field allows).
+    if (draft === undefined) return;
     const typed = Math.round(Number(text));
     const n = Math.min(top, Math.max(bottom, text.trim() && !Number.isNaN(typed) ? typed : count));
     setDraft(undefined);

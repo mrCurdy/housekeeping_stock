@@ -170,12 +170,17 @@ describe('Guides storage', () => {
     const img2 = await img([4], [5]);
     await db.guides.patchTopic(t.id, { photos: [photo(img1.id), photo(img2.id)] });
 
-    // dropping an image from the album removes it, and an image never used is removed too
+    // dropping an image from the album removes it at once; a fresh upload survives (#177),
+    // an old one never used is removed
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() - 2 * 60 * 60 * 1000 });
+    const stale = await img([13], [14]);
+    vi.useRealTimers();
     const img3 = await img([6], [7]);
     expect(await db.guides.getImage(img3.id)).not.toBeNull();
     await db.guides.patchTopic(t.id, { photos: [photo(img1.id)] });
     expect(await db.guides.getImage(img2.id)).toBeNull();
-    expect(await db.guides.getImage(img3.id)).toBeNull();
+    expect(await db.guides.getImage(img3.id)).not.toBeNull();
+    expect(await db.guides.getImage(stale.id)).toBeNull();
     expect(await db.guides.getImage(img1.id)).not.toBeNull();
 
     // deleting the topic removes its images

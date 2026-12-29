@@ -17,7 +17,7 @@ type Pending = { unitId: string; statusId: string } | null;
  * One room card: number and type (✎ edits them or deletes the card), its note, every master unit
  * with its status (admin only: the `/rooms` page). A status change first asks who did it
  * (`WhoDialog`). General cleanings live on the `/cleaning` page, not here. Opened from a compact tile it
- * gets `onClose` (an × that turns it back into the tile) and a `className` for the grid. With
+ * gets `onClose` (an ×, and the number as a button, that turn it back into the tile) and a `className` for the grid. With
  * `focusUnitId` it starts with only that unit's group open. Without `showGreen` the green units are
  * left out (and a group with nothing else).
  */
@@ -89,7 +89,7 @@ export function RoomCard({
 
   return (
     <article aria-label={tx.roomNamed(room.number)} className={cn('min-w-0', className)}>
-      <Card className="flex h-full flex-col">
+      <Card data-room-card className="flex h-full flex-col">
         {editing ? (
           <RoomEditor
             room={room}
@@ -103,7 +103,20 @@ export function RoomCard({
         ) : (
           <div className="flex items-start gap-2 px-5 pt-4">
             <div className="flex min-w-0 flex-1 flex-col">
-              <CardTitle className="text-xl break-words">{room.number}</CardTitle>
+              <CardTitle className="text-xl break-words">
+                {onClose ? (
+                  <button
+                    type="button"
+                    title={tx.filter.closeRoom(room.number)}
+                    className="focus-ring w-full cursor-pointer rounded text-left"
+                    onClick={onClose}
+                  >
+                    {room.number}
+                  </button>
+                ) : (
+                  room.number
+                )}
+              </CardTitle>
               {type && (
                 <p
                   title={untranslated(type).title}
@@ -160,7 +173,7 @@ export function RoomCard({
             const name = group.name || t.settings.rooms.defaultGroup;
             const id = `${listId}-${group.id}`;
             return (
-              <section key={group.id} className="flex flex-col gap-2">
+              <section key={group.id} data-flow="" className="flex flex-col gap-2">
                 {many && (
                   <h4
                     title={untranslated(group).title}
@@ -193,24 +206,21 @@ export function RoomCard({
                     </button>
                   </h4>
                 )}
-                <ul id={id} hidden={!open} className={cn('flex-col gap-2', open && 'flex')}>
+                <ul id={id} hidden={!open} data-flow="fold" className="flex flex-col gap-2">
                   {units.map((unit) => {
                     const { status, entry } = unitStatusOf(data, room.id, unit.id);
                     const colors = ROOM_COLOR_CLASSES[status.color];
                     return (
                       <li
                         key={unit.id}
-                        className={cn(
-                          'rounded-md border-l-4 px-3 py-2',
-                          colors.border,
-                          colors.soft,
-                        )}
+                        className={cn('rounded-md px-3 py-2', colors.soft, colors.tint)}
                       >
-                        <div className="flex items-center gap-2">
+                        {/* the name keeps its longest word; without room for it the select goes below */}
+                        <div className="flex flex-wrap items-center gap-2">
                           <span
                             title={untranslated(unit).title}
                             className={cn(
-                              'min-w-0 flex-1 text-sm font-medium break-words',
+                              'max-w-full flex-1 text-sm font-medium break-words',
                               untranslated(unit).className,
                             )}
                           >
@@ -223,7 +233,7 @@ export function RoomCard({
                             }
                             options={statusOptions}
                             aria-label={tx.statusOf(unit.name, room.number)}
-                            className="w-40 shrink-0"
+                            className="ml-auto w-40 shrink-0"
                           />
                         </div>
                         {entry?.note && (
@@ -278,8 +288,10 @@ function RoomEditor({
   const { data } = useStock();
   const { t } = useI18n();
   const tx = t.rooms;
-  const [number, setNumber] = useState(room.number);
-  const [type, setType] = useState(room.type ?? '');
+  // #199: the room as the editor opened it; only differences from it are saved
+  const [opened] = useState(room);
+  const [number, setNumber] = useState(opened.number);
+  const [type, setType] = useState(opened.type ?? '');
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -289,10 +301,13 @@ function RoomEditor({
         e.preventDefault();
         const trimmed = number.trim();
         if (!trimmed) return;
-        if (roomExists(data.rooms, trimmed, room.id)) return setError(tx.exists(trimmed));
+        const renamed = trimmed !== opened.number;
+        if (renamed && roomExists(data.rooms, trimmed, room.id)) {
+          return setError(tx.exists(trimmed));
+        }
         onSave({
-          ...(trimmed !== room.number && { number: trimmed }),
-          ...(type !== (room.type ?? '') && { type }),
+          ...(renamed && { number: trimmed }),
+          ...(type !== (opened.type ?? '') && { type }),
         });
       }}
       onKeyDown={(e) => {

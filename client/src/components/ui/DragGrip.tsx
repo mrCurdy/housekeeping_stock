@@ -9,6 +9,7 @@ export function DragGrip({ dragging, className, ...rest }: Props) {
   return (
     <button
       type="button"
+      data-grip=""
       className={cn(
         'focus-ring flex h-9 w-7 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-fg-muted select-none hover:text-fg',
         dragging && 'cursor-grabbing',

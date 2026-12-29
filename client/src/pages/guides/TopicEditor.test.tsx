@@ -103,8 +103,8 @@ describe('Topic editor (admin)', () => {
 
     await waitFor(() => {
       const patch = log.find((c) => c.path === '/guide-topics/t1');
-      const photos = (patch!.body as { photos: { caption: string }[] }).photos;
-      expect(photos[0]!.caption).toBe('Tight corners');
+      const photos = (patch!.body as { photos: object[] }).photos;
+      expect(photos[0]).toMatchObject({ caption: 'First', captions: { en: 'Tight corners' } });
     });
   });
 

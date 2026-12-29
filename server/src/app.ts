@@ -9,6 +9,7 @@ import { allow, requireAuth, session } from './auth/middleware';
 import type { AppContext } from './context';
 import { logger } from './lib/logger';
 import { errorHandler, notFoundHandler } from './middleware/error';
+import { requireJsonPost } from './middleware/jsonPost';
 import { authRouter } from './routes/auth';
 import { checklistRouter, taskGroupsRouter, tasksRouter } from './routes/checklist';
 import { dailyRouter } from './routes/daily';
@@ -28,21 +29,27 @@ import { teamRouter } from './routes/team';
 
 export function createApp(ctx: AppContext) {
   const app = express();
+  // Anyone can reach the server: without a session only a login-sized body is read (#130).
+  const publicJson = express.json({ limit: '10kb' });
+  // Backups of a few years of daily data stay well below this
+  const sessionJson = express.json({ limit: '20mb' });
   const { config } = ctx;
 
-  app.set('trust proxy', 1);
+  app.set('trust proxy', config.TRUST_PROXY_HOPS);
   app.disable('x-powered-by');
   app.use(
     helmet({
       hsts: config.httpsOnly,
       contentSecurityPolicy: {
-        directives: { upgradeInsecureRequests: config.httpsOnly ? [] : null },
+        directives: {
+          // The only external source: the cat pictures of the header button
+          imgSrc: ["'self'", 'data:', 'https://cataas.com'],
+          upgradeInsecureRequests: config.httpsOnly ? [] : null,
+        },
       },
     }),
   );
   app.use(cors({ origin: config.CLIENT_URL.split(',') }));
-  // Backups of a few years of daily data stay well below this
-  app.use(express.json({ limit: '20mb' }));
   app.use(cookieParser());
   if (config.NODE_ENV !== 'test') {
     app.use(
@@ -64,7 +71,22 @@ export function createApp(ctx: AppContext) {
   // Guards: `allow(perm)` per router here, or per route inside routers mounted at '/'
   // (a guard on a '/' mount would also answer unknown routes with 403).
   const api = express.Router();
+  // Signed-in answers are not to stay in a shared phone's cache; guide images set their own (#216).
+  api.use((_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+  api.use(requireJsonPost);
   api.use(session(ctx));
+  api.use((req, res, next) => {
+    if (req.role) return sessionJson(req, res, next);
+    publicJson(req, res, (err?: unknown) => {
+      // An ended session sending a backup or a photo must see 401, not 413: the body stays
+      // unparsed and `requireAuth` answers. The public login routes keep the 413 (#175).
+      const tooLarge = (err as { type?: string } | undefined)?.type === 'entity.too.large';
+      next(tooLarge && !/^\/auth\/(login|link)\/?$/i.test(req.path) ? undefined : err);
+    });
+  });
   api.use('/', systemRouter(ctx)); // public
   api.use('/auth', authRouter(ctx)); // login is public; the rest guard themselves
   api.use(requireAuth);

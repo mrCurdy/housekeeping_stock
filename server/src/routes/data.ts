@@ -1,12 +1,5 @@
 import { Router } from 'express';
-import {
-  addDays,
-  backupSchema,
-  can,
-  formatDate,
-  HISTORY_DAYS,
-  todayLocal,
-} from '@app/shared';
+import { addDays, backupSchema, can, formatDate, HISTORY_DAYS, todayLocal } from '@app/shared';
 import { allow } from '../auth/middleware';
 import type { AppContext } from '../context';
 import type { SnapshotData } from '../db';
@@ -29,7 +22,6 @@ export function dataRouter({ db }: AppContext) {
     const snap = await db.snapshot({ teamFrom, guides });
     const { team, ...rest } = snap;
     const data: SnapshotData = can(req.role, 'team', req.settings) ? { ...rest, team } : rest;
-    res.setHeader('Cache-Control', 'no-store');
     res.json(data);
   });
 
@@ -37,7 +29,7 @@ export function dataRouter({ db }: AppContext) {
   r.post('/restore', allow('restore'), async (req, res) => {
     const parsed = backupSchema.safeParse(req.body);
     if (!parsed.success) throw HttpError.badRequest('This file is not a Fomka backup');
-    await db.replace(parsed.data);
+    await db.replace(parsed.data, { keepCopy: true });
     res.json(parsed.data);
   });
 

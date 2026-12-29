@@ -52,7 +52,8 @@ export function RoomCountList({
       return;
     }
     // Read before saving: re-saving a counted item never sets off the fireworks again
-    const completes = data.counts[date]?.[room.id]?.[item.id] == null && counted === total - 1;
+    const completes =
+      value !== null && data.counts[date]?.[room.id]?.[item.id] == null && counted === total - 1;
     drafts.setStatus(key, 'saving');
     try {
       await setCount(date, room.id, item.id, value);

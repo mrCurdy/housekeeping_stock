@@ -37,6 +37,7 @@ export const et: Messages = {
     reload: 'Laadi uuesti',
     offline: 'Server ei vasta. Kontrolli WiFi-ühendust ja proovi uuesti.',
     badRequest: 'Server ei aktsepteerinud seda väärtust.',
+    tooLarge: 'Fail on liiga suur.',
     notFound: 'See eemaldati teises seadmes.',
     server: 'Serveris tekkis viga.',
     generic: 'Midagi läks valesti',
@@ -51,6 +52,10 @@ export const et: Messages = {
     guides: 'Juhendid',
     openMenu: 'Ava menüü',
     closeMenu: 'Sulge menüü',
+    showCat: 'Näita kassi',
+    catAlt: 'Juhuslik kass',
+    anotherCat: 'Järgmine kass',
+    catFailed: 'Seekord kassi ei tulnud. Kontrolli internetiühendust.',
     logout: 'Logi välja',
     settings: 'Seaded',
     rooms: 'Tubade olek',
@@ -61,19 +66,13 @@ export const et: Messages = {
   },
 
   theme: {
-    names: { light: 'hele', dark: 'tume', system: 'süsteemi oma' },
+    names: { light: 'hele', dark: 'tume' },
     current: (name) => `Teema: ${name}`,
     switchTo: (name) => `Vaheta teemaks: ${name}`,
   },
 
   palette: {
-    names: {
-      violet: 'Violetne',
-      ocean: 'Ookean',
-      berry: 'Mari',
-      forest: 'Mets',
-      sunset: 'Päikeseloojang',
-    },
+    names: { aurora: 'Aurora', lagoon: 'Laguun', graphite: 'Grafiit' },
     current: (name) => `Värvid: ${name}`,
     switchTo: (name) => `Vaheta värvid: ${name}`,
   },
@@ -88,6 +87,7 @@ export const et: Messages = {
     wrongPin: 'Vale PIN. Proovi uuesti.',
     tooMany: 'Liiga palju valesid katseid. Oota 15 minutit ja proovi uuesti.',
     qrInvalid: 'See QR-kood ei kehti enam. Küsi administraatorilt uus.',
+    logoutFailed: 'Välja logimine ebaõnnestus',
   },
 
   date: {
@@ -119,7 +119,7 @@ export const et: Messages = {
             (c.cleaned ? ` (${c.cleaned} suurpuhastusega)` : ''),
       ].filter(Boolean);
       const has = parts.length ? `„${file}“ sisaldab: ${parts.join(', ')}.` : `„${file}“ on tühi.`;
-      return `${has} See asendab KÕIK praegused andmed, ka loetud kogused, toa olekud ja suurpuhastused.`;
+      return `${has} See asendab KÕIK praegused andmed, ka loetud kogused, toa olekud ja suurpuhastused. Pärast seda varukoopiat lisatud juhendite fotod kustutatakse jäädavalt.`;
     },
     restored: 'Varukoopia taastatud',
     restoreFailed: 'Taastamine ebaõnnestus',
@@ -314,6 +314,7 @@ export const et: Messages = {
       nothing: 'Pole midagi parandada',
     },
     title: 'Tubade olek',
+    titleOfRoom: (tab, number) => `${tab}: ${number}`,
     description: 'Mis igas toas vajab tähelepanu: iga osa olek',
     empty: 'Tube pole veel',
     emptyHint: 'Lisa toad seadetes.',
@@ -408,6 +409,8 @@ export const et: Messages = {
       title: 'PIN-koodid',
       description:
         'Iga roll logib sisse oma 4-kohalise PIN-koodiga. Kõik PIN-koodid peavad olema erinevad.',
+      defaults: 'Kasutusel on vaikimisi PIN-koodid',
+      change: 'Muuda seadetes',
       label: {
         admin: 'Administraatori PIN',
         housekeeper: 'Toateenija PIN',
@@ -573,10 +576,11 @@ export const et: Messages = {
   },
 
   myDay: {
+    /** Above the member's name in the header */
     greeting: {
-      morning: (name) => `Tere hommikust, ${name}`,
-      afternoon: (name) => `Tere päevast, ${name}`,
-      evening: (name) => `Tere õhtust, ${name}`,
+      morning: 'Tere hommikust',
+      afternoon: 'Tere päevast',
+      evening: 'Tere õhtust',
     },
     month: 'Minu kuu',
     points: (n) => p(n, { one: 'punkt', other: 'punkti' }),

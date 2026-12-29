@@ -61,7 +61,7 @@ const rank = (level: TeamLevel) => TEAM_LEVELS.indexOf(level);
 /**
  * The member's own day from `/me/day`, refreshed every `POLL_MS` and on focus (not while a
  * done/undo is on its way). `setDone` ticks at once, then the server's answer replaces the state;
- * a failure shows a toast and reloads. A Done that crosses one of today's level thresholds sets `levelUp` (`{ from, to }`); one
+ * a failure shows a toast and reloads (and `setDone` answers false). A Done that crosses one of today's level thresholds sets `levelUp` (`{ from, to }`); one
  * that finishes the day sets `celebrate` (both cleared by the page).
  */
 export function useMyDay() {
@@ -127,7 +127,8 @@ export function useMyDay() {
       } finally {
         pending.current--;
       }
-      if (failed) await reload();
+      if (failed) void reload();
+      return !failed;
     },
     [reload, toast, t],
   );

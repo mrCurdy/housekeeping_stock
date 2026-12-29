@@ -22,7 +22,7 @@ describe('QR housekeeper access', () => {
 
   it('starts without a QR code; creating one shows it as active', async () => {
     expect((await env.api().get('/api/auth/qr').expect(200)).body).toEqual({ active: false });
-    const res = await env.api().post('/api/auth/qr').expect(201);
+    const res = await env.api().post('/api/auth/qr').type('json').expect(201);
     expect(res.body.token).toMatch(/^[\w-]{30,}$/);
     const status = (await env.api().get('/api/auth/qr').expect(200)).body;
     expect(status.active).toBe(true);
@@ -31,7 +31,7 @@ describe('QR housekeeper access', () => {
   });
 
   it('linking with the token gives a housekeeper session', async () => {
-    const { token } = (await env.api().post('/api/auth/qr').expect(201)).body;
+    const { token } = (await env.api().post('/api/auth/qr').type('json').expect(201)).body;
     const hk = await link(token);
     expect((await hk.get('/api/auth/me').expect(200)).body).toEqual({ role: 'housekeeper' });
     const cookie = String(
@@ -41,7 +41,7 @@ describe('QR housekeeper access', () => {
   });
 
   it('rejects a wrong or missing token', async () => {
-    await env.api().post('/api/auth/qr').expect(201);
+    await env.api().post('/api/auth/qr').type('json').expect(201);
     const res = await env.request().post('/api/auth/link').send({ token: 'nope' }).expect(401);
     expect(res.body.error.code).toBe('UNAUTHORIZED');
     await env.request().post('/api/auth/link').send({}).expect(400);
@@ -55,7 +55,7 @@ describe('QR housekeeper access', () => {
       await env.api().post('/api/tasks').send({ name: 'Beds', from: '2026-01-01' }).expect(201)
     ).body;
     const roomCard = (await env.api().post('/api/rooms').send({ number: '101' }).expect(201)).body;
-    const { token } = (await env.api().post('/api/auth/qr').expect(201)).body;
+    const { token } = (await env.api().post('/api/auth/qr').type('json').expect(201)).body;
     const c = await link(token);
     const today = formatDate(todayLocal());
     const yesterday = formatDate(addDays(todayLocal(), -1));
@@ -72,7 +72,7 @@ describe('QR housekeeper access', () => {
       () => c.post('/api/items').send({ name: 'Soap' }),
       () => c.post('/api/restore').send({}),
       () => c.put('/api/auth/pins').send({ role: 'housekeeper', pin: '5555' }),
-      () => c.post('/api/auth/qr'),
+      () => c.post('/api/auth/qr').type('json'),
       () => c.patch(`/api/rooms/${roomCard.id}`).send({ note: 'x' }),
     ];
     for (const [n, send] of forbidden.entries()) {
@@ -83,7 +83,7 @@ describe('QR housekeeper access', () => {
   });
 
   it("follows the admin's changes to the housekeeper permissions", async () => {
-    const { token } = (await env.api().post('/api/auth/qr').expect(201)).body;
+    const { token } = (await env.api().post('/api/auth/qr').type('json').expect(201)).body;
     const c = await link(token);
     const today = formatDate(todayLocal());
     await c.put(`/api/notes/${today}`).send({ text: 'hi' }).expect(403);
@@ -96,7 +96,7 @@ describe('QR housekeeper access', () => {
   });
 
   it('changing the housekeeper PIN keeps the QR sessions', async () => {
-    const { token } = (await env.api().post('/api/auth/qr').expect(201)).body;
+    const { token } = (await env.api().post('/api/auth/qr').type('json').expect(201)).body;
     const c = await link(token);
     const w = await env.login(HOUSEKEEPER_PIN);
     await env.api().put('/api/auth/pins').send({ role: 'housekeeper', pin: '5555' }).expect(204);
@@ -107,15 +107,15 @@ describe('QR housekeeper access', () => {
   it('only the admin manages QR codes', async () => {
     const w = await env.login(HOUSEKEEPER_PIN);
     await w.get('/api/auth/qr').expect(403);
-    await w.post('/api/auth/qr').expect(403);
+    await w.post('/api/auth/qr').type('json').expect(403);
     await w.delete('/api/auth/qr').expect(403);
-    await env.request().post('/api/auth/qr').expect(401);
+    await env.request().post('/api/auth/qr').type('json').expect(401);
   });
 
   it('regenerating ends the old link and its sessions', async () => {
-    const old = (await env.api().post('/api/auth/qr').expect(201)).body.token;
+    const old = (await env.api().post('/api/auth/qr').type('json').expect(201)).body.token;
     const c = await link(old);
-    const fresh = (await env.api().post('/api/auth/qr').expect(201)).body.token;
+    const fresh = (await env.api().post('/api/auth/qr').type('json').expect(201)).body.token;
     expect(fresh).not.toBe(old);
 
     await c.get('/api/data').expect(401);
@@ -124,7 +124,7 @@ describe('QR housekeeper access', () => {
   });
 
   it('revoking ends the link and its sessions, but not the PIN logins', async () => {
-    const { token } = (await env.api().post('/api/auth/qr').expect(201)).body;
+    const { token } = (await env.api().post('/api/auth/qr').type('json').expect(201)).body;
     const c = await link(token);
     const w = await env.login(HOUSEKEEPER_PIN);
     await env.api().delete('/api/auth/qr').expect(204);

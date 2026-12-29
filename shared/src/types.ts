@@ -1,4 +1,5 @@
 import type { RolePermissions } from './auth';
+import { addDays, formatDate, parseDateLocal } from './dates';
 import type { LocalizedNames } from './names';
 import type { TeamData, TeamLevels } from './team';
 /**
@@ -331,6 +332,14 @@ export const stockCardOrder = (saved: readonly StockCard[]): StockCard[] => [
 export const HISTORY_DAYS = 30;
 /** Checklist ticks and notes older than this many days are deleted by the server. */
 export const CHECKLIST_DAYS = HISTORY_DAYS;
+/** The date switcher goes this many days past today (departures planned ahead). */
+export const DAYS_AHEAD = 7;
+/** Days past `DAYS_AHEAD` still taken: a client's "today" may be ahead of the server's. */
+const DAYS_AHEAD_SLACK = 2;
+
+/** The latest day stock figures can be saved for (and the Excel export reads), given `today`. */
+export const lastStockDate = (today: string): string =>
+  formatDate(addDays(parseDateLocal(today), DAYS_AHEAD + DAYS_AHEAD_SLACK));
 
 export const emptyStockData = (): StockData => ({
   items: [],

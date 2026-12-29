@@ -9,12 +9,15 @@ import type { StatusUnit } from './statusView';
 
 /** One room as a button tinted by its status; click opens its room card, ringed while open. */
 function RoomChip({
+  door,
   number,
   label,
   statusId,
   selected,
   onOpen,
 }: {
+  /** Its card's key: the card grows out of this chip (`RoomMorph`). */
+  door: string;
   number: string;
   label: string;
   statusId: string;
@@ -29,12 +32,12 @@ function RoomChip({
     <Button
       variant="outline"
       size="sm"
+      data-room-door={door}
       aria-label={label}
       aria-pressed={selected}
       className={cn(
-        'w-full border-l-4',
-        colors?.stripe,
-        colors?.soft,
+        'max-w-full min-w-13 px-2', // 3 and 4 characters give the same width
+        colors && [colors.soft, colors.hoverSoft, colors.tint, colors.text, 'hover:brightness-95'],
         selected && 'ring-2 ring-primary',
       )}
       onClick={onOpen}
@@ -44,7 +47,7 @@ function RoomChip({
   );
 }
 
-/** One unit: its name, group and a grid with a chip per non-green room. */
+/** One unit: its name, group and a wrapping row with a chip per non-green room. */
 export function StatusUnitCard({
   item: { unit, group, rooms },
   selected,
@@ -80,10 +83,11 @@ export function StatusUnitCard({
             {unit.name}
           </CardTitle>
         </div>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2 px-5 py-4">
+        <div className="flex flex-wrap gap-2 px-5 py-4">
           {rooms.map((room) => (
             <RoomChip
               key={room.id}
+              door={`${room.id}:${unit.id}`}
               number={room.number}
               label={tx.statusOf(unit.name, room.number)}
               statusId={unitStatusOf(data, room.id, unit.id).status.id}

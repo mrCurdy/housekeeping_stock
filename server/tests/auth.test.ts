@@ -49,7 +49,7 @@ describe('PIN auth', () => {
 
   it('logout ends the session', async () => {
     const worker = await env.login(HOUSEKEEPER_PIN);
-    await worker.post('/api/auth/logout').expect(204);
+    await worker.post('/api/auth/logout').type('json').expect(204);
     await worker.get('/api/auth/me').expect(401);
     await worker.get('/api/data').expect(401);
   });
@@ -240,6 +240,18 @@ describe('PIN seeding', () => {
       expect(await roleOf(env, '5111')).toBe('admin');
       expect(await roleOf(env, '5222')).toBe('housekeeper');
       expect(await roleOf(env, '5333')).toBe('reception');
+    } finally {
+      await env.cleanup();
+    }
+  });
+
+  it('gives an explicit env PIN priority over another role’s default', async () => {
+    const env = await setup(undefined, { HOUSEKEEPER_PIN: '1234' });
+    try {
+      expect(await roleOf(env, '1234')).toBe('housekeeper');
+      // admin gets a spare, which is not reception's still unused default
+      expect(await roleOf(env, '0000')).toBe('reception');
+      expect(await roleOf(env, '1111')).toBe('admin');
     } finally {
       await env.cleanup();
     }

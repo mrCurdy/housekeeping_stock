@@ -37,6 +37,7 @@ export const ru: Messages = {
     reload: 'Перезагрузить',
     offline: 'Нет связи с сервером. Проверьте Wi-Fi и попробуйте ещё раз.',
     badRequest: 'Сервер не принял это значение.',
+    tooLarge: 'Файл слишком большой.',
     notFound: 'Это было удалено на другом устройстве.',
     server: 'Ошибка на сервере.',
     generic: 'Что-то пошло не так',
@@ -51,6 +52,10 @@ export const ru: Messages = {
     guides: 'Инструкции',
     openMenu: 'Открыть меню',
     closeMenu: 'Закрыть меню',
+    showCat: 'Показать котика',
+    catAlt: 'Случайный котик',
+    anotherCat: 'Другой котик',
+    catFailed: 'Котик не пришёл. Проверьте подключение к интернету.',
     logout: 'Выйти',
     settings: 'Настройки',
     rooms: 'Статусы номеров',
@@ -61,13 +66,13 @@ export const ru: Messages = {
   },
 
   theme: {
-    names: { light: 'светлая', dark: 'тёмная', system: 'как в системе' },
+    names: { light: 'светлая', dark: 'тёмная' },
     current: (name) => `Тема: ${name}`,
     switchTo: (name) => `Сменить тему: ${name}`,
   },
 
   palette: {
-    names: { violet: 'Фиолетовая', ocean: 'Океан', berry: 'Ягода', forest: 'Лес', sunset: 'Закат' },
+    names: { aurora: 'Аврора', lagoon: 'Лагуна', graphite: 'Графит' },
     current: (name) => `Цвета: ${name}`,
     switchTo: (name) => `Сменить цвета: ${name}`,
   },
@@ -82,6 +87,7 @@ export const ru: Messages = {
     wrongPin: 'Неверный PIN. Попробуйте ещё раз.',
     tooMany: 'Слишком много неверных попыток. Подождите 15 минут и попробуйте снова.',
     qrInvalid: 'Этот QR-код больше не действует. Попросите у администратора новый.',
+    logoutFailed: 'Выход не выполнен',
   },
 
   date: {
@@ -130,7 +136,7 @@ export const ru: Messages = {
           }) + (c.cleaned ? ` (с генеральной уборкой: ${c.cleaned})` : ''),
       ].filter(Boolean);
       const has = parts.length ? `В «${file}»: ${parts.join(', ')}.` : `«${file}» пуст.`;
-      return `${has} Это заменит ВСЕ текущие данные, включая подсчёты, статусы номеров и уборки.`;
+      return `${has} Это заменит ВСЕ текущие данные, включая подсчёты, статусы номеров и уборки. Фото инструкций, добавленные после этой копии, будут удалены безвозвратно.`;
     },
     restored: 'Копия восстановлена',
     restoreFailed: 'Не удалось восстановить',
@@ -324,6 +330,7 @@ export const ru: Messages = {
       nothing: 'Нечего исправлять',
     },
     title: 'Статусы номеров',
+    titleOfRoom: (tab, number) => `${tab}: ${number}`,
     description: 'Что нужно в каждом номере: статус каждой части',
     empty: 'Номеров пока нет',
     emptyHint: 'Добавьте номера в настройках.',
@@ -418,6 +425,8 @@ export const ru: Messages = {
       title: 'PIN-коды',
       description:
         'Каждая роль входит со своим 4-значным PIN-кодом. Все PIN-коды должны различаться.',
+      defaults: 'Используются PIN-коды по умолчанию',
+      change: 'Изменить в настройках',
       label: {
         admin: 'PIN администратора',
         housekeeper: 'PIN горничной',
@@ -585,10 +594,11 @@ export const ru: Messages = {
   },
 
   myDay: {
+    /** Above the member's name in the header */
     greeting: {
-      morning: (name) => `Доброе утро, ${name}`,
-      afternoon: (name) => `Добрый день, ${name}`,
-      evening: (name) => `Добрый вечер, ${name}`,
+      morning: 'Доброе утро',
+      afternoon: 'Добрый день',
+      evening: 'Добрый вечер',
     },
     month: 'Мой месяц',
     points: (n) => p(n, { one: 'очко', few: 'очка', many: 'очков', other: 'очка' }),

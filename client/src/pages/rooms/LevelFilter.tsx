@@ -22,7 +22,12 @@ export function LevelFilter({
   const tx = useI18n().t.rooms.filter;
   const id = useId();
   return (
-    <div role="group" aria-labelledby={id} className="flex flex-wrap items-center gap-2">
+    <div
+      role="group"
+      aria-labelledby={id}
+      data-morph="bar"
+      className="flex flex-wrap items-center gap-2"
+    >
       <span id={id} className="text-sm text-fg-muted">
         {tx.level}
       </span>

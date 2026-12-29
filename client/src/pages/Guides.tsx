@@ -77,6 +77,7 @@ function GuideList() {
               <Link
                 to={`/guides/${encodeURIComponent(guide.id)}`}
                 aria-label={canEdit ? tx.openGuide(guide.title) : undefined}
+                data-morph={canEdit ? undefined : 'card'}
                 className={canEdit ? buttonVariants({ variant: 'ghost', size: 'icon-sm' }) : ROW}
               >
                 {!canEdit && <BookOpen className="h-5 w-5 shrink-0 text-fg-muted" />}
@@ -100,6 +101,7 @@ function GuideList() {
                 key={guide.id}
                 ref={sort.rowRef(i)}
                 style={sort.rowStyle(i)}
+                data-morph="card"
                 className="flex items-center gap-1 rounded-xl border border-border bg-surface px-2 py-2"
               >
                 {guides.length > 1 && (
@@ -217,7 +219,7 @@ function GuideTopics({ guideId }: { guideId: string }) {
             );
             if (!canEdit) {
               return (
-                <li key={topic.id} className={ROW}>
+                <li key={topic.id} data-morph="card" className={ROW}>
                   {link}
                 </li>
               );
@@ -227,6 +229,7 @@ function GuideTopics({ guideId }: { guideId: string }) {
                 key={topic.id}
                 ref={sort.rowRef(i)}
                 style={sort.rowStyle(i)}
+                data-morph="card"
                 className="flex items-center gap-1 rounded-xl border border-border bg-surface px-2 py-1"
               >
                 {topics.length > 1 && (

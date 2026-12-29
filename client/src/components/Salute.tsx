@@ -196,6 +196,7 @@ export function Salute({
     <canvas
       ref={ref}
       aria-hidden
+      data-no-fade
       className="salute pointer-events-none fixed inset-0 z-50 h-full w-full"
     />
   );

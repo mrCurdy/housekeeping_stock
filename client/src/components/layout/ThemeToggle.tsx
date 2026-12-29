@@ -1,10 +1,10 @@
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { Button, Tooltip } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useTheme, type ThemePreference } from '@/context/ThemeContext';
 
-const order: ThemePreference[] = ['light', 'dark', 'system'];
-const icons = { light: Sun, dark: Moon, system: Monitor };
+const order: ThemePreference[] = ['light', 'dark'];
+const icons = { light: Sun, dark: Moon };
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
@@ -16,6 +16,7 @@ export function ThemeToggle() {
       <Button
         variant="ghost"
         size="icon"
+        className="max-md:w-8"
         aria-label={t.theme.switchTo(t.theme.names[next])}
         onClick={() => setTheme(next)}
       >

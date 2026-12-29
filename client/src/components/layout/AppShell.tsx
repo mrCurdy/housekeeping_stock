@@ -1,28 +1,39 @@
 import type { Permission } from '@app/shared';
 import {
   BookOpen,
-  Boxes,
   Broom,
   ClipboardList,
   DoorOpen,
   ListChecks,
   Lock,
   LogOut,
-  Menu,
   Package,
   Settings,
   Sun,
   Users,
-  X,
 } from 'lucide-react';
-import { useEffect, useState, type ComponentType } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+  type WheelEvent,
+} from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
-import { Button, EmptyState } from '@/components/ui';
+import { Alert, Button, EmptyState, Spinner } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useI18n } from '@/context/I18nContext';
+import { useStock } from '@/context/StockContext';
 import type { Messages } from '@/i18n/en';
 import { cn } from '@/lib/cn';
+import { MENU_MORPH_MS } from '@/lib/morph';
 import { TopicSheetHost } from '@/pages/guides/TopicSheetHost';
+import { BoxIcon } from './BoxIcon';
+import { CatButton } from './CatButton';
+import { DefaultPinsWarning } from './DefaultPinsWarning';
+import { Menu } from './Menu';
+import { PageMorph } from './PageMorph';
 import { PageTitleContext } from './PageTitleContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { PaletteToggle } from './PaletteToggle';
@@ -51,6 +62,15 @@ const NAV: NavItem[] = [
   { to: '/settings', label: (t) => t.nav.settings, icon: Settings, perm: 'pins' },
 ];
 
+/** The path as the router matches routes: ignoring letter case and percent-encoding. */
+function matchPath(pathname: string) {
+  try {
+    return decodeURIComponent(pathname).toLowerCase();
+  } catch {
+    return pathname.toLowerCase(); // a malformed %-sequence stays as it is
+  }
+}
+
 type Allowed = (n: NavItem) => boolean;
 
 /** Whether this session may open a NAV entry: its `perm` and, for `needsMember`, a member session. */
@@ -75,8 +95,21 @@ function NoPages() {
 export function HomeRedirect() {
   const { ready } = useAuth();
   const allowed = useAllowed();
+  const { t } = useI18n();
+  const { loadError, reload } = useStock();
   // The role permissions come with the data: until then the home page isn't known
-  if (!ready) return null;
+  if (!ready) {
+    return loadError ? (
+      <Alert tone="danger" title={t.common.loadFailed}>
+        {loadError}{' '}
+        <Button variant="link" onClick={() => void reload()}>
+          {t.common.tryAgain}
+        </Button>
+      </Alert>
+    ) : (
+      <Spinner />
+    );
+  }
   const home = homePath(allowed);
   return home ? <Navigate to={home} replace /> : <NoPages />;
 }
@@ -94,9 +127,31 @@ function useSidebar() {
   return [open, toggle] as const;
 }
 
+/**
+ * Only the page's `main` scrolls: a wheel over the header or the desktop menu is passed on to it.
+ * A menu with room left to scroll goes first; open dialogs and dropdowns keep the wheel.
+ */
+function forwardWheel(e: WheelEvent<HTMLElement>, main: HTMLElement) {
+  const { target, deltaY, deltaMode, ctrlKey, shiftKey } = e;
+  // Ctrl+wheel zooms, Shift+wheel goes sideways
+  if (ctrlKey || shiftKey || !deltaY || !(target instanceof Element)) return;
+  // A portal's events reach the shell through React, though its element is outside it
+  if (!e.currentTarget.contains(target) || main.contains(target)) return;
+  if (target.closest('dialog, [role="dialog"], [role="menu"]')) return;
+  const menu = target.closest('aside');
+  if (menu) {
+    const left =
+      deltaY > 0 ? menu.scrollHeight - menu.clientHeight - menu.scrollTop : menu.scrollTop;
+    if (left >= 1) return;
+  }
+  // deltaMode: 0 pixels, 1 lines, 2 pages
+  const unit = deltaMode === 1 ? 16 : deltaMode === 2 ? main.clientHeight : 1;
+  main.scrollBy({ top: deltaY * unit });
+}
+
 export function AppShell() {
   const { t } = useI18n();
-  const { ready, logout } = useAuth();
+  const { ready, logout, can } = useAuth();
   const allowed = useAllowed();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, toggleSidebar] = useSidebar();
@@ -110,7 +165,11 @@ export function AppShell() {
   const menuShown = desktop ? sidebarOpen : mobileOpen;
   const { pathname } = useLocation();
   // A page this role can't use → its home page (once the role permissions have loaded)
-  const page = NAV.find((n) => pathname === n.to || pathname.startsWith(`${n.to}/`));
+  const path = matchPath(pathname);
+  const pageIndex = NAV.findIndex((n) => path === n.to || path.startsWith(`${n.to}/`));
+  const page = NAV[pageIndex];
+  const mainRef = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const blocked = ready && !!page && !allowed(page);
   const home = homePath(allowed);
   if (blocked && home) return <Navigate to={home} replace />;
@@ -118,52 +177,67 @@ export function AppShell() {
   const sidebar = (
     <nav className="flex flex-col gap-1 p-3">
       {NAV.filter(allowed).map(({ to, label, icon: Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          onClick={() => setMobileOpen(false)}
-          className={({ isActive }) =>
-            cn(
-              'focus-ring flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-              isActive
-                ? 'bg-primary-soft text-primary'
-                : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
-            )
-          }
-        >
-          <Icon className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1 truncate">{label(t)}</span>
-        </NavLink>
+        <div key={to}>
+          <NavLink
+            to={to}
+            onClick={() => setMobileOpen(false)}
+            className={({ isActive }) =>
+              cn(
+                'focus-ring flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                isActive
+                  ? 'bg-primary-soft text-primary'
+                  : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
+              )
+            }
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            <span className="min-w-0 flex-1 truncate">{label(t)}</span>
+          </NavLink>
+        </div>
       ))}
     </nav>
   );
 
   return (
-    <div className="relative flex h-full flex-col overflow-clip">
-      <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-4">
+    <div
+      className="relative flex h-full flex-col overflow-clip"
+      onWheel={(e) => {
+        // The open phone drawer doesn't scroll the page behind it
+        if (mainRef.current && (desktop || !mobileOpen)) forwardWheel(e, mainRef.current);
+      }}
+    >
+      <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-transparent bg-transparent px-4 max-md:gap-0 max-md:px-2">
         <Button
+          ref={menuButton}
           variant="ghost"
           size="icon"
           aria-label={menuShown ? t.nav.closeMenu : t.nav.openMenu}
           aria-expanded={menuShown}
           onClick={() => (desktop ? toggleSidebar() : setMobileOpen(!mobileOpen))}
         >
-          <Menu className="h-5 w-5" />
+          <LogoBadge open={menuShown} />
         </Button>
-        <Brand home={home} />
-        <div className="flex-1" />
+        {/* On a phone the page's title takes the place of the app name */}
+        <div className="min-w-0 flex-1 max-md:mx-1">
+          <div className="group/title flex w-fit max-w-full items-center">
+            {!desktop && <div ref={setTitleSlot} className="min-w-0" />}
+            <span className="font-semibold group-has-[h1]/title:hidden">{t.appName}</span>
+          </div>
+        </div>
         {desktop && (
           <div
             ref={setTitleSlot}
             className="pointer-events-none absolute inset-y-0 left-1/2 flex w-[40%] -translate-x-1/2 items-center justify-center"
           />
         )}
+        <CatButton />
         <LanguageSwitcher />
         <PaletteToggle />
         <ThemeToggle />
         <Button
           variant="ghost"
           size="icon"
+          className="max-md:w-8"
           title={t.nav.logout}
           aria-label={t.nav.logout}
           onClick={logout}
@@ -172,50 +246,41 @@ export function AppShell() {
         </Button>
       </header>
       <div className="flex min-h-0 flex-1">
-        {/* Desktop sidebar */}
-        {sidebarOpen && (
-          <aside className="hidden w-56 shrink-0 flex-col border-r border-border bg-surface md:flex">
-            {sidebar}
-          </aside>
-        )}
-
-        {/* Mobile drawer */}
-        {mobileOpen && (
-          <div className="fixed inset-0 z-40 md:hidden">
-            <div
-              className="absolute inset-0 animate-fade-in bg-scrim"
-              onClick={() => setMobileOpen(false)}
-            />
-            <aside className="absolute inset-y-0 left-0 w-64 animate-slide-up border-r border-border bg-surface">
-              <div className="flex items-center justify-end p-2 pb-0">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={t.nav.closeMenu}
-                  onClick={() => setMobileOpen(false)}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-              {sidebar}
-            </aside>
-          </div>
-        )}
+        <Menu
+          key={desktop ? 'desktop' : 'phone'}
+          open={menuShown}
+          desktop={desktop}
+          door={menuButton}
+          onClose={() => setMobileOpen(false)}
+        >
+          {sidebar}
+        </Menu>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <main className="flex-1 overflow-y-auto scrollbar-thin">
-            <div
+          {/* Once scrolled, content dissolves under the header (`fade-top`, set without a re-render) */}
+          <main
+            ref={mainRef}
+            className="flex-1 overflow-y-auto scrollbar-thin fade-top"
+            onScroll={(e) =>
+              e.currentTarget.toggleAttribute('data-scrolled', e.currentTarget.scrollTop > 0)
+            }
+          >
+            <PageMorph
+              page={pageIndex}
+              scroller={mainRef}
+              title={titleSlot}
               className={cn(
                 'mx-auto w-full px-4 py-6 sm:px-6 lg:px-8',
                 // The Plan board (/team) uses the whole window; other pages stay 1280 px
-                pathname !== '/team' && 'max-w-7xl',
+                path !== '/team' && 'max-w-7xl',
               )}
             >
-              <PageTitleContext.Provider value={desktop ? titleSlot : null}>
+              <PageTitleContext.Provider value={titleSlot}>
+                {can('pins') && <DefaultPinsWarning />}
                 {blocked ? <NoPages /> : <Outlet />}
                 <TopicSheetHost />
               </PageTitleContext.Provider>
-            </div>
+            </PageMorph>
           </main>
         </div>
       </div>
@@ -223,14 +288,14 @@ export function AppShell() {
   );
 }
 
-function Brand({ home = '/' }: { home?: string }) {
-  const { t } = useI18n();
+/** The round badge with the box; its lid opens and shuts in time with the menu (`MENU_MORPH_MS`). */
+function LogoBadge({ open }: { open: boolean }) {
   return (
-    <NavLink to={home} className="focus-ring flex items-center gap-2 rounded-md font-semibold">
-      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-fg">
-        <Boxes className="h-4 w-4" />
-      </span>
-      {t.appName}
-    </NavLink>
+    <span
+      className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-fg"
+      style={{ '--menu-ms': `${MENU_MORPH_MS}ms` } as CSSProperties}
+    >
+      <BoxIcon open={open} className={cn('duration-(--menu-ms)', open ? 'ease-menu' : 'ease-in')} />
+    </span>
   );
 }

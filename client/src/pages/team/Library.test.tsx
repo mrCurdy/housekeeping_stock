@@ -224,10 +224,10 @@ describe('Task library', () => {
     await user.type(title, 'Lobby cleaning');
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('heading', { name: 'Lobby cleaning' })).toBeInTheDocument();
-    expect(bodyOf(sent(fetch, 'PATCH', '/team/templates/t1'))).toMatchObject({
+    // #199: only the changed field
+    expect(bodyOf(sent(fetch, 'PATCH', '/team/templates/t1'))).toEqual({
       title: 'Lobby cleaning',
-      minutes: 15,
-      points: 15,
+      lang: 'en',
     });
 
     await user.click(screen.getByRole('button', { name: 'Edit Lobby cleaning' }));

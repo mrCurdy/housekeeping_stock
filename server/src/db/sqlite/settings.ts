@@ -1,4 +1,10 @@
-import { isDefaultRolePermissions, isDefaultTeamLevels, stockCardOrder } from '@app/shared';
+import {
+  DEFAULT_CLEAN_DAYS,
+  DEFAULT_SALUTE_TEXT,
+  isDefaultRolePermissions,
+  isDefaultTeamLevels,
+  stockCardOrder,
+} from '@app/shared';
 import type { SettingsRepo, StockCardRepo } from '../types';
 import { type Ctx, createRows } from './rows';
 
@@ -24,11 +30,19 @@ export function createSettings(ctx: Ctx): SettingsRepo {
     },
     async update(patch) {
       return ctx.write(() => {
-        if (patch.saluteText !== undefined) writeSetting('saluteText', patch.saluteText.trim());
-        if (patch.cleanGreenDays !== undefined)
-          writeSetting('cleanGreenDays', patch.cleanGreenDays);
-        if (patch.cleanYellowDays !== undefined)
-          writeSetting('cleanYellowDays', patch.cleanYellowDays);
+        // A value equal to its default is not stored (`undefined` deletes the row)
+        if (patch.saluteText !== undefined) {
+          const word = patch.saluteText.trim();
+          writeSetting('saluteText', word === DEFAULT_SALUTE_TEXT ? undefined : word);
+        }
+        if (patch.cleanGreenDays !== undefined) {
+          const days = patch.cleanGreenDays;
+          writeSetting('cleanGreenDays', days === DEFAULT_CLEAN_DAYS.green ? undefined : days);
+        }
+        if (patch.cleanYellowDays !== undefined) {
+          const days = patch.cleanYellowDays;
+          writeSetting('cleanYellowDays', days === DEFAULT_CLEAN_DAYS.yellow ? undefined : days);
+        }
         if (patch.rolePermissions !== undefined) {
           const perms = patch.rolePermissions;
           writeSetting('rolePermissions', isDefaultRolePermissions(perms) ? undefined : perms);

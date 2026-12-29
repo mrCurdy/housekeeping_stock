@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { I18nProvider, LANGUAGES, useI18n } from '@/context/I18nContext';
 import { en } from './en';
+import { et } from './et';
 import { ru } from './ru';
 
 /** Every leaf path of a dictionary, with its value. */
@@ -42,6 +43,14 @@ describe('i18n', () => {
         cleaned: 1,
       }),
     ).toContain('21 позиция, 12 групп выездов, 2 карточки номеров (с генеральной уборкой: 1).');
+  });
+
+  it('#181: the Restore confirmation warns that newer guide photos are deleted', () => {
+    const c = { items: 1, groups: 0, locations: 0, rooms: 0, cleaned: 0 };
+    const said = [en, et, ru].map((t) => t.data.restoreDescription('f', c));
+    expect(said[0]).toContain('Guide photos added after this backup will be permanently deleted.');
+    expect(said[1]).toContain('juhendite fotod kustutatakse jäädavalt');
+    expect(said[2]).toContain('Фото инструкций, добавленные после этой копии, будут удалены');
   });
 
   it('switches language and remembers it', async () => {

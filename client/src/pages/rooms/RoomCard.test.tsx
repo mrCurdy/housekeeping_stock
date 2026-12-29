@@ -37,6 +37,16 @@ const status = (unit: string) =>
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe('RoomCard unit rows', () => {
+  it('keep the longest word of a name whole: the select goes below it (#250)', async () => {
+    await open(grouped());
+    const name = screen.getByText('Tap');
+    expect(name).not.toHaveClass('min-w-0');
+    expect(name).toHaveClass('max-w-full');
+    expect(name.parentElement).toHaveClass('flex-wrap');
+  });
+});
+
 describe('RoomCard unit groups', () => {
   it('unit groups collapse and expand from their heading', async () => {
     const user = userEvent.setup();

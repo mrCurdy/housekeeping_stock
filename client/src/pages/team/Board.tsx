@@ -37,6 +37,8 @@ export function Board() {
 
   /** A drop into `memberId`'s list (undefined = the pool), before task `beforeId` if given. */
   const drop = (e: DragEvent, memberId: string | undefined, beforeId?: string) => {
+    // #197: an archived member gets nothing (the server refuses it).
+    if (team.members.some((m) => m.id === memberId && m.archived)) return;
     const list = tasks.filter((x) => x.memberId === memberId);
     const indexOf = (moving: string[] = []) => {
       if (!beforeId) return undefined;
@@ -50,8 +52,21 @@ export function Board() {
     }
     const ids = e.dataTransfer.getData(TASK_DRAG).split(',').filter(Boolean);
     if (!ids.length || (beforeId && ids.includes(beforeId))) return;
-    const at = indexOf(ids);
-    ids.forEach((id, k) => moveDayTask(date, id, memberId ?? null, at === undefined ? at : at + k));
+    if (indexOf(ids) === undefined) {
+      ids.forEach((id) => moveDayTask(date, id, memberId ?? null));
+      return;
+    }
+    // #196: a move only leaves out its own task, so the copies still waiting count too: move the
+    // last one first, each before the previous one.
+    let order = list.map((x) => x.id);
+    let anchor = beforeId!;
+    for (const id of [...ids].reverse()) {
+      order = order.filter((x) => x !== id);
+      const i = order.indexOf(anchor);
+      moveDayTask(date, id, memberId ?? null, i);
+      order.splice(i, 0, id);
+      anchor = id;
+    }
   };
 
   return (
@@ -62,7 +77,7 @@ export function Board() {
         all={tasks}
         members={targets}
         everyone={team.members}
-        target={active}
+        target={active?.archived ? undefined : active}
         onDrop={(e, before) => drop(e, undefined, before)}
       />
       <div className="flex min-h-0 min-w-0 flex-col gap-4">

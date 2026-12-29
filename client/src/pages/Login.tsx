@@ -1,5 +1,6 @@
-import { Boxes, Delete } from 'lucide-react';
+import { Delete } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { BoxesLogo } from '@/components/layout/BoxesLogo';
 import { Alert, Button } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { ApiError, apiErrorMessage } from '@/lib/api';
@@ -68,11 +69,11 @@ export default function Login({ onSubmit, notice }: LoginProps) {
   const message = error ?? (pin === '' ? notice : undefined);
 
   return (
-    <div className="flex min-h-full items-center justify-center bg-bg p-4">
+    <div className="flex min-h-full items-center justify-center p-4">
       <div className="flex w-full max-w-xs flex-col items-center gap-5">
         <div className="flex items-center gap-2 font-semibold">
-          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-fg">
-            <Boxes className="h-4 w-4" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-fg">
+            <BoxesLogo />
           </span>
           {t.appName}
         </div>
@@ -96,7 +97,7 @@ export default function Login({ onSubmit, notice }: LoginProps) {
             value={pin}
             disabled={busy}
             onChange={(e) => change(e.target.value)}
-            className="focus-ring h-12 w-40 rounded-md border border-border bg-surface text-center text-2xl tracking-pin"
+            className="focus-ring h-12 w-40 rounded-full border border-border bg-surface text-center text-2xl tracking-pin"
           />
           {pin.length === LENGTH && !busy && <Button type="submit">{t.auth.login}</Button>}
         </form>

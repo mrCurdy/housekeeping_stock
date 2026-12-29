@@ -21,7 +21,7 @@ npm install
 npm run dev        # client http://localhost:5173 · API http://localhost:3000
 ```
 
-On the first start the PINs are admin **1234**, housekeeper **1111** and reception **0000** (or `ADMIN_PIN`/`HOUSEKEEPER_PIN`/`RECEPTION_PIN` from `.env`; the old `WORKER_PIN` still sets the housekeeper's). An upgraded install keeps its worker PIN as the housekeeper PIN, and reception gets the first free one of 0000/1111/2222… (logged); change them under **Settings**. A browser stays logged in until **Logout**.
+On the first start the PINs are admin **1234**, housekeeper **1111** and reception **0000** (or `ADMIN_PIN`/`HOUSEKEEPER_PIN`/`RECEPTION_PIN` from `.env`; the old `WORKER_PIN` still sets the housekeeper's). An upgraded install keeps its worker PIN as the housekeeper PIN, and reception gets the first free one of 0000/1111/2222… (logged); change them under **Settings**. A browser stays logged in until **Logout**, for up to a year.
 
 Pages: `/stock` (departures, consumption/income/stock per day, overview), `/counter` (all rooms) and `/counter/<roomId>` (one room's counting list; bookmark it per floor), `/checklist` (daily tasks and shift notes), `/rooms` ("Room statuses", admin: one card per hotel room with each unit's status and a note; search, level filter and an attention sort), `/cleaning` (admin and housekeeper: every room as a tile with the days since its last general cleaning; tap to register one, a "Dirty first" sort), `/settings` (admin: PINs, the counting QR code, Excel/Backup/Restore, adding rooms and the room cards' units, statuses, types and cleaning thresholds).
 
@@ -55,7 +55,11 @@ cp .env.example .env   # set ADMIN_PIN, HOUSEKEEPER_PIN, RECEPTION_PIN (first st
 ./deploy.sh            # later updates: just ./deploy.sh again
 ```
 
-`deploy.sh` fast-forwards to `origin/production`, copies the live database to `backups/stock-<time>.db` (newest 10 kept), rebuilds the image, restarts and waits for the health check; if the new version isn't healthy it starts the previous image again. `--no-pull` deploys the checkout as it is. Behind a reverse proxy on the same host, set `APP_BIND=127.0.0.1` and `HTTPS_ONLY=true`. With Nginx Proxy Manager in Docker, also set `COMPOSE_FILE=docker-compose.yml:docker-compose.npm.yml` (joins NPM's network `NPM_NETWORK`, default `npm_default`) and point the NPM proxy host at `fomka-app`, port `3000`: NPM can't reach a port bound to `127.0.0.1` or `172.17.0.1` from its own network.
+`deploy.sh` fast-forwards to `origin/production`, copies the database to `backups/stock-<time>.db` (newest 10 kept; also when the app is stopped or crash-looping, skipped only while there is no database yet, and a failed copy stops the deploy), rebuilds the image, restarts and waits for the health check; if the new version isn't healthy it starts the previous image again. `--no-pull` deploys the checkout as it is. Behind a reverse proxy on the same host, set `APP_BIND=127.0.0.1` and `HTTPS_ONLY=true`. With Nginx Proxy Manager in Docker, also set `COMPOSE_FILE=docker-compose.yml:docker-compose.npm.yml` (joins NPM's network `NPM_NETWORK`, default `npm_default`) and point the NPM proxy host at `fomka-app`, port `3000`: NPM can't reach a port bound to `127.0.0.1` or `172.17.0.1` from its own network.
+
+**Warning:** the overlay does not close `:3000`. Without `APP_BIND=127.0.0.1` other machines on the LAN reach the app directly, and there it still trusts `X-Forwarded-For`, so the wrong-PIN limit can be dodged with made-up addresses. Set it once no printed QR code or bookmark uses `http://<server>:3000` (NPM is not affected: it connects over the Docker network).
+
+**Behind a proxy**, the server must know how many there are (`TRUST_PROXY_HOPS`, default `0`), because the limit of 10 wrong PINs is per client address. `docker-compose.npm.yml` sets `1`. With any other reverse proxy, set `TRUST_PROXY_HOPS=1` in `.env`, or the whole hotel shares one limit. Without a proxy leave it unset: a client could otherwise dodge the limit with a made-up `X-Forwarded-For` header.
 
 **Compression** is done by the proxy, not the app. In Nginx Proxy Manager: proxy host → Advanced, add
 
@@ -71,7 +75,7 @@ then check in the browser's Network tab that `/api/data` has `content-encoding: 
 
 - `data/stock.db` (SQLite, `SQLITE_PATH`) holds everything. PINs and sessions are stored there too, but never in backups.
 - An old `data/db.json` from before the switch is imported automatically on the first start and renamed `db.json.imported`.
-- Before the first change of each day the server writes a JSON snapshot (backup format) to `data/backups/db-YYYY-MM-DD.json` (kept for `BACKUP_DAYS`, default 30).
+- Before the first change of each day the server writes a JSON snapshot (backup format) to `data/backups/db-YYYY-MM-DD.json` (kept for `BACKUP_DAYS`, default 30). Before a Restore it saves the data being replaced to `data/backups/pre-restore-<date>-<time>.json`, kept just as long.
 - In **Settings** (admin only) → "Data and backups": **Backup** downloads the data as JSON. **Restore** replaces all data with a backup file (old-format backups work too). **Excel** downloads the day-by-day stock history of the selectable days, plus a "Cleanings" sheet (each room's last general cleaning, days ago, who and the earlier kept dates).
 - Stock data older than 30 days is removed; counts carry the totals over, so no figure changes. Older history remains only in the daily backups (`BACKUP_DAYS`): keep a monthly Excel/Backup download if you need longer history.
 

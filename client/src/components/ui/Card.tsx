@@ -4,6 +4,7 @@ import { cn } from '@/lib/cn';
 export function Card({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
+      data-morph="card"
       className={cn('rounded-lg border border-border bg-surface shadow-card', className)}
       {...props}
     />

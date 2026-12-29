@@ -42,6 +42,9 @@ import {
 } from '@app/shared';
 import type { NamedRepo, SnapshotData, SnapshotOptions } from '../types';
 
+/** How long an uploaded guide image may wait for the save that puts it into an album. */
+const UPLOAD_GRACE_MS = 60 * 60 * 1000;
+
 /* Row shapes as stored (snake_case, missing values as NULL) */
 export interface NamedRow {
   id: string;
@@ -289,11 +292,15 @@ export const toDayTemplate = (r: TeamDayTemplateRow): DayTemplate => ({
   tasks: JSON.parse(r.tasks) as DayTemplateTask[],
 });
 
-/** Drops the PINs, sessions and guide reads of members that no longer exist. */
+/**
+ * Drops the PINs, sessions and guide reads of members that no longer exist, and the sessions of
+ * archived ones.
+ */
 export const deleteOrphanMemberAuth = (run: Ctx['run']) => {
   run(
     'DELETE FROM sessions WHERE member_id IS NOT NULL AND member_id NOT IN (SELECT id FROM team_members)',
   );
+  run('DELETE FROM sessions WHERE member_id IN (SELECT id FROM team_members WHERE archived = 1)');
   run('DELETE FROM member_pins WHERE member_id NOT IN (SELECT id FROM team_members)');
   run('DELETE FROM guide_reads WHERE member_id NOT IN (SELECT id FROM team_members)');
 };
@@ -657,7 +664,8 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
       );
   };
   /** Deletes the images no topic's photos refer to any more. */
-  const cleanupGuideImages = () => {
+  /** The ids of the images some topic's album refers to. */
+  const usedGuideImages = () => {
     const used = new Set<string>();
     for (const row of all<{ photos: string }>('SELECT photos FROM guide_topics')) {
       try {
@@ -666,9 +674,23 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
         // unreadable photos JSON: its images count as unused
       }
     }
-    const ids = all<{ id: string }>('SELECT id FROM guide_images').map((r) => r.id);
+    return used;
+  };
+
+  /**
+   * Deletes unused images after a change; `before` is `usedGuideImages()` taken before it. An image
+   * the change dropped goes at once. Another unused one only after `UPLOAD_GRACE_MS`: the editor
+   * uploads a photo first and saves the album afterwards (#177).
+   */
+  const cleanupGuideImages = (before: ReadonlySet<string>) => {
+    const used = usedGuideImages();
+    const cutoff = new Date(Date.now() - UPLOAD_GRACE_MS).toISOString();
+    const images = all<{ id: string; created_at: string }>(
+      'SELECT id, created_at FROM guide_images',
+    );
     const del = prepare('DELETE FROM guide_images WHERE id = ?');
-    for (const id of ids) if (!used.has(id)) del.run(id);
+    for (const { id, created_at } of images)
+      if (!used.has(id) && (before.has(id) || created_at < cutoff)) del.run(id);
   };
 
   /** Replaces the team tables with `team`. */
@@ -765,8 +787,9 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
       deleteOrphanMemberAuth(run);
     }
     if (data.guides) {
+      const images = usedGuideImages();
       writeGuides(data.guides);
-      cleanupGuideImages();
+      cleanupGuideImages(images);
       run('DELETE FROM guide_reads WHERE topic_id NOT IN (SELECT id FROM guide_topics)');
     }
     const named = (table: NamedTable, rows: (NamedRow & { names?: LocalizedNames })[]) => {
@@ -782,9 +805,10 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
     named('groups', data.groups);
     named('locations', data.locations);
     const mult = prepare('INSERT INTO multipliers (item_id, group_id, qty) VALUES (?, ?, ?)');
+    const groupIds = new Set(data.groups.map((g) => g.id));
     for (const item of data.items) {
       for (const [groupId, qty] of Object.entries(item.multipliers))
-        mult.run(item.id, groupId, qty);
+        if (groupIds.has(groupId)) mult.run(item.id, groupId, qty);
     }
     const rec = prepare(
       'INSERT INTO records (item_id, date, c, i, m, mc) VALUES (@item_id, @date, @c, @i, @m, @mc)',
@@ -891,6 +915,7 @@ export function createRows({ all, get, run, prepare }: Omit<Ctx, 'write' | 'toda
     insertMember,
     readGuides,
     writeGuides,
+    usedGuideImages,
     cleanupGuideImages,
     snapshot,
     fill,

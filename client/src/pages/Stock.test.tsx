@@ -146,6 +146,52 @@ describe('stock page', () => {
   });
 });
 
+describe('overview mouse wheel', () => {
+  it('the wheel over the overview scrolls it sideways and leaves the page at the ends', async () => {
+    start();
+    const { default: App } = await import('../App');
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Overview' });
+
+    const scroller = within(wrapper('Overview')).getByRole('table').parentElement!;
+    Object.defineProperties(scroller, {
+      scrollWidth: { value: 1000 },
+      clientWidth: { value: 400 },
+    });
+    scroller.scrollLeft = 0;
+    /** True when the page is left to scroll (the event was not cancelled). */
+    const wheel = (init: WheelEventInit) => fireEvent.wheel(scroller, init);
+
+    expect(wheel({ deltaY: -100 })).toBe(true); // already at the start
+    expect(wheel({ deltaY: 100 })).toBe(false);
+    expect(scroller.scrollLeft).toBe(100);
+    expect(wheel({ deltaY: 3, deltaMode: 1 })).toBe(false); // lines
+    expect(scroller.scrollLeft).toBe(148);
+
+    // left to the browser: Shift+wheel, zoom, a sideways swipe
+    expect(wheel({ deltaY: 100, shiftKey: true })).toBe(true);
+    expect(wheel({ deltaY: 100, ctrlKey: true })).toBe(true);
+    expect(wheel({ deltaX: 50, deltaY: 10 })).toBe(true);
+    expect(scroller.scrollLeft).toBe(148);
+
+    scroller.scrollLeft = 600;
+    expect(wheel({ deltaY: 100 })).toBe(true); // at the end
+  });
+});
+
+describe('overview on a phone', () => {
+  it('keeps the name column narrow, wrapping names to two lines', async () => {
+    start();
+    const { default: App } = await import('../App');
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Overview' });
+
+    const name = within(wrapper('Overview')).getByText('Towels');
+    expect(name).toHaveClass('max-sm:w-20', 'max-sm:line-clamp-2', 'max-sm:whitespace-normal');
+    expect(name).not.toHaveClass('max-sm:break-words');
+  });
+});
+
 describe('stock items', () => {
   const total = (item: string) => screen.getByRole('spinbutton', { name: `Total stock ${item}` });
 

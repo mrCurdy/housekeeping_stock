@@ -215,7 +215,7 @@ function seedTeam(today: string): TeamData {
   };
   const members = [
     { id: 'm-anna', name: 'Anna', salute: { text: 'Super, Anna!', colors: 'gold' as const } },
-    { id: 'm-maria', name: 'Maria', look: { palette: 'sunset' as const } },
+    { id: 'm-maria', name: 'Maria', look: { palette: 'lagoon' as const } },
   ];
   // [member id, hours, weekdays (0 = Sun), share of the scheduled minutes done on past days]
   const plan = [

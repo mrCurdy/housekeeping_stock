@@ -60,19 +60,19 @@ describe('cleaning page', () => {
     expect(t101).toHaveAccessibleName('Room 101: Cleaned today · Ann');
     expect(within(t101).getByText('101')).toBeInTheDocument();
     expect(within(t101).getByText('0')).toHaveClass('text-status-green');
-    expect(t101).toHaveClass('border-status-green');
+    expect(t101).toHaveClass('border-status-green/45');
 
     const t102 = tile('102');
     expect(t102).toHaveAccessibleName('Room 102: Cleaned 30 days ago · Mari');
     expect(within(t102).getByText('30')).toHaveClass('text-status-red');
-    expect(t102).toHaveClass('border-status-red');
+    expect(t102).toHaveClass('border-status-red/45');
 
     const t205 = tile('205');
     expect(t205).toHaveAccessibleName('Room 205: No general cleaning yet');
     expect(within(t205).getByText('—')).toHaveClass('text-status-red');
   });
 
-  it('dirty first puts never-cleaned on top, then most days; pressing it again restores level order', async () => {
+  it('dirty first puts never-cleaned on top, then most days, inside each level; pressing it again restores level order', async () => {
     mockApp('admin', hotel());
     const user = userEvent.setup();
     await renderApp();
@@ -82,7 +82,13 @@ describe('cleaning page', () => {
     const dirty = screen.getByRole('button', { name: 'Dirty first' });
     await user.click(dirty);
     expect(dirty).toHaveAttribute('aria-pressed', 'true');
-    expect(order()).toEqual(['205', '102', '2', '101']);
+    expect(order()).toEqual(['102', '101', '205', '2']);
+    // a block per level, tiles of one fixed size
+    const blocks = document.querySelectorAll('[data-level]');
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toContainElement(tile('101'));
+    expect(blocks[0]).not.toContainElement(tile('205'));
+    expect(blocks[1]).toHaveClass('grid-cols-[repeat(auto-fill,4.5rem)]');
 
     await user.click(dirty);
     expect(order()).toEqual(['101', '102', '2', '205']);

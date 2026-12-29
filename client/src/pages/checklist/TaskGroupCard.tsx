@@ -1,7 +1,17 @@
+import { NAME_MAX } from '@app/shared';
 import type { DayTask, TaskGroup } from '@app/shared';
 import { ListChecks, Pencil, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { AddForm, Button, Card, CardHeader, CardTitle, EmptyState, Input } from '@/components/ui';
+import {
+  AddForm,
+  Button,
+  Card,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  Input,
+  ProgressBar,
+} from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useSelectedDate } from '@/context/DateContext';
@@ -50,6 +60,8 @@ export function TaskGroupCard({
   const canEdit = useAuth().can('tasks');
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(group.name);
+  /** #199: the name when the rename form opened */
+  const [openedName, setOpenedName] = useState(group.name);
   const title = (g: TaskGroup) => g.name || tg.defaultName;
 
   const ticks = data.checks[date] ?? {};
@@ -59,6 +71,7 @@ export function TaskGroupCard({
   const addForm = (
     <AddForm
       placeholder={tx.manage.newTask}
+      maxLength={NAME_MAX}
       label={tx.manage.addTask}
       onAdd={(task) => addTask(task, '', date, group.id)}
     />
@@ -85,7 +98,7 @@ export function TaskGroupCard({
             className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              if (name.trim() !== group.name) renameTaskGroup(group.id, name.trim());
+              if (name.trim() !== openedName) renameTaskGroup(group.id, name.trim());
               setEditing(false);
             }}
             onKeyDown={(e) => {
@@ -97,7 +110,7 @@ export function TaskGroupCard({
               onChange={(e) => setName(e.target.value)}
               placeholder={tg.defaultName}
               aria-label={tg.name}
-              maxLength={100}
+              maxLength={NAME_MAX}
               className="min-w-40 flex-1 font-medium"
               autoFocus
             />
@@ -145,6 +158,7 @@ export function TaskGroupCard({
                   className="-my-1 shrink-0 text-fg-muted"
                   onClick={() => {
                     setName(group.name);
+                    setOpenedName(group.name);
                     setEditing(true);
                   }}
                 >
@@ -152,14 +166,7 @@ export function TaskGroupCard({
                 </Button>
               )}
             </div>
-            {total > 0 && (
-              <div className="h-2 overflow-hidden rounded-full bg-surface-2">
-                <div
-                  className="h-full rounded-full bg-success transition-all"
-                  style={{ width: `${(100 * done) / total}%` }}
-                />
-              </div>
-            )}
+            {total > 0 && <ProgressBar percent={(100 * done) / total} />}
           </div>
         )}
       </CardHeader>

@@ -42,6 +42,7 @@ export const en = {
     reload: 'Reload',
     offline: "Can't reach the server. Check the Wi-Fi and try again.",
     badRequest: 'The server did not accept this value.',
+    tooLarge: 'The file is too large.',
     notFound: 'It was removed on another device.',
     server: 'Something went wrong on the server.',
     generic: 'Something went wrong',
@@ -56,6 +57,10 @@ export const en = {
     guides: 'Guides',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
+    showCat: 'Show a cat',
+    catAlt: 'Random cat',
+    anotherCat: 'Another cat',
+    catFailed: 'No cat this time. Check the internet connection.',
     logout: 'Log out',
     settings: 'Settings',
     rooms: 'Room statuses',
@@ -67,13 +72,13 @@ export const en = {
   },
 
   theme: {
-    names: { light: 'light', dark: 'dark', system: 'system' },
+    names: { light: 'light', dark: 'dark' },
     current: (name: string) => `Theme: ${name}`,
     switchTo: (name: string) => `Switch to ${name} theme`,
   },
 
   palette: {
-    names: { violet: 'Violet', ocean: 'Ocean', berry: 'Berry', forest: 'Forest', sunset: 'Sunset' },
+    names: { aurora: 'Aurora', lagoon: 'Lagoon', graphite: 'Graphite' },
     current: (name: string) => `Colours: ${name}`,
     switchTo: (name: string) => `Switch colours to ${name}`,
   },
@@ -88,6 +93,7 @@ export const en = {
     wrongPin: 'Wrong PIN. Try again.',
     tooMany: 'Too many wrong tries. Wait 15 minutes and try again.',
     qrInvalid: 'This QR code no longer works. Ask the admin for a new one.',
+    logoutFailed: 'Not logged out',
   },
 
   date: {
@@ -120,7 +126,7 @@ export const en = {
             (c.cleaned ? ` (${c.cleaned} with cleanings)` : ''),
       ].filter(Boolean);
       const has = parts.length ? `"${file}" contains: ${parts.join(', ')}.` : `"${file}" is empty.`;
-      return `${has} This replaces ALL current data, including counts, room statuses and cleanings.`;
+      return `${has} This replaces ALL current data, including counts, room statuses and cleanings. Guide photos added after this backup will be permanently deleted.`;
     },
     restored: 'Backup restored',
     restoreFailed: 'Restore failed',
@@ -314,6 +320,7 @@ export const en = {
       nothing: 'Nothing to fix',
     },
     title: 'Room statuses',
+    titleOfRoom: (tab: string, number: string) => `${tab}: ${number}`,
     description: 'What each room needs: the status of every unit',
     empty: 'No rooms yet',
     emptyHint: 'Add the rooms in Settings.',
@@ -410,6 +417,8 @@ export const en = {
     pins: {
       title: 'PINs',
       description: 'Each role logs in with its own 4-digit PIN. All the PINs must be different.',
+      defaults: 'Default PINs are in use',
+      change: 'Change in Settings',
       label: { admin: 'Admin PIN', housekeeper: 'Housekeeper PIN', reception: 'Reception PIN' },
       hint: {
         admin: 'Other devices logged in as admin will be logged out.',
@@ -570,10 +579,11 @@ export const en = {
   },
 
   myDay: {
+    /** Above the member's name in the header */
     greeting: {
-      morning: (name: string) => `Good morning, ${name}`,
-      afternoon: (name: string) => `Good afternoon, ${name}`,
-      evening: (name: string) => `Good evening, ${name}`,
+      morning: 'Good morning',
+      afternoon: 'Good afternoon',
+      evening: 'Good evening',
     },
     /** The score strip at the top */
     month: 'My month',

@@ -29,7 +29,13 @@ describe('Guides API', () => {
   });
 
   const createGuide = async (title: string, lang?: string) =>
-    (await env.api().post('/api/guides').send({ title, ...(lang && { lang }) }).expect(201)).body;
+    (
+      await env
+        .api()
+        .post('/api/guides')
+        .send({ title, ...(lang && { lang }) })
+        .expect(201)
+    ).body;
   const createTopic = async (guideId: string, title: string, text = '', lang?: string) =>
     (
       await env
@@ -220,7 +226,11 @@ describe('Guides API', () => {
       .expect(400);
     await env.api().post('/api/guide-images').send(imageBody(JPEG_FULL, PNG)).expect(400);
     await env.api().post('/api/guide-images').send({ full: '', thumb: '', w: 1, h: 1 }).expect(400);
-    await env.api().post('/api/guide-images').send({ ...imageBody(), w: 0 }).expect(400);
+    await env
+      .api()
+      .post('/api/guide-images')
+      .send({ ...imageBody(), w: 0 })
+      .expect(400);
 
     const big = Buffer.alloc(8 * 1024 * 1024 + 1);
     big[0] = 0xff;

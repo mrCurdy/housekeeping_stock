@@ -10,7 +10,7 @@ const PHONE = '(max-width: 639px)';
 
 /** Full = the room cards; compact = small square tiles, one opens as a full card. */
 export type RoomMode = 'full' | 'compact';
-/** `showGreen` = green units are listed in the room cards (the rooms listed don't change). */
+/** `showGreen` = green units are listed in the full-view cards (an opened card lists every unit). */
 export type StoredRoomView = RoomView & { mode: RoomMode; showGreen: boolean };
 
 /** The mode with nothing stored: compact on a phone, full on a wider screen. */

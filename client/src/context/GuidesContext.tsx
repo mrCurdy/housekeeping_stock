@@ -1,9 +1,11 @@
 import {
   cleanNames,
+  GUIDE_PHOTOS_MAX,
   localizeGuides,
   type Guide,
   type GuideData,
   type GuideImageCreateInput,
+  type GuidePhoto,
   type GuideTopic,
   type LocalizedNames,
   type NameLang,
@@ -45,6 +47,8 @@ export interface GuideMutations {
   addTopic(guideId: string, title: string, text?: string): Promise<GuideTopic | undefined>;
   updateTopic(id: string, patch: TopicPatchInput): void;
   removeTopic(id: string): void;
+  /** Adds a photo to the album as it is now; false when it is full or the topic is gone. */
+  appendPhoto(id: string, photo: GuidePhoto, minor?: boolean): boolean;
   moveTopic(guideId: string, from: number, to: number): void;
   /** Uploads an already resized photo (`lib/images.ts` `prepareImage`). */
   uploadGuideImage(input: GuideImageCreateInput): Promise<GuideImageInfo | undefined>;
@@ -61,7 +65,7 @@ export interface GuidesApi extends GuideMutations {
   /** Set when the last load failed. */
   loadError: string | null;
   reload(): Promise<void>;
-  /** Fetches once, the first time a guide page or the topic sheet opens (`useGuides` calls it). */
+  /** Fetches whenever a guide page or the topic sheet opens (`useGuides` calls it). */
   ensureLoaded(): void;
   reads: GuideReads;
   /** Marks a topic read now (server for members, this device's localStorage otherwise). */
@@ -102,10 +106,14 @@ function withTitle<T extends { title: string; titles?: LocalizedNames }>(
 ): T {
   const { titles, ...rest } = entity;
   const versions = cleanNames(lang ? { ...titles, [lang]: title } : titles);
-  return { ...rest, title: lang ? entity.title : title, ...(versions && { titles: versions }) } as T;
+  return {
+    ...rest,
+    title: lang ? entity.title : title,
+    ...(versions && { titles: versions }),
+  } as T;
 }
 
-/** `entity` with `text` changed in `lang` (only that version) or, without `lang`, the base. */
+/** As `withTitle` for `text`; an empty base is filled too (as the server does). */
 function withText<T extends { text: string; texts?: LocalizedNames }>(
   entity: T,
   text: string,
@@ -113,7 +121,8 @@ function withText<T extends { text: string; texts?: LocalizedNames }>(
 ): T {
   const { texts, ...rest } = entity;
   const versions = cleanNames(lang ? { ...texts, [lang]: text } : texts);
-  return { ...rest, text: lang ? entity.text : text, ...(versions && { texts: versions }) } as T;
+  const base = lang && entity.text ? entity.text : text;
+  return { ...rest, text: base, ...(versions && { texts: versions }) } as T;
 }
 
 /** A topic with `patch` applied as the server would (`lang`, `minor` / `revisedAt`). */
@@ -147,7 +156,7 @@ function movedList<T>(list: readonly T[], from: number, to: number): T[] | null 
 
 /**
  * Guides data on the client. Not part of `StockData` (no 15 s poll): `GET /guides` and the read
- * marks load the first time a guide page or the topic sheet opens. Edits are optimistic and fall
+ * marks load each time a guide page or the topic sheet opens (the cached ones show meanwhile). Edits are optimistic and fall
  * back to a reload with a toast when a request fails, like `StockContext`. Members keep read
  * marks on the server (`/me/guide-reads`); shared PIN/QR sessions keep them in `localStorage`.
  */
@@ -156,6 +165,8 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
   const { t, lang } = useI18n();
   const toast = useToast();
   const [raw, setRaw] = useState<GuideData>(emptyData);
+  /** The latest `raw`, also for callbacks made before the last change (a running upload). */
+  const rawRef = useRef(raw);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -165,7 +176,6 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
   const version = useRef(0);
   const readsVersion = useRef(0);
   const loadingRef = useRef(false);
-  const loadedRef = useRef(false);
 
   const setReadsNow = useCallback((next: GuideReads) => {
     readsRef.current = next;
@@ -182,13 +192,15 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
     const marks = member ? api.get<GuideReads>('/me/guide-reads') : Promise.resolve(null);
     return Promise.all([guides, marks]).then(
       ([fresh, freshReads]) => {
-        if (pending.current === 0 && version.current === startedAt) setRaw(fresh);
+        if (pending.current === 0 && version.current === startedAt) {
+          rawRef.current = fresh;
+          setRaw(fresh);
+        }
         if (freshReads && readsVersion.current === readsAt) {
           readsRef.current = freshReads;
           readsVersion.current++;
           setReads(freshReads);
         }
-        loadedRef.current = true;
         setLoaded(true);
         setLoadError(null);
         setLoading(false);
@@ -203,16 +215,15 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
   }, [member, t]);
 
   const ensureLoaded = useCallback(() => {
-    if (loadedRef.current || loadingRef.current) return;
+    if (loadingRef.current) return;
     void reload();
   }, [reload]);
 
   const edit = useCallback((fn: (data: GuideData) => void) => {
-    setRaw((prev) => {
-      const next = structuredClone(prev);
-      fn(next);
-      return next;
-    });
+    const next = structuredClone(rawRef.current);
+    fn(next);
+    rawRef.current = next;
+    setRaw(next);
   }, []);
 
   const send = useCallback(
@@ -257,6 +268,18 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
       });
     },
     [member, send, setReadsNow],
+  );
+
+  const updateTopic = useCallback(
+    (id: string, patch: TopicPatchInput) => {
+      const body: TopicPatchInput = { ...patch, lang: patch.lang ?? lang };
+      edit((d) => {
+        const i = d.topics.findIndex((topic) => topic.id === id);
+        if (i >= 0) d.topics[i] = patchedTopic(d.topics[i]!, body);
+      });
+      void send(() => api.patch(`/guide-topics/${encodeURIComponent(id)}`, body));
+    },
+    [edit, lang, send],
   );
 
   const mutations = useMemo<GuideMutations>(
@@ -308,13 +331,12 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
         if (res) edit((d) => void d.topics.push(res));
         return res;
       },
-      updateTopic(id, patch) {
-        const body: TopicPatchInput = { ...patch, lang: patch.lang ?? lang };
-        edit((d) => {
-          const i = d.topics.findIndex((topic) => topic.id === id);
-          if (i >= 0) d.topics[i] = patchedTopic(d.topics[i]!, body);
-        });
-        void send(() => api.patch(`/guide-topics/${encodeURIComponent(id)}`, body));
+      updateTopic,
+      appendPhoto(id, photo, minor) {
+        const topic = rawRef.current.topics.find((x) => x.id === id);
+        if (!topic || topic.photos.length >= GUIDE_PHOTOS_MAX) return false;
+        updateTopic(id, { photos: [...topic.photos, photo], ...(minor && { minor }) });
+        return true;
       },
       removeTopic(id) {
         edit((d) => {
@@ -338,19 +360,15 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
             topic.pos = i;
           });
           let k = 0;
-          d.topics = d.topics.map((topic) =>
-            topic.guideId === guideId ? next[k++]! : topic,
-          );
+          d.topics = d.topics.map((topic) => (topic.guideId === guideId ? next[k++]! : topic));
         });
-        void send(() =>
-          api.put(`/guides/${encodeURIComponent(guideId)}/topics/order`, { ids }),
-        );
+        void send(() => api.put(`/guides/${encodeURIComponent(guideId)}/topics/order`, { ids }));
       },
       uploadGuideImage(input) {
         return send(() => api.post<GuideImageInfo>('/guide-images', input));
       },
     }),
-    [edit, lang, raw, send],
+    [edit, lang, raw, send, updateTopic],
   );
 
   const data = localizeGuides(raw, lang);
@@ -374,7 +392,7 @@ export function GuidesProvider({ children }: { children: ReactNode }) {
   return <GuidesContext value={value}>{children}</GuidesContext>;
 }
 
-/** Guides data; loads it lazily the first time a guide page or the topic sheet uses it. */
+/** Guides data; (re)loads it each time a guide page or the topic sheet starts using it. */
 export function useGuides(): GuidesApi {
   const ctx = use(GuidesContext);
   if (!ctx) throw new Error('useGuides must be used inside <GuidesProvider>');

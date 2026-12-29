@@ -1,9 +1,16 @@
-import { addDays, formatDate, HISTORY_DAYS, parseDateLocal, todayLocal } from '@app/shared';
+import {
+  addDays,
+  DAYS_AHEAD,
+  formatDate,
+  HISTORY_DAYS,
+  parseDateLocal,
+  todayLocal,
+} from '@app/shared';
 import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 /** Days you can navigate to, relative to today. The Stock overview shows exactly this range. */
 export const DAYS_BACK = HISTORY_DAYS;
-export const DAYS_AHEAD = 7;
+export { DAYS_AHEAD };
 
 interface DateState {
   /** Selected day, 'YYYY-MM-DD' */

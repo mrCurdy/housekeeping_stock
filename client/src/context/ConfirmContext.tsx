@@ -1,5 +1,14 @@
-import { createContext, use, useCallback, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { ConfirmDialog } from '@/components/ui';
+import { AUTH_EXPIRED } from '@/lib/api';
 
 interface ConfirmOptions {
   title: ReactNode;
@@ -26,11 +35,18 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const settle = (ok: boolean) => {
+  const settle = useCallback((ok: boolean) => {
     resolver.current?.(ok);
     resolver.current = null;
     setOptions(null);
-  };
+  }, []);
+
+  // The dialog of an ended session must not outlive it: the next login could confirm it (#217).
+  useEffect(() => {
+    const expired = () => settle(false);
+    window.addEventListener(AUTH_EXPIRED, expired);
+    return () => window.removeEventListener(AUTH_EXPIRED, expired);
+  }, [settle]);
 
   return (
     <ConfirmContext value={confirm}>

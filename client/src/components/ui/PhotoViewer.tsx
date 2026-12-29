@@ -1,8 +1,17 @@
 import { X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
+import { TurnText } from './PageTurn';
+import { WindowMorph } from './WindowMorph';
 
 export interface PhotoViewerPhoto {
   id: string;
@@ -25,8 +34,7 @@ const MAX_ZOOM = 4;
 const DOUBLE_ZOOM = 2.5;
 const HISTORY_KEY = 'fomkaPhotoViewer';
 
-const clamp = (value: number, min: number, max: number) =>
-  Math.min(max, Math.max(min, value));
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 interface PointerPoint {
   x: number;
@@ -81,6 +89,11 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
   const [drag, setDrag] = useState({ dx: 0, dy: 0 });
   const [interacting, setInteracting] = useState(false);
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
+  // An open `<dialog>` is in the browser's top layer: only its own content can be above it.
+  const [host] = useState(
+    () => [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body,
+  );
+  const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const pointers = useRef(new Map<number, PointerPoint>());
@@ -89,6 +102,7 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
   const onCloseRef = useRef(onClose);
   const pushedRef = useRef(false);
   const closingRef = useRef(false);
+  const mountedRef = useRef(false);
   const current = clamp(index, 0, Math.max(0, count - 1));
 
   useEffect(() => {
@@ -97,7 +111,11 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
 
   // One history entry so the phone's back gesture (and the browser Back) closes the viewer.
   useEffect(() => {
-    window.history.pushState({ ...window.history.state, [HISTORY_KEY]: true }, '');
+    mountedRef.current = true;
+    // StrictMode runs this twice (`npm run dev`): the second run keeps the first one's entry.
+    if (!window.history.state?.[HISTORY_KEY]) {
+      window.history.pushState({ ...window.history.state, [HISTORY_KEY]: true }, '');
+    }
     pushedRef.current = true;
     const onPop = () => {
       if (!pushedRef.current) return;
@@ -108,10 +126,13 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
     window.addEventListener('popstate', onPop);
     return () => {
       window.removeEventListener('popstate', onPop);
-      if (pushedRef.current && window.history.state?.[HISTORY_KEY]) {
+      mountedRef.current = false;
+      // A moment later: only a real unmount takes the entry back, not StrictMode's rehearsal.
+      queueMicrotask(() => {
+        if (mountedRef.current || !pushedRef.current) return;
         pushedRef.current = false;
-        window.history.back();
-      }
+        if (window.history.state?.[HISTORY_KEY]) window.history.back();
+      });
     };
   }, []);
 
@@ -327,125 +348,130 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
 
   if (count === 0) return null;
   const photo = photos[current]!;
-  const visible: number[] = [current - 1, current, current + 1].filter(
-    (i) => i >= 0 && i < count,
-  );
+  const visible: number[] = [current - 1, current, current + 1].filter((i) => i >= 0 && i < count);
   const trackStyle: CSSProperties = {
     transform: `translate3d(calc(${-current * 100}% + ${drag.dx}px), ${drag.dy}px, 0)`,
   };
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={label ?? t.guides.viewer}
-      className="fixed inset-0 z-50 flex touch-none select-none flex-col bg-viewer-bg text-viewer-fg"
-    >
+    <WindowMorph open target={rootRef} fill="bg-viewer-bg">
       <div
-        ref={stageRef}
-        className="relative h-full w-full touch-none select-none overflow-hidden"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={(e) => endPointer(e, false)}
-        onPointerCancel={(e) => endPointer(e, true)}
+        ref={rootRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label ?? t.guides.viewer}
+        className="fixed inset-0 z-50 flex touch-none select-none flex-col bg-viewer-bg text-viewer-fg"
       >
         <div
-          className={cn(
-            'absolute inset-0',
-            !interacting &&
-              'motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out',
-          )}
-          style={trackStyle}
+          ref={stageRef}
+          className="relative h-full w-full touch-none select-none overflow-hidden"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={(e) => endPointer(e, false)}
+          onPointerCancel={(e) => endPointer(e, true)}
         >
-          {visible.map((i) => {
-            const item = photos[i]!;
-            const active = i === current;
-            return (
-              <div
-                key={item.id}
-                className="absolute inset-0 flex items-center justify-center"
-                style={{ left: `${(i - current) * 100}%` }}
-                aria-hidden={!active}
-              >
+          <div
+            className={cn(
+              'absolute inset-0',
+              !interacting &&
+                'motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-menu',
+            )}
+            style={trackStyle}
+          >
+            {visible.map((i) => {
+              const item = photos[i]!;
+              const active = i === current;
+              return (
                 <div
-                  className={cn(
-                    'relative flex h-full w-full items-center justify-center',
-                    active &&
-                      !interacting &&
-                      'motion-safe:transition-transform motion-safe:duration-200',
-                  )}
-                  style={
-                    active
-                      ? {
-                          transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.zoom})`,
-                        }
-                      : undefined
-                  }
+                  key={item.id}
+                  className="absolute inset-0 flex items-center justify-center"
+                  style={{ left: `${i * 100}%` }}
+                  aria-hidden={!active}
                 >
-                  <img
-                    src={item.thumb}
-                    alt=""
-                    aria-hidden
-                    draggable={false}
-                    className="absolute inset-0 m-auto max-h-full max-w-full select-none object-contain"
-                  />
-                  <img
-                    ref={active ? imgRef : undefined}
-                    src={item.full}
-                    alt={active ? (item.caption ?? '') : ''}
-                    draggable={false}
-                    onLoad={() =>
-                      setLoaded((prev) => (prev[item.full] ? prev : { ...prev, [item.full]: true }))
-                    }
+                  <div
                     className={cn(
-                      'max-h-full max-w-full select-none object-contain motion-safe:transition-opacity motion-safe:duration-200',
-                      loaded[item.full] ? 'opacity-100' : 'opacity-0',
+                      'relative flex h-full w-full items-center justify-center',
+                      active &&
+                        !interacting &&
+                        'motion-safe:transition-transform motion-safe:duration-200',
                     )}
-                  />
+                    style={
+                      active
+                        ? {
+                            transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.zoom})`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <img
+                      src={item.thumb}
+                      alt=""
+                      aria-hidden
+                      draggable={false}
+                      className="absolute inset-0 m-auto max-h-full max-w-full select-none object-contain"
+                    />
+                    <img
+                      ref={active ? imgRef : undefined}
+                      src={item.full}
+                      alt={active ? (item.caption ?? '') : ''}
+                      draggable={false}
+                      onLoad={() =>
+                        setLoaded((prev) =>
+                          prev[item.full] ? prev : { ...prev, [item.full]: true },
+                        )
+                      }
+                      className={cn(
+                        'max-h-full max-w-full select-none object-contain motion-safe:transition-opacity motion-safe:duration-200',
+                        loaded[item.full] ? 'opacity-100' : 'opacity-0',
+                      )}
+                    />
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
-      </div>
 
-      <div
-        aria-hidden={!chrome}
-        className={cn(
-          'pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 bg-linear-to-b from-viewer-bg/80 to-transparent px-3 pt-3 pb-8 motion-safe:transition-opacity motion-safe:duration-200',
-          chrome ? 'opacity-100' : 'opacity-0',
-        )}
-      >
-        <span className="w-11" aria-hidden />
-        <span className="rounded-full bg-viewer-bg/60 px-3 py-1 text-sm font-medium tabular-nums">
-          {current + 1} / {count}
-        </span>
-        <button
-          type="button"
-          onClick={requestClose}
-          aria-label={t.common.close}
-          tabIndex={chrome ? 0 : -1}
-          className={cn(
-            'focus-ring flex h-11 w-11 items-center justify-center rounded-full bg-viewer-bg/60 text-viewer-fg',
-            chrome ? 'pointer-events-auto' : 'pointer-events-none',
-          )}
-        >
-          <X className="h-5 w-5" />
-        </button>
-      </div>
-
-      {photo.caption && (
         <div
           aria-hidden={!chrome}
           className={cn(
-            'pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-linear-to-t from-viewer-bg/80 to-transparent px-4 pt-10 pb-[max(1rem,env(safe-area-inset-bottom))] text-center motion-safe:transition-opacity motion-safe:duration-200',
+            'pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 bg-linear-to-b from-viewer-bg/80 to-transparent px-3 pt-3 pb-8 motion-safe:transition-opacity motion-safe:duration-200',
             chrome ? 'opacity-100' : 'opacity-0',
           )}
         >
-          <p className="mx-auto max-w-2xl text-sm text-viewer-fg">{photo.caption}</p>
+          <span className="w-11" aria-hidden />
+          <span className="rounded-full bg-viewer-bg/60 px-3 py-1 text-sm font-medium tabular-nums">
+            {current + 1} / {count}
+          </span>
+          <button
+            type="button"
+            onClick={requestClose}
+            aria-label={t.common.close}
+            tabIndex={chrome ? 0 : -1}
+            className={cn(
+              'focus-ring flex h-11 w-11 items-center justify-center rounded-full bg-viewer-bg/60 text-viewer-fg',
+              chrome ? 'pointer-events-auto' : 'pointer-events-none',
+            )}
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
-      )}
-    </div>,
-    document.body,
+
+        {photo.caption && (
+          <div
+            aria-hidden={!chrome}
+            className={cn(
+              'pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-linear-to-t from-viewer-bg/80 to-transparent px-4 pt-10 pb-[max(1rem,env(safe-area-inset-bottom))] text-center motion-safe:transition-opacity motion-safe:duration-200',
+              chrome ? 'opacity-100' : 'opacity-0',
+            )}
+          >
+            <div className="mx-auto max-w-2xl text-sm text-viewer-fg">
+              <TurnText at={current}>{photo.caption}</TurnText>
+            </div>
+          </div>
+        )}
+      </div>
+    </WindowMorph>,
+    host,
   );
 }
