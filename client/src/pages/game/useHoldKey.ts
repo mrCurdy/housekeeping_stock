@@ -43,6 +43,8 @@ export function useHoldKey(onPress: () => void, repeat = false) {
       press.current();
       if (repeat) again(REPEAT_DELAY_MS);
     },
+    // A tap or click leaves the focus where it was: the keyboard goes on playing, not the key
+    onMouseDown: (e: MouseEvent) => e.preventDefault(),
     onPointerUp: release,
     onPointerCancel: release,
     onPointerLeave: release,

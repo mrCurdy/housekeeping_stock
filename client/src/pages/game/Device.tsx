@@ -44,6 +44,7 @@ export function Device({
               level={run?.level ?? saved.level}
               next={view?.next}
               lives={run?.lives}
+              off={mode === 'off'}
               sound={mode !== 'off' && saved.sound}
               paused={mode === 'pause'}
             />

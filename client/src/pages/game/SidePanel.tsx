@@ -14,6 +14,8 @@ export interface PanelValues {
   next?: Sprite;
   /** Lives left; shown in the same box when there is no next piece. */
   lives?: number;
+  /** The device is off: the figures fade like unlit segments. */
+  off?: boolean;
   sound: boolean;
   paused: boolean;
 }
@@ -59,7 +61,12 @@ export function SidePanel(values: PanelValues) {
   const { t } = useI18n();
   const tx = t.game;
   return (
-    <div className="flex w-[24cqmin] flex-col justify-between text-lcd-on">
+    <div
+      className={cn(
+        'flex w-[24cqmin] flex-col justify-between',
+        values.off ? 'text-lcd-off' : 'text-lcd-on',
+      )}
+    >
       <dl className="flex flex-col gap-[2cqmin] landscape-phone:gap-[1cqmin]">
         <Figure term={tx.score} value={values.score} />
         <Figure term={tx.record} value={values.record} />

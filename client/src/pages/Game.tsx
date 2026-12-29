@@ -1,14 +1,13 @@
-import { useState } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { useI18n } from '@/context/I18nContext';
-import { createEngine } from '@/game/engine';
-import { loadSaved } from '@/game/storage';
+import { GAMES } from '@/game/games';
 import { Device } from './game/Device';
+import { useGame } from './game/useGame';
 
 /** The pocket game, open to every session (no `perm`) and never a home page. No games yet. */
 export default function Game() {
   const { t } = useI18n();
-  const [engine] = useState(() => createEngine([], loadSaved(), Date.now()));
+  const { engine, onKey } = useGame(GAMES);
   return (
     <>
       <PageHeader title={t.nav.game} />
@@ -18,7 +17,7 @@ export default function Game() {
         className="-my-4 h-[calc(100dvh-4.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] touch-none overflow-hidden select-none [-webkit-touch-callout:none]"
         onContextMenu={(e) => e.preventDefault()}
       >
-        <Device engine={engine} />
+        <Device engine={engine} onKey={onKey} />
       </div>
     </>
   );

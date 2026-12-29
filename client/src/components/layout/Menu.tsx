@@ -45,6 +45,8 @@ export function Menu({ open, desktop, door, onClose, children }: MenuProps) {
     <div
       ref={host}
       inert={!open}
+      // The phone's menu lies over the page (the game pauses)
+      data-overlay={(!desktop && open) || undefined}
       // For tools that don't know `inert`
       aria-hidden={!open || undefined}
       className={cn(
