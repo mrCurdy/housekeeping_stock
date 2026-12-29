@@ -409,8 +409,6 @@ export const et: Messages = {
       title: 'PIN-koodid',
       description:
         'Iga roll logib sisse oma 4-kohalise PIN-koodiga. Kõik PIN-koodid peavad olema erinevad.',
-      defaults: 'Kasutusel on vaikimisi PIN-koodid',
-      change: 'Muuda seadetes',
       label: {
         admin: 'Administraatori PIN',
         housekeeper: 'Toateenija PIN',

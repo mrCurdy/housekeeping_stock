@@ -26,7 +26,7 @@ const list = (path: string) => [
 const MATRIX = new Map<string, Guard>([
   ...routes('public', 'GET /health', 'POST /auth/login', 'POST /auth/link', 'POST /auth/logout'),
   ...routes('login', 'GET /auth/me', 'GET /data'),
-  ...routes('pins', 'PUT /auth/pins', 'GET /auth/default-pins'),
+  ...routes('pins', 'PUT /auth/pins'),
   ...routes('qr', 'GET /auth/qr', 'POST /auth/qr', 'DELETE /auth/qr'),
   ...routes('restore', 'POST /restore'),
   ...routes('daily', 'PATCH /records/:itemId/:date', 'PUT /departures/:groupId/:date'),

@@ -19,9 +19,6 @@ type Options = Omit<RequestInit, 'body'> & { body?: unknown };
 /** Fired on a 401 outside `/auth/*` (session ended or revoked); AuthContext shows the PIN screen. */
 export const AUTH_EXPIRED = 'auth:expired';
 
-/** Fired after a PIN change; the default-PINs warning asks the server again. */
-export const PINS_CHANGED = 'auth:pins-changed';
-
 async function request<T>(path: string, { body, headers, ...init }: Options = {}): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
