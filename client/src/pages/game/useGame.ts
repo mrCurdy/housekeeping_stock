@@ -115,12 +115,14 @@ export function useGame(games: readonly Game[]) {
       if (!button || event.ctrlKey || event.metaKey || event.altKey || overlayOpen()) return;
       if (ACTIVATION.has(code) && target instanceof Element && target.closest(CONTROL)) return;
       event.preventDefault(); // no page scroll
-      // only the arrows repeat while held
-      if (!event.repeat || code.startsWith('Arrow')) onKey(button);
+      // only the arrows repeat while held, and not those the game takes once
+      const { mode, game } = current.current;
+      const once = mode === 'play' && games[game]?.once?.includes(button);
+      if (!event.repeat || (code.startsWith('Arrow') && !once)) onKey(button);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onKey]);
+  }, [games, onKey]);
 
   useEffect(() => {
     const stop = () => update(pause);

@@ -912,6 +912,8 @@ export const en = {
     level: 'Level',
     soundOn: 'Sound on',
     paused: 'Paused',
+    /** By the letter in the menu */
+    names: { A: 'Blocks' },
   },
 
   notFound: {

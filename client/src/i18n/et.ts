@@ -894,6 +894,7 @@ allega ‘${name}’?`,
     level: 'Tase',
     soundOn: 'Heli sees',
     paused: 'Paus',
+    names: { A: 'Klotsid' },
   },
 
   notFound: {

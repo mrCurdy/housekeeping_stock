@@ -33,6 +33,8 @@ export interface Game<S = unknown> {
   /** The letter in the menu; also the record's key. */
   id: string;
   variants: number;
+  /** Keys that act once however long they are held, while this game is played. */
+  once?: readonly Button[];
   /** A fresh stage. */
   init(options: GameOptions, rng: Rng): S;
   input(state: S, button: Button): S;

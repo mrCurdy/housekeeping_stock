@@ -43,6 +43,11 @@ export function Device({
               speed={run?.speed ?? saved.speed}
               level={run?.level ?? saved.level}
               next={view.next}
+              name={
+                mode === 'menu' && game
+                  ? (t.game.names as Record<string, string | undefined>)[game.id]
+                  : undefined
+              }
               variant={
                 mode === 'menu' && game && game.variants > 1 ? engine.variant + 1 : undefined
               }
@@ -56,7 +61,7 @@ export function Device({
             <ServiceKeys onKey={onKey} />
           </div>
           <div className="self-center [grid-area:dpad]">
-            <DPad onKey={onKey} />
+            <DPad onKey={onKey} once={mode === 'menu' ? undefined : game?.once} />
           </div>
           <div className="self-center justify-self-center [grid-area:rotate]">
             <RotateKey onKey={onKey} />

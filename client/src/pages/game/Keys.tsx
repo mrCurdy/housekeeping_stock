@@ -57,15 +57,17 @@ const ARROWS = [
 function Arrow({
   label,
   className,
+  repeat,
   onPress,
   children,
 }: {
   label: string;
   className: string;
+  repeat: boolean;
   onPress: () => void;
   children: ReactNode;
 }) {
-  const hold = useHoldKey(onPress, true);
+  const hold = useHoldKey(onPress, repeat);
   return (
     <button type="button" aria-label={label} className={cn(KEY, className)} {...hold}>
       <span className={cn(CAP, 'flex h-full w-full items-center justify-center')}>{children}</span>
@@ -73,13 +75,19 @@ function Arrow({
   );
 }
 
-/** The cross of four round keys. */
-export function DPad({ onKey }: { onKey: OnKey }) {
+/** The cross of four round keys; a held one repeats unless it is in `once`. */
+export function DPad({ onKey, once = [] }: { onKey: OnKey; once?: readonly Button[] }) {
   const { t } = useI18n();
   return (
     <div className="grid grid-cols-[repeat(3,15cqmin)] grid-rows-[repeat(3,15cqmin)] landscape-phone:grid-cols-[repeat(3,17cqmin)] landscape-phone:grid-rows-[repeat(3,17cqmin)]">
       {ARROWS.map(([key, Icon, place]) => (
-        <Arrow key={key} label={t.game[key]} className={place} onPress={() => onKey(key)}>
+        <Arrow
+          key={key}
+          label={t.game[key]}
+          className={place}
+          repeat={!once.includes(key)}
+          onPress={() => onKey(key)}
+        >
           <Icon className="h-[8cqmin] w-[8cqmin]" />
         </Arrow>
       ))}

@@ -12,6 +12,8 @@ export interface PanelValues {
   level: number;
   /** The next piece. */
   next?: Sprite;
+  /** In the menu: the game's name, over that box. */
+  name?: string;
   /** In the menu, for a game with variants: its number, shown in that box too. */
   variant?: number;
   /** Lives left; shown in the same box when there is no next piece. */
@@ -77,7 +79,7 @@ export function SidePanel(values: PanelValues) {
         ) : (
           <div>
             <dt className="text-device leading-tight">
-              {!values.next && values.lives !== undefined ? tx.lives : tx.next}
+              {values.name ?? (!values.next && values.lives !== undefined ? tx.lives : tx.next)}
             </dt>
             <dd>
               <Lcd matrix={preview(values)} className="h-[14cqmin] w-[14cqmin]" />
