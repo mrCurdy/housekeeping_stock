@@ -1,8 +1,16 @@
 import type { Game } from '../engine';
 import { blocks } from './blocks';
 import { race } from './race';
+import { build, shooter } from './rows';
 import { snake } from './snake';
 import { tanks } from './tanks';
 
 /** The games of the menu, in its order; only finished ones are listed. */
-export const GAMES: readonly Game[] = [blocks as Game, tanks as Game, race as Game, snake as Game];
+export const GAMES: readonly Game[] = [
+  blocks as Game,
+  tanks as Game,
+  race as Game,
+  snake as Game,
+  shooter as Game,
+  build as Game,
+];
