@@ -29,7 +29,7 @@ Before committing: `npm run lint && npm run typecheck && npm test` (`npm run for
 
 First-start PINs: admin `1234`, housekeeper `1111`, reception `0000` (or `ADMIN_PIN`/`HOUSEKEEPER_PIN`/`RECEPTION_PIN` from `.env`, see `.env.example`). The DB is `data/stock.db`.
 
-Deploying: the `production` branch is the deployable one; `./deploy.sh` on the server pulls it, copies the DB to `backups/stock-<time>.db`, rebuilds the Docker image and rolls back if the health check fails.
+Deploying: the `production` branch is the deployable one; `./deploy.sh` on the server pulls it, copies the DB to `backups/stock-<time>.db`, rebuilds the Docker image and rolls back if the health check fails. Getting develop onto `production` is the `release` skill.
 
 If the app behaves unlike the code (e.g. the server ignores a new field), check what is serving :3000 before debugging: `curl -s localhost:3000/api/health`. `builtAt` older than the change (or `npm start` running `dist/`) means a stale build. Restart it or use `npm run dev`. From source it shows `commit: "source"`. `timeZone` is the zone the server's "today" uses (Docker: `TZ`, default Europe/Tallinn).
 
@@ -44,19 +44,23 @@ If the app behaves unlike the code (e.g. the server ignores a new field), check 
   - **`auth`**: routes, guards, roles, PINs, QR.
   - **`report-issue`**: the default for any new bug, feature or change the user describes (see Workflow).
   - **`fix-issue`**: one logged issue, test first, one commit (run by the `issue-fixer` agent).
-  - **`manual-test`**: the user's test script (`docs/manual-test.md`) and an isolated app copy on :5174.
+  - **`review-change`**: read-only review of one commit (run by the `reviewer` agent).
+  - **`manual-test`**: the user's test script (`docs/manual-test.md`) and an isolated app copy on :5174, only when asked.
   - **`plan-step`**: doing one step of a `docs/plan-*.md`.
   - **`run-stage`**: finishing all unchecked steps of a `docs/plan-*.md`, each by a fresh `step-runner` agent (`.claude/agents/`), stopping on any failure.
+  - **`release`**: getting `develop` onto `production`.
 
 ## Workflow
 
-When the user writes a new issue (bug, feature, change, screenshot), don't code it in the main session:
+The main session only manages: all work (planning, code, tests, docs, commits) goes to agents. At most two at once, and only one writes in the main tree (a second one uses a worktree).
+
+When the user writes a new issue (bug, feature, change, screenshot):
 
 1. **Plan and log** it (`report-issue`): one issue per root cause in `docs/issues/NNN-*.md` + a row in `docs/ISSUES.md`, with a layered plan and the tests to write first. Ask the user only the decisions that are theirs.
-2. **Fix** each issue with a **fresh `issue-fixer` agent**, one at a time, test first, one commit each. Stop the agent (`TaskStop`) as soon as it reports; never reuse it for the next issue.
-3. **Manual test** after the last fix (`manual-test`): the script in `docs/manual-test.md` and the session on http://localhost:5174, for the user to check by hand.
+2. **Fix** each issue with a **fresh `issue-fixer` agent**, test first, one commit each; a fix touching server, shared, auth or data flow then gets a read-only `reviewer`. Stop the agent (`TaskStop`) as soon as it reports; never reuse it for the next issue.
+3. **Manual test** (`manual-test`) only when the user asks for it.
 
-A request too big for ~3 issues becomes a numbered issue series (one stage) or a `docs/plan-<topic>.md` run with `run-stage`. Delete a plan once all its steps are done (git keeps it).
+A request too big for ~3 issues becomes a numbered issue series (one stage) or a `docs/plan-<topic>.md` run with `run-stage`. Delete a plan once all its steps are done (git keeps it). `docs/plan-guides.md` is the user's own: fixers never edit it.
 
 ## Architecture
 
@@ -81,6 +85,7 @@ A new feature goes through the layers in this order: types/zod in `shared/src/` 
 
 ## Rules
 
+- The long-printed QR code must keep working: no change to the link format, token hashing or `qr_links` rows, no expiry, no forced HTTPS, host or port change (`server/tests/qr.compat.test.ts`).
 - Dates are local `YYYY-MM-DD` strings (`formatDate`), never ISO/UTC.
 - Stock totals are never stored: they always come from `createStockMath`.
 - Stored data contains only real values: no nulls, no empty records, no 0 departures (`normalizeStockData`).

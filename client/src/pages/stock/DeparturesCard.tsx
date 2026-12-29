@@ -97,13 +97,15 @@ export function DeparturesCard({
                 )}
               </Td>
               <Td className="py-2">
+                {/* key by date: a draft is flushed to the day it was typed for (#184) */}
                 <CommitInput
+                  key={date}
                   type="number"
                   min={0}
                   inputMode="numeric"
                   placeholder="0"
                   aria-label={tx.departuresOf(group.name)}
-                  className="no-spin h-9 text-right"
+                  className="no-spin h-9 min-w-20 text-right"
                   value={data.groupRecords[group.id]?.[date]?.d}
                   disabled={!daily}
                   onCommit={(text) => {

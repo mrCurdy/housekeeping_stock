@@ -15,9 +15,16 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(err.status).json(body);
     return;
   }
-  // Malformed JSON from express.json()
-  if (err?.type === 'entity.parse.failed') {
-    res.status(400).json({ error: { message: 'Invalid JSON body', code: 'BAD_REQUEST' } });
+  // Express and body-parser errors carry their own status; their messages may echo input.
+  const status: unknown = err?.status ?? err?.statusCode;
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    const [message, code] =
+      err.type === 'entity.parse.failed'
+        ? ['Invalid JSON body', 'BAD_REQUEST']
+        : status === 413
+          ? ['Request is too large', 'PAYLOAD_TOO_LARGE']
+          : ['Bad request', 'BAD_REQUEST'];
+    res.status(status).json({ error: { message, code } });
     return;
   }
   logger.error({ err }, 'Unhandled error');

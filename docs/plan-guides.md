@@ -83,7 +83,7 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
 
 ## Steps
 
-- [ ] **1. Shared types, schemas and rules** (no skill)
+- [x] **1. Shared types, schemas and rules** (no skill)
   - `shared/src/types.ts`: the types above; `TaskTemplate.guideTopicId?: string`;
     `MyDayTask.guide?: { topicId; mark: GuideMark }`.
   - `shared/src/guides.ts` (+ `guides.test.ts`, export in `index.ts`):
@@ -96,8 +96,14 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
   - `shared/src/auth.ts`: `guides` in `STAFF_PERMISSIONS` (default housekeeper), `guidesEdit` admin
     only.
   - Tests: `guideMark` all three states and equal times; normalize; localize fallback; role defaults.
+  - Notes: `TaskTemplate.guideTopicId` and `MyDayTask.guide` sit in `shared/src/team.ts` (where
+    those interfaces are); `GuideMark` + the guide interfaces in `types.ts`. `normalizeGuides` keeps
+    the given order (the server orders by `pos`). `backupSchema` outputs `StockData & { guides? }`.
+    The new staff permission got its `settings.roles.perm.guides` label in en/et/ru (Roles card)
+    and the default-permission tests moved to the new defaults. `Db.team.patchTemplate` now accepts
+    `guideTopicId?: string | null` at the type level only (step 4 stores it).
 
-- [ ] **2. Storage** (skill `sqlite-db`)
+- [x] **2. Storage** (skill `sqlite-db`)
   - Migration: `guides` (id, title, titles, pos), `guide_topics` (id, guide_id, title, titles, text,
     texts, photos JSON, checklist JSON, revised_at, pos), `guide_images` (id, mime, w, h, data BLOB,
     thumb BLOB, created_at), `guide_reads` (member_id, topic_id, read_at; PK both),
@@ -111,8 +117,12 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
   - `rows.ts` snapshot/fill: guide text in the daily snapshot and `importJson`/restore, images never.
   - Tests in `server/tests/guides.db.test.ts`: CRUD, order, `revisedAt` vs `minor`, orphan images
     removed, restore without `guides` keeps them.
+  - Notes: `snapshot({ guides: true })` includes the text (the daily backup does; `GET /data?full=1`
+    in step 3 will too); `fill` replaces the guide text only when `guides` is present and then
+    drops unused images and orphan reads. `team_templates.guide_topic_id` is mapped by `rows.ts`
+    (`toTemplate`/`insertTemplate`) but `patchTemplate` stores it in step 4.
 
-- [ ] **3. API** (skill `auth`)
+- [x] **3. API** (skill `auth`)
   - `server/src/routes/guides.ts`, mounted in `app.ts`:
     - `GET /guides` (`guides` or `guidesEdit`) → `GuideData` (text only).
     - `guidesEdit`: `POST/PATCH/DELETE /guides/:id`, `PUT /guides/order`;
@@ -125,8 +135,12 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
   - `GET /data?full=1` adds `guides` (text) for Backup; `POST /restore` accepts it.
   - Tests `server/tests/guides.test.ts`: role matrix (reception 403 by default, housekeeper reads,
     only admin edits), 404s, image round trip and cache header, bad image 400.
+  - Notes: the read routes use `allow('guides')` (admin has every permission, so `guidesEdit`
+    implies it); `GET /data?full=1` adds `guides` only when the role has `guides` (no backup leak
+    to reception); the image body is `guideImageSchema` in `shared/src/schemas.ts`, and the thumb
+    must be the same format as the full photo (one `mime` per stored image).
 
-- [ ] **4. Task links and read marks on the server** (skills `auth`, `sqlite-db`)
+- [x] **4. Task links and read marks on the server** (skills `auth`, `sqlite-db`)
   - Template `POST`/`PATCH` take `guideTopicId` (string or `null` = remove; unknown topic → 404).
   - `PUT /me/guide-reads/:topicId` (member sessions, `guides`) → `{ topicId, readAt }` (server time).
   - `GET /me/day` (and the `PUT /me/tasks/:id/done` answer): each task whose template links an
@@ -135,7 +149,7 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
   - Tests: link set/cleared/unknown; mark goes unread → read → updated (patch without `minor`) →
     read; `minor` keeps read; another member's reads separate; removed topic → no `guide`.
 
-- [ ] **5. Client foundation: photos and the viewer** (skill `ui`)
+- [x] **5. Client foundation: photos and the viewer** (skill `ui`)
   - `client/src/lib/images.ts`: `prepareImage(file) → { full: Blob, thumb: Blob, w, h }` (canvas,
     EXIF rotation, max 2560 / 480 px, JPEG 0.85 / 0.8). Unit test with a mocked canvas.
   - `client/src/context/GuidesContext.tsx` (or `pages/guides/useGuides.ts` if only pages use it):
@@ -148,8 +162,15 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
     (at 1×), tap toggles the caption and the top bar ("3 / 12", ✕); thumb shown until the full image
     loads, neighbours preloaded; arrows / Esc on desktop; `motion-safe:` transitions. Pointer events
     only, no library. Opens with a history entry so the phone's back gesture closes it.
+  - Notes: `GuidesContext` is in `context/` (used by the topic sheet on any page and My day's
+    marks) and `useGuides()` / `useGuideReads()` auto-call `ensureLoaded()` so a guide page or the
+    topic sheet triggers the first `GET /guides` + `/me/guide-reads`; the context also carries the
+    guide/topic mutations and `uploadGuideImage` for the editor. `PhotoViewer` takes photo URLs
+    (`guideImageUrl` in `lib/images.ts`), `index`, `onClose`, optional `label`; the dark overlay also
+    adds `--viewer-fg`. A tap toggles the bars at once and a double-tap toggles them back while it
+    zooms.
 
-- [ ] **6. Reader: Guides page and topic sheet** (skills `ui`, `i18n`)
+- [x] **6. Reader: Guides page and topic sheet** (skills `ui`, `i18n`)
   - `client/src/pages/Guides.tsx` + `pages/guides/`: route `/guides` (list of guides) and
     `/guides/:guideId` (topics with their mark: grey ✓ read, dot = updated); NAV "Guides" (icon
     `BookOpen`, `perm: 'guides'`, admin sees it too). Phone first.
@@ -162,8 +183,9 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
     lists wrap too.
   - Text in en/et/ru. Tests: list, topic renders photos in order, Back marks read (server for a
     member, localStorage for the shared session), removed topic.
+  - Decision: the read mark is written when the sheet unmounts (any close, not only Back), so Esc and the phone's back gesture mark it too. `GuidesApi` gained `loaded` (the sheet shows a spinner until the first load, never "removed"). The sheet is mounted once in `AppShell` by `TopicSheetHost`, so it works on every page.
 
-- [ ] **7. Admin editor** (skills `ui`, `i18n`)
+- [x] **7. Admin editor** (skills `ui`, `i18n`)
   - On `/guides` with `guidesEdit`: add / rename / delete (confirmed) / reorder guides; in a guide,
     add / rename / delete / reorder topics (`DragGrip`, `useDragSort`).
   - Topic editor (desktop layout, `pages/guides/TopicEditor.tsx`): title, text, **photo drop zone**
@@ -173,6 +195,7 @@ interface GuideData { guides: Guide[]; topics: GuideTopic[] }
     updated" checkbox next to Save state; "Preview as phone" opens the `TopicSheet`.
   - Edits save per field like the rest of the app (`CommitInput`), in the UI language's version.
   - Tests: upload flow with a mocked `prepareImage`, caption save, reorder, minor flag sent.
+  - Decision: the photo album is one column of cards (thumb, caption, ✅/❌, grip), not a grid, because `useDragSort` reorders a list; the editor opens as a dialog from ✎ on a topic row (not a route). Upload progress is per file (uploading / failed), not per byte. Edits save on blur or Enter (no Save button), so "Small fix" applies to each save while ticked. Reorder by grip also works with ↑/↓.
 
 - [ ] **8. Link a task to a topic** (skills `ui`, `i18n`)
   - `pages/team/TemplateDialog.tsx`: "Guide" picker (guide → topic, `Dropdown`, titles wrap),

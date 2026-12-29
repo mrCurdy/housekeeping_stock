@@ -84,6 +84,13 @@ export function createRooms(ctx: Ctx): RoomRepo {
         return true;
       });
     },
+    async clearCleanings(roomId) {
+      return write(() => {
+        if (!hasRow('rooms', roomId)) return false;
+        run('DELETE FROM cleanings WHERE room_id = ?', roomId);
+        return true;
+      });
+    },
     async setUnitStatus(roomId, unitId, { status, by, note }) {
       return write(() => {
         if (!hasRow('rooms', roomId) || !hasRow('room_units', unitId)) return null;

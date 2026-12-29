@@ -48,7 +48,7 @@ describe('team level thresholds (settings.teamLevels)', () => {
     expect(day.levels).toEqual({ silver: 40, gold: 70 });
   });
 
-  it('a backup keeps valid thresholds and drops invalid or default ones', async () => {
+  it('a backup keeps valid thresholds, drops default ones and refuses invalid ones', async () => {
     const data = (await env.api().get('/api/data').expect(200)).body;
     await env
       .api()
@@ -63,6 +63,11 @@ describe('team level thresholds (settings.teamLevels)', () => {
       .api()
       .post('/api/restore')
       .send({ ...data, settings: { teamLevels: { silver: 90, gold: 75 } } })
+      .expect(400);
+    await env
+      .api()
+      .post('/api/restore')
+      .send({ ...data, settings: { teamLevels: { silver: 60, gold: 85 } } })
       .expect(200);
     expect((await env.api().get('/api/data')).body.settings.teamLevels).toBeUndefined();
   });

@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useRef,
   type ButtonHTMLAttributes,
@@ -6,6 +7,9 @@ import {
   type ReactNode,
 } from 'react';
 import { cn } from '@/lib/cn';
+import { glideTo } from '@/lib/glide';
+import { useSideFade } from '@/lib/useSideFade';
+import { TabMorph } from './TabMorph';
 
 export interface TabItem {
   value: string;
@@ -30,7 +34,7 @@ export interface TabsProps {
   panelClassName?: string;
 }
 
-/** Controlled tabs with roving focus (arrow keys) per WAI-ARIA tabs pattern. */
+/** Controlled tabs with roving focus (arrow keys) per WAI-ARIA tabs pattern. Another tab's content grows out of the old one (`TabMorph`). */
 export function Tabs({
   items,
   value,
@@ -43,6 +47,18 @@ export function Tabs({
 }: TabsProps) {
   const id = useId();
   const listRef = useRef<HTMLDivElement>(null);
+  useSideFade(listRef);
+
+  // Many tabs: the open one glides into view, no further than needed (it may be under a drag)
+  useEffect(() => {
+    const list = listRef.current!;
+    const tab = list.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!tab || list.scrollWidth <= list.clientWidth) return;
+    const [edges, box] = [list.getBoundingClientRect(), tab.getBoundingClientRect()];
+    const [left, right] = [box.left - edges.left - 24, box.right - edges.right + 24];
+    if (left < 0) glideTo(list, list.scrollLeft + left);
+    else if (right > 0) glideTo(list, list.scrollLeft + Math.min(left, right));
+  }, [value]);
 
   const onKeyDown = (e: KeyboardEvent) => {
     const idx = items.findIndex((i) => i.value === value);
@@ -51,6 +67,12 @@ export function Tabs({
     const next = items[(idx + delta + items.length) % items.length]!;
     onValueChange(next.value);
     listRef.current?.querySelector<HTMLButtonElement>(`[data-value="${next.value}"]`)?.focus();
+  };
+
+  const panels = useRef(new Map<string, HTMLElement>());
+  const setPanel = (tab: string) => (el: HTMLElement | null) => {
+    if (el) panels.current.set(tab, el);
+    else panels.current.delete(tab);
   };
 
   return (
@@ -63,9 +85,13 @@ export function Tabs({
         <div
           ref={listRef}
           role="tablist"
+          data-morph="bar"
           aria-label={label}
           onKeyDown={onKeyDown}
-          className={cn('inline-flex gap-1 rounded-lg bg-surface-2 p-1', listClassName)}
+          className={cn(
+            'inline-flex gap-1 rounded-full bg-surface-2 p-1 fade-sides',
+            listClassName,
+          )}
         >
           {items.map((item) => {
             const active = item.value === value;
@@ -82,7 +108,7 @@ export function Tabs({
                 data-value={item.value}
                 onClick={() => onValueChange(item.value)}
                 className={cn(
-                  'focus-ring cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                  'focus-ring cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
                   active ? 'bg-surface text-fg shadow-card' : 'text-fg-muted hover:text-fg',
                   item.tabProps?.className,
                 )}
@@ -94,18 +120,21 @@ export function Tabs({
         </div>
         {aside}
       </div>
-      {items.map((item) => (
-        <div
-          key={item.value}
-          role="tabpanel"
-          id={`${id}-panel-${item.value}`}
-          aria-labelledby={`${id}-tab-${item.value}`}
-          hidden={item.value !== value}
-          className={panelClassName}
-        >
-          {item.value === value && item.content}
-        </div>
-      ))}
+      <TabMorph value={value} panels={panels}>
+        {items.map((item) => (
+          <div
+            key={item.value}
+            ref={setPanel(item.value)}
+            role="tabpanel"
+            id={`${id}-panel-${item.value}`}
+            aria-labelledby={`${id}-tab-${item.value}`}
+            hidden={item.value !== value}
+            className={panelClassName}
+          >
+            {item.value === value && item.content}
+          </div>
+        ))}
+      </TabMorph>
     </div>
   );
 }

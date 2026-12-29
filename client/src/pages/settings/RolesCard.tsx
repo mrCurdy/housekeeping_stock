@@ -27,7 +27,7 @@ import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 
 /**
- * What the housekeeper and reception may do (`settings.rolePermissions`): rows = the four staff
+ * What the housekeeper and reception may do (`settings.rolePermissions`): rows = the staff
  * permissions, columns = the two roles. Every tick saves at once; the server guards follow it.
  */
 export function RolesCard() {

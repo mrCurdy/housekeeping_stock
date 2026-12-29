@@ -1,3 +1,4 @@
+import { roundQty } from '@app/shared';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
 import { useSelectedDate } from '@/context/DateContext';
 import { useI18n } from '@/context/I18nContext';
@@ -20,7 +21,7 @@ export function AllRoomsTable({ progress }: { progress: (locationId: string) => 
     let sum: number | null = null;
     for (const id of removedRooms) {
       const v = day[id]?.[itemId];
-      if (v != null) sum = (sum ?? 0) + v;
+      if (v != null) sum = roundQty((sum ?? 0) + v);
     }
     return sum;
   };

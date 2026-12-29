@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays, formatDate, type StockData } from '@app/shared';
 import { mockApp, stockFixture, today } from '@/test/fixtures';
+import { installShims } from '@/test/render';
 
 const daysAgo = (n: number) => formatDate(addDays(new Date(), -n));
 
@@ -28,19 +29,7 @@ const hotel = (extra: Partial<StockData> = {}) =>
   });
 
 beforeEach(() => {
-  vi.stubGlobal('matchMedia', () => ({
-    matches: false,
-    addEventListener() {},
-    removeEventListener() {},
-  }));
-  // jsdom has no <dialog> methods
-  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-    this.open = false;
-  };
-  Element.prototype.scrollTo ??= () => {};
+  installShims();
   window.history.replaceState(null, '', '/cleaning');
   localStorage.clear();
 });
@@ -71,19 +60,19 @@ describe('cleaning page', () => {
     expect(t101).toHaveAccessibleName('Room 101: Cleaned today · Ann');
     expect(within(t101).getByText('101')).toBeInTheDocument();
     expect(within(t101).getByText('0')).toHaveClass('text-status-green');
-    expect(t101).toHaveClass('border-status-green');
+    expect(t101).toHaveClass('border-status-green/45');
 
     const t102 = tile('102');
     expect(t102).toHaveAccessibleName('Room 102: Cleaned 30 days ago · Mari');
     expect(within(t102).getByText('30')).toHaveClass('text-status-red');
-    expect(t102).toHaveClass('border-status-red');
+    expect(t102).toHaveClass('border-status-red/45');
 
     const t205 = tile('205');
     expect(t205).toHaveAccessibleName('Room 205: No general cleaning yet');
     expect(within(t205).getByText('—')).toHaveClass('text-status-red');
   });
 
-  it('dirty first puts never-cleaned on top, then most days; pressing it again restores level order', async () => {
+  it('dirty first puts never-cleaned on top, then most days, inside each level; pressing it again restores level order', async () => {
     mockApp('admin', hotel());
     const user = userEvent.setup();
     await renderApp();
@@ -93,7 +82,13 @@ describe('cleaning page', () => {
     const dirty = screen.getByRole('button', { name: 'Dirty first' });
     await user.click(dirty);
     expect(dirty).toHaveAttribute('aria-pressed', 'true');
-    expect(order()).toEqual(['205', '102', '2', '101']);
+    expect(order()).toEqual(['102', '101', '205', '2']);
+    // a block per level, tiles of one fixed size
+    const blocks = document.querySelectorAll('[data-level]');
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]).toContainElement(tile('101'));
+    expect(blocks[0]).not.toContainElement(tile('205'));
+    expect(blocks[1]).toHaveClass('grid-cols-[repeat(auto-fill,4.5rem)]');
 
     await user.click(dirty);
     expect(order()).toEqual(['101', '102', '2', '205']);
@@ -114,6 +109,17 @@ describe('cleaning page', () => {
       'aria-pressed',
       'true',
     );
+  });
+
+  it('the search and the filter bar share a row', async () => {
+    mockApp('admin', hotel());
+    await renderApp();
+    await loaded();
+
+    const row = screen.getByRole('button', { name: 'Dirty first' }).parentElement!.parentElement!;
+    expect(row).toContainElement(screen.getByRole('textbox', { name: 'Search rooms' }));
+    expect(row).not.toContainElement(tile('101'));
+    expect(row).toHaveClass('sm:flex-row');
   });
 
   it('level buttons and search filter; no match → Show all', async () => {
@@ -430,6 +436,35 @@ describe('cleaning page', () => {
     );
   });
 
+  it('the admin clears a room history after confirming; Cancel sends nothing', async () => {
+    const user = userEvent.setup();
+    const roomNotes = { r102: [{ id: 'n1', date: today, by: 'Mari', text: 'Lamp' }] };
+    const fetch = mockApp('admin', hotel({ roomNotes }));
+    await renderApp();
+    await loaded();
+    const clear = () => screen.queryByRole('button', { name: 'Clear history' });
+    const deleted = () => fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE');
+
+    await user.click(tile('205'));
+    expect(clear()).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await user.click(tile('102'));
+    await user.click(clear()!);
+    expect(screen.getByText('This deletes the cleaning history of room 102.')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+    expect(clear()).toBeInTheDocument();
+    expect(deleted()).toHaveLength(0);
+
+    await user.click(clear()!);
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await waitFor(() => expect(clear()).toBeNull());
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByText('No general cleaning yet')).toBeInTheDocument();
+    expect(dialog.getByText('Lamp')).toBeInTheDocument();
+    expect(deleted().map(([url]) => url)).toEqual(['/api/rooms/r102/cleanings']);
+  });
+
   it('no rooms: the admin gets a Settings link', async () => {
     mockApp('admin', hotel({ rooms: [], cleanings: {} }));
     await renderApp();
@@ -439,6 +474,16 @@ describe('cleaning page', () => {
 });
 
 describe('cleaning page for a housekeeper', () => {
+  it('a housekeeper gets no Clear history button', async () => {
+    const user = userEvent.setup();
+    mockApp('housekeeper', hotel());
+    await renderApp();
+    await loaded();
+    await user.click(tile('102'));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear history' })).toBeNull();
+  });
+
   it('a housekeeper sees the page and its NAV entry, but no Room statuses', async () => {
     mockApp('housekeeper', hotel());
     await renderApp();

@@ -43,7 +43,7 @@ export function GroupItemsModal({
                 min={0}
                 inputMode="decimal"
                 placeholder="0"
-                className="no-spin h-9 w-24 text-right"
+                className="no-spin h-9 w-24 shrink-0 text-right"
                 value={item.multipliers[group.id]}
                 onCommit={(text) => {
                   const qty = parseQty(text);

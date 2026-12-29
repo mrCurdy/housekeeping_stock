@@ -26,6 +26,8 @@ import {
   toDayTemplateTask,
   type TeamDayTask,
   type TeamData,
+  localizeTask,
+  retitleTemplate,
 } from './team';
 
 const shift = (d: string, n: number) => formatDate(addDays(parseDateLocal(d), n));
@@ -326,12 +328,26 @@ describe('normalizeSalute', () => {
 describe('normalizeLook', () => {
   it('normalizeLook keeps a known lang and drops an unknown one', () => {
     expect(normalizeLook({ lang: 'ru' })).toEqual({ lang: 'ru' });
-    expect(normalizeLook({ lang: 'en', palette: 'forest' })).toEqual({
+    expect(normalizeLook({ lang: 'en', palette: 'lagoon' })).toEqual({
       lang: 'en',
-      palette: 'forest',
+      palette: 'lagoon',
     });
     expect(normalizeLook({ lang: 'de' })).toBeUndefined();
     expect(normalizeLook({ lang: 5, theme: 'dark' })).toEqual({ theme: 'dark' });
+  });
+
+  it('#150 normalizeLook stores only what differs from light Aurora', () => {
+    expect(normalizeLook({ palette: 'aurora', theme: 'light' })).toBeUndefined();
+    expect(normalizeLook({ palette: 'graphite', theme: 'dark' })).toEqual({
+      palette: 'graphite',
+      theme: 'dark',
+    });
+  });
+
+  it('#150 normalizeLook drops the removed themes and palettes', () => {
+    for (const theme of ['aurora', 'system']) expect(normalizeLook({ theme })).toBeUndefined();
+    for (const palette of ['violet', 'ocean', 'berry', 'forest', 'sunset'])
+      expect(normalizeLook({ palette })).toBeUndefined();
   });
 
   it('teamSchema keeps a member look lang and drops a bad one', () => {
@@ -371,8 +387,9 @@ describe('team schemas', () => {
     expect(teamLevelsSchema.safeParse({ silver: 60, gold: 85 }).success).toBe(true);
   });
 
-  it('teamSchema is lenient for backups', () => {
-    const parsed = teamSchema.parse({ members: [{ id: 'm', name: 'A' }], days: 'junk' });
+  it('teamSchema fills in absent sections and fails a damaged one (#178)', () => {
+    expect(teamSchema.safeParse({ members: [], days: 'junk' }).success).toBe(false);
+    const parsed = teamSchema.parse({ members: [{ id: 'm', name: 'A' }] });
     expect(parsed).toEqual({
       members: [{ id: 'm', name: 'A' }],
       templates: [],
@@ -456,7 +473,12 @@ describe('dayMatchesTemplate (#079)', () => {
   const tpl = { id: 't', name: 'T', tasks: day.map(toDayTemplateTask) };
 
   it('same tasks in order (ids, people, done state ignored) -> true', () => {
-    const other = day.map((x, i) => ({ ...x, id: `z${i}`, memberId: 'm1', doneAt: '2026-03-10T05:00' }));
+    const other = day.map((x, i) => ({
+      ...x,
+      id: `z${i}`,
+      memberId: 'm1',
+      doneAt: '2026-03-10T05:00',
+    }));
     expect(dayMatchesTemplate(other, tpl)).toBe(true);
   });
 
@@ -465,5 +487,24 @@ describe('dayMatchesTemplate (#079)', () => {
     expect(dayMatchesTemplate([...day, task('c')], tpl)).toBe(false);
     expect(dayMatchesTemplate([day[0]!], tpl)).toBe(false);
     expect(dayMatchesTemplate([day[0]!, { ...day[1]!, minutes: 11 }], tpl)).toBe(false);
+  });
+});
+
+describe('#195: an emptied task description', () => {
+  const tpl = { id: 't', title: 'T', description: 'A', minutes: 5, points: 5 };
+  const copy = { id: 'c', templateId: 't', title: 'T', description: 'A', minutes: 5, points: 5 };
+
+  it('leaves nothing on the template or its day copies, even after earlier edits', () => {
+    const edited = { ...tpl, descriptions: { en: 'B' } };
+    const cleared = retitleTemplate(edited, { description: '' }, 'en');
+    expect(localizeTask(cleared, cleared, 'en').description).toBe('');
+    expect(localizeTask(copy, cleared, 'en').description).toBe('');
+  });
+
+  it('keeps a base written in another language', () => {
+    const translated = { ...tpl, descriptions: { ru: 'A', en: 'B' } };
+    const cleared = retitleTemplate(translated, { description: '' }, 'en');
+    expect(cleared.description).toBe('A');
+    expect(cleared.descriptions).toEqual({ ru: 'A' });
   });
 });

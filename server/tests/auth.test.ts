@@ -49,7 +49,7 @@ describe('PIN auth', () => {
 
   it('logout ends the session', async () => {
     const worker = await env.login(HOUSEKEEPER_PIN);
-    await worker.post('/api/auth/logout').expect(204);
+    await worker.post('/api/auth/logout').type('json').expect(204);
     await worker.get('/api/auth/me').expect(401);
     await worker.get('/api/data').expect(401);
   });
@@ -122,6 +122,15 @@ describe('PIN auth', () => {
       () => w.patch('/api/team/templates/any').send({ title: 'Mop' }),
       () => w.delete('/api/team/templates/any'),
       () => w.put('/api/team/templates/order').send({ ids: [] }),
+      () => w.post('/api/guides').send({ title: 'Guide' }),
+      () => w.patch('/api/guides/any').send({ title: 'Guide' }),
+      () => w.delete('/api/guides/any'),
+      () => w.put('/api/guides/order').send({ ids: [] }),
+      () => w.post('/api/guides/any/topics').send({ title: 'Topic' }),
+      () => w.patch('/api/guide-topics/any').send({ text: 'x' }),
+      () => w.delete('/api/guide-topics/any'),
+      () => w.put('/api/guides/any/topics/order').send({ ids: [] }),
+      () => w.post('/api/guide-images').send({ full: '', thumb: '', w: 1, h: 1 }),
       () => w.post('/api/team/days/2026-01-01/tasks').send({ templateId: 'any' }),
       () => w.patch('/api/team/days/2026-01-01/tasks/any').send({ memberId: null }),
       () => w.put('/api/team/days/2026-01-01/tasks/any/done').send({ done: true }),
@@ -231,6 +240,18 @@ describe('PIN seeding', () => {
       expect(await roleOf(env, '5111')).toBe('admin');
       expect(await roleOf(env, '5222')).toBe('housekeeper');
       expect(await roleOf(env, '5333')).toBe('reception');
+    } finally {
+      await env.cleanup();
+    }
+  });
+
+  it('gives an explicit env PIN priority over another role’s default', async () => {
+    const env = await setup(undefined, { HOUSEKEEPER_PIN: '1234' });
+    try {
+      expect(await roleOf(env, '1234')).toBe('housekeeper');
+      // admin gets a spare, which is not reception's still unused default
+      expect(await roleOf(env, '0000')).toBe('reception');
+      expect(await roleOf(env, '1111')).toBe('admin');
     } finally {
       await env.cleanup();
     }

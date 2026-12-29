@@ -1,4 +1,4 @@
-import type { DayTask } from '@app/shared';
+import { NAME_MAX, type DayTask } from '@app/shared';
 import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Input } from '@/components/ui';
@@ -36,8 +36,10 @@ export function TaskEditor({
   const { t, locale } = useI18n();
   const tx = t.checklist.manage;
   const day = formatLongDate(date, locale);
-  const [name, setName] = useState(task.name);
-  const [description, setDescription] = useState(task.description);
+  // #199: the task as the editor opened it; a refresh must not turn untouched text into a change
+  const [opened] = useState(task);
+  const [name, setName] = useState(opened.name);
+  const [description, setDescription] = useState(opened.description);
 
   return (
     <form
@@ -46,9 +48,11 @@ export function TaskEditor({
         e.preventDefault();
         const trimmed = name.trim();
         if (!trimmed) return;
-        if (trimmed !== task.name || description !== task.description) {
-          updateTask(task.id, { name: trimmed, description, from: date });
-        }
+        const patch = {
+          ...(trimmed !== opened.name && { name: trimmed }),
+          ...(description !== opened.description && { description }),
+        };
+        if (Object.keys(patch).length) updateTask(task.id, { ...patch, from: date });
         onClose();
       }}
       onKeyDown={(e) => {
@@ -61,6 +65,7 @@ export function TaskEditor({
         placeholder={tx.taskName}
         aria-label={tx.taskName}
         className="font-medium"
+        maxLength={NAME_MAX}
         autoFocus
       />
       <NoteEditor

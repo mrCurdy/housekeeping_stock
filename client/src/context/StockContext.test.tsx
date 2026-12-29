@@ -1,7 +1,9 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { emptyStockData, type StockData } from '@app/shared';
 import { useState } from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { HomeRedirect } from '@/components/layout/AppShell';
 import { AuthProvider } from '@/context/AuthContext';
 import { DateProvider } from '@/context/DateContext';
 import { I18nProvider } from '@/context/I18nContext';
@@ -51,7 +53,7 @@ const dataGets = (fetch: ReturnType<typeof fakeApi>) =>
 
 /** Shows item `a`'s income on DAY and offers buttons for the mutations under test. */
 function Consumer() {
-  const { data, loading, patchRecord, setCount } = useStock();
+  const { data, loading, patchRecord, setCount, updateSettings } = useStock();
   const [countResult, setCountResult] = useState('');
   if (loading) return <p>loading</p>;
   return (
@@ -69,6 +71,8 @@ function Consumer() {
         count
       </button>
       <output aria-label="count result">{countResult}</output>
+      <output aria-label="green days">{data.settings.cleanGreenDays ?? 'none'}</output>
+      <button onClick={() => updateSettings({ cleanGreenDays: 9 })}>set green days</button>
       <input aria-label="typing" />
     </div>
   );
@@ -193,5 +197,95 @@ describe('StockContext', () => {
     );
     // The page shows its own error, so no toast
     expect(screen.queryByText('Not saved')).not.toBeInTheDocument();
+  });
+
+  it('(f) a settings mutation from the barrel updates the dataset at once', async () => {
+    const fetch = fakeApi((method, path) => {
+      if (path === '/data') return { status: 200, body: dataWithIncome(1) };
+      if (method === 'PATCH' && path === '/settings') return { status: 204 };
+    });
+    renderStock();
+    await waitFor(() => expect(income()).toHaveTextContent('1'));
+    expect(screen.getByRole('status', { name: 'green days' })).toHaveTextContent('none');
+
+    await click('set green days');
+    expect(screen.getByRole('status', { name: 'green days' })).toHaveTextContent('9');
+    await waitFor(() =>
+      expect(fetch.mock.calls).toContainEqual([
+        '/api/settings',
+        expect.objectContaining({ method: 'PATCH', body: '{"cleanGreenDays":9}' }),
+      ]),
+    );
+  });
+});
+
+/** Sends a change and tells whether a `/data` load has succeeded, whatever the loading state. */
+function EarlyChange() {
+  const { data, loaded, patchRecord } = useStock();
+  return (
+    <div>
+      <output aria-label="income">{loaded ? (data.records.a?.[DAY]?.i ?? 'none') : '-'}</output>
+      <button onClick={() => patchRecord('a', DAY, { i: 7 })}>set income</button>
+    </div>
+  );
+}
+
+const renderEarly = (children = <EarlyChange />) =>
+  render(
+    <MemoryRouter>
+      <I18nProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <DateProvider>
+              <StockProvider>{children}</StockProvider>
+            </DateProvider>
+          </AuthProvider>
+        </ToastProvider>
+      </I18nProvider>
+    </MemoryRouter>,
+  );
+
+describe('#245: a change sent while the first load runs', () => {
+  async function setup() {
+    const first = deferred<Reply>();
+    const patch = deferred<Reply>();
+    let gets = 0;
+    const fetch = fakeApi((method, path) => {
+      if (path === '/data') {
+        return ++gets === 1 ? first.promise : { status: 200, body: dataWithIncome(2) };
+      }
+      if (method === 'PATCH') return patch.promise;
+    });
+    renderEarly();
+    await screen.findByRole('button', { name: 'set income' });
+    await waitFor(() => expect(dataGets(fetch)).toBe(1));
+    await click('set income');
+    return {
+      fetch,
+      answerData: () => act(async () => first.resolve({ status: 200, body: dataWithIncome(1) })),
+      answerPatch: () => act(async () => patch.resolve({ status: 204 })),
+    };
+  }
+
+  it('loads again at once when the change ended before the data arrived', async () => {
+    const { answerData, answerPatch } = await setup();
+    await answerPatch();
+    await answerData();
+    await waitFor(() => expect(income()).toHaveTextContent('2'));
+  });
+
+  it('loads again when the change ends after the data arrived', async () => {
+    const { fetch, answerData, answerPatch } = await setup();
+    await answerData();
+    expect(dataGets(fetch)).toBe(1);
+    await answerPatch();
+    await waitFor(() => expect(income()).toHaveTextContent('2'));
+  });
+
+  it('shows a spinner at `/` until the data is there', async () => {
+    const fetch = fakeApi((_, path) => (path === '/data' ? deferred<Reply>().promise : undefined));
+    renderEarly(<HomeRedirect />);
+    await waitFor(() => expect(dataGets(fetch)).toBe(1));
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
   });
 });

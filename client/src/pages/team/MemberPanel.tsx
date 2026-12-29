@@ -6,7 +6,7 @@ import {
   type TeamMember,
 } from '@app/shared';
 import type { DragEvent } from 'react';
-import { Badge, CardBody, CardHeader, CardTitle, LevelBadge } from '@/components/ui';
+import { Badge, CardBody, CardHeader, CardTitle, LevelBadge, ProgressBar } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { cn } from '@/lib/cn';
 import { groupMemberTasks } from '@/lib/taskGroups';
@@ -58,20 +58,16 @@ export function MemberPanel({ date, member, tasks, load, level, members, onDrop 
         <p className={cn('text-sm', load.over ? 'text-danger' : 'text-fg-muted')}>
           {tx.load(t.myDay.duration(load.minutes), t.myDay.duration(scheduled))}
         </p>
-        <div
+        <ProgressBar
+          percent={width}
+          tone={load.over ? 'danger' : 'primary'}
           role="progressbar"
           aria-label={tx.loadLabel(member.name)}
           aria-valuemin={0}
           aria-valuemax={scheduled}
           aria-valuenow={load.minutes}
           data-over={load.over}
-          className="h-2 overflow-hidden rounded-full bg-surface-2"
-        >
-          <div
-            className={cn('h-full rounded-full', load.over ? 'bg-danger' : 'bg-primary')}
-            style={{ width: `${width}%` }}
-          />
-        </div>
+        />
         <p className="text-sm text-fg-muted">{tx.donePercent(dayProgress(tasks).percent)}</p>
       </CardHeader>
       <CardBody className="min-h-0 flex-1 overflow-y-auto">

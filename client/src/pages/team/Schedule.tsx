@@ -9,6 +9,9 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
+  PageTurn,
+  SideScroll,
+  TurnText,
 } from '@/components/ui';
 import { useConfirm } from '@/context/ConfirmContext';
 import { useSelectedDate } from '@/context/DateContext';
@@ -93,7 +96,9 @@ export function Schedule() {
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="min-w-36 text-center font-medium capitalize">{title}</span>
+          <span className="min-w-36 text-center font-medium capitalize">
+            <TurnText at={month}>{title}</TurnText>
+          </span>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -109,101 +114,105 @@ export function Schedule() {
         {members.length === 0 ? (
           <EmptyState icon={<CalendarDays />} title={tx.empty} />
         ) : (
-          <div className="w-full overflow-x-auto scrollbar-thin">
-            <table aria-label={tx.title} className="border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="sticky left-0 z-10 bg-surface px-3 text-left text-xs font-medium text-fg-muted">
-                    {tx.member}
-                  </th>
-                  {days.map((d) => (
-                    <th
-                      key={d.date}
-                      scope="col"
-                      className={
-                        d.weekend
-                          ? 'bg-surface-2 px-1 text-xs font-medium text-fg-muted'
-                          : 'px-1 text-xs font-medium text-fg-muted'
-                      }
-                    >
-                      <div>{d.n}</div>
-                      <div className="font-normal">{d.letter}</div>
+          <PageTurn at={month}>
+            <SideScroll>
+              <table aria-label={tx.title} className="border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="sticky left-0 z-10 bg-surface px-3 text-left text-xs font-medium text-fg-muted">
+                      {tx.member}
                     </th>
-                  ))}
-                  <th className="px-3 text-right text-xs font-medium text-fg-muted">{tx.total}</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {members.map((mem) => {
-                  const own = schedule[mem.id] ?? {};
-                  const total = days.reduce((sum, d) => sum + (own[d.date] ?? 0), 0);
-                  return (
-                    <tr key={mem.id} className="border-b border-border">
+                    {days.map((d) => (
                       <th
-                        scope="row"
-                        className="sticky left-0 z-10 max-w-40 truncate bg-surface px-3 text-left font-medium text-fg"
-                      >
-                        {mem.name}
-                      </th>
-                      {days.map((d) => (
-                        <ScheduleCell
-                          key={d.date}
-                          name={mem.name}
-                          day={d.n}
-                          hours={own[d.date]}
-                          weekend={d.weekend}
-                          today={d.date === today}
-                          onChange={(h) => setHours(mem.id, d.date, h)}
-                        />
-                      ))}
-                      <td
-                        aria-label={tx.totalHours}
-                        className="border-l border-border px-3 text-right font-medium tabular-nums"
-                      >
-                        {hoursText(total, locale)}
-                      </td>
-                      <td className="px-1">
-                        <Button
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={tx.fill}
-                          title={tx.fill}
-                          onClick={() => void fill(mem.id, mem.name)}
-                        >
-                          <CalendarPlus className="h-4 w-4" />
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th
-                    scope="row"
-                    className="sticky left-0 z-10 bg-surface px-3 text-left text-xs font-medium text-fg-muted"
-                  >
-                    {tx.working}
-                  </th>
-                  {days.map((d) => {
-                    const count = members.filter((mem) => schedule[mem.id]?.[d.date]).length;
-                    return (
-                      <td
                         key={d.date}
-                        aria-label={tx.workingOn(d.n)}
-                        className="h-8 text-center text-xs text-fg-muted tabular-nums"
+                        scope="col"
+                        className={
+                          d.weekend
+                            ? 'bg-surface-2 px-1 text-xs font-medium text-fg-muted'
+                            : 'px-1 text-xs font-medium text-fg-muted'
+                        }
                       >
-                        {count || ''}
-                      </td>
+                        <div>{d.n}</div>
+                        <div className="font-normal">{d.letter}</div>
+                      </th>
+                    ))}
+                    <th className="px-3 text-right text-xs font-medium text-fg-muted">
+                      {tx.total}
+                    </th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {members.map((mem) => {
+                    const own = schedule[mem.id] ?? {};
+                    const total = days.reduce((sum, d) => sum + (own[d.date] ?? 0), 0);
+                    return (
+                      <tr key={mem.id} className="border-b border-border">
+                        <th
+                          scope="row"
+                          className="sticky left-0 z-10 max-w-40 truncate bg-surface px-3 text-left font-medium text-fg"
+                        >
+                          {mem.name}
+                        </th>
+                        {days.map((d) => (
+                          <ScheduleCell
+                            key={d.date}
+                            name={mem.name}
+                            day={d.n}
+                            hours={own[d.date]}
+                            weekend={d.weekend}
+                            today={d.date === today}
+                            onChange={(h) => setHours(mem.id, d.date, h)}
+                          />
+                        ))}
+                        <td
+                          aria-label={tx.totalHours}
+                          className="border-l border-border px-3 text-right font-medium tabular-nums"
+                        >
+                          {hoursText(total, locale)}
+                        </td>
+                        <td className="px-1">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={tx.fill}
+                            title={tx.fill}
+                            onClick={() => void fill(mem.id, mem.name)}
+                          >
+                            <CalendarPlus className="h-4 w-4" />
+                          </Button>
+                        </td>
+                      </tr>
                     );
                   })}
-                  <td />
-                  <td />
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th
+                      scope="row"
+                      className="sticky left-0 z-10 bg-surface px-3 text-left text-xs font-medium text-fg-muted"
+                    >
+                      {tx.working}
+                    </th>
+                    {days.map((d) => {
+                      const count = members.filter((mem) => schedule[mem.id]?.[d.date]).length;
+                      return (
+                        <td
+                          key={d.date}
+                          aria-label={tx.workingOn(d.n)}
+                          className="h-8 text-center text-xs text-fg-muted tabular-nums"
+                        >
+                          {count || ''}
+                        </td>
+                      );
+                    })}
+                    <td />
+                    <td />
+                  </tr>
+                </tfoot>
+              </table>
+            </SideScroll>
+          </PageTurn>
         )}
       </CardBody>
     </Card>

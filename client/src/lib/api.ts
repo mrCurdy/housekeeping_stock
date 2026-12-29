@@ -23,7 +23,8 @@ async function request<T>(path: string, { body, headers, ...init }: Options = {}
   const res = await fetch(`/api${path}`, {
     ...init,
     headers: {
-      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      // The server takes a POST only as JSON, body or not (#131)
+      ...(init.method !== 'GET' && { 'Content-Type': 'application/json' }),
       ...headers,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -65,6 +66,7 @@ export const api = {
 export function apiErrorMessage(err: unknown, t: Messages): string {
   if (err instanceof ApiError) {
     if (err.code === 'BAD_REQUEST') return t.errors.badRequest;
+    if (err.code === 'PAYLOAD_TOO_LARGE') return t.errors.tooLarge;
     if (err.code === 'NOT_FOUND') return t.errors.notFound;
     if (err.code === 'UNAUTHORIZED') return t.errors.loggedOut;
     if (err.code === 'FORBIDDEN') return t.errors.forbidden;

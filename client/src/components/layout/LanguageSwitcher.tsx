@@ -12,9 +12,10 @@ export function LanguageSwitcher() {
           {...props}
           variant="ghost"
           size="sm"
+          className="max-md:h-10 max-md:w-8 max-md:px-0"
           aria-label={t.language}
           title={t.language}
-          leftIcon={<Languages className="h-4 w-4" />}
+          leftIcon={<Languages className="h-4 w-4 max-md:hidden" />}
         >
           {lang.toUpperCase()}
         </Button>

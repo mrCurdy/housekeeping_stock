@@ -18,7 +18,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Opens `path` as `role` and waits until the menu is drawn (the brand link is always there). */
+/** Opens `path` as `role` and waits until the menu is drawn (the cat button is always there). */
 async function open(
   role: string,
   path: string,
@@ -29,7 +29,7 @@ async function open(
   mockApp(role, data, undefined, member);
   const { default: App } = await import('./App');
   render(<App />);
-  await screen.findAllByRole('link', { name: 'Fomka' });
+  await screen.findAllByRole('button', { name: 'Show a cat' });
 }
 
 const PAGES = [
@@ -41,6 +41,7 @@ const PAGES = [
   'General cleaning',
   'Dispatcher',
   'Settings',
+  'Game',
 ];
 /** The NAV entries shown (the desktop sidebar; the drawer is closed). */
 const nav = () => PAGES.filter((name) => screen.queryAllByRole('link', { name }).length > 0);
@@ -48,8 +49,8 @@ const nav = () => PAGES.filter((name) => screen.queryAllByRole('link', { name })
 describe('pages per role', () => {
   it.each([
     ['admin', PAGES.slice(1), '/stock'],
-    ['housekeeper', ['Inventory count', 'General cleaning'], '/counter'],
-    ['reception', ['Checklist'], '/checklist'],
+    ['housekeeper', ['Inventory count', 'General cleaning', 'Game'], '/counter'],
+    ['reception', ['Checklist', 'Game'], '/checklist'],
   ])('%s sees only its pages and starts on its home page', async (role, pages, home) => {
     await open(role, '/');
     expect(nav()).toEqual(pages);
@@ -78,7 +79,9 @@ describe('pages per role', () => {
 
   it('member session lands on /my-day, NAV first, Counter and Cleaning follow', async () => {
     await open('housekeeper', '/', stockFixture(), { id: 'm1', name: 'Anna' });
-    await waitFor(() => expect(nav()).toEqual(['My day', 'Inventory count', 'General cleaning']));
+    await waitFor(() =>
+      expect(nav()).toEqual(['My day', 'Inventory count', 'General cleaning', 'Game']),
+    );
     await waitFor(() => expect(window.location.pathname).toBe('/my-day'));
   });
 
@@ -94,7 +97,41 @@ describe('pages per role', () => {
     });
     await open('reception', '/stock', data);
     expect(await screen.findByText('No pages are open to you yet.')).toBeInTheDocument();
-    expect(nav()).toEqual([]);
+    expect(nav()).toEqual(['Game']); // the game is in every menu
+  });
+
+  it.each(['admin', 'housekeeper', 'reception'])(
+    '%s opens /game from a direct link',
+    async (role) => {
+      await open(role, '/game');
+      expect(await screen.findByRole('heading', { name: 'Game' })).toBeInTheDocument();
+      expect(window.location.pathname).toBe('/game');
+    },
+  );
+
+  it('a member session has the game too, and it is not its home page', async () => {
+    await open('housekeeper', '/game', stockFixture(), { id: 'm1', name: 'Anna' });
+    expect(await screen.findByRole('heading', { name: 'Game' })).toBeInTheDocument();
+    await waitFor(() => expect(nav()).toContain('My day'));
+    expect(window.location.pathname).toBe('/game');
+  });
+
+  it('the game never becomes the home page: / of a role with no pages says so', async () => {
+    const data = stockFixture({
+      settings: { rolePermissions: { housekeeper: [], reception: [] } },
+    });
+    await open('reception', '/', data);
+    expect(await screen.findByText('No pages are open to you yet.')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('a role with no pages can still open the game', async () => {
+    const data = stockFixture({
+      settings: { rolePermissions: { housekeeper: [], reception: [] } },
+    });
+    await open('reception', '/game', data);
+    expect(await screen.findByRole('heading', { name: 'Game' })).toBeInTheDocument();
+    expect(screen.queryByText('No pages are open to you yet.')).not.toBeInTheDocument();
   });
 
   it('the admin types in the Stock page', async () => {
@@ -107,7 +144,7 @@ describe('pages per role', () => {
       settings: { rolePermissions: { housekeeper: ['count'], reception: ['daily', 'cleaning'] } },
     });
     await open('reception', '/', data);
-    await waitFor(() => expect(nav()).toEqual(['Stock', 'General cleaning']));
+    await waitFor(() => expect(nav()).toEqual(['Stock', 'General cleaning', 'Game']));
     await waitFor(() => expect(window.location.pathname).toBe('/stock'));
     expect(await screen.findByRole('spinbutton', { name: 'Total stock Towels' })).toBeEnabled();
   });

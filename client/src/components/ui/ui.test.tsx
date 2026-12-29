@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AddForm,
   Avatar,
@@ -11,6 +11,9 @@ import {
   FormField,
   Input,
   LevelBadge,
+  PhotoViewer,
+  ProgressBar,
+  ProgressSegments,
   Switch,
 } from '.';
 
@@ -127,5 +130,120 @@ describe('UI components', () => {
     expect(b.className).not.toContain('cursor-grabbing');
     rerender(<DragGrip aria-label="Drag Bob" dragging />);
     expect(screen.getByRole('button').className).toContain('cursor-grabbing');
+  });
+});
+
+describe('PhotoViewer', () => {
+  const photos = [
+    { id: 'a', thumb: '/thumb-a', full: '/full-a', caption: 'One' },
+    { id: 'b', thumb: '/thumb-b', full: '/full-b', caption: 'Two' },
+    { id: 'c', thumb: '/thumb-c', full: '/full-c', caption: 'Three' },
+  ];
+
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/');
+    vi.spyOn(window.history, 'back').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('shows the counter and caption, keeps the thumb until the full photo loads', () => {
+    render(<PhotoViewer photos={photos} index={0} onClose={() => {}} />);
+    expect(screen.getByRole('dialog', { name: 'Photos' })).toBeInTheDocument();
+    expect(screen.getByText('1 / 3')).toBeInTheDocument();
+    expect(screen.getByText('One')).toBeInTheDocument();
+    expect(document.querySelector('img[src="/thumb-a"]')).toBeInTheDocument();
+    const full = screen.getByAltText('One');
+    expect(full.className).toContain('opacity-0');
+    fireEvent.load(full);
+    expect(full.className).toContain('opacity-100');
+  });
+
+  it('moves with arrow keys and closes with Esc', () => {
+    const onClose = vi.fn();
+    render(<PhotoViewer photos={photos} index={0} onClose={onClose} />);
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    });
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+    expect(screen.getByText('Two')).toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    });
+    expect(screen.getByText('1 / 3')).toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(window.history.back).toHaveBeenCalled();
+  });
+
+  it('#158: the current photo is the one in view, also when opened in the middle', () => {
+    render(<PhotoViewer photos={photos} index={1} onClose={() => {}} />);
+    /** Where the slide of the current photo is, in screen widths. */
+    const place = (caption: string) => {
+      const slide = screen.getByAltText(caption).closest<HTMLElement>('[style*="left"]')!;
+      const track = slide.parentElement!.style.transform.match(/calc\((-?\d+)%/)!;
+      return parseFloat(slide.style.left) + Number(track[1]);
+    };
+    expect(place('Two')).toBe(0);
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })));
+    expect(place('Three')).toBe(0);
+  });
+
+  it('pushes a history entry and closes on the back gesture', () => {
+    const onClose = vi.fn();
+    render(<PhotoViewer photos={photos} index={1} onClose={onClose} />);
+    expect(window.history.state?.fomkaPhotoViewer).toBe(true);
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+    act(() => window.dispatchEvent(new PopStateEvent('popstate')));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('swipes to the next photo and closes on a downward swipe at 1×', () => {
+    const onClose = vi.fn();
+    render(<PhotoViewer photos={photos} index={0} onClose={onClose} />);
+    const one = screen.getByAltText('One');
+    fireEvent.pointerDown(one, { pointerId: 1, button: 0, clientX: 200, clientY: 100 });
+    fireEvent.pointerMove(one, { pointerId: 1, clientX: 60, clientY: 105 });
+    fireEvent.pointerUp(one, { pointerId: 1, clientX: 60, clientY: 105 });
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+
+    const two = screen.getByAltText('Two');
+    fireEvent.pointerDown(two, { pointerId: 2, button: 0, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(two, { pointerId: 2, clientX: 100, clientY: 260 });
+    fireEvent.pointerUp(two, { pointerId: 2, clientX: 100, clientY: 260 });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('toggles the top bar and caption on a tap', () => {
+    render(<PhotoViewer photos={photos} index={0} onClose={() => {}} />);
+    const one = screen.getByAltText('One');
+    fireEvent.pointerDown(one, { pointerId: 1, button: 0, clientX: 50, clientY: 50 });
+    fireEvent.pointerUp(one, { pointerId: 1, button: 0, clientX: 50, clientY: 50 });
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+
+    fireEvent.pointerDown(one, { pointerId: 2, button: 0, clientX: 220, clientY: 220 });
+    fireEvent.pointerUp(one, { pointerId: 2, button: 0, clientX: 220, clientY: 220 });
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+  });
+});
+
+describe('Progress (#253)', () => {
+  it('ProgressBar: a success fill of the given width on a visible track', () => {
+    render(<ProgressBar percent={20} role="progressbar" aria-label="Done" />);
+    const bar = screen.getByRole('progressbar', { name: 'Done' });
+    expect(bar).toHaveClass('bg-border', 'rounded-full');
+    expect(bar.firstElementChild).toHaveClass('bg-success');
+    expect(bar.firstElementChild).toHaveStyle({ width: '20%' });
+  });
+
+  it('ProgressSegments: one segment per part, done ones success', () => {
+    const { container } = render(<ProgressSegments parts={[true, false]} />);
+    const [a, b] = container.querySelector('[data-segments]')!.children;
+    expect(a).toHaveClass('bg-success');
+    expect(b).toHaveClass('bg-border');
   });
 });

@@ -32,8 +32,8 @@ function Swatch({ set }: { set: SaluteColors }) {
 
 /**
  * The admin's editor for one member's 100 % fireworks: text (placeholder = the app's salute
- * text), colour set, on/off, and Preview that plays them right here. Save sends the normalized
- * salute (all defaults = cleared).
+ * text), colour set, on/off, and Preview that plays them right here. Save with a change sends the
+ * normalized salute (all defaults = cleared); untouched fields keep the stored values.
  */
 export function FireworksDialog({ member, onClose }: { member: TeamMember; onClose: () => void }) {
   const { t } = useI18n();
@@ -41,16 +41,30 @@ export function FireworksDialog({ member, onClose }: { member: TeamMember; onClo
   const { data, setMemberSalute } = useStock();
   const formId = useId();
   const appText = data.settings.saluteText || DEFAULT_SALUTE_TEXT;
-  const [text, setText] = useState(member.salute?.text ?? '');
-  const [colors, setColors] = useState<SaluteColors>(member.salute?.colors ?? 'theme');
-  const [on, setOn] = useState(!member.salute?.off);
+  // #199: the salute as the dialog opened it
+  const [opened] = useState(() => ({
+    text: member.salute?.text ?? '',
+    colors: member.salute?.colors ?? ('theme' as SaluteColors),
+    on: !member.salute?.off,
+  }));
+  const [text, setText] = useState(opened.text);
+  const [colors, setColors] = useState(opened.colors);
+  const [on, setOn] = useState(opened.on);
   const [preview, setPreview] = useState(false);
   const endPreview = useCallback(() => setPreview(false), []);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    setMemberSalute(member.id, normalizeSalute({ text, colors, off: !on }) ?? {});
     onClose();
+    if (text === opened.text && colors === opened.colors && on === opened.on) return;
+    // The salute is saved as a whole: untouched fields keep what is stored now
+    const now = data.team?.members.find((m) => m.id === member.id)?.salute;
+    const salute = normalizeSalute({
+      text: text === opened.text ? now?.text : text,
+      colors: colors === opened.colors ? now?.colors : colors,
+      off: on === opened.on ? now?.off : !on,
+    });
+    setMemberSalute(member.id, salute ?? {});
   };
 
   return (

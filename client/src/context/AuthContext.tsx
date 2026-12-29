@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -65,13 +66,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null | undefined>(undefined); // undefined = checking
   const [notice, setNotice] = useState<string>();
 
+  // StrictMode runs the effect twice and only the first run finds the key: both wait for its request
+  const linking = useRef<Promise<unknown>>(null);
+
   useEffect(() => {
     let cancelled = false;
     const key = takeKey();
+    if (key) linking.current = api.post('/auth/link', { token: key });
     (async () => {
-      if (key) {
+      if (linking.current) {
         try {
-          await api.post('/auth/link', { token: key });
+          await linking.current;
         } catch (err) {
           if (!cancelled) {
             setNotice(
@@ -119,17 +124,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMe({ role: res.role, member });
   }, []);
 
+  const toast = useOptionalToast();
+
+  // The cookie stays valid if the request fails: only a logout the server did shows the PIN screen
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
-    } finally {
       setMe(null);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) setMe(null);
+      else toast?.error(t.auth.logoutFailed, apiErrorMessage(err, t));
     }
-  }, []);
+  }, [t, toast]);
 
   const bindMember = useBindMemberLook();
   const bindMemberLang = useBindMemberLang();
-  const toast = useOptionalToast();
   const member = me?.member;
   useEffect(() => {
     if (!member) {

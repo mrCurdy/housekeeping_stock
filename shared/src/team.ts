@@ -1,7 +1,7 @@
 // The Team stage: members, the task library, day tasks, the schedule, and the score rules (pure).
 import { addDays, formatDate, parseDateLocal } from './dates';
 import { cleanNames, NAME_LANGS, type LocalizedNames, type NameLang } from './names';
-import { type RoomColor, type RoomNote, SALUTE_TEXT_MAX } from './types';
+import { type RoomColor, type GuideMark, type RoomNote, SALUTE_TEXT_MAX } from './types';
 
 /** The colour sets a member's fireworks can use; `theme` = the app's theme colours. */
 export const SALUTE_COLOR_SETS = ['theme', 'gold', 'rainbow', 'pink', 'ocean', 'forest'] as const;
@@ -51,17 +51,17 @@ export function normalizeSalute(s: {
 }
 
 /**
- * The app's colour schemes (styles/index.css `[data-palette]`); `violet` is the default. Not the
+ * The app's colour schemes (styles/index.css `[data-palette]`); `aurora` is the default. Not the
  * fireworks sets above (`SALUTE_COLOR_SETS`), which are separate.
  */
-export const PALETTES = ['violet', 'ocean', 'berry', 'forest', 'sunset'] as const;
+export const PALETTES = ['aurora', 'lagoon', 'graphite'] as const;
 export type Palette = (typeof PALETTES)[number];
-export const THEME_PREFERENCES = ['light', 'dark', 'system'] as const;
+export const THEME_PREFERENCES = ['light', 'dark'] as const;
 export type ThemePreference = (typeof THEME_PREFERENCES)[number];
 
 /**
  * A member's own app colours and language (they follow them to any device). Unset colours = the
- * default (`violet`, `system`), never stored; unset `lang` = the device's language.
+ * default (`aurora`, `light`), never stored; unset `lang` = the device's language.
  */
 export interface MemberLook {
   palette?: Palette;
@@ -78,12 +78,11 @@ export function normalizeLook(l: {
   const out: MemberLook = {};
   if (
     typeof l.palette === 'string' &&
-    l.palette !== 'violet' &&
+    l.palette !== 'aurora' &&
     (PALETTES as readonly string[]).includes(l.palette)
   )
     out.palette = l.palette as Palette;
-  if (typeof l.theme === 'string' && (l.theme === 'light' || l.theme === 'dark'))
-    out.theme = l.theme;
+  if (l.theme === 'dark') out.theme = l.theme;
   if (typeof l.lang === 'string' && (NAME_LANGS as readonly string[]).includes(l.lang))
     out.lang = l.lang as NameLang;
   return Object.keys(out).length > 0 ? out : undefined;
@@ -120,6 +119,8 @@ export interface TaskTemplate {
   descriptions?: LocalizedNames;
   /** #068: tracked: the admin sees when it was last done, due every this many days (1–365). */
   everyDays?: number;
+  /** A `GuideTopic` id its My day card links to (a removed topic = no button). */
+  guideTopicId?: string;
   /** Shown data only (`localizeTeam`): no title version in the UI language. */
   titleMissing?: boolean;
 }
@@ -280,6 +281,8 @@ export interface TaskRoom {
 /** A task in `/me/day`: a cleaning task with an existing room carries it. */
 export interface MyDayTask extends TeamDayTask {
   room?: TaskRoom;
+  /** The topic its library task links to, with how the member's read mark looks. */
+  guide?: { topicId: string; mark: GuideMark };
 }
 
 export interface DayProgress {
@@ -516,8 +519,12 @@ export function retitleTemplate<T extends TaskTemplate>(
     else next.title = title;
   }
   if (description !== undefined) {
-    if (lang) d = { ...d, [lang]: description };
-    else next.description = description;
+    if (lang) {
+      d = { ...d, [lang]: description };
+      // #195: emptied, the base goes too, unless it was written in another language.
+      if (!description.trim() && !NAME_LANGS.some((l) => l !== lang && d?.[l] === next.description))
+        next.description = '';
+    } else next.description = description;
   }
   const ct = cleanNames(t);
   const cd = cleanNames(d);
@@ -550,7 +557,9 @@ export function localizeTask<T extends TaskTemplate | TeamDayTask>(
 ): T {
   if (!template) return task;
   const title = own(template.titles, lang) || task.title;
-  const description = own(template.descriptions, lang) || task.description;
+  // #195: a template without a base description was cleared (or never had one): no own copy left.
+  const description =
+    own(template.descriptions, lang) || (template.description && task.description);
   const builtIn = template.kind === 'cleaning' && !template.title.trim();
   const missing = !own(template.titles, lang) && !builtIn;
   if (title === task.title && description === task.description && missing === !!task.titleMissing)

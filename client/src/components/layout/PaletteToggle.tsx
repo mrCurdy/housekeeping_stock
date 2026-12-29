@@ -12,6 +12,7 @@ export function PaletteToggle() {
       <Button
         variant="ghost"
         size="icon"
+        className="max-md:w-8"
         aria-label={t.palette.switchTo(t.palette.names[next])}
         onClick={() => setPalette(next)}
       >

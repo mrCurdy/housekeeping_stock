@@ -37,6 +37,14 @@ describe('REST API', () => {
     await env.cleanup();
   });
 
+  it('the CSP allows images from cataas.com and nothing else new (#111)', async () => {
+    const res = await env.api().get('/api/health').expect(200);
+    const csp = String(res.headers['content-security-policy']);
+    expect(csp).toContain("img-src 'self' data: https://cataas.com;");
+    expect(csp).toContain("default-src 'self';");
+    expect(csp.match(/cataas/g)).toHaveLength(1);
+  });
+
   const data = async () => (await env.api().get('/api/data').expect(200)).body as StockData;
 
   it('health is ok', async () => {
@@ -445,7 +453,8 @@ describe('REST API', () => {
     it('writes a start-of-day copy before the first change', async () => {
       await env.db.close();
       expect(existsSync(join(env.dir, 'backups'))).toBe(true);
-      const copies = readdirSync(join(env.dir, 'backups'));
+      // (the restores above also left their pre-restore copies, #181)
+      const copies = readdirSync(join(env.dir, 'backups')).filter((f) => f.startsWith('db-'));
       expect(copies).toHaveLength(1);
       // The first change of the day was creating "Towel": the copy is the empty file from before it
       const copy = JSON.parse(readFileSync(join(env.dir, 'backups', copies[0]!), 'utf8'));

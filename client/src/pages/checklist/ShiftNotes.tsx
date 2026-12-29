@@ -1,4 +1,4 @@
-import { addDays, formatDate, parseDateLocal } from '@app/shared';
+import { addDays, formatDate, parseDateLocal, SHIFT_NOTE_MAX } from '@app/shared';
 import { MessageSquare } from 'lucide-react';
 import { Card, CardBody, CardHeader, CardTitle, CommitTextarea } from '@/components/ui';
 import { useSelectedDate } from '@/context/DateContext';
@@ -41,6 +41,7 @@ export function ShiftNotes() {
             placeholder={tx.placeholder}
             aria-label={tx.title}
             rows={4}
+            maxLength={SHIFT_NOTE_MAX}
           />
           <p className="mt-1.5 text-xs text-fg-muted">{tx.hint}</p>
         </div>

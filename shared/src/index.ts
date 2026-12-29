@@ -8,3 +8,4 @@ export * from './auth';
 export * from './rooms';
 export * from './names';
 export * from './team';
+export * from './guides';

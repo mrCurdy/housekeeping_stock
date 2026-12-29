@@ -1,11 +1,23 @@
-import { addDays, dateRange, formatDate, parseDateLocal } from '@app/shared';
+import { addDays, dateRange, formatDate, parseDateLocal, roundQty } from '@app/shared';
 import { ChevronDown } from 'lucide-react';
-import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Fragment,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Card } from '@/components/ui';
 import { useSelectedDate } from '@/context/DateContext';
 import { useI18n } from '@/context/I18nContext';
 import { useStock } from '@/context/StockContext';
 import { cn } from '@/lib/cn';
+import { flowBoxes, PILL_MS } from '@/lib/morph';
+import { canMorph } from '@/lib/morphDom';
+import { glideBy, glideTo } from '@/lib/glide';
+import { useSideFade } from '@/lib/useSideFade';
 import { useRoomStatus } from './useRoomStatus';
 import { StockCardHeader } from './StockCardHeader';
 
@@ -17,12 +29,43 @@ import { StockCardHeader } from './StockCardHeader';
 type Day = { counted: boolean; consumption: number; income: number };
 const entered = (f: Day) => f.counted || f.consumption !== 0 || f.income !== 0;
 
+/** The frame of the selected day flows from its old column to the new one, over the cells. */
+function flowDay(wrap: HTMLElement, from: HTMLElement, to: HTMLElement) {
+  const h = wrap.querySelector('table')!.offsetHeight;
+  const box = (th: HTMLElement) => ({ x: th.offsetLeft, y: 0, w: th.offsetWidth, h });
+  const frame = document.createElement('div');
+  frame.dataset.flowPill = ''; // not a change for `lib/flow.ts`
+  frame.setAttribute('aria-hidden', 'true');
+  frame.className =
+    'pointer-events-none absolute top-0 left-0 rounded-md border-2 border-primary bg-primary-soft/30';
+  wrap.dataset.dayMoves = '';
+  wrap.append(frame);
+  const animation = frame.animate(
+    flowBoxes(box(from), box(to), {
+      calm: window.innerWidth < 768 && 'early', // Tailwind `md`
+      steps: 24,
+    }).map(({ x, w }) => ({
+      transform: `translateX(${x.toFixed(1)}px)`,
+      width: `${w.toFixed(1)}px`,
+    })),
+    { duration: PILL_MS, fill: 'both' },
+  );
+  frame.style.height = `${h}px`;
+  const end = () => {
+    frame.remove();
+    delete wrap.dataset.dayMoves;
+  };
+  animation.onfinish = end;
+  return end;
+}
+
 export function OverviewCard({ grip }: { grip?: ReactNode }) {
   const { data, math } = useStock();
   const { date, today, minDate, maxDate, setDate } = useSelectedDate();
   const roomStatus = useRoomStatus();
   const { t, locale } = useI18n();
   const scroller = useRef<HTMLDivElement>(null);
+  useSideFade(scroller);
 
   // One replay per item instead of one per cell
   const series = useMemo(
@@ -53,17 +96,43 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
   );
 
   // Keep the selected day in view, centred between earlier and later days
-  const firstScroll = useRef(true);
-  useEffect(() => {
+  const shownDay = useRef<string>(undefined);
+  useLayoutEffect(() => {
     const wrap = scroller.current;
-    const cell = wrap?.querySelector<HTMLElement>(`[data-day="${date}"]`);
+    const column = (day?: string) => wrap?.querySelector<HTMLElement>(`[data-day="${day}"]`);
+    const cell = column(date);
+    const old = shownDay.current === date ? undefined : column(shownDay.current);
+    const first = !shownDay.current;
+    shownDay.current = date;
     if (!wrap || !cell) return;
     const nameWidth = wrap.querySelector<HTMLElement>('th')?.offsetWidth ?? 0;
     const left =
       cell.offsetLeft - nameWidth - (wrap.clientWidth - nameWidth - cell.offsetWidth) / 2;
-    wrap.scrollTo({ left: Math.max(0, left), behavior: firstScroll.current ? 'auto' : 'smooth' });
-    firstScroll.current = false;
+    if (first) wrap.scrollLeft = Math.max(0, left);
+    else glideTo(wrap, left);
+    return old && canMorph() ? flowDay(wrap, old, cell) : undefined;
   }, [date]);
+
+  // A vertical wheel scrolls the days; at either end it goes to the page. Not React's onWheel:
+  // that listener is passive and can't preventDefault. A layout effect: it listens as soon as the
+  // days are on screen (#176)
+  useLayoutEffect(() => {
+    const wrap = scroller.current;
+    if (!wrap) return;
+    const onWheel = (e: WheelEvent) => {
+      // Shift+wheel, Ctrl+wheel zoom and sideways swipes stay native
+      if (e.shiftKey || e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      const max = wrap.scrollWidth - wrap.clientWidth;
+      // 1px slack: zoomed screens stop at fractional positions
+      if (e.deltaY > 0 ? wrap.scrollLeft >= max - 1 : wrap.scrollLeft <= 0) return;
+      e.preventDefault();
+      // deltaMode: pixels, lines or pages
+      const unit = [1, 16, wrap.clientWidth][e.deltaMode] ?? 1;
+      glideBy(wrap, e.deltaY * unit);
+    };
+    wrap.addEventListener('wheel', onWheel, { passive: false });
+    return () => wrap.removeEventListener('wheel', onWheel);
+  }, []);
 
   // Items opened to show their count per room (like a task's instructions)
   const [open, setOpen] = useState<Set<string>>(() => new Set());
@@ -100,7 +169,7 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
     const removed = (date: string) =>
       removedIds.reduce<number | null>((sum, id) => {
         const v = count(date, id);
-        return v == null ? sum : (sum ?? 0) + v;
+        return v == null ? sum : roundQty((sum ?? 0) + v);
       }, null);
     if (days.some(({ str }) => removed(str) != null))
       rows.push({
@@ -113,10 +182,13 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
   };
 
   const pinned = 'sticky left-0 z-10 bg-surface shadow-pinned';
+  // Phones always get a narrow name column: two lines, but a long word widens it instead of breaking
+  const narrowName = 'max-sm:line-clamp-2 max-sm:w-20 max-sm:min-w-min max-sm:whitespace-normal';
   const dayTint = (str: string) =>
     cn(
       str === today && 'bg-primary-soft/50',
-      str === date && 'outline-2 -outline-offset-2 outline-primary',
+      str === date &&
+        'outline-2 -outline-offset-2 outline-primary group-data-day-moves/days:outline-transparent',
     );
 
   return (
@@ -126,14 +198,17 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
         description={t.stock.overview.description}
         grip={grip}
       />
-      <div ref={scroller} className="overflow-x-auto scrollbar-thick">
+      <div
+        ref={scroller}
+        className="group/days relative overflow-x-auto scrollbar-thick fade-sides rounded-b-lg"
+      >
         <table className="w-full text-sm">
           <thead className="border-b border-border">
             <tr>
               <th
                 className={cn(
                   pinned,
-                  'h-12 px-4 text-left text-xs font-medium tracking-wide text-fg-muted uppercase',
+                  'h-12 px-4 text-left text-xs font-medium tracking-wide text-fg-muted uppercase max-sm:px-2',
                 )}
               >
                 {t.common.stockName}
@@ -159,13 +234,23 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
           </thead>
           <tbody>
             {data.items.map((item) => {
-              const name = item.name || t.common.unnamedItem;
+              const Name = hasRooms ? 'span' : 'div'; // a span inside the rooms button
+              const name = (
+                <Name className={cn(narrowName, 'max-sm:text-xs max-sm:leading-[15px]')}>
+                  {item.name || t.common.unnamedItem}
+                </Name>
+              );
               const isOpen = open.has(item.id);
               const panelId = `overview-rooms-${item.id}`;
               return (
                 <Fragment key={item.id}>
                   <tr className="border-b border-border last:border-0">
-                    <td className={cn(pinned, 'px-4 py-2.5 font-medium whitespace-nowrap')}>
+                    <td
+                      className={cn(
+                        pinned,
+                        'px-4 py-2.5 font-medium whitespace-nowrap max-sm:px-2 max-sm:py-1',
+                      )}
+                    >
                       {hasRooms ? (
                         <button
                           type="button"
@@ -173,12 +258,12 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
                           aria-controls={panelId}
                           title={isOpen ? t.stock.overview.hideRooms : t.stock.overview.showRooms}
                           onClick={() => toggle(item.id)}
-                          className="focus-ring -my-1 flex w-full items-center justify-between gap-3 rounded-md py-1 text-left"
+                          className="focus-ring -my-1 flex w-full items-center justify-between gap-3 rounded-md py-1 text-left max-sm:gap-1"
                         >
                           {name}
                           <ChevronDown
                             className={cn(
-                              'h-4 w-4 shrink-0 text-fg-muted transition-transform',
+                              'h-4 w-4 shrink-0 text-fg-muted transition-transform max-sm:h-3 max-sm:w-3',
                               isOpen && 'rotate-180',
                             )}
                           />
@@ -227,7 +312,7 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
                         key={row.key}
                         id={i === 0 ? panelId : undefined}
                         className={cn(
-                          'animate-fade-in bg-surface-2 text-xs',
+                          'bg-surface-2 text-xs',
                           i === rows.length - 1 && 'border-b-2 border-fg-muted/40',
                         )}
                       >
@@ -235,10 +320,12 @@ export function OverviewCard({ grip }: { grip?: ReactNode }) {
                           title={row.title}
                           className={cn(
                             pinned,
-                            'bg-surface-2 py-1.5 pr-4 pl-8 whitespace-nowrap text-fg-muted',
+                            'bg-surface-2 py-1.5 pr-4 pl-8 whitespace-nowrap text-fg-muted max-sm:py-1 max-sm:pr-2 max-sm:pl-4',
                           )}
                         >
-                          {row.label}
+                          <span className={cn(narrowName, 'max-sm:leading-[15px]')}>
+                            {row.label}
+                          </span>
                         </td>
                         {days.map((day) => {
                           const v = row.value(day.str);

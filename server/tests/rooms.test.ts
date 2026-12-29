@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addDays, formatDate, todayLocal } from '@app/shared';
-import { setup, HOUSEKEEPER_PIN, type TestEnv } from './helpers';
+import { setup, HOUSEKEEPER_PIN, RECEPTION_PIN, type TestEnv } from './helpers';
 
 describe('room cards API', () => {
   let env: TestEnv;
@@ -108,6 +108,32 @@ describe('room cards API', () => {
       .post(`/api/rooms/${room.id}/cleanings`)
       .send({ date: '1.1.2026', by: 'Mari' })
       .expect(400);
+  });
+
+  it("clears a room's cleanings and keeps its notes", async () => {
+    const room = (await env.api().post('/api/rooms').send({ number: '101' }).expect(201)).body;
+    const other = (await env.api().post('/api/rooms').send({ number: '102' }).expect(201)).body;
+    const date = formatDate(todayLocal());
+    for (const id of [room.id, other.id]) {
+      await env.api().post(`/api/rooms/${id}/cleanings`).send({ date, by: 'Mari', note: 'Lamp' });
+    }
+    await env.api().delete(`/api/rooms/${room.id}/cleanings`).expect(204);
+    const after = await data();
+    expect(after.cleanings[room.id]).toBeUndefined();
+    expect(after.cleanings[other.id]).toHaveLength(1);
+    expect(after.roomNotes[room.id]).toHaveLength(1);
+    expect(after.rooms).toHaveLength(2);
+    // Nothing left to clear is still fine
+    await env.api().delete(`/api/rooms/${room.id}/cleanings`).expect(204);
+  });
+
+  it('only the admin clears cleanings; an unknown room is 404', async () => {
+    const room = (await env.api().post('/api/rooms').send({ number: '101' }).expect(201)).body;
+    await env.api().delete('/api/rooms/nope/cleanings').expect(404);
+    for (const pin of [HOUSEKEEPER_PIN, RECEPTION_PIN]) {
+      const agent = await env.login(pin);
+      await agent.delete(`/api/rooms/${room.id}/cleanings`).expect(403);
+    }
   });
 
   it('stores a cleaning on a past date behind a later one and refuses a future date', async () => {

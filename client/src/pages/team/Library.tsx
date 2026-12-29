@@ -84,6 +84,7 @@ export function Library() {
 
   return (
     <Card
+      data-turn="still"
       {...taskDrop.props}
       className={cn('flex min-h-0 min-w-0 flex-col', taskDrop.over && 'ring-2 ring-danger')}
     >

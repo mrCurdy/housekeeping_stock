@@ -1,4 +1,5 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { boxAt, edgeScroll, pageBox, placement, rowMid, type Box } from './dragScroll';
 
 interface Drag {
   from: number;
@@ -9,15 +10,10 @@ interface Drag {
   height: number;
 }
 
-interface Box {
-  top: number;
-  left: number;
-  bottom: number;
-  right: number;
-}
-
 /** How close to the top or bottom of the screen a drag starts scrolling the page. */
 export const EDGE = 64;
+/** The px to scroll per pointer move inside the edge zone. */
+const EDGE_STEP = 12;
 
 /**
  * Reordering a vertical list (tasks, the Stock page's cards) by dragging a handle (mouse, touch or pen), or with ↑/↓ on the
@@ -59,17 +55,8 @@ export function useDragSort(
       start.current = {
         x: e.clientX,
         y: e.clientY + scrollY,
-        mids: rects.map((r) => (r ? r.top + scrollY + r.height / 2 : 0)),
-        boxes: rects.map((r) =>
-          r
-            ? {
-                top: r.top + scrollY,
-                left: r.left + scrollX,
-                bottom: r.bottom + scrollY,
-                right: r.right + scrollX,
-              }
-            : null,
-        ),
+        mids: rects.map((r) => (r ? rowMid(r, scrollY) : 0)),
+        boxes: rects.map((r) => (r ? pageBox(r, scrollX, scrollY) : null)),
       };
       const gap = rects[0] && rects[1] ? Math.max(0, rects[1].top - rects[0].bottom) : 0;
       update({ from: index, to: index, dx: 0, dy: 0, height: (rects[index]?.height ?? 0) + gap });
@@ -77,22 +64,20 @@ export function useDragSort(
     onPointerMove(e: PointerEvent<HTMLElement>) {
       const d = live.current;
       if (!d) return;
-      if (e.clientY < EDGE) window.scrollBy(0, -12);
-      else if (e.clientY > window.innerHeight - EDGE) window.scrollBy(0, 12);
+      const scroll = edgeScroll(e.clientY, window.innerHeight, EDGE, EDGE_STEP, true);
+      if (scroll) window.scrollBy(0, scroll);
       const dy = e.clientY + window.scrollY - start.current.y;
       const dx = e.clientX - start.current.x;
       if (free) {
         // The new place = the row under the pointer (between rows: keep the last one)
         const x = e.clientX + window.scrollX;
         const y = e.clientY + window.scrollY;
-        const under = start.current.boxes.findIndex(
-          (b) => b && b.left <= x && x <= b.right && b.top <= y && y <= b.bottom,
-        );
+        const under = boxAt(start.current.boxes, x, y);
         return update({ ...d, to: under < 0 ? d.to : under, dx, dy });
       }
       const centre = start.current.mids[d.from]! + dy;
       // The new place = how many other rows the dragged row's centre has passed
-      const to = start.current.mids.filter((mid, i) => i !== d.from && mid < centre).length;
+      const to = placement(start.current.mids, centre, d.from);
       update({ ...d, to, dx, dy });
     },
     onPointerUp: () => finish(true),

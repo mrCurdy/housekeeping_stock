@@ -15,7 +15,6 @@ export interface MemberLookBinding {
 
 interface ThemeState {
   theme: ThemePreference;
-  resolved: 'light' | 'dark';
   setTheme(t: ThemePreference): void;
   palette: Palette;
   setPalette(p: Palette): void;
@@ -24,23 +23,21 @@ interface ThemeState {
 }
 
 const ThemeContext = createContext<ThemeState | null>(null);
-const media = () => window.matchMedia('(prefers-color-scheme: dark)');
 
 const readStored = (): ThemePreference => {
   try {
-    const v = localStorage.getItem('theme');
-    return v === 'light' || v === 'dark' ? v : 'system';
+    return localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
   } catch {
-    return 'system';
+    return 'light';
   }
 };
 
 const readPalette = (): Palette => {
   try {
     const v = localStorage.getItem('palette');
-    return PALETTES.find((p) => p === v) ?? 'violet';
+    return PALETTES.find((p) => p === v) ?? 'aurora';
   } catch {
-    return 'violet';
+    return 'aurora';
   }
 };
 
@@ -56,33 +53,31 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [deviceTheme, setDeviceTheme] = useState<ThemePreference>(readStored);
   const [devicePalette, setDevicePalette] = useState<Palette>(readPalette);
   const [member, setMember] = useState<MemberLookBinding | null>(null);
-  const theme = member ? (member.look.theme ?? 'system') : deviceTheme;
-  const palette = member ? (member.look.palette ?? 'violet') : devicePalette;
-  const [systemDark, setSystemDark] = useState(() => media().matches);
+  const theme = member ? (member.look.theme ?? 'light') : deviceTheme;
+  const palette = member ? (member.look.palette ?? 'aurora') : devicePalette;
 
   useEffect(() => {
-    const mq = media();
-    const onChange = () => setSystemDark(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  const resolved = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = resolved;
-  }, [resolved]);
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   useEffect(() => {
     // The default scheme is the plain :root tokens, so it needs no attribute.
-    if (palette === 'violet') delete document.documentElement.dataset.palette;
+    if (palette === 'aurora') delete document.documentElement.dataset.palette;
     else document.documentElement.dataset.palette = palette;
   }, [palette]);
+
+  // The phone browser's own bar takes the colour of the top of the page.
+  // Declared after the two effects above: the tokens are read once the new look is on <html>.
+  useEffect(() => {
+    const css = getComputedStyle(document.documentElement);
+    const token = (name: string) => css.getPropertyValue(name).trim();
+    const top = token('--glow-top');
+    if (top) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top);
+  }, [theme, palette]);
 
   const value = useMemo<ThemeState>(
     () => ({
       theme,
-      resolved,
       setTheme: (t) => {
         if (member) {
           setMember({ ...member, look: { ...member.look, theme: t } });
@@ -104,7 +99,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       },
       bindMember: setMember,
     }),
-    [theme, resolved, palette, member],
+    [theme, palette, member],
   );
 
   return <ThemeContext value={value}>{children}</ThemeContext>;

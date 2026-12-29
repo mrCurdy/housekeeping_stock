@@ -38,7 +38,7 @@ import {
  * sends one small request for just that value, so several people can work at the same time.
  * If a request fails, an error toast is shown and the data is reloaded from the server.
  * Every 15 s and when the window regains focus the data is refreshed, so changes made on other
- * devices show up; that is skipped while a request is pending or an input has focus.
+ * devices show up; that is skipped while a request is pending or a text field has focus.
  */
 interface StockApi extends StockMutations {
   /**
@@ -49,6 +49,8 @@ interface StockApi extends StockMutations {
   /** The dataset as stored, every name version included (Backup). */
   rawData: StockData;
   loading: boolean;
+  /** A load has succeeded: before that `data` is only the empty dataset (defaults, no rooms). */
+  loaded: boolean;
   /** Set when the first load failed */
   loadError: string | null;
   math: StockMath;
@@ -62,9 +64,13 @@ const StockContext = createContext<StockApi | null>(null);
 /** How often the data is refreshed from the server */
 export const POLL_MS = 15_000;
 
+/** Inputs without typed text: keeping the focus after a tap, they must not stop the refresh (#200). */
+const NOT_TEXT = ['checkbox', 'radio', 'file', 'button', 'submit', 'reset'];
+
 const isTyping = () => {
   const el = document.activeElement;
-  return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
+  if (el instanceof HTMLInputElement) return !NOT_TEXT.includes(el.type);
+  return el instanceof HTMLTextAreaElement;
 };
 
 export function StockProvider({ children }: { children: ReactNode }) {
@@ -73,31 +79,44 @@ export function StockProvider({ children }: { children: ReactNode }) {
   const { minDate } = useSelectedDate();
   const [data, setData] = useState<StockData>(emptyStockData);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   /** Requests on their way to the server */
   const pending = useRef(0);
   /** Bumped by every change, so a refresh that started before it doesn't overwrite it */
   const version = useRef(0);
+  /** A `/data` answer has been taken over: until then a discarded one is asked for again (#245) */
+  const hasData = useRef(false);
 
   const edit = useCallback<Edit>((keys, fn) => {
     setData((prev) => editData(prev, keys, fn));
   }, []);
 
-  const reload = useCallback(() => {
-    const startedAt = version.current;
-    return api.get<StockData>('/data').then(
-      (fresh) => {
-        // Something was changed while the request ran: keep it on screen, the next poll catches up
-        if (pending.current === 0 && version.current === startedAt) setData(fresh);
-        setLoadError(null);
-        setLoading(false);
-      },
-      (err: unknown) => {
-        setLoadError(apiErrorMessage(err, t));
-        setLoading(false);
-      },
-    );
-  }, [t]);
+  const reload = useCallback(
+    function load(): Promise<void> {
+      const startedAt = version.current;
+      return api.get<StockData>('/data').then(
+        (fresh) => {
+          // Something was changed while the request ran: keep it on screen, the next poll catches up
+          if (pending.current === 0 && version.current === startedAt) {
+            hasData.current = true;
+            setData(fresh);
+            setLoaded(true);
+          } else if (!hasData.current && pending.current === 0) {
+            // Nothing to keep on screen yet, so don't wait for the poll (a pending change: `send` asks)
+            return load();
+          }
+          setLoadError(null);
+          setLoading(false);
+        },
+        (err: unknown) => {
+          setLoadError(apiErrorMessage(err, t));
+          setLoading(false);
+        },
+      );
+    },
+    [t],
+  );
 
   useEffect(() => {
     void reload();
@@ -133,7 +152,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
         return undefined;
       } finally {
         pending.current--;
-        if (failed) void reload();
+        if (failed || (!hasData.current && pending.current === 0)) void reload();
       }
     },
     [reload, toast, t],
@@ -152,6 +171,7 @@ export function StockProvider({ children }: { children: ReactNode }) {
       data: shown,
       rawData: data,
       loading,
+      loaded,
       loadError,
       math: createStockMath(data, { minDateStr: minDate }),
       reload,
@@ -163,13 +183,13 @@ export function StockProvider({ children }: { children: ReactNode }) {
         if (restored) setData(restored);
       },
     }),
-    [data, shown, loading, loadError, minDate, reload, send, mutations],
+    [data, shown, loading, loaded, loadError, minDate, reload, send, mutations],
   );
 
   const rolePermissions = data.settings.rolePermissions;
   const permissions = useMemo(
-    () => ({ rolePermissions, ready: !loading }),
-    [rolePermissions, loading],
+    () => ({ rolePermissions, ready: loaded }),
+    [rolePermissions, loaded],
   );
 
   return (

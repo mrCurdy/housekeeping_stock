@@ -298,4 +298,47 @@ export const migrations: { id: number; name: string; sql: string }[] = [
     name: 'team template every days',
     sql: `ALTER TABLE team_templates ADD COLUMN every_days INTEGER;`,
   },
+  {
+    // Guides: guides with localized titles, their topics (photo list and checklist as JSON),
+    // photo bytes (full + 480px thumbnail), per-member read marks and a library task's topic link
+    id: 24,
+    name: 'guides',
+    sql: `
+      CREATE TABLE guides (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        titles TEXT,
+        pos INTEGER NOT NULL
+      );
+      CREATE TABLE guide_topics (
+        id TEXT PRIMARY KEY,
+        guide_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        titles TEXT,
+        text TEXT NOT NULL DEFAULT '',
+        texts TEXT,
+        photos TEXT NOT NULL DEFAULT '[]',
+        checklist TEXT,
+        revised_at TEXT NOT NULL,
+        pos INTEGER NOT NULL
+      );
+      CREATE INDEX idx_guide_topics_guide ON guide_topics (guide_id, pos);
+      CREATE TABLE guide_images (
+        id TEXT PRIMARY KEY,
+        mime TEXT NOT NULL,
+        w INTEGER NOT NULL,
+        h INTEGER NOT NULL,
+        data BLOB NOT NULL,
+        thumb BLOB NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      CREATE TABLE guide_reads (
+        member_id TEXT NOT NULL,
+        topic_id TEXT NOT NULL,
+        read_at TEXT NOT NULL,
+        PRIMARY KEY (member_id, topic_id)
+      );
+      ALTER TABLE team_templates ADD COLUMN guide_topic_id TEXT;
+    `,
+  },
 ];

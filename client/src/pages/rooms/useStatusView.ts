@@ -1,4 +1,4 @@
-// The Status tab view (sort, unit group), remembered per device in localStorage.
+// The Status tab view (sort, unit group, show green), remembered per device in localStorage.
 import { useState } from 'react';
 import type { StatusQuery } from './statusView';
 
@@ -10,9 +10,10 @@ export function loadStatusView(): StatusQuery {
     return {
       sort: v?.sort === 'count' ? 'count' : 'status',
       group: typeof v?.group === 'string' ? v.group : null,
+      showGreen: v?.showGreen === true,
     };
   } catch {
-    return { sort: 'status', group: null };
+    return { sort: 'status', group: null, showGreen: false };
   }
 }
 

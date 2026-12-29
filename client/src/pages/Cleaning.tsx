@@ -12,8 +12,10 @@ import { CleaningDialog } from './cleaning/CleaningDialog';
 import { CleaningFilters } from './cleaning/CleaningFilters';
 import { CleaningTile } from './cleaning/CleaningTile';
 import { useCleaningView } from './cleaning/useCleaningView';
+import { RoomMorph } from './rooms/RoomMorph';
 import { RoomSearch } from './rooms/RoomSearch';
 import { roomLevels, viewCleaning } from './rooms/roomView';
+import { RoomTiles } from './rooms/RoomTiles';
 
 /**
  * /cleaning (admin and housekeeper): every room as a small square tile with the days since its latest
@@ -38,7 +40,7 @@ export default function Cleaning() {
   const open = openId === null ? undefined : data.rooms.find((r) => r.id === openId);
 
   return (
-    <>
+    <RoomMorph open={open?.id ?? null} card="dialog">
       <PageHeader title={tx.title} description={tx.description} />
 
       {loadError && (
@@ -71,8 +73,12 @@ export default function Cleaning() {
         </Card>
       ) : (
         <div className="flex flex-col gap-6">
-          <RoomSearch value={search} onChange={setSearch} />
-          <CleaningFilters levels={levels} view={view} onChange={setView} />
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+            <div className="sm:w-56">
+              <RoomSearch value={search} onChange={setSearch} />
+            </div>
+            <CleaningFilters levels={levels} view={view} onChange={setView} />
+          </div>
 
           {rooms.length === 0 ? (
             <Card>
@@ -94,16 +100,16 @@ export default function Cleaning() {
               />
             </Card>
           ) : (
-            <div className="grid grid-cols-4 gap-2 xs:grid-cols-5 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 xl:grid-cols-12">
-              {rooms.map((room) => (
+            <RoomTiles rooms={rooms}>
+              {(room) => (
                 <CleaningTile
                   key={room.id}
                   room={room}
                   today={today}
                   onOpen={() => setOpenId(room.id)}
                 />
-              ))}
-            </div>
+              )}
+            </RoomTiles>
           )}
         </div>
       )}
@@ -119,6 +125,6 @@ export default function Cleaning() {
       {salute && (
         <Salute text={data.settings.saluteText || DEFAULT_SALUTE_TEXT} onDone={endSalute} />
       )}
-    </>
+    </RoomMorph>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { edgeStep } from '@/lib/dragScroll';
 
 /** How close to a column's or the window's top/bottom edge a drag starts scrolling it. */
 export const EDGE = 48;
@@ -6,10 +7,6 @@ export const EDGE = 48;
 const MAX_STEP = 16;
 /** No dragover for this long (the pointer left the window): stop scrolling. */
 const STALE_MS = 250;
-
-/** Speed for a pointer `dist` px inside an edge: 0 outside it, growing to MAX_STEP at the edge. */
-const step = (dist: number) =>
-  dist >= EDGE ? 0 : Math.ceil((MAX_STEP * (EDGE - Math.max(0, dist))) / EDGE);
 
 const scrollsY = (el: Element) => {
   const { overflowY } = getComputedStyle(el);
@@ -21,14 +18,14 @@ function scrollFor(target: EventTarget | null, y: number): { el: Element | null;
   for (let el = target instanceof Element ? target : null; el; el = el.parentElement) {
     if (el === document.documentElement || el === document.body || !scrollsY(el)) continue;
     const r = el.getBoundingClientRect();
-    const down = step(r.bottom - y);
+    const down = edgeStep(r.bottom - y, EDGE, MAX_STEP);
     if (down && el.scrollTop + el.clientHeight < el.scrollHeight) return { el, dy: down };
-    const up = step(y - r.top);
+    const up = edgeStep(y - r.top, EDGE, MAX_STEP);
     if (up && el.scrollTop > 0) return { el, dy: -up };
   }
-  const down = step(window.innerHeight - y);
+  const down = edgeStep(window.innerHeight - y, EDGE, MAX_STEP);
   if (down) return { el: null, dy: down };
-  return { el: null, dy: -step(y) };
+  return { el: null, dy: -edgeStep(y, EDGE, MAX_STEP) };
 }
 
 /**

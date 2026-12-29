@@ -34,7 +34,7 @@ import {
   templatePatchSchema,
   templateSchema,
 } from '@app/shared';
-import { assertPinFree, hashPin } from '../auth/pins';
+import { claimPin } from '../auth/pins';
 import type { AppContext } from '../context';
 import { HttpError } from '../lib/errors';
 import { dateParam, found, param } from '../lib/params';
@@ -69,10 +69,11 @@ export function teamRouter({ db }: AppContext) {
   /** A new profile with its own PIN (different from every role's and member's). */
   r.post('/members', validateBody(memberCreateSchema), async (req, res) => {
     const { name, pin } = req.body as MemberCreateInput;
-    await assertPinFree(db, pin);
-    const hash = await hashPin(pin);
-    const member = await db.team.addMember(name);
-    await db.auth.setMemberPinHash(member.id, hash);
+    const member = await claimPin(db, pin, undefined, async (hash) => {
+      const added = await db.team.addMember(name);
+      await db.auth.setMemberPinHash(added.id, hash);
+      return added;
+    });
     res.status(201).json(member);
   });
 
@@ -93,8 +94,7 @@ export function teamRouter({ db }: AppContext) {
     const id = param(req, 'id');
     found(await db.team.member(id), 'Member');
     const { pin } = req.body as MemberPinInput;
-    await assertPinFree(db, pin, { member: id });
-    await db.auth.setMemberPinHash(id, await hashPin(pin));
+    await claimPin(db, pin, { member: id }, (hash) => db.auth.setMemberPinHash(id, hash));
     await db.auth.deleteMemberSessions(id);
     res.status(204).end();
   });
@@ -110,8 +110,15 @@ export function teamRouter({ db }: AppContext) {
   });
 
   // The task library.
+  /** A guide topic link must name an existing topic (`null` clears the link). */
+  const checkTopicLink = async (guideTopicId: string | null | undefined) => {
+    if (guideTopicId && !(await db.guides.hasTopic(guideTopicId)))
+      throw HttpError.notFound('Topic not found');
+  };
   r.post('/templates', validateBody(templateSchema), async (req, res) => {
-    res.status(201).json(await db.team.addTemplate(req.body as TemplateInput));
+    const input = req.body as TemplateInput;
+    await checkTopicLink(input.guideTopicId);
+    res.status(201).json(await db.team.addTemplate(input));
   });
 
   r.put('/templates/order', validateBody(idOrderSchema), async (req, res) => {
@@ -120,6 +127,7 @@ export function teamRouter({ db }: AppContext) {
 
   r.patch('/templates/:id', validateBody(templatePatchSchema), async (req, res) => {
     const patch = req.body as TemplatePatchInput;
+    await checkTopicLink(patch.guideTopicId);
     res.json(found(await db.team.patchTemplate(param(req, 'id'), patch), 'Template'));
   });
 

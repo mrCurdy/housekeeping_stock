@@ -35,7 +35,7 @@ describe('Team: apply a day to the next day', () => {
     ).body as TeamDayTask;
   const day = async (date: string) =>
     ((await env.api().get('/api/data').expect(200)).body.team.days[date] ?? []) as TeamDayTask[];
-  const copy = (date: string) => env.api().post(`/api/team/days/${date}/copy-to-next`);
+  const copy = (date: string) => env.api().post(`/api/team/days/${date}/copy-to-next`).type('json');
 
   it('copies every task unassigned to the next day', async () => {
     const a = await addTemplate('Check-in');
@@ -70,7 +70,12 @@ describe('Team: apply a day to the next day', () => {
 
   it('reception and housekeeper get 403', async () => {
     for (const pin of ['0000', '1111'])
-      await (await env.login(pin)).post(`/api/team/days/${D}/copy-to-next`).expect(403);
+      await (
+        await env.login(pin)
+      )
+        .post(`/api/team/days/${D}/copy-to-next`)
+        .type('json')
+        .expect(403);
   });
 
   it('a past target day gives 400', async () => {

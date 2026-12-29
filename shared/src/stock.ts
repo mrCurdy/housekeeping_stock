@@ -16,6 +16,12 @@ export interface DayFigures {
   counted: boolean;
 }
 
+/**
+ * A sum of quantities without floating point noise (10.3 - 0.2 is 10.1): 6 decimals.
+ * `+ 0` turns -0 into 0.
+ */
+export const roundQty = (n: number): number => Math.round(n * 1e6) / 1e6 + 0;
+
 export function createStockMath(state: StockState, { minDateStr }: { minDateStr: string }) {
   /** Sum of the room counts for an item on a day (including rooms removed since), or null when nobody counted it */
   const roomSum = (itemId: string, dateStr: string): number | null => {
@@ -30,7 +36,7 @@ export function createStockMath(state: StockState, { minDateStr }: { minDateStr:
         found = true;
       }
     }
-    return found ? sum : null;
+    return found ? roundQty(sum) : null;
   };
 
   /** Departures × items used per departure, over all groups */
@@ -40,7 +46,7 @@ export function createStockMath(state: StockState, { minDateStr }: { minDateStr:
       const qty = item.multipliers[g.id] ?? 0;
       if (qty > 0) total += qty * (state.groupRecords[g.id]?.[dateStr]?.d ?? 0);
     }
-    return total;
+    return roundQty(total);
   };
 
   /**
@@ -51,11 +57,12 @@ export function createStockMath(state: StockState, { minDateStr }: { minDateStr:
   const dayFigures = (item: Item, dateStr: string, prevTotal: number): DayFigures => {
     const rec = state.records[item.id]?.[dateStr];
     const auto = autoConsumption(item, dateStr);
-    const consumption = rec?.mc != null ? rec.mc : auto + (rec?.c ?? 0);
+    const consumption = rec?.mc != null ? rec.mc : roundQty(auto + (rec?.c ?? 0));
     const income = rec?.i ?? 0;
     const rooms = rec?.m != null ? null : roomSum(item.id, dateStr);
     const counted = rec?.m != null || rooms != null;
-    const total = rec?.m != null ? rec.m : rooms != null ? rooms : prevTotal + income - consumption;
+    const total =
+      rec?.m != null ? rec.m : rooms != null ? rooms : roundQty(prevTotal + income - consumption);
     return { consumption, income, total, counted };
   };
 

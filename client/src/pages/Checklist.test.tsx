@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { addDays, todayLocal } from '@app/shared';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { formatLongDate } from '@/lib/format';
 import { mockApi } from '@/test/fetch';
 import { mockApp, today, yesterday } from '@/test/fixtures';
 import { checkKeys } from './checklist/noteText';
@@ -58,6 +60,17 @@ afterEach(() => {
 const names = () => screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'));
 
 describe('checklist', () => {
+  it('the date is shown once, in the date switcher', async () => {
+    start();
+    const { default: App } = await import('../App');
+    render(<App />);
+    await screen.findByRole('checkbox', { name: 'Beds' });
+    const dates = screen.getAllByText(formatLongDate(today, 'en-GB'));
+    expect(dates).toHaveLength(1);
+    const switcher = dates[0]!.closest<HTMLElement>('[data-morph="bar"]');
+    expect(switcher).toContainElement(screen.getByRole('button', { name: 'Today' }));
+  });
+
   it('moves a task with the arrow keys on its grip, and ticks checklist lines', async () => {
     const fetch = start();
     const user = userEvent.setup();
@@ -344,5 +357,22 @@ describe('checklist with the shared fixture', () => {
     );
     expect(fetch).not.toHaveBeenCalledWith(`/api/notes/${yesterday}`, expect.anything());
     expect(screen.getByText('Lift is broken')).toBeInTheDocument();
+  });
+
+  it('#184: a note typed before midnight is saved to the day it was typed for', async () => {
+    const fetch = mockApp('reception');
+    const { default: App } = await import('../App');
+    render(<App />);
+
+    const box = await screen.findByRole('textbox', { name: 'Notes for the next shift' });
+    await userEvent.setup().type(box, 'Mop');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(addDays(todayLocal(), 1));
+    act(() => void fireEvent(window, new Event('focus')));
+    fireEvent.blur(box);
+    vi.useRealTimers();
+
+    const saved = fetch.mock.calls.map(([url]) => String(url)).filter((u) => u.includes('/notes/'));
+    expect(saved).toEqual([`/api/notes/${today}`]);
   });
 });

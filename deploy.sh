@@ -9,7 +9,7 @@
 # previous image is started again.
 #
 # Settings come from .env next to this file (see .env.example), e.g.:
-#   ADMIN_PIN=4821  WORKER_PIN=1357   (first start only; must differ)
+#   ADMIN_PIN=4821  HOUSEKEEPER_PIN=1357  RECEPTION_PIN=2468   (first start only; must differ)
 #   APP_PORT=3000   APP_BIND=127.0.0.1 (behind a reverse proxy)   HTTPS_ONLY=true
 # Script options (environment): DEPLOY_BRANCH (default: production), KEEP_BACKUPS (default: 10),
 # HEALTH_TIMEOUT seconds (default: 90).
@@ -41,9 +41,11 @@ compose() { docker compose "$@"; }
 
 # ---------- config ----------
 if [[ ! -f .env ]]; then
-  warn "no .env: using defaults (port 3000, PINs 1234/0000 on the first start). See .env.example."
-elif ! grep -Eq '^ADMIN_PIN=[0-9]{4}$' .env || ! grep -Eq '^WORKER_PIN=[0-9]{4}$' .env; then
-  warn "ADMIN_PIN/WORKER_PIN not set in .env: a new database starts with 1234/0000 (change them in Settings)"
+  warn "no .env: using defaults (port 3000, PINs 1234/1111/0000 on the first start). See .env.example."
+elif ! grep -Eq '^ADMIN_PIN=[0-9]{4}$' .env ||
+  ! grep -Eq '^(HOUSEKEEPER|WORKER)_PIN=[0-9]{4}$' .env ||
+  ! grep -Eq '^RECEPTION_PIN=[0-9]{4}$' .env; then
+  warn "ADMIN_PIN/HOUSEKEEPER_PIN/RECEPTION_PIN not all set in .env: a new database starts with 1234/1111/0000 for the missing ones (change them in Settings)"
 fi
 
 # ---------- code ----------
@@ -59,29 +61,61 @@ log "Deploying $(git rev-parse --short HEAD) ($(git log -1 --format=%s))"
 # ---------- backup ----------
 container_id() { compose ps -q app 2>/dev/null || true; }
 
-if [[ -n "$(container_id)" ]] && [[ "$(docker inspect -f '{{.State.Running}}' "$(container_id)")" == true ]]; then
-  stamp="$(date +%Y-%m-%d_%H%M%S)"
-  mkdir -p backups
-  log "Backing up the database to backups/stock-$stamp.db"
-  # SQLite online backup (safe while the app is writing), then copy it out of the volume
-  compose exec -T app node -e "
-    const Database = require('better-sqlite3');
-    const db = new Database(process.env.SQLITE_PATH, { readonly: true, fileMustExist: true });
-    db.backup('/app/data/predeploy.db').then(() => db.close(), (e) => { console.error(e); process.exit(1); });
-  " || die "database backup failed; nothing was changed"
-  compose cp app:/app/data/predeploy.db "backups/stock-$stamp.db"
-  compose exec -T app rm -f /app/data/predeploy.db
+had_previous=0
+if docker image inspect "$IMAGE:latest" >/dev/null 2>&1; then
+  had_previous=1
+fi
+
+# Runs in the app's image with the data volume mounted: SQLite online backup (safe while the app
+# is writing), written to stdout. Exit 3 = there is no database yet.
+backup_js="
+  const fs = require('fs');
+  if (!fs.existsSync(process.env.SQLITE_PATH)) process.exit(3);
+  const Database = require('better-sqlite3');
+  const db = new Database(process.env.SQLITE_PATH, { readonly: true, fileMustExist: true });
+  const copy = '/tmp/predeploy.db';
+  db.backup(copy).then(
+    () => {
+      db.close();
+      fs.createReadStream(copy).on('end', () => fs.rmSync(copy)).pipe(process.stdout);
+    },
+    (e) => { console.error(e); process.exit(1); },
+  );
+"
+
+mkdir -p backups
+stamp="$(date +%Y-%m-%d_%H%M%S)"
+partial="backups/.stock-$stamp.partial"
+status=1
+id="$(container_id)"
+if [[ -n $id ]] && [[ "$(docker inspect -f '{{.State.Status}}' "$id")" == running ]]; then
+  status=0
+  compose exec -T app node -e "$backup_js" >"$partial" || status=$?
+fi
+if [[ $status != 0 && $status != 3 ]]; then
+  # Stopped, restarting or never started: a one-off container of the current image.
+  # Without an image, build it first so build output can't end up in the copy.
+  [[ $had_previous == 1 ]] || compose build app
+  status=0
+  compose run --rm --no-deps -T app node -e "$backup_js" </dev/null >"$partial" || status=$?
+fi
+
+if [[ $status == 3 ]]; then
+  rm -f "$partial"
+  log "No database yet: nothing to back up"
+elif [[ $status != 0 || ! -s $partial ]]; then
+  rm -f "$partial"
+  die "database backup failed; nothing was changed"
+else
+  mv "$partial" "backups/stock-$stamp.db"
+  log "Database backed up to backups/stock-$stamp.db"
   # keep the newest $KEEP_BACKUPS
   ls -1t backups/stock-*.db 2>/dev/null | tail -n +"$((KEEP_BACKUPS + 1))" | xargs -r rm -f
-else
-  log "App not running: skipping the database backup"
 fi
 
 # ---------- build + restart ----------
-had_previous=0
-if docker image inspect "$IMAGE:latest" >/dev/null 2>&1; then
+if [[ $had_previous == 1 ]]; then
   docker tag "$IMAGE:latest" "$IMAGE:previous"
-  had_previous=1
 fi
 
 log "Building the image"

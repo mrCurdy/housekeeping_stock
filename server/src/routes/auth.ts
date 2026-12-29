@@ -10,7 +10,7 @@ import {
   pinChangeSchema,
 } from '@app/shared';
 import { allow, requireAuth } from '../auth/middleware';
-import { assertPinFree, hashPin, memberForPin, roleForPin } from '../auth/pins';
+import { claimPin, memberForPin, roleForPin } from '../auth/pins';
 import { clearSessionCookie, hashToken, newToken, startSession } from '../auth/sessions';
 import type { AppContext } from '../context';
 import { HttpError } from '../lib/errors';
@@ -83,8 +83,7 @@ export function authRouter({ config, db }: AppContext) {
    */
   r.put('/pins', allow('pins'), validateBody(pinChangeSchema), async (req, res) => {
     const { role, pin } = req.body as PinChangeInput;
-    await assertPinFree(db, pin, role);
-    await db.auth.setPinHash(role, await hashPin(pin));
+    await claimPin(db, pin, role, (hash) => db.auth.setPinHash(role, hash));
     await db.auth.deleteSessions(role, role === req.role ? req.sessionHash : undefined);
     res.status(204).end();
   });

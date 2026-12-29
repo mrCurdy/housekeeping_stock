@@ -1,4 +1,9 @@
-import { suggestPoints, type RoomColor, type TaskTemplate } from '@app/shared';
+import {
+  suggestPoints,
+  type RoomColor,
+  type TaskTemplate,
+  type TemplatePatchInput,
+} from '@app/shared';
 import { Trash2 } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import {
@@ -29,7 +34,7 @@ const whole = (v: string, min: number, max: number) => {
  * Edit mode has a trash (left of the footer, confirmed; not for General cleaning). The colour (optional, #053) tints every board card of the task.
  */
 export function TemplateDialog({
-  template,
+  template: current,
   onClose,
 }: {
   template?: TaskTemplate;
@@ -40,6 +45,8 @@ export function TemplateDialog({
   const { addTemplate, editTemplate, removeTemplate } = useStock();
   const confirm = useConfirm();
   const formId = useId();
+  // #199: the task as the dialog opened it
+  const [template] = useState(current);
   const [title, setTitle] = useState(template?.title ?? '');
   const [description, setDescription] = useState(template?.description ?? '');
   const [minutes, setMinutes] = useState(template ? String(template.minutes) : '');
@@ -90,15 +97,19 @@ export function TemplateDialog({
       single,
     };
     if (template) {
-      // #055: the built-in task's app-translated title isn't stored unless the admin changed it
-      const { title: typed, ...other } = input;
-      const keep = builtIn && typed === template.title;
-      editTemplate(template.id, {
-        ...other,
-        ...(!keep && { title: typed }),
-        color: color ?? null,
-        everyDays: ev ?? null,
-      });
+      // #199: only what differs from the task as the dialog opened it. That also keeps #055: the
+      // built-in task's app-translated title isn't stored unless the admin changed it.
+      const patch: TemplatePatchInput = {
+        ...(input.title !== template.title && { title: input.title }),
+        ...(description !== template.description && { description: input.description }),
+        ...(input.minutes !== template.minutes && { minutes: input.minutes }),
+        ...(input.points !== template.points && { points: input.points }),
+        ...(special !== !!template.special && { special }),
+        ...(single !== !!template.single && { single }),
+        ...((color ?? null) !== (template.color ?? null) && { color: color ?? null }),
+        ...((ev ?? null) !== (template.everyDays ?? null) && { everyDays: ev ?? null }),
+      };
+      if (Object.keys(patch).length) editTemplate(template.id, patch);
       return onClose();
     }
     setBusy(true);

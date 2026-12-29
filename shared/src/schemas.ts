@@ -1,6 +1,22 @@
 import { z } from 'zod';
-import { isDefaultRolePermissions, pinSchema, rolePermissionsSchema, STAFF_ROLES } from './auth';
+import {
+  backupRolePermissionsSchema,
+  isDefaultRolePermissions,
+  pinSchema,
+  rolePermissionsSchema,
+  STAFF_ROLES,
+} from './auth';
 import { pruneTasks, taskGroupList } from './checklist';
+import {
+  GUIDE_CAPTION_MAX,
+  GUIDE_PHOTOS_MAX,
+  GUIDE_POINTS_MAX,
+  GUIDE_POINT_TEXT_MAX,
+  GUIDE_TITLE_MAX,
+  GUIDE_TOPIC_TEXT_MAX,
+  normalizeGuides,
+} from './guides';
+import { formatDate, parseDateLocal } from './dates';
 import { cleanNames, NAME_LANGS, type LocalizedNames, type NameLang } from './names';
 import { roomStatusList, unitGroupList, unitGroupOf } from './rooms';
 import {
@@ -18,6 +34,8 @@ import {
   type TeamMember,
 } from './team';
 import {
+  DEFAULT_CLEAN_DAYS,
+  DEFAULT_SALUTE_TEXT,
   emptyStockData,
   ROOM_COLORS,
   ROOM_NOTE_MAX,
@@ -31,6 +49,7 @@ import {
   type RoomStatus,
   type StockCard,
   type StockData,
+  type GuideData,
   type Task,
   type TaskGroup,
   type UnitStatus,
@@ -38,8 +57,20 @@ import {
 
 /** Request bodies. The server validates with these (validateBody); the client can reuse them. */
 
-export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
-const name = z.string().trim().max(100);
+/**
+ * The shape only: for stored data and backups, where one impossible date (saved before #159) must
+ * not drop its neighbours. `normalizeStockData` removes those that would break the stock figures.
+ */
+const storedDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
+/** Whether the day exists (not 2026-11-31; years below 1000 don't). */
+const isCalendarDate = (date: string) => formatDate(parseDateLocal(date)) === date;
+/** A date in a request: an existing day, YYYY-MM-DD. */
+export const dateSchema = storedDate.refine(isCalendarDate, 'No such date');
+/** Text limits; the client's fields stop at them */
+export const NAME_MAX = 100;
+export const TASK_TEXT_MAX = 5000;
+export const SHIFT_NOTE_MAX = 5000;
+const name = z.string().trim().max(NAME_MAX);
 /** A quantity: 0 or more. null clears the value. */
 const qty = z.number().finite().min(0);
 const nullableQty = qty.nullable();
@@ -78,7 +109,7 @@ export type DeparturesInput = z.infer<typeof departuresSchema>;
 export const countSchema = z.object({ value: nullableQty });
 export type CountInput = z.infer<typeof countSchema>;
 
-const description = z.string().max(5000);
+const description = z.string().max(TASK_TEXT_MAX);
 
 /** `from`: the day the change applies from (earlier days keep the list as it was). */
 export const taskCreateSchema = z.object({
@@ -158,7 +189,7 @@ export const checkSchema = z.object({
 export type CheckInput = z.infer<typeof checkSchema>;
 
 /** '' clears the note. */
-export const noteSchema = z.object({ text: z.string().max(5000) });
+export const noteSchema = z.object({ text: z.string().max(SHIFT_NOTE_MAX) });
 export type NoteInput = z.infer<typeof noteSchema>;
 
 // ---- Rooms ----
@@ -290,6 +321,8 @@ export const templateSchema = z.object({
   color: z.enum(ROOM_COLORS).optional(),
   /** #068: tracked "last done", due every N days. */
   everyDays: z.number().int().min(1).max(365).optional(),
+  /** A `GuideTopic` id its My day card links to. */
+  guideTopicId: z.string().min(1).max(100).optional(),
   /** #055: the UI language: a create stores that version too, a patch changes only it. */
   lang,
 });
@@ -301,6 +334,8 @@ export const templatePatchSchema = templateSchema.partial().extend({
   color: z.enum(ROOM_COLORS).nullable().optional(),
   /** null = not tracked. */
   everyDays: z.number().int().min(1).max(365).nullable().optional(),
+  /** null = remove the guide link. */
+  guideTopicId: z.string().min(1).max(100).nullable().optional(),
 });
 export type TemplatePatchInput = z.infer<typeof templatePatchSchema>;
 
@@ -378,17 +413,17 @@ export const scheduleSchema = z.object({
 });
 export type ScheduleInput = z.infer<typeof scheduleSchema>;
 
-/** Drops the entries of an array that don't parse, instead of failing the whole backup. */
+/**
+ * Drops the entries of an array that don't parse, instead of failing the whole backup. A value that
+ * isn't a list fails it (#178): callers add `.default([])` where the key may be absent.
+ */
 const lenientList = <T>(item: z.ZodType<T>) =>
-  z
-    .array(z.unknown())
-    .catch([])
-    .transform((list) =>
-      list.flatMap((x) => {
-        const r = item.safeParse(x);
-        return r.success ? [r.data] : [];
-      }),
-    );
+  z.array(z.unknown()).transform((list) =>
+    list.flatMap((x) => {
+      const r = item.safeParse(x);
+      return r.success ? [r.data] : [];
+    }),
+  );
 const special = z.literal(true).optional().catch(undefined);
 const taskFields = {
   id: z.string().min(1),
@@ -436,6 +471,7 @@ const taskTemplate: z.ZodType<TaskTemplate> = z.object({
   titles: taskVersions,
   descriptions: taskVersions,
   everyDays: z.number().int().min(1).max(365).optional().catch(undefined),
+  guideTopicId: z.string().min(1).optional().catch(undefined),
 });
 const dayTask: z.ZodType<TeamDayTask> = z.object({
   ...taskFields,
@@ -458,18 +494,88 @@ const dayTemplate: z.ZodType<DayTemplate> = z.object({
       ...dayTemplateTaskFields,
       templateId: z.string().optional().catch(undefined),
     }) as z.ZodType<DayTemplateTask>,
-  ),
+  ).default([]),
 });
 
 export const teamSchema: z.ZodType<TeamData> = z.object({
-  members: lenientList(teamMember),
-  templates: lenientList(taskTemplate),
-  days: z.record(dateSchema, lenientList(dayTask)).catch({}),
-  schedule: z.record(z.string(), z.record(dateSchema, z.number().finite()).catch({})).catch({}),
+  members: lenientList(teamMember).default([]),
+  templates: lenientList(taskTemplate).default([]),
+  days: z.record(storedDate, lenientList(dayTask)).default({}),
+  schedule: z.record(z.string(), z.record(storedDate, z.number().finite())).default({}),
   // #065 (added later: missing = none)
   dayTemplates: lenientList(dayTemplate).optional(),
-  dayTemplateOf: z.record(dateSchema, z.string().min(1)).optional().catch(undefined),
+  dayTemplateOf: z.record(storedDate, z.string().min(1)).optional(),
 });
+
+// ---- Guides ----
+
+const guideTitle = z.string().trim().min(1).max(GUIDE_TITLE_MAX);
+
+/** Per-language versions of a guide text (like a library task's `titles`). */
+const languageVersions = (max: number) =>
+  z
+    .object({
+      en: z.string().trim().max(max).optional(),
+      et: z.string().trim().max(max).optional(),
+      ru: z.string().trim().max(max).optional(),
+    })
+    .optional();
+
+export const guidePhotoSchema = z.object({
+  imageId: z.string().min(1).max(100),
+  caption: z.string().trim().max(GUIDE_CAPTION_MAX).default(''),
+  captions: languageVersions(GUIDE_CAPTION_MAX),
+  w: z.number().int().min(1).max(20000),
+  h: z.number().int().min(1).max(20000),
+  /** ✅ (`do`) / ❌ (`dont`) example badge. */
+  tone: z.enum(['do', 'dont']).optional(),
+});
+export type GuidePhotoInput = z.infer<typeof guidePhotoSchema>;
+
+export const guidePointSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]{1,16}$/),
+  text: z.string().trim().max(GUIDE_POINT_TEXT_MAX).default(''),
+  texts: languageVersions(GUIDE_POINT_TEXT_MAX),
+});
+export type GuidePointInput = z.infer<typeof guidePointSchema>;
+
+/** A new guide; `lang`: the UI language it is created in (also stored as that version). */
+export const guideCreateSchema = z.object({ title: guideTitle, lang });
+export type GuideCreateInput = z.infer<typeof guideCreateSchema>;
+
+export const guidePatchSchema = z.object({ title: guideTitle.optional(), lang });
+export type GuidePatchInput = z.infer<typeof guidePatchSchema>;
+
+export const topicCreateSchema = z.object({
+  title: guideTitle,
+  text: z.string().max(GUIDE_TOPIC_TEXT_MAX).default(''),
+  lang,
+});
+export type TopicCreateInput = z.infer<typeof topicCreateSchema>;
+
+/**
+ * A topic's content: only the fields given change (`photos: []` empties the album,
+ * `checklist: []` removes it). `lang`: the UI language the texts are edited in; `minor`: save
+ * without setting `revisedAt` (a small fix, readers keep their read mark).
+ */
+export const topicPatchSchema = z.object({
+  title: guideTitle.optional(),
+  text: z.string().max(GUIDE_TOPIC_TEXT_MAX).optional(),
+  photos: z.array(guidePhotoSchema).max(GUIDE_PHOTOS_MAX).optional(),
+  checklist: z.array(guidePointSchema).max(GUIDE_POINTS_MAX).optional(),
+  lang,
+  minor: z.boolean().optional(),
+});
+export type TopicPatchInput = z.infer<typeof topicPatchSchema>;
+
+/** A resized guide photo and its thumbnail as base64 (the server checks format and the 8 MB cap). */
+export const guideImageSchema = z.object({
+  full: z.string().min(1),
+  thumb: z.string().min(1),
+  w: z.number().int().min(1).max(20000),
+  h: z.number().int().min(1).max(20000),
+});
+export type GuideImageCreateInput = z.infer<typeof guideImageSchema>;
 
 // ---- Backups ----
 
@@ -488,11 +594,54 @@ const names = z
   .catch(undefined);
 const localized = idName.extend({ names });
 
-/** A backup file (also the format of data/db.json). Unknown fields are dropped, blanks pruned. */
+/** Guide backup: text only (photos stay in the DB file); lenient like the team part. */
+const guideBackupPhoto = z.object({
+  imageId: z.string().min(1),
+  caption: z.string().catch(''),
+  captions: names,
+  w: z.number().finite().min(0).catch(0),
+  h: z.number().finite().min(0).catch(0),
+  tone: z.enum(['do', 'dont']).optional().catch(undefined),
+});
+const guideBackupPoint = z.object({
+  id: z.string().min(1),
+  text: z.string().catch(''),
+  texts: names,
+});
+const guideBackupTopic = z.object({
+  id: z.string().min(1),
+  guideId: z.string().min(1),
+  title: z.string().catch(''),
+  titles: names,
+  text: z.string().catch('').default(''),
+  texts: names,
+  photos: lenientList(guideBackupPhoto).default([]),
+  checklist: lenientList(guideBackupPoint).optional(),
+  revisedAt: z.string().catch(''),
+  pos: z.number().finite().catch(0),
+});
+const guidesBackupSchema = z
+  .object({
+    guides: lenientList(
+      z.object({
+        id: z.string().min(1),
+        title: z.string().catch(''),
+        titles: names,
+        pos: z.number().finite().catch(0),
+      }),
+    ).default([]),
+    topics: lenientList(guideBackupTopic).default([]),
+  })
+  .transform(normalizeGuides);
+
+/**
+ * A backup file (also the format of data/db.json). Unknown fields are dropped, blanks pruned.
+ * `.default` is only for an absent section: a damaged one fails the whole file, never empties (#178).
+ */
 export const backupSchema = z
   .object({
     items: z.array(
-      localized.extend({ multipliers: z.record(z.string(), looseNumber).catch({}).default({}) }),
+      localized.extend({ multipliers: z.record(z.string(), looseNumber).default({}) }),
     ),
     groups: z.array(idName).default([]),
     locations: z.array(idName).default([]),
@@ -515,35 +664,33 @@ export const backupSchema = z
       .array(
         idName.extend({
           description: z.string().catch('').default(''),
-          added: dateSchema.optional().catch(undefined),
-          removed: dateSchema.optional().catch(undefined),
+          added: storedDate.optional().catch(undefined),
+          removed: storedDate.optional().catch(undefined),
           earlier: z
             .array(
               z.object({
                 name: z.string().catch(''),
                 description: z.string().catch(''),
-                until: dateSchema,
+                until: storedDate,
               }),
             )
-            .optional()
-            .catch(undefined),
+            .optional(),
           group: z.string().optional().catch(undefined),
         }),
       )
       .default([]),
-    taskGroups: z.array(idName).catch([]).default([]),
+    taskGroups: z.array(idName).default([]),
     checks: z.record(z.string(), z.record(z.string(), z.string())).default({}),
     notes: z.record(z.string(), z.string()).default({}),
-    stockCards: z.array(z.enum(STOCK_CARDS)).catch([]).default([]),
+    stockCards: lenientList(z.enum(STOCK_CARDS)).default([]),
     settings: z
       .object({
         saluteText: z.string().max(SALUTE_TEXT_MAX).optional().catch(undefined),
         cleanGreenDays: days.optional().catch(undefined),
         cleanYellowDays: days.optional().catch(undefined),
-        rolePermissions: rolePermissionsSchema.optional().catch(undefined),
-        teamLevels: teamLevelsSchema.optional().catch(undefined),
+        rolePermissions: backupRolePermissionsSchema.optional(),
+        teamLevels: teamLevelsSchema.optional(),
       })
-      .catch({})
       .default({}),
     // Rooms (added later: older backups don't have them)
     rooms: z
@@ -555,17 +702,14 @@ export const backupSchema = z
           note: z.string().optional().catch(undefined),
         }),
       )
-      .catch([])
       .default([]),
-    roomTypes: z.array(localized).catch([]).default([]),
+    roomTypes: z.array(localized).default([]),
     roomUnits: z
       .array(localized.extend({ group: z.string().optional().catch(undefined) }))
-      .catch([])
       .default([]),
-    roomUnitGroups: z.array(localized).catch([]).default([]),
+    roomUnitGroups: z.array(localized).default([]),
     roomStatuses: z
       .array(localized.extend({ color: z.enum(ROOM_COLORS).catch('grey') }))
-      .catch([])
       .default([]),
     unitStatus: z
       .record(
@@ -580,11 +724,9 @@ export const backupSchema = z
           }),
         ),
       )
-      .catch({})
       .default({}),
     cleanings: z
-      .record(z.string(), z.array(z.object({ date: dateSchema, by: z.string().catch('') })))
-      .catch({})
+      .record(z.string(), z.array(z.object({ date: storedDate, by: z.string().catch('') })))
       .default({}),
     roomNotes: z
       .record(
@@ -592,20 +734,57 @@ export const backupSchema = z
         z.array(
           z.object({
             id: z.string().min(1),
-            date: dateSchema,
+            date: storedDate,
             by: z.string().catch(''),
             text: z.string().catch(''),
           }),
         ),
       )
-      .catch({})
       .default({}),
     // Team (added later: a backup without it leaves the stored team as it is)
-    team: teamSchema.optional().catch(undefined),
+    team: teamSchema.optional(),
+    // Guides (text only; added later: a backup without them keeps the stored guides)
+    guides: guidesBackupSchema.optional(),
   })
-  .transform(normalizeStockData);
+  .transform((raw, ctx) => {
+    const { guides, ...rest } = raw;
+    const data = normalizeStockData(rest);
+    // The database's unique keys: restoring a repeat would fail half way (#179)
+    if (hasRepeats(data, guides)) {
+      ctx.addIssue({ code: 'custom', message: 'An id is listed twice' });
+      return z.NEVER;
+    }
+    return { ...data, ...(guides && { guides }) };
+  });
 
 export type BackupInput = z.input<typeof backupSchema>;
+
+/** Whether a list that must be unique (ids, room numbers) has the same value twice. */
+function hasRepeats(data: StockData, guides?: GuideData) {
+  const { team } = data;
+  const lists: { id: string }[][] = [
+    data.items,
+    data.groups,
+    data.locations,
+    data.tasks,
+    data.taskGroups,
+    data.rooms,
+    data.roomTypes,
+    data.roomUnits,
+    data.roomUnitGroups,
+    data.roomStatuses,
+    Object.values(data.roomNotes).flat(),
+    team?.members ?? [],
+    team?.templates ?? [],
+    Object.values(team?.days ?? {}).flat(),
+    team?.dayTemplates ?? [],
+    guides?.guides ?? [],
+    guides?.topics ?? [],
+  ];
+  return [...lists.map((list) => list.map((x) => x.id)), data.rooms.map((r) => r.number)].some(
+    (values) => new Set(values).size !== values.length,
+  );
+}
 
 type Loose<T> = { [K in keyof T]?: T[K] | null };
 
@@ -653,15 +832,18 @@ export function normalizeStockData(raw: {
   for (const [itemId, byDate] of Object.entries(raw.records)) {
     for (const [date, rec] of Object.entries(byDate)) {
       const clean = cleanRecord(rec);
-      if (clean) (out.records[itemId] ??= {})[date] = clean;
+      if (clean && isCalendarDate(date)) (out.records[itemId] ??= {})[date] = clean;
     }
   }
   for (const [groupId, byDate] of Object.entries(raw.groupRecords)) {
     for (const [date, rec] of Object.entries(byDate)) {
-      if (rec.d != null && rec.d !== 0) (out.groupRecords[groupId] ??= {})[date] = { d: rec.d };
+      if (rec.d != null && rec.d !== 0 && isCalendarDate(date))
+        (out.groupRecords[groupId] ??= {})[date] = { d: rec.d };
     }
   }
   for (const [date, byLocation] of Object.entries(raw.counts)) {
+    // An impossible day would pass for the latest count and zero the totals (#159)
+    if (!isCalendarDate(date)) continue;
     for (const [locationId, byItem] of Object.entries(byLocation)) {
       for (const [itemId, value] of Object.entries(byItem)) {
         if (value != null) ((out.counts[date] ??= {})[locationId] ??= {})[itemId] = value;
@@ -692,11 +874,13 @@ export function normalizeStockData(raw: {
   }
   out.stockCards = [...new Set(raw.stockCards ?? [])];
   const saluteText = raw.settings?.saluteText?.trim();
-  if (saluteText) out.settings.saluteText = saluteText;
+  if (saluteText && saluteText !== DEFAULT_SALUTE_TEXT) out.settings.saluteText = saluteText;
   const { cleanGreenDays: green, cleanYellowDays: yellow } = raw.settings ?? {};
   if (green === undefined || yellow === undefined || green < yellow) {
-    if (green !== undefined) out.settings.cleanGreenDays = green;
-    if (yellow !== undefined) out.settings.cleanYellowDays = yellow;
+    if (green !== undefined && green !== DEFAULT_CLEAN_DAYS.green)
+      out.settings.cleanGreenDays = green;
+    if (yellow !== undefined && yellow !== DEFAULT_CLEAN_DAYS.yellow)
+      out.settings.cleanYellowDays = yellow;
   }
   const perms = raw.settings?.rolePermissions;
   if (perms) {
