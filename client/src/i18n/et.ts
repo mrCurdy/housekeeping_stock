@@ -894,7 +894,7 @@ allega ‘${name}’?`,
     level: 'Tase',
     soundOn: 'Heli sees',
     paused: 'Paus',
-    names: { A: 'Klotsid', C: 'Ralli', E: 'Uss' },
+    names: { A: 'Klotsid', B: 'Tankid', C: 'Ralli', E: 'Uss' },
   },
 
   notFound: {
