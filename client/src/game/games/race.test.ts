@@ -39,7 +39,7 @@ function drive(state: RaceState): RaceState {
 }
 
 describe('race', () => {
-  it('is in the menu as C, between Tanks and Snake', () => {
+  it('is in the menu as C, between Tanks and Frogger', () => {
     expect(GAMES[2]).toBe(race);
     expect(race.id).toBe('C');
     expect(race.variants).toBe(1);

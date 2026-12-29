@@ -46,7 +46,7 @@ const autoplay = (from: BreakoutState, ticks: number, seed: number): BreakoutSta
 
 describe('breakout', () => {
   it('is in the menu with its letter', () => {
-    expect(GAMES[6]).toBe(breakout);
+    expect(GAMES[7]).toBe(breakout);
     expect(breakout.id).toBe('H');
     expect(letter('H').cells.length).toBeGreaterThan(0);
   });

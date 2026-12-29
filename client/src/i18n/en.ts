@@ -917,6 +917,7 @@ export const en = {
       A: 'Blocks',
       B: 'Tanks',
       C: 'Race',
+      D: 'Frogger',
       E: 'Snake',
       F: 'Shooter',
       G: 'Build',

@@ -40,8 +40,8 @@ const withState = (engine: Engine, state: RowsState): Engine => ({
 });
 
 describe.each([
-  ['F', shooter, 4],
-  ['G', build, 5],
+  ['F', shooter, 5],
+  ['G', build, 6],
 ] as const)('game %s', (id, game, index) => {
   it('is in the menu with its letter', () => {
     expect(GAMES[index]).toBe(game);

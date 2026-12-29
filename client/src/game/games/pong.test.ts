@@ -25,7 +25,7 @@ const state = (patch: Partial<PongState>): PongState => ({ ...init(), me: 3, cpu
 
 describe('ping-pong', () => {
   it('is in the menu with its letter', () => {
-    expect(GAMES[7]).toBe(pong);
+    expect(GAMES[8]).toBe(pong);
     expect(pong.id).toBe('I');
     expect(letter('I').cells.length).toBeGreaterThan(0);
   });

@@ -1,6 +1,7 @@
 import type { Game } from '../engine';
 import { blocks } from './blocks';
 import { breakout } from './breakout';
+import { frogger } from './frogger';
 import { pong } from './pong';
 import { race } from './race';
 import { build, shooter } from './rows';
@@ -12,6 +13,7 @@ export const GAMES: readonly Game[] = [
   blocks as Game,
   tanks as Game,
   race as Game,
+  frogger as Game,
   snake as Game,
   shooter as Game,
   build as Game,
