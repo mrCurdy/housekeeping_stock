@@ -130,6 +130,7 @@ React 19, Vite, Tailwind 4, React Router 7. The dev server reads files only from
 - `pages/` (page + folder of parts):
   - `Stock.tsx` + `stock/`; `Counter.tsx` + `counter/`; `Checklist.tsx` + `checklist/` (incl. `noteText.ts`); `Rooms.tsx` (tabs; `/rooms` = Status, `/rooms/inspection`) + `rooms/` (`StatusTab.tsx` + `StatusUnitCard.tsx`, `statusView.ts` pure rules, `useStatusView.ts`; `Inspection.tsx`; `roomView.ts` pure view rules, also for `/cleaning`; `RoomMorph`, `RoomTiles`, `SidePanel`: card animation, tile blocks, the card beside a list); `Cleaning.tsx` + `cleaning/`; `MyDay.tsx` + `myday/` (`order.ts` `myDayGroups`, `motionTiming.ts`); `Team.tsx` + `team/` (incl. `useDragAutoScroll.ts`: edge auto-scroll during Plan drags); `Settings.tsx` + `settings/`; `Login.tsx`, `NotFound.tsx`.
   - File lists and roles: `ui` skill "Page files".
+- `game/`: the Brick Game core (`docs/plan-brickgame.md`), pure TypeScript without React or DOM. `matrix.ts` (10×20 matrix, sprites, collisions, line clearing), `rng.ts` (seeded), `engine.ts` (the `Game` interface every game implements; states off/boot/menu/play/pause/over, fixed tick, speed/level, lives, records; `press` and `advance`), `storage.ts` (records and settings in localStorage `fomka.brickgame`, broken data ignored).
 - `lib/`:
   - `api.ts`: `api.get/post/put/patch/delete`, `ApiError`, `apiErrorMessage(err, t)`; fires `auth:expired` on 401.
   - `format.ts` (`formatLongDate`), `numbers.ts` (`parseQty`, `parseNumber`, accept `2,5`), `cn.ts`, `download.ts`, `search.ts` (`foldText`, `matchesText`).
