@@ -1,6 +1,6 @@
 import { Delete } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { BoxesLogo } from '@/components/layout/BoxesLogo';
+import { BoxLogo } from '@/components/layout/BoxLogo';
 import { Alert, Button } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { ApiError, apiErrorMessage } from '@/lib/api';
@@ -73,7 +73,7 @@ export default function Login({ onSubmit, notice }: LoginProps) {
       <div className="flex w-full max-w-xs flex-col items-center gap-5">
         <div className="flex items-center gap-2 font-semibold">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-fg">
-            <BoxesLogo />
+            <BoxLogo />
           </span>
           {t.appName}
         </div>

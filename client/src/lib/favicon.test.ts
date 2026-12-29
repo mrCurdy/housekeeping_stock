@@ -16,6 +16,12 @@ describe('favicon', () => {
     expect(Number(box?.getAttribute('stroke-width'))).toBeGreaterThanOrEqual(2.5);
   });
 
+  it("#257: the tab icon's box is taped shut", () => {
+    const svg = new DOMParser().parseFromString(read('public/favicon.svg'), 'image/svg+xml');
+    // the tape crosses the lid, from the middle of one edge to the middle of the opposite one
+    expect(svg.querySelector('path')?.getAttribute('d')).toContain('M11 7.375 21 13.125');
+  });
+
   it('#252: the pink is the same in every look: nothing repaints the icon', () => {
     expect(read('src/context/ThemeContext.tsx')).not.toMatch(/favicon/i);
   });

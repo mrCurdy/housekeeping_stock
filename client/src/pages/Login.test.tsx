@@ -14,6 +14,13 @@ const app = () =>
   );
 
 describe('Login', () => {
+  it('#257: the mark next to the name is one closed box', async () => {
+    mockApi((_method, path) => (path === '/auth/me' ? unauthorized : undefined));
+    app();
+    const mark = (await screen.findByText('Fomka')).querySelector('svg');
+    expect(mark).toHaveClass('lucide-package');
+  });
+
   it('submits once 4 digits are entered on the keypad', async () => {
     const fetch = mockApi((method, path, body) => {
       if (path === '/auth/me') return unauthorized;
