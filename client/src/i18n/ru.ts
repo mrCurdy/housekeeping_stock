@@ -904,6 +904,8 @@ export const ru: Messages = {
     sound: 'Звук',
     power: 'Вкл/выкл',
     reset: 'Сброс',
+    /** The keyboard keys printed under the device's keys */
+    keys: { arrows: 'Стрелки', space: 'Пробел', enter: 'Enter' },
     score: 'Счёт',
     record: 'Рекорд',
     next: 'Далее',

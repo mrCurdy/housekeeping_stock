@@ -885,6 +885,8 @@ allega ‘${name}’?`,
     sound: 'Heli',
     power: 'Sisse/välja',
     reset: 'Lähtesta',
+    /** The keyboard keys printed under the device's keys */
+    keys: { arrows: 'Nooled', space: 'Tühik', enter: 'Enter' },
     score: 'Punktid',
     record: 'Rekord',
     next: 'Järgmine',

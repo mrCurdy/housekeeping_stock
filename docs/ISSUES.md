@@ -9,9 +9,8 @@ Status: `open` → `in-progress` → `fixed` (row moves to Closed) or `wontfix`.
 
 ## Open
 
-| ID  | Title                                                        | Type    | Sev | Area      | Status | Depends on |
-| --- | ------------------------------------------------------------ | ------- | --- | --------- | ------ | ---------- |
-| 259 | Game device: keyboard labels on the keys, WASD for the D-pad | feature | P2  | ui · i18n | open   | 258        |
+| ID  | Title | Type | Sev | Area | Status | Depends on |
+| --- | ----- | ---- | --- | ---- | ------ | ---------- |
 
 ## Roadmap (next stage)
 
@@ -171,3 +170,4 @@ Logged for the stage after "Team"; not dispatched with the current batch.
 | 256 | Remove the default-PIN warning                                                    | change  | fixed  | Admin with the built-in PINs: no warning on any page.                                                                                                                                                                                                                        |
 | 257 | The logo is one closed box                                                        | change  | fixed  | PIN screen and tab icon (hard reload if the old one stays): one taped box.                                                                                                                                                                                                   |
 | 258 | Game device: raised body and round keys                                           | change  | fixed  | /game, light and dark, default palette: body and keys look raised, a pressed cap sinks; phone portrait and landscape: nothing cut off, no layout shift.                                                                                                                      |
+| 259 | Game device: keyboard labels on the keys, WASD for the D-pad                      | feature | fixed  | /game on desktop: each key shows its key, WASD and arrows move, Space rotates; phone: no key text; et/ru words fit in portrait and landscape.                                                                                                                                |

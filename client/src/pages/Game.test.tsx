@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { I18nProvider } from '@/context/I18nContext';
 import { STORAGE_KEY } from '@/game/storage';
 import Game from './Game';
 
@@ -41,6 +42,21 @@ describe('Game page', () => {
         'group-data-pressed:shadow-key-pressed',
       );
     }
+  });
+
+  it.each([
+    ['en', 'Arrows', 'Space'],
+    ['et', 'Nooled', 'Tühik'],
+    ['ru', 'Стрелки', 'Пробел'],
+  ])('the key names are translated in %s', (lang, arrows, space) => {
+    localStorage.setItem('lang', lang);
+    render(
+      <I18nProvider>
+        <Game />
+      </I18nProvider>,
+    );
+    expect(screen.getByText(arrows)).toBeInTheDocument();
+    expect(screen.getByText(space)).toBeInTheDocument();
   });
 
   it('shows the side panel with the saved speed and level', () => {

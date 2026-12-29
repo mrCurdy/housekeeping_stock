@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEngine } from '@/game/engine';
 import { loadSaved } from '@/game/storage';
@@ -60,6 +60,29 @@ describe('Game keys', () => {
     fireEvent.pointerUp(key('Reset'));
     fireEvent.click(key('Reset'), { detail: 1 });
     expect(onKey.mock.calls).toEqual([['start'], ['reset']]);
+  });
+
+  it('shows the key under each key name, the Arrows/WASD centre, Space on Rotate', () => {
+    show();
+    const hints: [string, string][] = [
+      ['Rotate', 'Space'],
+      ['Start/Pause', 'Enter · P'],
+      ['Sound', 'M'],
+      ['On/Off', 'O'],
+      ['Reset', 'R'],
+    ];
+    for (const [name, hint] of hints) {
+      const shown = within(key(name)).getByText(hint);
+      // only where there is a mouse, and not part of the key's name
+      expect(shown).toHaveClass('hidden', 'pointer-fine:block');
+      expect(shown).toHaveAttribute('aria-hidden', 'true');
+    }
+    for (const word of ['Arrows', 'WASD']) {
+      expect(screen.getByText(word).closest('[aria-hidden]')).toHaveClass(
+        'hidden',
+        'pointer-fine:flex',
+      );
+    }
   });
 
   it('stops repeating when the page is left', () => {

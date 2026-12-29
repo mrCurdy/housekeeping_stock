@@ -12,10 +12,21 @@ const CAP =
 const KEY = 'focus-ring group flex flex-col items-center justify-center rounded-full';
 const LABEL = 'text-device leading-tight font-medium whitespace-nowrap text-fg-muted';
 
+const HINT = 'text-device leading-none whitespace-nowrap text-fg-muted';
+
 type OnKey = (key: Button) => void;
 
+/** The keyboard key of a device key: only with a mouse, and not part of the button's name. */
+function KeyHint({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden className={cn(HINT, 'hidden pointer-fine:block')}>
+      {children}
+    </span>
+  );
+}
+
 /** A small round service key with its printed name; the touch target is bigger than the cap. */
-function SmallKey({ label, onPress }: { label: string; onPress: () => void }) {
+function SmallKey({ label, hint, onPress }: { label: string; hint: string; onPress: () => void }) {
   const hold = useHoldKey(onPress);
   return (
     <button
@@ -25,6 +36,7 @@ function SmallKey({ label, onPress }: { label: string; onPress: () => void }) {
     >
       <span aria-hidden className={cn(CAP, 'h-[7cqmin] w-[7cqmin]')} />
       <span className={LABEL}>{label}</span>
+      <KeyHint>{hint}</KeyHint>
     </button>
   );
 }
@@ -33,15 +45,15 @@ export function ServiceKeys({ onKey }: { onKey: OnKey }) {
   const { t } = useI18n();
   const tx = t.game;
   const keys = [
-    ['start', tx.start],
-    ['sound', tx.sound],
-    ['power', tx.power],
-    ['reset', tx.reset],
+    ['start', tx.start, `${tx.keys.enter} · P`],
+    ['sound', tx.sound, 'M'],
+    ['power', tx.power, 'O'],
+    ['reset', tx.reset, 'R'],
   ] as const;
   return (
     <div className="grid grid-cols-4">
-      {keys.map(([key, label]) => (
-        <SmallKey key={key} label={label} onPress={() => onKey(key)} />
+      {keys.map(([key, label, hint]) => (
+        <SmallKey key={key} label={label} hint={hint} onPress={() => onKey(key)} />
       ))}
     </div>
   );
@@ -91,6 +103,13 @@ export function DPad({ onKey, once = [] }: { onKey: OnKey; once?: readonly Butto
           <Icon className="h-[8cqmin] w-[8cqmin]" />
         </Arrow>
       ))}
+      <div
+        aria-hidden
+        className="col-start-2 row-start-2 hidden flex-col items-center justify-center gap-[1cqmin] pointer-fine:flex"
+      >
+        <span className={HINT}>{t.game.keys.arrows}</span>
+        <span className={HINT}>WASD</span>
+      </div>
     </div>
   );
 }
@@ -102,6 +121,7 @@ export function RotateKey({ onKey }: { onKey: OnKey }) {
     <button type="button" className={cn(KEY, 'gap-[2cqmin]')} {...hold}>
       <span aria-hidden className={cn(CAP, 'h-[28cqmin] w-[28cqmin]')} />
       <span className={LABEL}>{t.game.rotate}</span>
+      <KeyHint>{t.game.keys.space}</KeyHint>
     </button>
   );
 }

@@ -23,6 +23,10 @@ const KEYS: Record<string, Button> = {
   ArrowRight: 'right',
   ArrowUp: 'up',
   ArrowDown: 'down',
+  KeyW: 'up',
+  KeyA: 'left',
+  KeyS: 'down',
+  KeyD: 'right',
   Space: 'rotate',
   KeyZ: 'rotate',
   Enter: 'start',
@@ -32,6 +36,9 @@ const KEYS: Record<string, Button> = {
   KeyR: 'reset',
   KeyO: 'power',
 };
+
+/** The arrows and WASD: the keys that repeat while held. */
+const MOVES = /^(Arrow|Key[WASD]$)/;
 
 /** A focused control keeps these for itself: its own click, and only once. */
 const ACTIVATION = new Set(['Space', 'Enter', 'NumpadEnter']);
@@ -115,10 +122,10 @@ export function useGame(games: readonly Game[]) {
       if (!button || event.ctrlKey || event.metaKey || event.altKey || overlayOpen()) return;
       if (ACTIVATION.has(code) && target instanceof Element && target.closest(CONTROL)) return;
       event.preventDefault(); // no page scroll
-      // only the arrows repeat while held, and not those the game takes once
+      // only the move keys repeat while held, and not those the game takes once
       const { mode, game } = current.current;
       const once = mode === 'play' && games[game]?.once?.includes(button);
-      if (!event.repeat || (code.startsWith('Arrow') && !once)) onKey(button);
+      if (!event.repeat || (MOVES.test(code) && !once)) onKey(button);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

@@ -99,6 +99,20 @@ describe('Game controls', () => {
     expect(dot()).toBe(13); // back in the menu: the top of its letter A
   });
 
+  it('plays from the keyboard: W A S D move like the arrows', () => {
+    play();
+    expect(type('KeyA')).toBe(false);
+    expect(dot()).toBe(3);
+    type('KeyD');
+    type('KeyD');
+    expect(dot()).toBe(5);
+    expect(type('KeyW')).toBe(false);
+    expect(type('KeyS')).toBe(false);
+    // a held one repeats, as an arrow does
+    type('KeyA', { repeat: true });
+    expect(dot()).toBe(4);
+  });
+
   it('plays from the keys on the screen and keeps the sound choice', () => {
     play();
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Left' }));

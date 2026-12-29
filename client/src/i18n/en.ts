@@ -903,6 +903,8 @@ export const en = {
     sound: 'Sound',
     power: 'On/Off',
     reset: 'Reset',
+    /** The keyboard keys printed under the device's keys */
+    keys: { arrows: 'Arrows', space: 'Space', enter: 'Enter' },
     score: 'Score',
     record: 'Record',
     next: 'Next',
