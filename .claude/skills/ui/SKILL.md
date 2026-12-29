@@ -144,7 +144,6 @@ Outside the kit:
 - `useAuth().member` (`{ id, name }`) is set only for a personal-PIN (team member) session; a `NAV` entry with `needsMember: true` (My day) shows only then.
 - Hiding is only cosmetic: the route needs `allow(perm)` as well.
 - A QR session is a plain `housekeeper` session: no special UI mode.
-- `components/layout/DefaultPinsWarning` (in `AppShell`) warns the admin while a role still has its built-in PIN (`GET /auth/default-pins`).
 
 ## Text
 

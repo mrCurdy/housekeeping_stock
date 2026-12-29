@@ -3,7 +3,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { Alert, Button, FormField, Input } from '@/components/ui';
 import { useI18n } from '@/context/I18nContext';
 import { useToast } from '@/context/ToastContext';
-import { ApiError, api, apiErrorMessage, PINS_CHANGED } from '@/lib/api';
+import { ApiError, api, apiErrorMessage } from '@/lib/api';
 
 /** New PIN + repeat for one role. Checks 4 digits and the repeat before sending. */
 export function PinForm({ role }: { role: PinRole }) {
@@ -24,7 +24,6 @@ export function PinForm({ role }: { role: PinRole }) {
     setBusy(true);
     try {
       await api.put('/auth/pins', { role, pin });
-      window.dispatchEvent(new Event(PINS_CHANGED));
       setPin('');
       setRepeat('');
       toast.success(tx.changed[role]);

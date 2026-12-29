@@ -151,24 +151,6 @@ const DEFAULT_PINS: Record<PinRole, string> = {
   housekeeper: '1111',
   reception: '0000',
 };
-/** `role:hash` → whether that hash is the role's default, so scrypt runs once per stored PIN. */
-const isDefault = new Map<string, boolean>();
-
-/** The roles whose PIN is still the built-in one, checked against the stored hashes. */
-export async function defaultPinRoles(db: Db): Promise<PinRole[]> {
-  const hashes = await db.auth.pinHashes();
-  const roles: PinRole[] = [];
-  for (const role of PIN_ROLES) {
-    const hash = hashes[role];
-    if (!hash) continue;
-    const key = `${role}:${hash}`;
-    const known = isDefault.get(key) ?? (await verifyPin(DEFAULT_PINS[role], hash));
-    isDefault.set(key, known);
-    if (known) roles.push(role);
-  }
-  return roles;
-}
-
 /** Tried in order when a role's PIN is already another role's (e.g. reception on an upgraded hotel). */
 const SPARE_PINS = ['0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999'];
 

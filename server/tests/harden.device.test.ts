@@ -21,7 +21,6 @@ describe('HTTP cache of signed-in answers', () => {
     ['/api/me/day', () => ANNA_PIN],
     ['/api/me/guide-reads', () => ANNA_PIN],
     ['/api/guides', () => HOUSEKEEPER_PIN],
-    ['/api/auth/default-pins', () => '1234'],
     ['/api/auth/qr', () => '1234'],
   ];
 

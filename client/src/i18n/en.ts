@@ -417,8 +417,6 @@ export const en = {
     pins: {
       title: 'PINs',
       description: 'Each role logs in with its own 4-digit PIN. All the PINs must be different.',
-      defaults: 'Default PINs are in use',
-      change: 'Change in Settings',
       label: { admin: 'Admin PIN', housekeeper: 'Housekeeper PIN', reception: 'Reception PIN' },
       hint: {
         admin: 'Other devices logged in as admin will be logged out.',
