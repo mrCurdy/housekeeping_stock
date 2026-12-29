@@ -892,6 +892,28 @@ export const ru: Messages = {
     deleteTopic: 'Удалить тему',
   },
 
+  /** The pocket game (`/game`) */
+  game: {
+    screen: 'Игровой экран',
+    left: 'Влево',
+    right: 'Вправо',
+    up: 'Вверх',
+    down: 'Вниз',
+    rotate: 'Поворот',
+    start: 'Старт/пауза',
+    sound: 'Звук',
+    power: 'Вкл/выкл',
+    reset: 'Сброс',
+    score: 'Счёт',
+    record: 'Рекорд',
+    next: 'Далее',
+    lives: 'Жизни',
+    speed: 'Скорость',
+    level: 'Уровень',
+    soundOn: 'Звук включён',
+    paused: 'Пауза',
+  },
+
   notFound: {
     title: '404 — Страница не найдена',
     description: 'Такой страницы нет или она была перемещена.',

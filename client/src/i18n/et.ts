@@ -873,6 +873,28 @@ allega ‘${name}’?`,
     deleteTopic: 'Kustuta teema',
   },
 
+  /** The pocket game (`/game`) */
+  game: {
+    screen: 'Mänguekraan',
+    left: 'Vasakule',
+    right: 'Paremale',
+    up: 'Üles',
+    down: 'Alla',
+    rotate: 'Pööra',
+    start: 'Start/paus',
+    sound: 'Heli',
+    power: 'Sisse/välja',
+    reset: 'Lähtesta',
+    score: 'Punktid',
+    record: 'Rekord',
+    next: 'Järgmine',
+    lives: 'Elud',
+    speed: 'Kiirus',
+    level: 'Tase',
+    soundOn: 'Heli sees',
+    paused: 'Paus',
+  },
+
   notFound: {
     title: '404 — Lehte ei leitud',
     description: 'Otsitavat lehte ei ole olemas või see on teisaldatud.',

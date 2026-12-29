@@ -1,0 +1,43 @@
+import { render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { STORAGE_KEY } from '@/game/storage';
+import Game from './Game';
+
+afterEach(() => localStorage.clear());
+
+describe('Game page', () => {
+  it('draws the device: a dark screen and every key with a name', () => {
+    render(<Game />);
+    const lcd = screen.getByRole('img', { name: 'Game screen' });
+    expect(lcd.querySelectorAll('[data-cell][data-lit="false"]')).toHaveLength(200);
+
+    const names = [
+      'Left',
+      'Right',
+      'Up',
+      'Down',
+      'Rotate',
+      'Start/Pause',
+      'Sound',
+      'On/Off',
+      'Reset',
+    ];
+    const buttons = screen.getAllByRole('button');
+    expect(buttons).toHaveLength(names.length);
+    buttons.forEach((b) => expect(b).toHaveAccessibleName());
+    for (const name of names) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('type', 'button');
+    }
+  });
+
+  it('shows the side panel with the saved speed and level', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ speed: 7, level: 3 }));
+    render(<Game />);
+    const value = (term: string) => screen.getByText(term).nextElementSibling?.textContent;
+    expect(value('Score')).toBe('0');
+    expect(value('Record')).toBe('0');
+    expect(value('Speed')).toBe('7');
+    expect(value('Level')).toBe('3');
+    expect(screen.getByText('Next')).toBeInTheDocument();
+  });
+});

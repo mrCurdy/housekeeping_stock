@@ -64,6 +64,11 @@
   --viewer-bg: oklch(0.12 0.006 265);
   --viewer-fg: oklch(0.97 0 0);
 
+  /* The game's LCD (/game): greenish grey, the unlit segments just visible */
+  --lcd-bg: oklch(0.8 0.035 125);
+  --lcd-on: oklch(0.24 0.025 130);
+  --lcd-off: oklch(0.73 0.035 125);
+
   /* Room status colours (ROOM_COLORS): the 3 main ones, then 7 more. `-soft` = chip background */
   /* One status family: text ≥ 4.5:1 on white and on its soft fill. Fixed for every palette */
   --status-green: oklch(0.51 0.125 148);
@@ -139,6 +144,11 @@
   /* Photo viewer overlay */
   --viewer-bg: oklch(0.07 0.004 265);
   --viewer-fg: oklch(0.97 0 0);
+
+  /* The LCD, dimmed */
+  --lcd-bg: oklch(0.6 0.03 125);
+  --lcd-on: oklch(0.17 0.02 130);
+  --lcd-off: oklch(0.54 0.03 125);
 
   /* Room status colours */
   --status-green: #8fdb9a;
@@ -249,6 +259,9 @@ body {
   --color-scrim: var(--scrim);
   --color-viewer-bg: var(--viewer-bg);
   --color-viewer-fg: var(--viewer-fg);
+  --color-lcd-bg: var(--lcd-bg);
+  --color-lcd-on: var(--lcd-on);
+  --color-lcd-off: var(--lcd-off);
   --color-avatar-fg: var(--avatar-fg);
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
@@ -303,6 +316,9 @@ body {
  */
 @theme {
   --text-2xs: 0.6875rem;
+  /* Print on the game device (/game): grows with it (`cqw` of its body) */
+  --text-device: 3cqw;
+  --text-device-lg: 4.5cqw;
   --tracking-pin: 0.3em;
   --blur-scrim: 2px;
   --breakpoint-xs: 420px;

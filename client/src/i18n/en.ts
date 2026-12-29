@@ -891,6 +891,28 @@ export const en = {
     deleteTopic: 'Delete topic',
   },
 
+  /** The pocket game (`/game`) */
+  game: {
+    screen: 'Game screen',
+    left: 'Left',
+    right: 'Right',
+    up: 'Up',
+    down: 'Down',
+    rotate: 'Rotate',
+    start: 'Start/Pause',
+    sound: 'Sound',
+    power: 'On/Off',
+    reset: 'Reset',
+    score: 'Score',
+    record: 'Record',
+    next: 'Next',
+    lives: 'Lives',
+    speed: 'Speed',
+    level: 'Level',
+    soundOn: 'Sound on',
+    paused: 'Paused',
+  },
+
   notFound: {
     title: '404 — Page not found',
     description: "The page you're looking for doesn't exist or was moved.",
