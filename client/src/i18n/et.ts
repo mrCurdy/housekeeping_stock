@@ -894,7 +894,16 @@ allega ‘${name}’?`,
     level: 'Tase',
     soundOn: 'Heli sees',
     paused: 'Paus',
-    names: { A: 'Klotsid', B: 'Tankid', C: 'Ralli', E: 'Uss', F: 'Laskur', G: 'Ehitaja' },
+    names: {
+      A: 'Klotsid',
+      B: 'Tankid',
+      C: 'Ralli',
+      E: 'Uss',
+      F: 'Laskur',
+      G: 'Ehitaja',
+      H: 'Müür',
+      I: 'Pingpong',
+    },
   },
 
   notFound: {
