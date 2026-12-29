@@ -76,6 +76,16 @@
   --lcd-on: oklch(0.24 0.025 130);
   --lcd-off: oklch(0.73 0.035 125);
 
+  /* The game's raised case and domed keys: lit from above */
+  --device-top: color-mix(in oklch, var(--surface-2), white 60%);
+  --device-bottom: color-mix(in oklch, var(--surface-2), black 6%);
+  --device-light: oklch(1 0 0 / 0.95);
+  --device-shade: oklch(0 0 0 / 0.1);
+  --device-drop: oklch(0 0 0 / 0.22);
+  --key-light: oklch(1 0 0 / 0.35);
+  --key-shade: oklch(0 0 0 / 0.6);
+  --key-drop: oklch(0 0 0 / 0.35);
+
   /* Room status colours (ROOM_COLORS): the 3 main ones, then 7 more. `-soft` = chip background */
   /* One status family: text ≥ 4.5:1 on white and on its soft fill. Fixed for every palette */
   --status-green: oklch(0.51 0.125 148);
@@ -156,6 +166,16 @@
   --lcd-bg: oklch(0.6 0.03 125);
   --lcd-on: oklch(0.17 0.02 130);
   --lcd-off: oklch(0.54 0.03 125);
+
+  /* The case and keys: a fainter edge of light, a deeper shadow; the light keys shade more softly */
+  --device-top: color-mix(in oklch, var(--surface-2), white 6%);
+  --device-bottom: color-mix(in oklch, var(--surface-2), black 14%);
+  --device-light: oklch(1 0 0 / 0.14);
+  --device-shade: oklch(0 0 0 / 0.35);
+  --device-drop: oklch(0 0 0 / 0.6);
+  --key-light: oklch(1 0 0 / 0.95);
+  --key-shade: oklch(0 0 0 / 0.3);
+  --key-drop: oklch(0 0 0 / 0.6);
 
   /* Room status colours */
   --status-green: #8fdb9a;
@@ -314,6 +334,22 @@ body {
     0 1px 2px 0 rgb(0 0 0 / calc(0.04 * var(--shadow-strength))),
     0 1px 3px 0 rgb(0 0 0 / calc(0.06 * var(--shadow-strength)));
   --shadow-pinned: 1px 0 0 var(--border);
+  --shadow-device:
+    inset 0 2px 1px var(--device-light), inset 0 -4px 3px var(--device-shade),
+    0 2px 4px var(--device-drop), 0 10px 24px -6px var(--device-drop);
+  /* In cqmin of the device, so the dome scales with the key */
+  --shadow-key:
+    inset 0 0.6cqmin 0.6cqmin var(--key-light), inset 0 -0.9cqmin 0.9cqmin var(--key-shade),
+    0 0.9cqmin 1.4cqmin var(--key-drop);
+  --shadow-key-pressed:
+    inset 0 0.4cqmin 0.5cqmin var(--key-light), inset 0 -0.5cqmin 0.6cqmin var(--key-shade),
+    0 0.2cqmin 0.4cqmin var(--key-drop);
+  --background-image-device-body: linear-gradient(
+    to bottom,
+    var(--device-top),
+    var(--surface-2) 45%,
+    var(--device-bottom)
+  );
   --shadow-pop: 0 10px 30px -10px rgb(0 0 0 / calc(0.25 * var(--shadow-strength)));
 }
 

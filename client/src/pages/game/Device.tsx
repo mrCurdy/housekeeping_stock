@@ -28,7 +28,7 @@ export function Device({
       <div
         data-morph="card"
         data-flow="off"
-        className="aspect-[100/170] w-[min(100cqw,calc(100cqh*100/170))] rounded-[8%/4.7%] border border-border bg-surface-2 shadow-card [container-type:size] landscape-phone:aspect-[2/1] landscape-phone:rounded-[4%/8%] landscape-phone:w-[min(100cqw,calc(100cqh*2))]"
+        className="aspect-[100/170] w-[min(100cqw,calc(100cqh*100/170))] rounded-[8%/4.7%] border border-border bg-surface-2 bg-device-body shadow-device [container-type:size] landscape-phone:aspect-[2/1] landscape-phone:rounded-[4%/8%] landscape-phone:w-[min(100cqw,calc(100cqh*2))]"
       >
         <div className="grid h-full grid-cols-[auto_1fr] content-between p-[4cqmin] [grid-template-areas:'screen_screen'_'service_service'_'dpad_rotate'] landscape-phone:grid-cols-[51cqmin_1fr_51cqmin] landscape-phone:p-[3cqmin] landscape-phone:[grid-template-areas:'dpad_screen_rotate'_'dpad_service_rotate']">
           <div className="flex gap-[3cqmin] justify-self-center rounded-[4cqmin] border-4 border-border bg-lcd-bg p-[2cqmin] [grid-area:screen]">

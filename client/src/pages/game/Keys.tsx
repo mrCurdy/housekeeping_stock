@@ -8,7 +8,7 @@ import { useHoldKey } from './useHoldKey';
 // Sizes are in cqmin of the device (1% of its short side), so the keys scale with it and stay
 // round. 15 in portrait and 17 in landscape keep a 40 px touch target at 320 × 568 and 568 × 320.
 const CAP =
-  'rounded-full bg-primary text-primary-fg shadow-card group-active:bg-primary-hover group-active:scale-95 group-data-pressed:bg-primary-hover group-data-pressed:scale-95';
+  'rounded-full bg-primary text-primary-fg shadow-key group-active:bg-primary-hover group-active:scale-95 group-active:shadow-key-pressed group-data-pressed:bg-primary-hover group-data-pressed:scale-95 group-data-pressed:shadow-key-pressed';
 const KEY = 'focus-ring group flex flex-col items-center justify-center rounded-full';
 const LABEL = 'text-device leading-tight font-medium whitespace-nowrap text-fg-muted';
 

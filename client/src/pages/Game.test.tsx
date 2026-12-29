@@ -30,6 +30,19 @@ describe('Game page', () => {
     }
   });
 
+  it('the body and every round key carry the raised classes', () => {
+    const { container } = render(<Game />);
+    const body = container.querySelector('[data-morph="card"]');
+    expect(body).toHaveClass('shadow-device', 'bg-device-body');
+    for (const button of screen.getAllByRole('button')) {
+      expect(button.firstElementChild).toHaveClass(
+        'shadow-key',
+        'group-active:shadow-key-pressed',
+        'group-data-pressed:shadow-key-pressed',
+      );
+    }
+  });
+
   it('shows the side panel with the saved speed and level', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ speed: 7, level: 3 }));
     render(<Game />);
