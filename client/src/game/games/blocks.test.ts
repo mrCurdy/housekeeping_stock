@@ -4,7 +4,7 @@ import { collides, createMatrix, HEIGHT, sprite, WIDTH, type Matrix } from '../m
 import { createRng } from '../rng';
 import { DEMO_TOP } from '../screen';
 import { defaultSaved } from '../storage';
-import { blocks, PIECES, type BlocksState } from './blocks';
+import { blocks, EXTRA_PIECES, PIECES, RISE_EVERY, type BlocksState } from './blocks';
 import { GAMES } from '.';
 
 const [I, O] = PIECES as [(typeof PIECES)[number], (typeof PIECES)[number]];
@@ -32,7 +32,7 @@ describe('blocks', () => {
   it('is the first game of the menu', () => {
     expect(GAMES[0]).toBe(blocks);
     expect(blocks.id).toBe('A');
-    expect(blocks.variants).toBe(1);
+    expect(blocks.variants).toBe(4);
   });
 
   it('has 7 different pieces of 4 cells', () => {
@@ -153,6 +153,103 @@ describe('blocks', () => {
     for (const frame of frames) {
       expect(frame.slice(0, DEMO_TOP).some((r) => r.some(Boolean))).toBe(false);
       expect(frame.slice(DEMO_TOP).some((r) => r.some(Boolean))).toBe(true);
+    }
+  });
+});
+
+describe('blocks variants', () => {
+  const start = (variant: number, seed = 1, level = 1) =>
+    blocks.init({ speed: 1, level, variant }, createRng(seed));
+  const drawn = (variant: number) => {
+    const seen = new Set<unknown>();
+    for (let seed = 0; seed < 300; seed++) seen.add(start(variant, seed).piece.sprite);
+    return seen;
+  };
+  const O = PIECES[1]!;
+
+  /** Locks `count` squares, each on an empty field, keeping the rest of the state. */
+  const lock = (state: BlocksState, count: number, matrix = createMatrix()): BlocksState => {
+    let next = state;
+    for (let i = 0; i < count; i++) {
+      next = blocks.input({ ...next, matrix, piece: { sprite: O, x: 0, y: 0 } }, 'up');
+    }
+    return next;
+  };
+  /** The field under the falling piece after `count` locks. */
+  const after = (variant: number, count: number) => lock(start(variant), count).matrix;
+  /** A field with only the two landed squares' cells. */
+  const square = floor('##........', '##........');
+
+  it('has a dot, a corner, a cross and other new shapes', () => {
+    const shapes = EXTRA_PIECES.map((p) => JSON.stringify(p.cells));
+    expect(shapes).toContain(JSON.stringify(sprite(['#']).cells));
+    expect(shapes).toContain(JSON.stringify(sprite(['#.', '##']).cells));
+    expect(shapes).toContain(JSON.stringify(sprite(['.#.', '###', '.#.']).cells));
+    const all = [...PIECES, ...EXTRA_PIECES].map((p) => JSON.stringify(p.cells));
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('turns each new piece four times back to itself', () => {
+    for (const piece of EXTRA_PIECES) {
+      let state: BlocksState = { ...start(1), piece: { sprite: piece, x: 4, y: 5 } };
+      for (let i = 0; i < 4; i++) state = blocks.input(state, 'rotate');
+      expect(state.piece.sprite.cells).toEqual(piece.cells);
+      expect(state.piece.sprite.width).toBe(piece.width);
+    }
+  });
+
+  it('variant 1 is classic: the 7 pieces and no rising rows', () => {
+    expect(drawn(0)).toEqual(new Set(PIECES));
+    expect(after(0, RISE_EVERY * 3)).toEqual(square);
+  });
+
+  it('variant 2 adds the new pieces, without rising rows', () => {
+    expect(drawn(1)).toEqual(new Set([...PIECES, ...EXTRA_PIECES]));
+    expect(after(1, RISE_EVERY * 3)).toEqual(square);
+  });
+
+  it('variant 3 raises the stack every few pieces, with the usual 7', () => {
+    expect(drawn(2)).toEqual(new Set(PIECES));
+    expect(after(2, RISE_EVERY - 1)).toEqual(square);
+
+    const risen = after(2, RISE_EVERY);
+    // the stack moved one row up over a new row with a hole
+    expect(rowsOf(risen).slice(-3, -1)).toEqual(['##........', '##........']);
+    const bottom = risen[HEIGHT - 1]!;
+    expect(bottom.some(Boolean)).toBe(true);
+    expect(bottom.every(Boolean)).toBe(false);
+  });
+
+  it('variant 3 raises again only after as many pieces more', () => {
+    const rise = lock(start(2), RISE_EVERY);
+    const waiting = lock(rise, RISE_EVERY - 1);
+    expect(waiting.matrix).toEqual(square);
+    const second = lock(waiting, 1);
+    expect(second.matrix[HEIGHT - 1]!.some(Boolean)).toBe(true);
+  });
+
+  it('counts only landed pieces', () => {
+    let state = start(2);
+    for (let i = 0; i < 5; i++) state = blocks.input(blocks.input(state, 'left'), 'down');
+    expect(state.pieces).toBe(0);
+  });
+
+  it('variant 4 has both', () => {
+    expect(drawn(3)).toEqual(new Set([...PIECES, ...EXTRA_PIECES]));
+    expect(rowsOf(after(3, RISE_EVERY)).slice(-3, -1)).toEqual(['##........', '##........']);
+  });
+
+  it('ends when a rising row pushes the stack out of the top', () => {
+    const tower = floor(...Array<string>(HEIGHT).fill('.........#'));
+    const state = lock(start(2), RISE_EVERY - 1);
+    const over = lock(state, 1, tower);
+    expect(blocks.result(over).status).toBe('over');
+    expect(blocks.result(lock(lock(start(0), RISE_EVERY - 1), 1, tower)).status).toBe('running');
+  });
+
+  it('keeps the level garbage in every variant', () => {
+    for (const variant of [1, 2, 3]) {
+      expect(start(variant, 1, 4).matrix).toEqual(start(0, 1, 4).matrix);
     }
   });
 });

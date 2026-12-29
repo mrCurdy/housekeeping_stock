@@ -924,6 +924,10 @@ export const ru: Messages = {
       H: 'Арканоид',
       I: 'Пинг-понг',
     },
+    /** By the letter in the menu, in the order of the game's variants */
+    variants: {
+      A: ['Классика', 'Новые фигуры', 'Подъём', 'Всё сразу'],
+    },
   },
 
   notFound: {

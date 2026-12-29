@@ -905,6 +905,10 @@ allega ‘${name}’?`,
       H: 'Müür',
       I: 'Pingpong',
     },
+    /** By the letter in the menu, in the order of the game's variants */
+    variants: {
+      A: ['Klassika', 'Uued kujud', 'Tõus', 'Mõlemad'],
+    },
   },
 
   notFound: {

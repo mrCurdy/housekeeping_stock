@@ -1,4 +1,7 @@
-/** A — Blocks: pieces of four cells fall, a full row clears, the level is the garbage at the start. */
+/**
+ * A — Blocks: pieces of four cells fall, a full row clears, the level is the garbage at the start.
+ * Variants: 0 classic, 1 new pieces too, 2 a garbage row rises every few pieces, 3 both.
+ */
 import type { Button, Game } from '../engine';
 import {
   clearLines,
@@ -25,6 +28,21 @@ export const PIECES: readonly Sprite[] = [
   ['..#', '###'],
 ].map(sprite);
 
+/** A dot, a bar of two, a corner, a cross and a cup: only in the variants with new pieces. */
+export const EXTRA_PIECES: readonly Sprite[] = [
+  ['#'],
+  ['##'],
+  ['#.', '##'],
+  ['.#.', '###', '.#.'],
+  ['#.#', '###'],
+].map(sprite);
+
+const ALL_PIECES: readonly Sprite[] = [...PIECES, ...EXTRA_PIECES];
+const piecesOf = (variant: number) => (variant === 1 || variant === 3 ? ALL_PIECES : PIECES);
+const rises = (variant: number) => variant >= 2;
+/** Landed pieces between two rising rows. */
+export const RISE_EVERY = 8;
+
 /** For 0 .. 4 rows cleared at once. */
 const POINTS = [0, 100, 300, 700, 1500];
 /** Columns a turned piece tries, nearest first, to get off a wall or a neighbour. */
@@ -39,6 +57,9 @@ export interface BlocksState {
   score: number;
   /** Rows cleared so far. */
   lines: number;
+  variant: number;
+  /** Pieces landed so far. */
+  pieces: number;
   over: boolean;
 }
 
@@ -48,17 +69,18 @@ const spawn = (s: Sprite): Piece => ({ sprite: s, x: Math.floor((WIDTH - s.width
 
 const fits = (matrix: Matrix, { sprite: s, x, y }: Piece) => !collides(matrix, s, x, y);
 
-/** `rows` rows at the bottom, each with at least one hole and one cell. */
-function garbage(rows: number, rng: Rng): Matrix {
-  return createMatrix().map((row, y) => {
-    if (y < HEIGHT - rows) return row;
-    const cells = row.map(() => rng.int(2) === 1);
-    const hole = rng.int(WIDTH);
-    cells[hole] = false;
-    cells[(hole + 1 + rng.int(WIDTH - 1)) % WIDTH] = true;
-    return cells;
-  });
+/** A row with at least one hole and one cell. */
+function garbageRow(rng: Rng): boolean[] {
+  const cells = Array.from({ length: WIDTH }, () => rng.int(2) === 1);
+  const hole = rng.int(WIDTH);
+  cells[hole] = false;
+  cells[(hole + 1 + rng.int(WIDTH - 1)) % WIDTH] = true;
+  return cells;
 }
+
+/** `rows` rows of garbage at the bottom. */
+const garbage = (rows: number, rng: Rng): Matrix =>
+  createMatrix().map((row, y) => (y < HEIGHT - rows ? row : garbageRow(rng)));
 
 /** The state with the piece moved there, or the same state if it is in the way. */
 function move(state: BlocksState, piece: Piece): BlocksState {
@@ -84,19 +106,27 @@ function turn(state: BlocksState): BlocksState {
   return state;
 }
 
-/** The piece stays where it is, full rows go and the next piece comes. */
+/**
+ * The piece stays where it is, full rows go, in a rising variant the stack may move up a row (a
+ * cell pushed out of the top ends the game) and the next piece comes.
+ */
 function lock(state: BlocksState): BlocksState {
   const { sprite: landed, x, y } = state.piece;
   const { matrix, cleared } = clearLines(stamp(state.matrix, landed, x, y));
+  const pieces = state.pieces + 1;
+  const rise = rises(state.variant) && pieces % RISE_EVERY === 0;
+  const pushedOut = rise && matrix[0]!.some(Boolean);
+  const stack = rise ? [...matrix.slice(1), garbageRow(state.rng)] : matrix;
   const piece = spawn(state.next);
   return {
     ...state,
-    matrix,
+    matrix: stack,
+    pieces,
     piece,
-    next: state.rng.pick(PIECES),
+    next: state.rng.pick(piecesOf(state.variant)),
     score: state.score + POINTS[cleared]!,
     lines: state.lines + cleared,
-    over: !fits(matrix, piece),
+    over: pushedOut || !fits(stack, piece),
   };
 }
 
@@ -147,14 +177,15 @@ function demo(frame: number): Matrix {
 
 export const blocks: Game<BlocksState> = {
   id: 'A',
-  variants: 1,
+  variants: 4,
   // a held key must not drop the pieces that follow
   once: ['up'],
-  init({ level }, rng) {
+  init({ level, variant }, rng) {
     const matrix = garbage(level - 1, rng);
-    const piece = spawn(rng.pick(PIECES));
-    const next = rng.pick(PIECES);
-    return { rng, matrix, piece, next, score: 0, lines: 0, over: !fits(matrix, piece) };
+    const piece = spawn(rng.pick(piecesOf(variant)));
+    const next = rng.pick(piecesOf(variant));
+    const over = !fits(matrix, piece);
+    return { rng, matrix, piece, next, variant, pieces: 0, score: 0, lines: 0, over };
   },
   input,
   step: (state) => (state.over ? state : fall(state)),

@@ -51,6 +51,10 @@ export function Device({
               variant={
                 mode === 'menu' && game && game.variants > 1 ? engine.variant + 1 : undefined
               }
+              variantName={
+                game &&
+                (t.game.variants as Record<string, string[] | undefined>)[game.id]?.[engine.variant]
+              }
               lives={run?.lives}
               off={mode === 'off'}
               sound={mode !== 'off' && saved.sound}

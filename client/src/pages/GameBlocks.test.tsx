@@ -44,4 +44,18 @@ describe('Blocks on the device', () => {
     wait(600);
     expect(rows()).toBe(12);
   });
+
+  it('names the chosen variant in the menu', () => {
+    play();
+    for (const [number, name] of [
+      ['1', 'Classic'],
+      ['2', 'New pieces'],
+      ['3', 'Rising'],
+      ['4', 'Both'],
+    ]) {
+      expect(screen.getByText(name!).parentElement!.textContent).toBe(`Blocks${number}${name}`);
+      type('Space');
+    }
+    expect(screen.getByText('Classic')).toBeTruthy();
+  });
 });

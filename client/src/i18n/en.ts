@@ -924,6 +924,10 @@ export const en = {
       H: 'Breakout',
       I: 'Ping-pong',
     },
+    /** By the letter in the menu, in the order of the game's variants */
+    variants: {
+      A: ['Classic', 'New pieces', 'Rising', 'Both'],
+    },
   },
 
   notFound: {

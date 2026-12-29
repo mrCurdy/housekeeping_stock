@@ -14,8 +14,10 @@ export interface PanelValues {
   next?: Sprite;
   /** In the menu: the game's name, over that box. */
   name?: string;
-  /** In the menu, for a game with variants: its number, shown in that box too. */
+  /** In the menu, for a game with variants: its number, shown in that box instead. */
   variant?: number;
+  /** The chosen variant's name, under its number. */
+  variantName?: string;
   /** Lives left; shown in the same box when there is no next piece. */
   lives?: number;
   /** The device is off: the figures fade like unlit segments. */
@@ -75,7 +77,17 @@ export function SidePanel(values: PanelValues) {
         <Figure term={tx.score} value={values.score} />
         <Figure term={tx.record} value={values.record} />
         {values.variant !== undefined ? (
-          <Figure term={tx.variant} value={values.variant} />
+          <div>
+            <dt className="text-device leading-tight">
+              {(values.variantName && values.name) || tx.variant}
+            </dt>
+            <dd className="font-mono text-device-lg leading-tight font-bold tabular-nums">
+              {values.variant}
+            </dd>
+            {values.variantName && (
+              <dd className="text-device leading-tight">{values.variantName}</dd>
+            )}
+          </div>
         ) : (
           <div>
             <dt className="text-device leading-tight">
