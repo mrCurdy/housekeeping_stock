@@ -12,8 +12,12 @@ export default function Game() {
   return (
     <>
       <PageHeader title={t.nav.game} />
-      {/* The window minus the header (3.5rem) and the page's padding, so nothing scrolls */}
-      <div className="-my-4 h-[calc(100dvh-4.5rem)]">
+      {/* The window minus the header (3.5rem), the page's padding and the safe areas, so nothing
+          scrolls; touches don't pan, zoom, select or open a menu */}
+      <div
+        className="-my-4 h-[calc(100dvh-4.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] touch-none overflow-hidden select-none [-webkit-touch-callout:none]"
+        onContextMenu={(e) => e.preventDefault()}
+      >
         <Device engine={engine} />
       </div>
     </>

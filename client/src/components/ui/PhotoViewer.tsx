@@ -360,7 +360,7 @@ export function PhotoViewer({ photos, index: initial = 0, onClose, label }: Phot
         role="dialog"
         aria-modal="true"
         aria-label={label ?? t.guides.viewer}
-        className="fixed inset-0 z-50 flex touch-none select-none flex-col bg-viewer-bg text-viewer-fg"
+        className="fixed inset-0 z-50 flex touch-none select-none flex-col p-safe bg-viewer-bg text-viewer-fg"
       >
         <div
           ref={stageRef}

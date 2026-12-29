@@ -10,6 +10,13 @@
  */
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+/* A phone held sideways: too low for the portrait game device */
+@custom-variant landscape-phone (@media (orientation: landscape) and (max-height: 500px));
+/* `viewport-fit=cover` draws under notches and the home bar: keep content out of them */
+@utility p-safe {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
 
 :root {
   /* Layer 1: parameters */
@@ -316,9 +323,9 @@ body {
  */
 @theme {
   --text-2xs: 0.6875rem;
-  /* Print on the game device (/game): grows with it (`cqw` of its body) */
-  --text-device: 3cqw;
-  --text-device-lg: 4.5cqw;
+  /* Print on the game device (/game): grows with it (`cqmin` of its body) */
+  --text-device: 3cqmin;
+  --text-device-lg: 4.5cqmin;
   --tracking-pin: 0.3em;
   --blur-scrim: 2px;
   --breakpoint-xs: 420px;
@@ -429,6 +436,9 @@ body {
   body,
   #root {
     height: 100%;
+  }
+  #root {
+    @apply p-safe;
   }
   body {
     @apply bg-bg text-fg font-sans antialiased;

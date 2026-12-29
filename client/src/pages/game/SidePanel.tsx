@@ -50,7 +50,7 @@ function Sign({
       className={cn('flex', on ? 'text-lcd-on' : 'text-lcd-off')}
       {...(on ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
     >
-      <Icon className="h-[5cqw] w-[5cqw]" />
+      <Icon className="h-[5cqmin] w-[5cqmin]" />
     </span>
   );
 }
@@ -59,8 +59,8 @@ export function SidePanel(values: PanelValues) {
   const { t } = useI18n();
   const tx = t.game;
   return (
-    <div className="flex w-[24cqw] flex-col justify-between text-lcd-on">
-      <dl className="flex flex-col gap-[2cqw]">
+    <div className="flex w-[24cqmin] flex-col justify-between text-lcd-on">
+      <dl className="flex flex-col gap-[2cqmin] landscape-phone:gap-[1cqmin]">
         <Figure term={tx.score} value={values.score} />
         <Figure term={tx.record} value={values.record} />
         <div>
@@ -68,13 +68,13 @@ export function SidePanel(values: PanelValues) {
             {!values.next && values.lives !== undefined ? tx.lives : tx.next}
           </dt>
           <dd>
-            <Lcd matrix={preview(values)} className="h-[14cqw] w-[14cqw]" />
+            <Lcd matrix={preview(values)} className="h-[14cqmin] w-[14cqmin]" />
           </dd>
         </div>
         <Figure term={tx.speed} value={values.speed} />
         <Figure term={tx.level} value={values.level} />
       </dl>
-      <div className="flex gap-[3cqw]">
+      <div className="flex gap-[3cqmin]">
         <Sign icon={Volume2} on={values.sound} label={tx.soundOn} />
         <Sign icon={Pause} on={values.paused} label={tx.paused} />
       </div>

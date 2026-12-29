@@ -1,81 +1,98 @@
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useI18n } from '@/context/I18nContext';
+import type { Button } from '@/game/engine';
 import { cn } from '@/lib/cn';
+import { useHoldKey } from './useHoldKey';
 
-// Sizes are in cqw of the device, so the keys scale with it and stay round. 15cqw keeps a
-// touch target of 40 px on the narrowest phone (320 px).
+// Sizes are in cqmin of the device (1% of its short side), so the keys scale with it and stay
+// round. 15 in portrait and 17 in landscape keep a 40 px touch target at 320 × 568 and 568 × 320.
 const CAP =
-  'rounded-full bg-primary text-primary-fg shadow-card group-active:bg-primary-hover group-active:scale-95';
+  'rounded-full bg-primary text-primary-fg shadow-card group-active:bg-primary-hover group-active:scale-95 group-data-pressed:bg-primary-hover group-data-pressed:scale-95';
 const KEY = 'focus-ring group flex flex-col items-center justify-center rounded-full';
 const LABEL = 'text-device leading-tight font-medium whitespace-nowrap text-fg-muted';
 
+type OnKey = (key: Button) => void;
+
 /** A small round service key with its printed name; the touch target is bigger than the cap. */
-function SmallKey({ label }: { label: string }) {
+function SmallKey({ label, onPress }: { label: string; onPress: () => void }) {
+  const hold = useHoldKey(onPress);
   return (
-    <button type="button" className={cn(KEY, 'h-[15cqw] w-full gap-[1cqw]')}>
-      <span aria-hidden className={cn(CAP, 'h-[7cqw] w-[7cqw]')} />
+    <button
+      type="button"
+      className={cn(KEY, 'h-[15cqmin] w-full gap-[1cqmin] landscape-phone:h-[17cqmin]')}
+      {...hold}
+    >
+      <span aria-hidden className={cn(CAP, 'h-[7cqmin] w-[7cqmin]')} />
       <span className={LABEL}>{label}</span>
     </button>
   );
 }
 
-export function ServiceKeys() {
+export function ServiceKeys({ onKey }: { onKey: OnKey }) {
   const { t } = useI18n();
   const tx = t.game;
+  const keys = [
+    ['start', tx.start],
+    ['sound', tx.sound],
+    ['power', tx.power],
+    ['reset', tx.reset],
+  ] as const;
   return (
     <div className="grid grid-cols-4">
-      {[tx.start, tx.sound, tx.power, tx.reset].map((label) => (
-        <SmallKey key={label} label={label} />
+      {keys.map(([key, label]) => (
+        <SmallKey key={key} label={label} onPress={() => onKey(key)} />
       ))}
     </div>
   );
 }
 
-function Arrow({ label, className, icon }: { label: string; className: string; icon: ReactNode }) {
+const ARROWS = [
+  ['up', ChevronUp, 'col-start-2 row-start-1'],
+  ['left', ChevronLeft, 'col-start-1 row-start-2'],
+  ['right', ChevronRight, 'col-start-3 row-start-2'],
+  ['down', ChevronDown, 'col-start-2 row-start-3'],
+] as const;
+
+function Arrow({
+  label,
+  className,
+  onPress,
+  children,
+}: {
+  label: string;
+  className: string;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  const hold = useHoldKey(onPress, true);
   return (
-    <button type="button" aria-label={label} className={cn(KEY, 'h-[15cqw] w-[15cqw]', className)}>
-      <span className={cn(CAP, 'flex h-full w-full items-center justify-center')}>{icon}</span>
+    <button type="button" aria-label={label} className={cn(KEY, className)} {...hold}>
+      <span className={cn(CAP, 'flex h-full w-full items-center justify-center')}>{children}</span>
     </button>
   );
 }
 
 /** The cross of four round keys. */
-export function DPad() {
+export function DPad({ onKey }: { onKey: OnKey }) {
   const { t } = useI18n();
-  const tx = t.game;
-  const icon = 'h-[8cqw] w-[8cqw]';
   return (
-    <div className="grid grid-cols-[repeat(3,15cqw)] grid-rows-[repeat(3,15cqw)]">
-      <Arrow
-        label={tx.up}
-        className="col-start-2 row-start-1"
-        icon={<ChevronUp className={icon} />}
-      />
-      <Arrow
-        label={tx.left}
-        className="col-start-1 row-start-2"
-        icon={<ChevronLeft className={icon} />}
-      />
-      <Arrow
-        label={tx.right}
-        className="col-start-3 row-start-2"
-        icon={<ChevronRight className={icon} />}
-      />
-      <Arrow
-        label={tx.down}
-        className="col-start-2 row-start-3"
-        icon={<ChevronDown className={icon} />}
-      />
+    <div className="grid grid-cols-[repeat(3,15cqmin)] grid-rows-[repeat(3,15cqmin)] landscape-phone:grid-cols-[repeat(3,17cqmin)] landscape-phone:grid-rows-[repeat(3,17cqmin)]">
+      {ARROWS.map(([key, Icon, place]) => (
+        <Arrow key={key} label={t.game[key]} className={place} onPress={() => onKey(key)}>
+          <Icon className="h-[8cqmin] w-[8cqmin]" />
+        </Arrow>
+      ))}
     </div>
   );
 }
 
-export function RotateKey() {
+export function RotateKey({ onKey }: { onKey: OnKey }) {
   const { t } = useI18n();
+  const hold = useHoldKey(() => onKey('rotate'));
   return (
-    <button type="button" className={cn(KEY, 'gap-[2cqw]')}>
-      <span aria-hidden className={cn(CAP, 'h-[28cqw] w-[28cqw]')} />
+    <button type="button" className={cn(KEY, 'gap-[2cqmin]')} {...hold}>
+      <span aria-hidden className={cn(CAP, 'h-[28cqmin] w-[28cqmin]')} />
       <span className={LABEL}>{t.game.rotate}</span>
     </button>
   );

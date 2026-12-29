@@ -1,15 +1,23 @@
 import { useI18n } from '@/context/I18nContext';
-import { totalScore, type Engine } from '@/game/engine';
+import { totalScore, type Button, type Engine } from '@/game/engine';
 import { createMatrix } from '@/game/matrix';
 import { DPad, RotateKey, ServiceKeys } from './Keys';
 import { Lcd } from './Lcd';
 import { SidePanel } from './SidePanel';
 
 /**
- * The pocket game in portrait, 100 × 170. It takes the biggest size of that shape that fits its
- * box, and everything inside is measured in cqw of the device: nothing stretches on one axis.
+ * The pocket game: 100 × 170 in portrait, 2 × 1 on a phone held sideways (arrows, screen over the
+ * service keys, Rotate). It takes the biggest size of that shape that fits its box, and everything
+ * inside is measured in cqmin of the device: nothing stretches on one axis.
  */
-export function Device({ engine }: { engine: Engine }) {
+export function Device({
+  engine,
+  onKey = () => {},
+}: {
+  engine: Engine;
+  /** A key went down (or repeats while held). */
+  onKey?: (key: Button) => void;
+}) {
   const { t } = useI18n();
   const { run, saved, mode, games } = engine;
   const game = games[engine.game];
@@ -20,14 +28,14 @@ export function Device({ engine }: { engine: Engine }) {
       <div
         data-morph="card"
         data-flow="off"
-        className="@container aspect-[100/170] w-[min(100cqw,calc(100cqh*100/170))] rounded-[8%] border border-border bg-surface-2 shadow-card"
+        className="aspect-[100/170] w-[min(100cqw,calc(100cqh*100/170))] rounded-[8%] border border-border bg-surface-2 shadow-card [container-type:size] landscape-phone:aspect-[2/1] landscape-phone:w-[min(100cqw,calc(100cqh*2))]"
       >
-        <div className="flex h-full flex-col justify-between p-[4cqw]">
-          <div className="mx-auto flex gap-[3cqw] rounded-[4cqw] border-4 border-border bg-lcd-bg p-[2cqw]">
+        <div className="grid h-full grid-cols-[auto_1fr] content-between p-[4cqmin] [grid-template-areas:'screen_screen'_'service_service'_'dpad_rotate'] landscape-phone:grid-cols-[51cqmin_1fr_51cqmin] landscape-phone:p-[3cqmin] landscape-phone:[grid-template-areas:'dpad_screen_rotate'_'dpad_service_rotate']">
+          <div className="flex gap-[3cqmin] justify-self-center rounded-[4cqmin] border-4 border-border bg-lcd-bg p-[2cqmin] [grid-area:screen]">
             <Lcd
               matrix={view?.matrix ?? createMatrix()}
               label={t.game.screen}
-              className="h-[86cqw] w-[43cqw] border border-lcd-on"
+              className="h-[86cqmin] w-[43cqmin] border border-lcd-on landscape-phone:h-[66cqmin] landscape-phone:w-[33cqmin]"
             />
             <SidePanel
               score={totalScore(engine)}
@@ -40,12 +48,14 @@ export function Device({ engine }: { engine: Engine }) {
               paused={mode === 'pause'}
             />
           </div>
-          <ServiceKeys />
-          <div className="flex items-center justify-between">
-            <DPad />
-            <div className="flex flex-1 justify-center">
-              <RotateKey />
-            </div>
+          <div className="[grid-area:service]">
+            <ServiceKeys onKey={onKey} />
+          </div>
+          <div className="self-center [grid-area:dpad]">
+            <DPad onKey={onKey} />
+          </div>
+          <div className="self-center justify-self-center [grid-area:rotate]">
+            <RotateKey onKey={onKey} />
           </div>
         </div>
       </div>
