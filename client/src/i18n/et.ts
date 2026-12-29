@@ -62,6 +62,7 @@ export const et: Messages = {
     cleaning: 'Suurpuhastus',
     team: 'Dispetšer',
     myDay: 'Minu päev',
+    game: 'Mäng',
     noPages: 'Sulle pole veel ühtegi lehte avatud.',
   },
 

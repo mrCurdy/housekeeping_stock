@@ -67,6 +67,7 @@ export const en = {
     cleaning: 'General cleaning',
     team: 'Dispatcher',
     myDay: 'My day',
+    game: 'Game',
     /** A role the admin left no page */
     noPages: 'No pages are open to you yet.',
   },

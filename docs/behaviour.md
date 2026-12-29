@@ -82,6 +82,8 @@ roomNotes:    { [roomId]: [{ id, date, by, text }] }           // newest first; 
 
 **Room cards (#153: Status chips, Inspection tiles, the General cleaning dialog):** the card grows out of the pressed tile or chip and returns into it on close, 650 ms (`CARD_MORPH_MS`). Another room: the open card flows into the new one; on desktop the new tile merges in and a drop goes back to the old tile. Desktop has the gooey outline, phones only size and position. The card is usable at once, another click starts from where the shape is. At the end of the growth the dialog takes its box back at once, not by a fade: two half-clear surfaces would blink darker over the dim backdrop (#254; windows the same). Reduced motion: instant.
 
+**Game (`/game`):** the last menu item, for every role and member session (no permission), so it shows even when the admin has left a role no page. It is never the home page: `/` goes to the first other page, or says no pages are open. For now the page has only its title (the Brick Game is being built, `docs/plan-brickgame.md`).
+
 ### `/stock`
 
 Three cards in `stockCards` order, then the legend.

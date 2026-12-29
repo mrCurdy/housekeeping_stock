@@ -50,6 +50,7 @@ const router = createBrowserRouter([
           // /team = Plan, /team/schedule, /team/profiles (admin only)
           { path: 'team/:tab?', lazy: page(() => import('@/pages/Team')) },
           { path: 'settings', lazy: page(() => import('@/pages/Settings')) }, // admin only
+          { path: 'game', lazy: page(() => import('@/pages/Game')) }, // every role
           { path: '*', element: <NotFound /> },
         ],
       },

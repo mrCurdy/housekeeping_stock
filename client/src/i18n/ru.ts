@@ -62,6 +62,7 @@ export const ru: Messages = {
     cleaning: 'Генеральная уборка',
     team: 'Диспетчер',
     myDay: 'Мой день',
+    game: 'Игра',
     noPages: 'Вам пока не открыта ни одна страница.',
   },
 

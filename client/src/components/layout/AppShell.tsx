@@ -4,6 +4,7 @@ import {
   Broom,
   ClipboardList,
   DoorOpen,
+  Gamepad2,
   ListChecks,
   Lock,
   LogOut,
@@ -46,6 +47,8 @@ interface NavItem {
   perm?: Permission;
   /** Shown only to a member session (personal PIN); the others are redirected like `perm`. */
   needsMember?: boolean;
+  /** Never the home page: `homePath` skips it. */
+  notHome?: boolean;
 }
 
 /** Add pages to the sidebar here (and their route in App.tsx). */
@@ -59,6 +62,7 @@ const NAV: NavItem[] = [
   { to: '/cleaning', label: (t) => t.nav.cleaning, icon: Broom, perm: 'cleaning' },
   { to: '/team', label: (t) => t.nav.team, icon: Users, perm: 'team' },
   { to: '/settings', label: (t) => t.nav.settings, icon: Settings, perm: 'pins' },
+  { to: '/game', label: (t) => t.nav.game, icon: Gamepad2, notHome: true },
 ];
 
 /** The path as the router matches routes: ignoring letter case and percent-encoding. */
@@ -80,9 +84,10 @@ function useAllowed(): Allowed {
 
 /**
  * The page a session starts on: the first NAV entry it may land on (member /my-day, admin /stock,
- * housekeeper /counter, reception /checklist). Undefined when the admin has left the role no page.
+ * housekeeper /counter, reception /checklist). `notHome` entries don't count: undefined when the
+ * admin has left the role no page.
  */
-const homePath = (allowed: Allowed) => NAV.find(allowed)?.to;
+const homePath = (allowed: Allowed) => NAV.find((n) => !n.notHome && allowed(n))?.to;
 
 /** Shown instead of a page when the role may open none. */
 function NoPages() {
