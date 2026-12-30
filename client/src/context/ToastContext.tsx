@@ -85,7 +85,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
         ref={stack}
         // As tall as the window: the toasts' places are measured from its fixed top
-        className="pointer-events-none fixed inset-y-4 right-4 z-60 flex w-80 max-w-[calc(100vw-2rem)] flex-col justify-end gap-2"
+        className="pointer-events-none fixed top-[calc(1rem+env(safe-area-inset-top))] right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom))] z-60 flex w-80 max-w-[calc(100vw-2rem)] flex-col justify-end gap-2"
       >
         {toasts.map((t) => (
           <ToastCard key={t.id} toast={t} onDismiss={() => dismiss(t.id)} />

@@ -62,6 +62,7 @@ export const et: Messages = {
     cleaning: 'Suurpuhastus',
     team: 'Dispetšer',
     myDay: 'Minu päev',
+    game: 'Mäng',
     noPages: 'Sulle pole veel ühtegi lehte avatud.',
   },
 
@@ -870,6 +871,46 @@ allega ‘${name}’?`,
     removePoint: (n: number) => `Kustuta punkt ${n}`,
     previewPhone: 'Eelvaade telefonis',
     deleteTopic: 'Kustuta teema',
+  },
+
+  /** The pocket game (`/game`) */
+  game: {
+    screen: 'Mänguekraan',
+    left: 'Vasakule',
+    right: 'Paremale',
+    up: 'Üles',
+    down: 'Alla',
+    rotate: 'Pööra',
+    start: 'Start/paus',
+    sound: 'Heli',
+    power: 'Sisse/välja',
+    reset: 'Lähtesta',
+    /** The keyboard keys printed under the device's keys */
+    keys: { arrows: 'Nooled', space: 'Tühik', enter: 'Enter' },
+    score: 'Punktid',
+    record: 'Rekord',
+    next: 'Järgmine',
+    variant: 'Variant',
+    lives: 'Elud',
+    speed: 'Kiirus',
+    level: 'Tase',
+    soundOn: 'Heli sees',
+    paused: 'Paus',
+    names: {
+      A: 'Klotsid',
+      B: 'Tankid',
+      C: 'Ralli',
+      D: 'Konn',
+      E: 'Uss',
+      F: 'Laskur',
+      G: 'Ehitaja',
+      H: 'Müür',
+      I: 'Pingpong',
+    },
+    /** By the letter in the menu, in the order of the game's variants */
+    variants: {
+      A: ['Klassika', 'Uued kujud', 'Tõus', 'Mõlemad'],
+    },
   },
 
   notFound: {

@@ -45,10 +45,14 @@ export function Menu({ open, desktop, door, onClose, children }: MenuProps) {
     <div
       ref={host}
       inert={!open}
+      // The phone's menu lies over the page (the game pauses)
+      data-overlay={(!desktop && open) || undefined}
       // For tools that don't know `inert`
       aria-hidden={!open || undefined}
       className={cn(
-        desktop ? 'relative z-20 shrink-0' : 'fixed inset-x-0 top-14 bottom-0 z-40',
+        desktop
+          ? 'relative z-20 shrink-0'
+          : 'fixed inset-x-0 top-14 bottom-0 z-40 mt-[env(safe-area-inset-top)]',
         desktop && (open ? 'w-56' : 'w-0'),
         !open && 'pointer-events-none invisible',
       )}
@@ -62,7 +66,7 @@ export function Menu({ open, desktop, door, onClose, children }: MenuProps) {
       )}
       <aside
         ref={card}
-        className="absolute top-0 left-0 max-h-full w-56 overflow-y-auto overscroll-contain scrollbar-thin rounded-r-lg bg-surface"
+        className="absolute top-0 left-0 max-h-[calc(100%-env(safe-area-inset-bottom))] w-56 overflow-y-auto overscroll-contain scrollbar-thin rounded-r-lg bg-surface max-md:left-[env(safe-area-inset-left)]"
       >
         {children}
       </aside>

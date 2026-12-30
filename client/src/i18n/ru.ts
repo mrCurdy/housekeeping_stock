@@ -62,6 +62,7 @@ export const ru: Messages = {
     cleaning: 'Генеральная уборка',
     team: 'Диспетчер',
     myDay: 'Мой день',
+    game: 'Игра',
     noPages: 'Вам пока не открыта ни одна страница.',
   },
 
@@ -889,6 +890,46 @@ export const ru: Messages = {
     removePoint: (n: number) => `Удалить пункт ${n}`,
     previewPhone: 'Просмотр на телефоне',
     deleteTopic: 'Удалить тему',
+  },
+
+  /** The pocket game (`/game`) */
+  game: {
+    screen: 'Игровой экран',
+    left: 'Влево',
+    right: 'Вправо',
+    up: 'Вверх',
+    down: 'Вниз',
+    rotate: 'Поворот',
+    start: 'Старт/пауза',
+    sound: 'Звук',
+    power: 'Вкл/выкл',
+    reset: 'Сброс',
+    /** The keyboard keys printed under the device's keys */
+    keys: { arrows: 'Стрелки', space: 'Пробел', enter: 'Enter' },
+    score: 'Счёт',
+    record: 'Рекорд',
+    next: 'Далее',
+    variant: 'Вариант',
+    lives: 'Жизни',
+    speed: 'Скорость',
+    level: 'Уровень',
+    soundOn: 'Звук включён',
+    paused: 'Пауза',
+    names: {
+      A: 'Блоки',
+      B: 'Танки',
+      C: 'Гонки',
+      D: 'Лягушка',
+      E: 'Змейка',
+      F: 'Стрелок',
+      G: 'Достройка',
+      H: 'Арканоид',
+      I: 'Пинг-понг',
+    },
+    /** By the letter in the menu, in the order of the game's variants */
+    variants: {
+      A: ['Классика', 'Новые фигуры', 'Подъём', 'Всё сразу'],
+    },
   },
 
   notFound: {

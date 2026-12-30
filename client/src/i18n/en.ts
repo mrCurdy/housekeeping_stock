@@ -67,6 +67,7 @@ export const en = {
     cleaning: 'General cleaning',
     team: 'Dispatcher',
     myDay: 'My day',
+    game: 'Game',
     /** A role the admin left no page */
     noPages: 'No pages are open to you yet.',
   },
@@ -888,6 +889,47 @@ export const en = {
     removePoint: (n: number) => `Delete point ${n}`,
     previewPhone: 'Preview as phone',
     deleteTopic: 'Delete topic',
+  },
+
+  /** The pocket game (`/game`) */
+  game: {
+    screen: 'Game screen',
+    left: 'Left',
+    right: 'Right',
+    up: 'Up',
+    down: 'Down',
+    rotate: 'Rotate',
+    start: 'Start/Pause',
+    sound: 'Sound',
+    power: 'On/Off',
+    reset: 'Reset',
+    /** The keyboard keys printed under the device's keys */
+    keys: { arrows: 'Arrows', space: 'Space', enter: 'Enter' },
+    score: 'Score',
+    record: 'Record',
+    next: 'Next',
+    variant: 'Variant',
+    lives: 'Lives',
+    speed: 'Speed',
+    level: 'Level',
+    soundOn: 'Sound on',
+    paused: 'Paused',
+    /** By the letter in the menu */
+    names: {
+      A: 'Blocks',
+      B: 'Tanks',
+      C: 'Race',
+      D: 'Frogger',
+      E: 'Snake',
+      F: 'Shooter',
+      G: 'Build',
+      H: 'Breakout',
+      I: 'Ping-pong',
+    },
+    /** By the letter in the menu, in the order of the game's variants */
+    variants: {
+      A: ['Classic', 'New pieces', 'Rising', 'Both'],
+    },
   },
 
   notFound: {

@@ -101,7 +101,7 @@ export function TopicSheet({
     <WindowMorph open target={sheet}>
       <div
         ref={sheet}
-        className="fixed inset-0 z-50 flex flex-col bg-surface"
+        className="fixed inset-0 z-50 flex flex-col bg-surface p-safe"
         role="dialog"
         data-no-fade
         aria-modal="true"
